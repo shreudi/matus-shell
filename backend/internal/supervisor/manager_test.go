@@ -613,7 +613,7 @@ func TestManagerRestartDetachesWhenInheritedMatusDetached(t *testing.T) {
 		comm: "matus",
 		argv: []string{"matus", "run", "-v", "--", "-p", "/custom/shell.qml"},
 	}
-	sys.files["/tmp/test.pid"] = []byte("100")
+	sys.files["/cache/matus.pid"] = []byte("100")
 	sys.onSignal = func(pid int, sig syscall.Signal, f *fakeSysAdapter) error {
 		if sig == syscall.SIGTERM || sig == syscall.SIGKILL {
 			delete(f.table, pid)
@@ -633,6 +633,64 @@ func TestManagerRestartDetachesWhenInheritedMatusDetached(t *testing.T) {
 		t.Fatalf("detachedCalls = %d; want 1", len(sys.detachedCalls))
 	}
 	wantArgs := []string{"run", "-v", "--", "-p", "/custom/shell.qml"}
+	if !slices.Equal(sys.detachedCalls[0].args, wantArgs) {
+		t.Errorf("detachedCalls[0].args = %v; want %v", sys.detachedCalls[0].args, wantArgs)
+	}
+}
+
+func TestQSTargetArgsFromDevDaemonChild(t *testing.T) {
+	sys := newFakeSys()
+	sys.files["/cache/matus.pid"] = []byte("100")
+	sys.files["/etc/xdg/quickshell/matus/shell.qml"] = []byte("// packaged")
+	sys.table[100] = &procInfo{
+		ppid: 1,
+		comm: "matus",
+		argv: []string{"matus", "run", "--dev"},
+	}
+	sys.table[101] = &procInfo{
+		ppid: 100,
+		comm: "qs",
+		argv: []string{"qs", "-p", "/repo/quickshell/shell.qml"},
+	}
+
+	got := newTestManager(sys).QSTargetArgs()
+	want := []string{"-p", "/repo/quickshell/shell.qml"}
+	if !slices.Equal(got, want) {
+		t.Errorf("QSTargetArgs() = %v; want %v", got, want)
+	}
+}
+
+func TestManagerRestartPreservesDevChildTargetAcrossCwd(t *testing.T) {
+	sys := newFakeSys()
+	sys.cwd = "/home/user"
+	sys.files["/cache/matus.pid"] = []byte("100")
+	sys.table[100] = &procInfo{
+		ppid: 1,
+		comm: "matus",
+		argv: []string{"matus", "run", "-v", "--dev"},
+	}
+	sys.table[101] = &procInfo{
+		ppid: 100,
+		comm: "qs",
+		argv: []string{"qs", "-p", "/repo/quickshell/shell.qml"},
+	}
+	sys.onSignal = func(pid int, sig syscall.Signal, f *fakeSysAdapter) error {
+		if sig == syscall.SIGTERM || sig == syscall.SIGKILL {
+			delete(f.table, 100)
+			delete(f.table, 101)
+		}
+		return nil
+	}
+
+	mgr := newTestManager(sys)
+	res, err := mgr.Restart(RestartOptions{Version: "test"}, nil)
+	if err != nil {
+		t.Fatalf("Restart() error = %v", err)
+	}
+	if res.Run == nil || !res.Run.Detached {
+		t.Fatalf("Restart() Run = %+v; want Detached=true", res.Run)
+	}
+	wantArgs := []string{"run", "-v", "--", "-p", "/repo/quickshell/shell.qml"}
 	if !slices.Equal(sys.detachedCalls[0].args, wantArgs) {
 		t.Errorf("detachedCalls[0].args = %v; want %v", sys.detachedCalls[0].args, wantArgs)
 	}

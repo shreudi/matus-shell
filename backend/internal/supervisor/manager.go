@@ -155,6 +155,9 @@ func (m *Manager) QSTargetArgs() []string {
 				return target
 			}
 		}
+		if target := qsTargetFromDaemonChildren(st.PID, table); len(target) == 2 {
+			return target
+		}
 	}
 	if m.hasInstalledMatusConfig() {
 		return []string{"-c", "matus"}
@@ -443,14 +446,19 @@ func (m *Manager) detachRun(rawArgs []string) (*RunResult, error) {
 // Restart snapshots the running daemon's argv, stops the unit, and launches a
 // fresh detached session preserving previous flags/target when not overridden.
 func (m *Manager) Restart(opts RestartOptions, _ ServicesStarter) (*RestartResult, error) {
-	prevArgv := m.findRunningDaemonArgv(m.sys.readProcTable())
+	table := m.sys.readProcTable()
+	prevPID, prevArgv := m.findRunningDaemon(table)
+	var prevChildTarget []string
+	if prevPID > 0 {
+		prevChildTarget = qsTargetFromDaemonChildren(prevPID, table)
+	}
 
 	killRes, err := m.Kill(opts.Force)
 	if err != nil {
 		return &RestartResult{Kill: killRes}, err
 	}
 
-	runArgs := buildRestartRunArgs(opts.ExplicitFlags, opts.QSArgs, opts.HasExplicitQS, prevArgv)
+	runArgs := buildRestartRunArgsWithChildTarget(opts.ExplicitFlags, opts.QSArgs, opts.HasExplicitQS, prevArgv, prevChildTarget)
 	runRes, err := m.detachRun(runArgs)
 	if err != nil {
 		return &RestartResult{Kill: killRes}, err
@@ -507,13 +515,13 @@ func extractRunArgs(argv []string) (runFlags []string, qsArgs []string) {
 	return runFlags, qsArgs
 }
 
-// findRunningDaemonArgv returns the argv of the currently active `matus run`
+// findRunningDaemon returns the PID and argv of the currently active `matus run`
 // daemon (preferring the pidfile PID when alive, otherwise the lowest PID
 // matching isDaemonArgv).
-func (m *Manager) findRunningDaemonArgv(table map[int]*procInfo) []string {
+func (m *Manager) findRunningDaemon(table map[int]*procInfo) (int, []string) {
 	if st := m.statusFrom(table); st.Running {
 		if info, ok := table[st.PID]; ok && isDaemonArgv(info.argv) {
-			return info.argv
+			return st.PID, info.argv
 		}
 	}
 	selfPID := m.sys.getpid()
@@ -524,16 +532,56 @@ func (m *Manager) findRunningDaemonArgv(table map[int]*procInfo) []string {
 		}
 	}
 	if len(daemons) == 0 {
-		return nil
+		return 0, nil
 	}
 	sort.Ints(daemons)
-	return table[daemons[0]].argv
+	return daemons[0], table[daemons[0]].argv
+}
+
+func qsTargetFromDaemonChildren(daemonPID int, table map[int]*procInfo) []string {
+	var pids []int
+	for pid, info := range table {
+		if info.ppid != daemonPID || len(info.argv) == 0 {
+			continue
+		}
+		base := filepath.Base(info.argv[0])
+		if base == "qs" || info.comm == "qs" {
+			pids = append(pids, pid)
+		}
+	}
+	sort.Ints(pids)
+	for _, pid := range pids {
+		if target := qsTargetFromArgv(table[pid].argv); len(target) == 2 {
+			return target
+		}
+	}
+	return nil
 }
 
 // buildRestartRunArgs merges explicit restart flags/qs-args with the previous
 // daemon's argv (if any) and always includes "-d" for detached startup.
 func buildRestartRunArgs(explicitFlags, explicitQsArgs []string, hasExplicitQs bool, prevArgv []string) []string {
+	return buildRestartRunArgsWithChildTarget(explicitFlags, explicitQsArgs, hasExplicitQs, prevArgv, nil)
+}
+
+func buildRestartRunArgsWithChildTarget(explicitFlags, explicitQsArgs []string, hasExplicitQs bool, prevArgv, prevChildTarget []string) []string {
 	prevFlags, prevQs := extractRunArgs(prevArgv)
+
+	// If the previous daemon was started with --dev, preserve its resolved
+	// child qs target (-p <path>) instead of re-resolving --dev against the
+	// caller's cwd (which may be $HOME or a keybind environment).
+	if len(prevChildTarget) == 2 && slices.Contains(prevFlags, "--dev") {
+		filtered := make([]string, 0, len(prevFlags))
+		for _, f := range prevFlags {
+			if f != "--dev" {
+				filtered = append(filtered, f)
+			}
+		}
+		prevFlags = filtered
+		if len(prevQs) == 0 && !slices.Contains(explicitFlags, "--dev") {
+			prevQs = prevChildTarget
+		}
+	}
 
 	flags := explicitFlags
 	if len(flags) == 0 {
