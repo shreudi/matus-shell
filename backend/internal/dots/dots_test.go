@@ -727,3 +727,81 @@ func TestTUIViewsRenderCleanly(t *testing.T) {
 		}
 	})
 }
+
+func TestMoveTapeToBackup(t *testing.T) {
+	t.Run("missing tape returns empty path", func(t *testing.T) {
+		tmp := t.TempDir()
+		backupDst := filepath.Join(tmp, "backups", "config.bak-test", "tapes-matushell")
+		backupPath, err := moveTapeToBackup(filepath.Join(tmp, "missing"), backupDst)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if backupPath != "" {
+			t.Errorf("backupPath = %q, want empty", backupPath)
+		}
+	})
+
+	t.Run("existing tape is moved into config.bak-<ts>/tapes-matushell", func(t *testing.T) {
+		tmp := t.TempDir()
+		tapeDir := filepath.Join(tmp, "matushell")
+		if err := os.MkdirAll(tapeDir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(tapeDir, "tape.toml"), []byte("name = \"matushell\"\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		backupDst := filepath.Join(tmp, "backups", "config.bak-test", "tapes-matushell")
+		backupPath, err := moveTapeToBackup(tapeDir, backupDst)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if _, err := os.Lstat(tapeDir); !os.IsNotExist(err) {
+			t.Errorf("expected original tape dir %q to be moved away, got err=%v", tapeDir, err)
+		}
+		if backupPath != backupDst {
+			t.Fatalf("backupPath = %q, want %q", backupPath, backupDst)
+		}
+		got, err := os.ReadFile(filepath.Join(backupPath, "tape.toml"))
+		if err != nil {
+			t.Fatalf("read backed up file: %v", err)
+		}
+		if string(got) != "name = \"matushell\"\n" {
+			t.Errorf("backed up tape.toml = %q, want original contents", string(got))
+		}
+	})
+
+	t.Run("moves both matus and legacy matushell into the same timestamp folder", func(t *testing.T) {
+		tmp := t.TempDir()
+		tapesRoot := filepath.Join(tmp, ".tapes")
+		backupRoot := filepath.Join(tmp, "backups", "config.bak-test")
+		for _, name := range []string{"matus", "matushell"} {
+			dir := filepath.Join(tapesRoot, name)
+			if err := os.MkdirAll(dir, 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "tape.toml"), []byte("name = \""+name+"\"\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		moved, err := moveTapesToBackup(tapesRoot, backupRoot)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(moved) != 2 {
+			t.Fatalf("len(moved) = %d, want 2", len(moved))
+		}
+		for _, name := range []string{"matus", "matushell"} {
+			if _, err := os.Lstat(filepath.Join(tapesRoot, name)); !os.IsNotExist(err) {
+				t.Errorf("expected %s to be moved away, got err=%v", name, err)
+			}
+			got, err := os.ReadFile(filepath.Join(backupRoot, "tapes-"+name, "tape.toml"))
+			if err != nil {
+				t.Fatalf("read backup for %s: %v", name, err)
+			}
+			if string(got) != "name = \""+name+"\"\n" {
+				t.Errorf("backup %s tape.toml = %q", name, string(got))
+			}
+		}
+	})
+}

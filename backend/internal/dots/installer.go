@@ -348,24 +348,69 @@ func copyFile(src, dst string, mode fs.FileMode) error {
 	return err
 }
 
-// ApplyWithTapes runs `tapes install` if tapes is already installed on $PATH.
-func ApplyWithTapes(dotsDir string, dryRun bool) error {
+func moveTapeToBackup(tapeDir, backupDst string) (string, error) {
+	if _, err := os.Lstat(tapeDir); err != nil {
+		if os.IsNotExist(err) {
+			return "", nil
+		}
+		return "", fmt.Errorf("stat existing tape %s: %w", tapeDir, err)
+	}
+	if err := os.MkdirAll(filepath.Dir(backupDst), 0755); err != nil {
+		return "", fmt.Errorf("create tape backup dir %s: %w", filepath.Dir(backupDst), err)
+	}
+	if err := os.Rename(tapeDir, backupDst); err == nil {
+		return backupDst, nil
+	}
+	if err := copyPath(tapeDir, backupDst); err != nil {
+		return "", fmt.Errorf("backup existing tape %s: %w", tapeDir, err)
+	}
+	if err := os.RemoveAll(tapeDir); err != nil {
+		return backupDst, fmt.Errorf("remove old tape %s after backup: %w", tapeDir, err)
+	}
+	return backupDst, nil
+}
+
+type tapeBackup struct {
+	origPath   string
+	backupPath string
+}
+
+func moveTapesToBackup(tapesRoot, backupRoot string) ([]tapeBackup, error) {
+	var moved []tapeBackup
+	for _, name := range []string{"matus", "matushell"} {
+		origPath := filepath.Join(tapesRoot, name)
+		backupDst := filepath.Join(backupRoot, "tapes-"+name)
+		backupPath, err := moveTapeToBackup(origPath, backupDst)
+		if err != nil {
+			return moved, err
+		}
+		if backupPath != "" {
+			moved = append(moved, tapeBackup{origPath: origPath, backupPath: backupPath})
+		}
+	}
+	return moved, nil
+}
+
+// ApplyWithTapes runs `tapes install -n matus` if tapes is already installed on
+// $PATH, moving any existing ~/.tapes/matus or legacy ~/.tapes/matushell into
+// <DefaultBackupRoot>/tapes-<name> first.
+func ApplyWithTapes(dotsDir string, dryRun bool) ([]string, error) {
 	tapesBin, err := exec.LookPath("tapes")
 	if err != nil {
-		return fmt.Errorf("tapes is not installed on $PATH (install tapes first or omit --with-tapes)")
+		return nil, fmt.Errorf("tapes is not installed on $PATH (install tapes first or omit --with-tapes)")
 	}
 	if dryRun {
-		return nil
+		return nil, nil
 	}
 	staging, err := os.MkdirTemp("", "matus-tapes-*")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer func() { _ = os.RemoveAll(staging) }()
 
 	entries, err := os.ReadDir(dotsDir)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, e := range entries {
 		name := e.Name()
@@ -373,16 +418,34 @@ func ApplyWithTapes(dotsDir string, dryRun bool) error {
 			continue
 		}
 		if err := copyPath(filepath.Join(dotsDir, name), filepath.Join(staging, name)); err != nil {
-			return err
+			return nil, err
 		}
 	}
 
-	cmd := exec.Command(tapesBin, "install", staging, "-n", "matushell")
+	moved, err := moveTapesToBackup(ExpandHome("~/.tapes"), DefaultBackupRoot())
+	backups := make([]string, 0, len(moved))
+	for _, m := range moved {
+		backups = append(backups, m.backupPath)
+	}
+	if err != nil {
+		return backups, err
+	}
+
+	cmd := exec.Command(tapesBin, "install", staging, "-n", "matus")
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("tapes install failed: %w", err)
+		remaining := make([]string, 0, len(moved))
+		for _, m := range moved {
+			if _, statErr := os.Lstat(m.origPath); os.IsNotExist(statErr) {
+				if rerr := os.Rename(m.backupPath, m.origPath); rerr == nil {
+					continue
+				}
+			}
+			remaining = append(remaining, m.backupPath)
+		}
+		return remaining, fmt.Errorf("tapes install failed: %w", err)
 	}
 
 	// Copy user override templates if missing.
@@ -393,7 +456,7 @@ func ApplyWithTapes(dotsDir string, dryRun bool) error {
 			_ = copyPath(overrideSrc, overrideDst)
 		}
 	}
-	return nil
+	return backups, nil
 }
 
 // CheckOptionalDeps checks which optional Arch packages are installed.

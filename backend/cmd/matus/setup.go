@@ -108,7 +108,11 @@ func handleSetup(args []string) {
 	)
 
 	if withTapes {
-		if err := dots.ApplyWithTapes(resolvedDir, dryRun); err != nil {
+		backups, err := dots.ApplyWithTapes(resolvedDir, dryRun)
+		for _, backupPath := range backups {
+			fmt.Printf("      %s %s\n", ansiPaint("\033[33m", "backup:"), backupPath)
+		}
+		if err != nil {
 			fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "Error:"), err)
 			os.Exit(1)
 		}
