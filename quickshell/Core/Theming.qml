@@ -298,6 +298,7 @@ Item {
         }
     ]
 
+    readonly property var singleRoles: pickableRoles.filter(r => r.colors.length === 1)
     readonly property var pairRoles: pickableRoles.filter(r => r.colors.length === 2)
 
     // Session-only override set by ThemeToggle; cleared by clearModeOverride()/setThemeMode().
