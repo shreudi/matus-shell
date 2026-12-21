@@ -27,8 +27,8 @@ Options:
 const updateHelp = `Usage:
   matus update [options]
 
-Upgrade matus-shell via paru/yay, optionally pull and selectively update
-matus-dots, and offer to restart the running matus daemon.
+Update system (and matus-shell-git / matus-shell) via paru/yay, optionally
+pull and selectively update matus-dots, and offer to restart the running matus daemon.
 
 Options:
       --helper <bin>      AUR helper to use (default: auto-detect paru or yay)

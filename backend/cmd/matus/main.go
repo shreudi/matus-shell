@@ -328,7 +328,7 @@ func commandList() []command {
 		{name: "kill", group: "Daemon", short: "Stop daemon and Quickshell", help: killHelp, run: handleKill},
 		{name: "doctor", group: "Daemon", short: "Check Arch dependencies, fonts, shaders, and runtime health", help: doctorHelp, run: handleDoctor},
 		{name: "setup", group: "Setup", short: "Interactively install optional Matushell dotfiles (TUI)", help: setupHelp, run: handleSetup},
-		{name: "update", group: "Setup", short: "Upgrade matus-shell and optionally update dotfiles (TUI)", help: updateHelp, run: handleUpdate},
+		{name: "update", group: "Setup", short: "Update system (matus-shell-git / matus-shell) and optionally update dotfiles (TUI)", help: updateHelp, run: handleUpdate},
 		{name: "logs", group: "Daemon", short: "View or follow daemon logs", help: logsHelp, run: handleLogs},
 		{name: "screenshot", group: "Capture", short: "Capture fullscreen or region screenshot", help: screenshotHelp, run: handleScreenshot},
 		{name: "record", group: "Capture", short: "Start, stop, pause, or inspect screen recording", help: recordHelp, run: handleRecord},

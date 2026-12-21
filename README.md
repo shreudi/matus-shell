@@ -13,12 +13,12 @@
 
 ## Installation
 
-Install `matus-shell` from the AUR:
+Install `matus-shell-git` from the AUR:
 
 ```bash
-paru -S matus-shell
+paru -S matus-shell-git
 # or
-yay -S matus-shell
+yay -S matus-shell-git
 ```
 
 This installs:
