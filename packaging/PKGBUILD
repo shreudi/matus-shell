@@ -17,11 +17,11 @@ depends=(
   'cliphist'
   'cpupower'
   'ddcutil'
-  'fastfetch'
   'ffmpeg'
   'fish'
   'fontconfig'
   'foot'
+  'git'
   'gnome-keyring'
   'gpu-screen-recorder'
   'gsettings-desktop-schemas'
@@ -63,7 +63,6 @@ depends=(
   'yamis-icon-theme-git'
 )
 makedepends=(
-  'git'
   'go'
   'qt6-shadertools'
 )
@@ -75,6 +74,7 @@ optdepends=(
   'qtengine: Qt theming engine for Matugen'
   'kitty: Kitty terminal config in matus-dots'
   'yazi: Yazi theme in matus-dots'
+  'fastfetch: Fastfetch config and greeting in matus-dots'
   'eza: Modern ls replacement used in Fish aliases'
   'fzf: Fuzzy finder integration in Fish'
   'zoxide: Smart cd integration in Fish'

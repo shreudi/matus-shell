@@ -906,3 +906,79 @@ func TestGitRemoteHeadRev(t *testing.T) {
 		t.Errorf("GitRemoteHeadRev(missing) = %q, want empty", got)
 	}
 }
+
+func TestOptionalDepsWithMap(t *testing.T) {
+	installedPkgs := map[string]bool{
+		"fish":            true,
+		"ripgrep-git":     true,
+		"custom-tool-bin": true,
+	}
+
+	t.Run("isPkgInstalledWithMap matches exact and -bin/-git variants", func(t *testing.T) {
+		cases := []struct {
+			name string
+			pkg  string
+			want bool
+		}{
+			{name: "exact match", pkg: "fish", want: true},
+			{name: "base matches -git", pkg: "ripgrep", want: true},
+			{name: "-bin matches -git", pkg: "ripgrep-bin", want: true},
+			{name: "base matches -bin", pkg: "custom-tool", want: true},
+			{name: "missing pkg", pkg: "matus-definitely-nonexistent-pkg", want: false},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				if got := isPkgInstalledWithMap(tc.pkg, installedPkgs, true); got != tc.want {
+					t.Errorf("isPkgInstalledWithMap(%q) = %v, want %v", tc.pkg, got, tc.want)
+				}
+			})
+		}
+	})
+
+	t.Run("checkOptionalDepsWithMap splits installed and missing", func(t *testing.T) {
+		inst, miss := checkOptionalDepsWithMap(
+			[]string{"fish", "ripgrep", "matus-missing-a", "matus-missing-b"},
+			installedPkgs,
+			true,
+		)
+		wantInst := []string{"fish", "ripgrep"}
+		wantMiss := []string{"matus-missing-a", "matus-missing-b"}
+		if strings.Join(inst, ",") != strings.Join(wantInst, ",") {
+			t.Errorf("installed = %v, want %v", inst, wantInst)
+		}
+		if strings.Join(miss, ",") != strings.Join(wantMiss, ",") {
+			t.Errorf("missing = %v, want %v", miss, wantMiss)
+		}
+	})
+
+	t.Run("manifest and deduplicated missing helpers share component scan", func(t *testing.T) {
+		components := []Component{
+			{ID: "shell", OptionalDeps: []string{"fish", "matus-missing-b", "matus-missing-a"}},
+			{ID: "empty"},
+			{ID: "term", OptionalDeps: []string{"matus-missing-a", "ripgrep", "matus-missing-c"}},
+		}
+
+		byID := checkManifestOptionalDepsWithMap(components, installedPkgs, true)
+		if _, ok := byID["empty"]; ok {
+			t.Errorf("expected empty component to be omitted, got %v", byID["empty"])
+		}
+		if strings.Join(byID["shell"], ",") != "matus-missing-b,matus-missing-a" {
+			t.Errorf("shell missing = %v, want [matus-missing-b matus-missing-a]", byID["shell"])
+		}
+		if strings.Join(byID["term"], ",") != "matus-missing-a,matus-missing-c" {
+			t.Errorf("term missing = %v, want [matus-missing-a matus-missing-c]", byID["term"])
+		}
+
+		dedup := missingOptionalDepsWithMap(components, installedPkgs, true)
+		wantDedup := []string{"matus-missing-b", "matus-missing-a", "matus-missing-c"}
+		if strings.Join(dedup, ",") != strings.Join(wantDedup, ",") {
+			t.Errorf("dedup missing = %v, want %v", dedup, wantDedup)
+		}
+	})
+
+	t.Run("no pacman falls back to LookPath", func(t *testing.T) {
+		if isPkgInstalledWithMap("matus-definitely-nonexistent-pkg", nil, false) {
+			t.Errorf("expected nonexistent binary to return false when hasPacman=false")
+		}
+	})
+}
