@@ -42,7 +42,6 @@ func handleSetup(args []string) {
 		withTapes bool
 		dryRun    bool
 		dotsDir   string
-		offline   bool
 	)
 
 	for i := 0; i < len(args); i++ {
@@ -54,8 +53,6 @@ func handleSetup(args []string) {
 			withTapes = true
 		case arg == "--dry-run":
 			dryRun = true
-		case arg == "--offline":
-			offline = true
 		case arg == "--only":
 			if i+1 >= len(args) {
 				usageError("setup", "--only requires comma-separated component IDs")
@@ -77,7 +74,7 @@ func handleSetup(args []string) {
 		}
 	}
 
-	resolvedDir, source, err := dots.ResolveDotsDir(dotsDir, !offline)
+	resolvedDir, source, err := dots.ResolveDotsDir(dotsDir, true)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)

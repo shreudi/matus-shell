@@ -1,6 +1,6 @@
 # Maintainer: shreudi
 pkgname=matus-shell-git
-pkgver=r4.9061ee5
+pkgver=r6.42db3d5
 pkgrel=1
 pkgdesc="Material 3 Expressive Quickshell desktop shell and Go daemon for Hyprland (git)"
 arch=('x86_64')
@@ -72,11 +72,8 @@ optdepends=(
   'skwd-deck-steamworks-bin: Wallpaper Engine support for skwd-walld'
 )
 install=matus-shell.install
-source=(
-  "${pkgname}::git+${url}.git"
-  "matus-dots::git+https://github.com/shreudi/matus-dots.git"
-)
-sha256sums=('SKIP' 'SKIP')
+source=("${pkgname}::git+${url}.git")
+sha256sums=('SKIP')
 
 pkgver() {
   cd "${srcdir}/${pkgname}"
@@ -114,16 +111,6 @@ package() {
     "${pkgdir}/usr/share/fonts/matus/GoogleSansFlex.ttf"
   install -Dm644 quickshell/assets/fonts/TitanOne-Regular.ttf \
     "${pkgdir}/usr/share/fonts/matus/TitanOne-Regular.ttf"
-
-  # Bundled offline matus-dots snapshot
-  install -dm755 "${pkgdir}/usr/share/matus/dots"
-  if [ -f "${srcdir}/matus-dots/manifest.toml" ]; then
-    find "${srcdir}/matus-dots" -mindepth 1 -maxdepth 1 ! -name '.git' \
-      -exec cp -a {} "${pkgdir}/usr/share/matus/dots/" \;
-  elif [ -f "dots/manifest.toml" ]; then
-    find "dots" -mindepth 1 -maxdepth 1 ! -name '.git' \
-      -exec cp -a {} "${pkgdir}/usr/share/matus/dots/" \;
-  fi
 
   # License
   install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"

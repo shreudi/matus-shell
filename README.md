@@ -26,7 +26,6 @@ This installs:
 - `/usr/bin/matus`: Go backend daemon and CLI
 - `/etc/xdg/quickshell/matus/`: Quickshell QML shell and compiled shaders (`qs -c matus`)
 - `/usr/share/fonts/matus/`: bundled `GoogleSansFlex` and `TitanOne` fonts
-- `/usr/share/matus/dots/`: offline snapshot of [`matus-dots`](https://github.com/shreudi/matus-dots)
 
 ## Running the shell
 

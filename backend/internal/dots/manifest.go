@@ -12,7 +12,6 @@ import (
 
 const (
 	DefaultRepoURL   = "https://github.com/shreudi/matus-dots.git"
-	SystemDotsDir    = "/usr/share/matus/dots"
 	ManifestFileName = "manifest.toml"
 )
 
@@ -74,11 +73,10 @@ func UserDotsDir() string {
 	return filepath.Join(home, ".local", "share", "matus", "dots")
 }
 
-// ResolveDotsDir resolves the dots directory using the three-tier lookup:
+// ResolveDotsDir resolves the dots directory using:
 // 1. explicit override (--dots-dir)
 // 2. ~/.local/share/matus/dots (cloning/pulling when syncOnline is true)
-// 3. /usr/share/matus/dots (AUR bundled offline fallback)
-// 4. ./dots (local dev checkout fallback)
+// 3. ./dots (local dev checkout fallback)
 // Returns (resolvedDir, sourceLabel, error).
 func ResolveDotsDir(override string, syncOnline bool) (string, string, error) {
 	if override != "" {
@@ -101,16 +99,13 @@ func ResolveDotsDir(override string, syncOnline bool) (string, string, error) {
 	if hasManifest(userDir) {
 		return userDir, "user-cache", nil
 	}
-	if hasManifest(SystemDotsDir) {
-		return SystemDotsDir, "system", nil
-	}
 	if cwd, err := os.Getwd(); err == nil {
 		localDots := filepath.Join(cwd, "dots")
 		if hasManifest(localDots) {
 			return localDots, "dev-local", nil
 		}
 	}
-	return "", "", fmt.Errorf("could not locate matus-dots (checked %s, %s, and ./dots)", userDir, SystemDotsDir)
+	return "", "", fmt.Errorf("could not locate matus-dots (checked %s and ./dots)", userDir)
 }
 
 // SyncDotsRepo clones or fast-forward pulls repoURL into destDir.

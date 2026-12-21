@@ -1,6 +1,6 @@
 pkgbase = matus-shell-git
 	pkgdesc = Material 3 Expressive Quickshell desktop shell and Go daemon for Hyprland (git)
-	pkgver = r1.5a9a28a
+	pkgver = r4.9061ee5
 	pkgrel = 1
 	url = https://github.com/shreudi/matus-shell
 	install = matus-shell.install
@@ -66,8 +66,6 @@ pkgbase = matus-shell-git
 	provides = matus-shell
 	conflicts = matus-shell
 	source = matus-shell-git::git+https://github.com/shreudi/matus-shell.git
-	source = matus-dots::git+https://github.com/shreudi/matus-dots.git
-	sha256sums = SKIP
 	sha256sums = SKIP
 
 pkgname = matus-shell-git
