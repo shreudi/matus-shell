@@ -5,7 +5,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
+	"time"
 )
 
 func TestLoadManifest(t *testing.T) {
@@ -527,5 +529,380 @@ func TestMutexGroupToggle(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestSplitDeferredHyprReload(t *testing.T) {
+	tests := []struct {
+		name         string
+		in           string
+		wantRem      string
+		wantDeferred bool
+	}{
+		{
+			name:         "standalone hyprctl reload is deferred",
+			in:           "hyprctl reload",
+			wantRem:      "",
+			wantDeferred: true,
+		},
+		{
+			name:         "absolute path hyprctl reload is deferred",
+			in:           "/usr/bin/hyprctl reload",
+			wantRem:      "",
+			wantDeferred: true,
+		},
+		{
+			name:         "chained with && keeps other command",
+			in:           "fc-cache -f && hyprctl reload",
+			wantRem:      "fc-cache -f",
+			wantDeferred: true,
+		},
+		{
+			name:         "chained with semicolon keeps other command",
+			in:           "echo ok; hyprctl reload; echo done",
+			wantRem:      "echo ok; echo done",
+			wantDeferred: true,
+		},
+		{
+			name:         "trailing hyprctl reload after semicolon keeps sibling command",
+			in:           "fc-cache -f; hyprctl reload",
+			wantRem:      "fc-cache -f",
+			wantDeferred: true,
+		},
+		{
+			name:         "mixed semicolon and && keeps sibling commands",
+			in:           "echo a; hyprctl reload && echo b",
+			wantRem:      "echo a && echo b",
+			wantDeferred: true,
+		},
+		{
+			name:         "unrelated command untouched",
+			in:           "fc-cache -f",
+			wantRem:      "fc-cache -f",
+			wantDeferred: false,
+		},
+		{
+			name:         "other hyprctl subcommand untouched",
+			in:           "hyprctl version",
+			wantRem:      "hyprctl version",
+			wantDeferred: false,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			gotRem, gotDef := splitDeferredHyprReload(tc.in)
+			if gotRem != tc.wantRem || gotDef != tc.wantDeferred {
+				t.Errorf("splitDeferredHyprReload(%q) = (%q, %v), want (%q, %v)",
+					tc.in, gotRem, gotDef, tc.wantRem, tc.wantDeferred)
+			}
+		})
+	}
+}
+
+func TestApplyComponentDefersHyprReload(t *testing.T) {
+	dotsDir := t.TempDir()
+	dstDir := t.TempDir()
+	backupDir := t.TempDir()
+
+	if err := os.WriteFile(filepath.Join(dotsDir, "hypr.lua"), []byte("-- ok"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	marker := filepath.Join(t.TempDir(), "post-cmd-ran")
+
+	fakeBin := t.TempDir()
+	fakeHypr := filepath.Join(fakeBin, "hyprctl")
+	script := "#!/bin/sh\ntouch " + marker + "\n"
+	if err := os.WriteFile(fakeHypr, []byte(script), 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", fakeBin+":"+os.Getenv("PATH"))
+
+	comp := Component{
+		ID:      "custom",
+		Name:    "Custom",
+		Source:  "hypr.lua",
+		Target:  filepath.Join(dstDir, "hypr.lua"),
+		PostCmd: "hyprctl reload",
+	}
+
+	res := ApplyComponent(dotsDir, comp, ApplyOptions{BackupRoot: backupDir})
+	if res.Err != nil {
+		t.Fatalf("ApplyComponent() err = %v", res.Err)
+	}
+	if !res.NeedsHyprReload {
+		t.Errorf("expected NeedsHyprReload = true")
+	}
+	if _, err := os.Stat(marker); err == nil {
+		t.Errorf("expected hyprctl reload NOT to be executed during ApplyComponent")
+	}
+}
+
+func TestANSIColorPaletteBounds(t *testing.T) {
+	for _, c := range []uint{
+		uint(ansiRed), uint(ansiGreen), uint(ansiYellow), uint(ansiBlue),
+		uint(ansiMagenta), uint(ansiCyan), uint(ansiWhite), uint(ansiBrightBlack),
+		uint(ansiBrightCyan), uint(ansiBrightWhite),
+	} {
+		if c > 15 {
+			t.Errorf("color code %d exceeds standard ANSI 16 palette (0..15)", c)
+		}
+	}
+}
+
+func TestTUIViewsRenderCleanly(t *testing.T) {
+	t.Run("progress bar clamping", func(t *testing.T) {
+		if got := renderProgressBar(10, -0.5); strings.Contains(got, "━") {
+			t.Errorf("expected empty bar for negative fraction, got %q", got)
+		}
+		if got := renderProgressBar(10, 1.5); strings.Contains(got, "─") {
+			t.Errorf("expected full bar for fraction > 1, got %q", got)
+		}
+	})
+
+	t.Run("sync view contains logo and title", func(t *testing.T) {
+		v := (syncModel{width: 76}).View()
+		if !strings.Contains(v, "MATUSHELL") || !strings.Contains(v, "▄████▄") {
+			t.Errorf("syncModel.View() missing expected banner/logo:\n%s", v)
+		}
+	})
+
+	t.Run("setup view select and confirm stages", func(t *testing.T) {
+		m := setupModel{
+			title: "Matushell Setup",
+			components: []Component{
+				{ID: "hypr", Name: "Hyprland", Category: "WM", Description: "Window manager", Target: "~/.config/hypr"},
+			},
+			selected: map[string]bool{"hypr": true},
+			changed:  map[string]bool{"hypr": true},
+			width:    76,
+		}
+		v1 := m.View()
+		if !strings.Contains(v1, "Hyprland") || !strings.Contains(v1, "1/1 selected") || !strings.Contains(v1, "changed") {
+			t.Errorf("setup select view missing expected elements:\n%s", v1)
+		}
+		m.stage = stageConfirm
+		v2 := m.View()
+		if !strings.Contains(v2, "Review & Conflict Preview") || !strings.Contains(v2, "reload once") {
+			t.Errorf("setup confirm view missing expected elements:\n%s", v2)
+		}
+	})
+
+	t.Run("apply view shows progress percentage", func(t *testing.T) {
+		m := applyModel{
+			chosen:  []Component{{ID: "fish", Name: "Fish"}},
+			summary: ApplySummary{Results: []ApplyResult{{ComponentID: "fish", Copied: []string{"~/.config/fish"}}}},
+			index:   1,
+			done:    true,
+			width:   76,
+		}
+		v := m.View()
+		if !strings.Contains(v, "100%") || !strings.Contains(v, "1/1") {
+			t.Errorf("apply view missing progress readout:\n%s", v)
+		}
+	})
+
+	t.Run("update view shows logo and steps", func(t *testing.T) {
+		m := updateModel{
+			width: 76,
+			items: []updateItem{
+				{label: "Update system", detail: "via paru", enabled: true, checked: true},
+				{label: "Update matus-dots (optional)", detail: "git pull", enabled: true, checked: true},
+			},
+		}
+		v := m.View()
+		if !strings.Contains(v, "MATUSHELL UPDATE") || !strings.Contains(v, "2/2 steps selected") {
+			t.Errorf("update view missing expected elements:\n%s", v)
+		}
+	})
+
+	t.Run("update view handles empty items without NaN", func(t *testing.T) {
+		v := (updateModel{width: 76}).View()
+		if strings.Contains(v, "NaN") {
+			t.Errorf("updateModel.View() contained NaN:\n%s", v)
+		}
+	})
+
+	t.Run("doctor scan and report views render cleanly", func(t *testing.T) {
+		scanView := (doctorScanModel{version: "1.0.0", width: 76}).View()
+		if !strings.Contains(scanView, "MATUSHELL DOCTOR") || !strings.Contains(scanView, "▄████▄") {
+			t.Errorf("doctorScanModel.View() missing expected banner/logo:\n%s", scanView)
+		}
+		reportView := RenderDoctorReportTUI(DoctorReportData{
+			Version: "1.0.0",
+			Distro:  "Arch Linux",
+			Passed:  2,
+			Failed:  1,
+			Checks: []DoctorCheckItem{
+				{Section: "Core", Name: "quickshell", Status: "ok", Detail: "v0.2"},
+				{Section: "Core", Name: "hyprland", Status: "ok"},
+				{Section: "Fonts", Name: "material", Status: "fail", Hint: "install ttf-material-symbols-variable"},
+			},
+			InstallCommands: []string{"paru -S ttf-material-symbols-variable"},
+		})
+		if strings.Contains(reportView, "▄████▄") || strings.Contains(reportView, "MATUSHELL DOCTOR") {
+			t.Errorf("RenderDoctorReportTUI() should not repeat the logo banner:\n%s", reportView)
+		}
+		for _, want := range []string{"67%", "CORE", "FONTS", "Install missing packages", "paru -S", "Summary", "2 ok", "0 warn", "1 fail"} {
+			if !strings.Contains(reportView, want) {
+				t.Errorf("RenderDoctorReportTUI() missing %q:\n%s", want, reportView)
+			}
+		}
+	})
+}
+
+func TestMoveTapeToBackup(t *testing.T) {
+	t.Run("missing tape returns empty path", func(t *testing.T) {
+		tmp := t.TempDir()
+		backupDst := filepath.Join(tmp, "backups", "config.bak-test", "tapes-matushell")
+		backupPath, err := moveTapeToBackup(filepath.Join(tmp, "missing"), backupDst)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if backupPath != "" {
+			t.Errorf("backupPath = %q, want empty", backupPath)
+		}
+	})
+
+	t.Run("existing tape is moved into config.bak-<ts>/tapes-matushell", func(t *testing.T) {
+		tmp := t.TempDir()
+		tapeDir := filepath.Join(tmp, "matushell")
+		if err := os.MkdirAll(tapeDir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(tapeDir, "tape.toml"), []byte("name = \"matushell\"\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		backupDst := filepath.Join(tmp, "backups", "config.bak-test", "tapes-matushell")
+		backupPath, err := moveTapeToBackup(tapeDir, backupDst)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if _, err := os.Lstat(tapeDir); !os.IsNotExist(err) {
+			t.Errorf("expected original tape dir %q to be moved away, got err=%v", tapeDir, err)
+		}
+		if backupPath != backupDst {
+			t.Fatalf("backupPath = %q, want %q", backupPath, backupDst)
+		}
+		got, err := os.ReadFile(filepath.Join(backupPath, "tape.toml"))
+		if err != nil {
+			t.Fatalf("read backed up file: %v", err)
+		}
+		if string(got) != "name = \"matushell\"\n" {
+			t.Errorf("backed up tape.toml = %q, want original contents", string(got))
+		}
+	})
+
+	t.Run("moves both matus and legacy matushell into the same timestamp folder", func(t *testing.T) {
+		tmp := t.TempDir()
+		tapesRoot := filepath.Join(tmp, ".tapes")
+		backupRoot := filepath.Join(tmp, "backups", "config.bak-test")
+		for _, name := range []string{"matus", "matushell"} {
+			dir := filepath.Join(tapesRoot, name)
+			if err := os.MkdirAll(dir, 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "tape.toml"), []byte("name = \""+name+"\"\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		moved, err := moveTapesToBackup(tapesRoot, backupRoot)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(moved) != 2 {
+			t.Fatalf("len(moved) = %d, want 2", len(moved))
+		}
+		for _, name := range []string{"matus", "matushell"} {
+			if _, err := os.Lstat(filepath.Join(tapesRoot, name)); !os.IsNotExist(err) {
+				t.Errorf("expected %s to be moved away, got err=%v", name, err)
+			}
+			got, err := os.ReadFile(filepath.Join(backupRoot, "tapes-"+name, "tape.toml"))
+			if err != nil {
+				t.Fatalf("read backup for %s: %v", name, err)
+			}
+			if string(got) != "name = \""+name+"\"\n" {
+				t.Errorf("backup %s tape.toml = %q", name, string(got))
+			}
+		}
+	})
+
+	t.Run("rollbackMovedTapes restores backups to original paths", func(t *testing.T) {
+		tmp := t.TempDir()
+		orig := filepath.Join(tmp, "tapes", "matus")
+		bak := filepath.Join(tmp, "backups", "tapes-matus")
+		if err := os.MkdirAll(filepath.Dir(orig), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(bak, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(bak, "tape.toml"), []byte("restored"), 0644); err != nil {
+			t.Fatal(err)
+		}
+
+		remaining := rollbackMovedTapes([]tapeBackup{{origPath: orig, backupPath: bak}})
+		if len(remaining) != 0 {
+			t.Fatalf("remaining = %v, want empty", remaining)
+		}
+		got, err := os.ReadFile(filepath.Join(orig, "tape.toml"))
+		if err != nil {
+			t.Fatalf("read restored file: %v", err)
+		}
+		if string(got) != "restored" {
+			t.Errorf("restored tape.toml = %q, want restored", string(got))
+		}
+	})
+}
+
+func TestGitRemoteHeadRev(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not available")
+	}
+
+	tmp := t.TempDir()
+	remote := filepath.Join(tmp, "remote.git")
+	work := filepath.Join(tmp, "work")
+
+	runGit := func(dir string, args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+		cmd.Env = append(os.Environ(),
+			"GIT_AUTHOR_NAME=test",
+			"GIT_AUTHOR_EMAIL=test@example.com",
+			"GIT_COMMITTER_NAME=test",
+			"GIT_COMMITTER_EMAIL=test@example.com",
+		)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v failed: %v\n%s", args, err, string(out))
+		}
+	}
+
+	if err := os.MkdirAll(remote, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(work, 0755); err != nil {
+		t.Fatal(err)
+	}
+	runGit(remote, "init", "--bare")
+	runGit(work, "init")
+	if err := os.WriteFile(filepath.Join(work, "README.md"), []byte("hello"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	runGit(work, "add", ".")
+	runGit(work, "commit", "-m", "init")
+	wantRev := GitHeadRev(work)
+	runGit(work, "remote", "add", "origin", "file://"+remote)
+	runGit(work, "push", "-u", "origin", "HEAD")
+
+	if got := GitRemoteHeadRev(work, "", 5*time.Second); got != wantRev {
+		t.Errorf("GitRemoteHeadRev(work) = %q, want %q", got, wantRev)
+	}
+	if got := GitRemoteHeadRev("", "file://"+remote, 5*time.Second); got != wantRev {
+		t.Errorf("GitRemoteHeadRev(url) = %q, want %q", got, wantRev)
+	}
+	if got := GitRemoteHeadRev("", "file://"+filepath.Join(tmp, "missing.git"), 5*time.Second); got != "" {
+		t.Errorf("GitRemoteHeadRev(missing) = %q, want empty", got)
 	}
 }

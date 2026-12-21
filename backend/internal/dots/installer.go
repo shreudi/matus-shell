@@ -20,12 +20,13 @@ type ApplyOptions struct {
 
 // ApplyResult summarizes the outcome of installing one component.
 type ApplyResult struct {
-	ComponentID string
-	Copied      []string
-	BackedUp    []string
-	Skipped     []string
-	Hints       []string
-	Err         error
+	ComponentID     string
+	Copied          []string
+	BackedUp        []string
+	Skipped         []string
+	Hints           []string
+	NeedsHyprReload bool
+	Err             error
 }
 
 // State tracks the last applied dots commit and installed component IDs.
@@ -95,16 +96,88 @@ func ApplyComponent(dotsDir string, comp Component, opts ApplyOptions) ApplyResu
 		}
 	}
 
+	if comp.ID == "hypr" || strings.HasSuffix(filepath.Clean(dst), string(filepath.Separator)+".config"+string(filepath.Separator)+"hypr") {
+		res.NeedsHyprReload = true
+	}
+
 	if comp.PostCmd != "" && !opts.DryRun {
-		cmd := exec.Command("sh", "-c", comp.PostCmd)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			res.Hints = append(res.Hints, fmt.Sprintf("post_cmd %q failed: %s", comp.PostCmd, strings.TrimSpace(string(out))))
+		remaining, deferred := splitDeferredHyprReload(comp.PostCmd)
+		if deferred {
+			res.NeedsHyprReload = true
+		}
+		if remaining != "" {
+			cmd := exec.Command("sh", "-c", remaining)
+			if out, err := cmd.CombinedOutput(); err != nil {
+				res.Hints = append(res.Hints, fmt.Sprintf("post_cmd %q failed: %s", remaining, strings.TrimSpace(string(out))))
+			}
 		}
 	}
 	if comp.PostHint != "" {
 		res.Hints = append(res.Hints, comp.PostHint)
 	}
 	return res
+}
+
+// splitDeferredHyprReload removes `hyprctl reload` segments from a shell
+// command string so setup never triggers a compositor reload mid-install
+// (which can trip Hyprland emergency mode before all configs are in place).
+func splitDeferredHyprReload(postCmd string) (remaining string, deferred bool) {
+	parts := strings.Split(postCmd, "&&")
+	kept := make([]string, 0, len(parts))
+	for _, raw := range parts {
+		part := strings.TrimSpace(raw)
+		if part == "" {
+			continue
+		}
+		// Split on ';' before matching so sibling commands in the same
+		// segment (e.g. "fc-cache -f; hyprctl reload") are never dropped.
+		subParts := strings.Split(part, ";")
+		subKept := make([]string, 0, len(subParts))
+		for _, sp := range subParts {
+			spTrim := strings.TrimSpace(sp)
+			if spTrim == "" {
+				continue
+			}
+			if isHyprReloadSegment(spTrim) {
+				deferred = true
+				continue
+			}
+			subKept = append(subKept, spTrim)
+		}
+		if len(subKept) > 0 {
+			kept = append(kept, strings.Join(subKept, "; "))
+		}
+	}
+	return strings.Join(kept, " && "), deferred
+}
+
+func isHyprReloadSegment(segment string) bool {
+	fields := strings.Fields(strings.ToLower(segment))
+	for i := 0; i < len(fields)-1; i++ {
+		bin := filepath.Base(fields[i])
+		if bin == "hyprctl" && fields[i+1] == "reload" {
+			return true
+		}
+	}
+	return false
+}
+
+// ReloadHyprland runs `hyprctl reload` once when inside an active Hyprland
+// session. Call only after full setup completes so partial writes never trip
+// emergency mode.
+func ReloadHyprland() error {
+	if os.Getenv("HYPRLAND_INSTANCE_SIGNATURE") == "" {
+		return nil
+	}
+	hyprctl, err := exec.LookPath("hyprctl")
+	if err != nil {
+		return nil
+	}
+	cmd := exec.Command(hyprctl, "reload")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("hyprctl reload failed: %s (%w)", strings.TrimSpace(string(out)), err)
+	}
+	return nil
 }
 
 func applyEntry(src, dst string, onlyIfMissing bool, preserveFiles []string, opts ApplyOptions, res *ApplyResult) error {
@@ -268,24 +341,83 @@ func copyFile(src, dst string, mode fs.FileMode) error {
 	return err
 }
 
-// ApplyWithTapes runs `tapes install` if tapes is already installed on $PATH.
-func ApplyWithTapes(dotsDir string, dryRun bool) error {
+func moveTapeToBackup(tapeDir, backupDst string) (string, error) {
+	if _, err := os.Lstat(tapeDir); err != nil {
+		if os.IsNotExist(err) {
+			return "", nil
+		}
+		return "", fmt.Errorf("stat existing tape %s: %w", tapeDir, err)
+	}
+	if err := os.MkdirAll(filepath.Dir(backupDst), 0755); err != nil {
+		return "", fmt.Errorf("create tape backup dir %s: %w", filepath.Dir(backupDst), err)
+	}
+	if err := os.Rename(tapeDir, backupDst); err == nil {
+		return backupDst, nil
+	}
+	if err := copyPath(tapeDir, backupDst); err != nil {
+		return "", fmt.Errorf("backup existing tape %s: %w", tapeDir, err)
+	}
+	if err := os.RemoveAll(tapeDir); err != nil {
+		return backupDst, fmt.Errorf("remove old tape %s after backup: %w", tapeDir, err)
+	}
+	return backupDst, nil
+}
+
+type tapeBackup struct {
+	origPath   string
+	backupPath string
+}
+
+func rollbackMovedTapes(moved []tapeBackup) []string {
+	remaining := make([]string, 0, len(moved))
+	for _, m := range moved {
+		if _, statErr := os.Lstat(m.origPath); os.IsNotExist(statErr) {
+			if rerr := os.Rename(m.backupPath, m.origPath); rerr == nil {
+				continue
+			}
+		}
+		remaining = append(remaining, m.backupPath)
+	}
+	return remaining
+}
+
+func moveTapesToBackup(tapesRoot, backupRoot string) ([]tapeBackup, error) {
+	var moved []tapeBackup
+	for _, name := range []string{"matus", "matushell"} {
+		origPath := filepath.Join(tapesRoot, name)
+		backupDst := filepath.Join(backupRoot, "tapes-"+name)
+		backupPath, err := moveTapeToBackup(origPath, backupDst)
+		if backupPath != "" {
+			moved = append(moved, tapeBackup{origPath: origPath, backupPath: backupPath})
+		}
+		if err != nil {
+			_ = rollbackMovedTapes(moved)
+			return nil, err
+		}
+	}
+	return moved, nil
+}
+
+// ApplyWithTapes runs `tapes install -n matus` if tapes is already installed on
+// $PATH, moving any existing ~/.tapes/matus or legacy ~/.tapes/matushell into
+// <DefaultBackupRoot>/tapes-<name> first.
+func ApplyWithTapes(dotsDir string, dryRun bool) ([]string, error) {
 	tapesBin, err := exec.LookPath("tapes")
 	if err != nil {
-		return fmt.Errorf("tapes is not installed on $PATH (install tapes first or omit --with-tapes)")
+		return nil, fmt.Errorf("tapes is not installed on $PATH (install tapes first or omit --with-tapes)")
 	}
 	if dryRun {
-		return nil
+		return nil, nil
 	}
 	staging, err := os.MkdirTemp("", "matus-tapes-*")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer func() { _ = os.RemoveAll(staging) }()
 
 	entries, err := os.ReadDir(dotsDir)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, e := range entries {
 		name := e.Name()
@@ -293,16 +425,25 @@ func ApplyWithTapes(dotsDir string, dryRun bool) error {
 			continue
 		}
 		if err := copyPath(filepath.Join(dotsDir, name), filepath.Join(staging, name)); err != nil {
-			return err
+			return nil, err
 		}
 	}
 
-	cmd := exec.Command(tapesBin, "install", staging, "-n", "matushell")
+	moved, err := moveTapesToBackup(ExpandHome("~/.tapes"), DefaultBackupRoot())
+	backups := make([]string, 0, len(moved))
+	for _, m := range moved {
+		backups = append(backups, m.backupPath)
+	}
+	if err != nil {
+		return backups, err
+	}
+
+	cmd := exec.Command(tapesBin, "install", staging, "-n", "matus")
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("tapes install failed: %w", err)
+		return rollbackMovedTapes(moved), fmt.Errorf("tapes install failed: %w", err)
 	}
 
 	// Copy user override templates if missing.
@@ -313,7 +454,7 @@ func ApplyWithTapes(dotsDir string, dryRun bool) error {
 			_ = copyPath(overrideSrc, overrideDst)
 		}
 	}
-	return nil
+	return backups, nil
 }
 
 // CheckOptionalDeps checks which optional Arch packages are installed.

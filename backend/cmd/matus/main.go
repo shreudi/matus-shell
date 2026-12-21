@@ -16,6 +16,7 @@ import (
 	"matus/internal/cava"
 	"matus/internal/clipboard"
 	"matus/internal/display"
+	"matus/internal/dots"
 	"matus/internal/hyprland"
 	"matus/internal/keyboard"
 	"matus/internal/logger"
@@ -104,8 +105,56 @@ func handleClipnotify(args []string) {
 	clipboard.HandleClipNotify()
 }
 
+func shortRev(rev string) string {
+	if len(rev) > 7 {
+		return rev[:7]
+	}
+	return rev
+}
+
+func formatDotsStatusLine(localRev, remoteRev string) string {
+	localShort := shortRev(localRev)
+	if remoteRev == "" {
+		return fmt.Sprintf("matus-dots %s", localShort)
+	}
+	remoteShort := shortRev(remoteRev)
+	if localShort == remoteShort || strings.HasPrefix(remoteRev, localRev) || strings.HasPrefix(localRev, remoteRev) {
+		return fmt.Sprintf("matus-dots %s (up to date)", localShort)
+	}
+	return fmt.Sprintf("matus-dots %s (outdated, latest %s)", localShort, remoteShort)
+}
+
+func formatDotsVersion() string {
+	dir, _, err := dots.ResolveDotsDir("", false)
+	var localRev string
+	if err == nil {
+		localRev = dots.GitHeadRev(dir)
+	}
+	if localRev == "" {
+		localRev = dots.LoadState().LastRev
+	}
+	if localRev == "" {
+		return "matus-dots not found"
+	}
+	remoteRev := dots.GitRemoteHeadRev(dir, dots.DefaultRepoURL, 3*time.Second)
+	return formatDotsStatusLine(localRev, remoteRev)
+}
+
+func formatPackageInfo() string {
+	name, ver := detectMatusPackageInfo()
+	if name == "" {
+		return "matus-shell source/local"
+	}
+	if ver != "" {
+		return fmt.Sprintf("matus-shell %s %s", name, ver)
+	}
+	return fmt.Sprintf("matus-shell %s", name)
+}
+
 func printVersion() {
 	fmt.Printf("matus %s\n", version)
+	fmt.Println(formatPackageInfo())
+	fmt.Println(formatDotsVersion())
 	fmt.Println(depVersion("qs", "--version"))
 	fmt.Println(depVersion("hyprctl", "version"))
 	fmt.Println(depVersion("matugen", "--version"))
@@ -279,7 +328,7 @@ func commandList() []command {
 		{name: "kill", group: "Daemon", short: "Stop daemon and Quickshell", help: killHelp, run: handleKill},
 		{name: "doctor", group: "Daemon", short: "Check Arch dependencies, fonts, shaders, and runtime health", help: doctorHelp, run: handleDoctor},
 		{name: "setup", group: "Setup", short: "Interactively install optional Matushell dotfiles (TUI)", help: setupHelp, run: handleSetup},
-		{name: "update", group: "Setup", short: "Upgrade matus-shell and optionally update dotfiles (TUI)", help: updateHelp, run: handleUpdate},
+		{name: "update", group: "Setup", short: "Update system (matus-shell-git / matus-shell) and optionally update dotfiles (TUI)", help: updateHelp, run: handleUpdate},
 		{name: "logs", group: "Daemon", short: "View or follow daemon logs", help: logsHelp, run: handleLogs},
 		{name: "screenshot", group: "Capture", short: "Capture fullscreen or region screenshot", help: screenshotHelp, run: handleScreenshot},
 		{name: "record", group: "Capture", short: "Start, stop, pause, or inspect screen recording", help: recordHelp, run: handleRecord},
