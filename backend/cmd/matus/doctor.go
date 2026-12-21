@@ -62,9 +62,7 @@ var coreArchDeps = []archDep{
 	{pkg: "qt6-m3shapes-git", aliases: []string{"qt6-m3shapes"}, aur: true, required: true, purpose: "Material 3 Expressive shapes"},
 	{pkg: "qt6-base", required: true, purpose: "Qt6 core libraries"},
 	{pkg: "qt6-declarative", required: true, purpose: "Qt6 QML/Quick runtime"},
-	{pkg: "qt6-shadertools", required: true, purpose: "Qt6 shader compiler (qsb)"},
 	{pkg: "qt6-svg", required: true, purpose: "Qt6 SVG support"},
-	{pkg: "qt6-tools", required: true, purpose: "Qt6 tooling"},
 	{pkg: "qt6-wayland", required: true, purpose: "Qt6 Wayland QPA plugin"},
 	{pkg: "pipewire", required: true, purpose: "Audio server"},
 	{pkg: "wireplumber", required: true, purpose: "PipeWire session manager"},
@@ -75,7 +73,6 @@ var coreArchDeps = []archDep{
 	{pkg: "wl-clipboard", bin: "wl-paste", required: true, purpose: "Wayland clipboard utilities"},
 	{pkg: "libnotify", bin: "notify-send", required: true, purpose: "Desktop notifications"},
 	{pkg: "jq", bin: "jq", required: true, purpose: "JSON CLI utility"},
-	{pkg: "curl", bin: "curl", required: true, purpose: "HTTP transfer tool"},
 }
 
 var featureArchDeps = []archDep{
@@ -584,23 +581,22 @@ func checkRuntime(section string) []doctorCheck {
 	mgr := supervisor.NewManager()
 	target := mgr.QSTargetArgs()
 	var shellDir string
-	if len(target) == 2 && target[0] == "-p" {
-		if _, err := os.Stat(target[1]); err == nil {
-			shellDir = filepath.Dir(target[1])
-			checks = append(checks, doctorCheck{
-				Section: section,
-				Name:    "shell.qml",
-				Status:  statusOK,
-				Detail:  target[1],
-			})
-		} else {
-			checks = append(checks, doctorCheck{
-				Section: section,
-				Name:    "shell.qml",
-				Status:  statusFail,
-				Detail:  fmt.Sprintf("not found at %s", target[1]),
-			})
-		}
+	shellPath := resolveShellQMLPath(target)
+	if shellPath != "" {
+		shellDir = filepath.Dir(shellPath)
+		checks = append(checks, doctorCheck{
+			Section: section,
+			Name:    "shell.qml",
+			Status:  statusOK,
+			Detail:  shellPath,
+		})
+	} else if len(target) == 2 && target[0] == "-p" {
+		checks = append(checks, doctorCheck{
+			Section: section,
+			Name:    "shell.qml",
+			Status:  statusFail,
+			Detail:  fmt.Sprintf("not found at %s", target[1]),
+		})
 	} else {
 		checks = append(checks, doctorCheck{
 			Section: section,
@@ -645,6 +641,31 @@ func checkRuntime(section string) []doctorCheck {
 	}
 
 	return checks
+}
+
+func resolveShellQMLPath(target []string) string {
+	if len(target) != 2 {
+		return ""
+	}
+	if target[0] == "-p" {
+		if _, err := os.Stat(target[1]); err == nil {
+			return target[1]
+		}
+		return ""
+	}
+	if target[0] == "-c" {
+		if cfgDir, err := os.UserConfigDir(); err == nil {
+			p := filepath.Join(cfgDir, "quickshell", target[1], "shell.qml")
+			if _, err := os.Stat(p); err == nil {
+				return p
+			}
+		}
+		p := filepath.Join("/etc/xdg/quickshell", target[1], "shell.qml")
+		if _, err := os.Stat(p); err == nil {
+			return p
+		}
+	}
+	return ""
 }
 
 func checkCompiledShaders(section, shellDir string) doctorCheck {
