@@ -37,7 +37,7 @@ Item {
         {
             id: "dock",
             icon: "bottom_drawer",
-            title: "Dock",
+            title: "Dock & Launcher",
             shape: MaterialShape.Shape.Cookie4Sided
         },
         {

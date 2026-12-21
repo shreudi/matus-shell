@@ -19,6 +19,7 @@ MatusConnectedRect {
 
     property var tone: null
     readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
+    readonly property bool _compact: QsWindow.window?.compactRows ?? false
 
     readonly property bool _simple: MatusConfig.launcher.style === "simple"
     readonly property bool _spotlight: MatusConfig.launcher.mode === "spotlight"
@@ -46,7 +47,7 @@ MatusConnectedRect {
     signal styleSelected(string style)
 
     Layout.fillWidth: true
-    implicitHeight: Math.round(450 * Theming.paddingMultiplier)
+    implicitHeight: root._compact ? Math.round(520 * Theming.paddingMultiplier) : Math.round(450 * Theming.paddingMultiplier)
     color: root.effTone.row
 
     ColumnLayout {
@@ -67,7 +68,7 @@ MatusConnectedRect {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.minimumHeight: Math.round(230 * Theming.paddingMultiplier)
+            Layout.minimumHeight: root._compact ? Math.round(190 * Theming.paddingMultiplier) : Math.round(230 * Theming.paddingMultiplier)
             radius: Math.round(12 * Theming.radiusMultiplier)
             color: root.effTone.bg
 
@@ -301,11 +302,13 @@ MatusConnectedRect {
             }
         }
 
-        // Mode & style pickers side by side
-        RowLayout {
+        // Mode & style pickers side by side in Hub, stacked in compact drawer
+        GridLayout {
             Layout.fillWidth: true
             Layout.topMargin: Math.round(6 * Theming.spacingMultiplier)
-            spacing: Math.round(12 * Theming.spacingMultiplier)
+            columns: root._compact ? 1 : 2
+            columnSpacing: Math.round(12 * Theming.spacingMultiplier)
+            rowSpacing: Math.round(8 * Theming.spacingMultiplier)
 
             HubOptionGrid {
                 Layout.fillWidth: true

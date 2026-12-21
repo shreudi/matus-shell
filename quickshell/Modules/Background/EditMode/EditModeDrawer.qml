@@ -31,6 +31,8 @@ Item {
             return widgetsDrawerComp
         if (section === "bar")
             return barDrawerComp
+        if (section === "dock")
+            return dockDrawerComp
         return placeholderComp
     }
 
@@ -208,6 +210,17 @@ Item {
             chapterSlug: "bar"
             title: "Status Bar"
             subtitle: "Layout, look & widgets"
+            onOpenFullSettings: route => root._openFullSettings(route)
+        }
+    }
+
+    Component {
+        id: dockDrawerComp
+
+        EditHubSectionDrawer {
+            chapterSlug: "dock"
+            title: "Dock & Launcher"
+            subtitle: "Dock, launcher, look & icons"
             onOpenFullSettings: route => root._openFullSettings(route)
         }
     }
