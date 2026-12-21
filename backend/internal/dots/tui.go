@@ -346,18 +346,14 @@ type setupModel struct {
 // components and previewing conflicts before applying.
 func RunSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed map[string]bool, title string) ([]Component, bool, error) {
 	sel := make(map[string]bool, len(m.Components))
-	missing := make(map[string][]string, len(m.Components))
 	for _, c := range m.Components {
 		if preselect != nil {
 			sel[c.ID] = preselect[c.ID]
 		} else {
 			sel[c.ID] = c.Default
 		}
-		if len(c.OptionalDeps) > 0 {
-			_, miss := CheckOptionalDeps(c.OptionalDeps)
-			missing[c.ID] = miss
-		}
 	}
+	missing := CheckManifestOptionalDeps(m.Components)
 	model := setupModel{
 		title:       title,
 		dotsDir:     dotsDir,
