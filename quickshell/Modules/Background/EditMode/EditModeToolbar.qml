@@ -41,12 +41,6 @@ Item {
             shape: MaterialShape.Shape.Cookie4Sided
         },
         {
-            id: "wallpaper",
-            icon: "wallpaper",
-            title: "Wallpaper",
-            shape: MaterialShape.Shape.SoftBurst
-        },
-        {
             id: "style",
             icon: "palette",
             title: "Style",
