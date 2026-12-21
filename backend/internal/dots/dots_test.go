@@ -678,7 +678,7 @@ func TestTUIViewsRenderCleanly(t *testing.T) {
 	t.Run("apply view shows progress percentage", func(t *testing.T) {
 		m := applyModel{
 			chosen:  []Component{{ID: "fish", Name: "Fish"}},
-			results: []ApplyResult{{ComponentID: "fish", Copied: []string{"~/.config/fish"}}},
+			summary: ApplySummary{Results: []ApplyResult{{ComponentID: "fish", Copied: []string{"~/.config/fish"}}}},
 			index:   1,
 			done:    true,
 			width:   76,

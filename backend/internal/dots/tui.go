@@ -96,6 +96,17 @@ func clampWidth(w int) int {
 	return w
 }
 
+func calcBarWidth(width int) int {
+	barWidth := width - 34
+	if barWidth < 18 {
+		return 18
+	}
+	if barWidth > 36 {
+		return 36
+	}
+	return barWidth
+}
+
 func renderProgressBar(width int, fraction float64) string {
 	if width < 8 {
 		width = 8
@@ -152,18 +163,19 @@ func renderLogoBanner(title, subtitle string, extraLines ...string) string {
 }
 
 func renderCompactHeader(title, subtitle, rightPill string, innerWidth int) string {
-	left := styleBrand.Render("◆ " + title)
+	titleLine := styleBrand.Render("◆ " + title)
+	left := titleLine
 	if subtitle != "" {
 		left += "\n" + styleSubtitle.Render(subtitle)
 	}
 	if rightPill == "" {
 		return styleHeaderCard.Width(innerWidth).Render(left)
 	}
-	gap := innerWidth - lipgloss.Width(left) - lipgloss.Width(rightPill) - 4
+	gap := innerWidth - lipgloss.Width(titleLine) - lipgloss.Width(rightPill) - 4
 	if gap < 1 {
 		return styleHeaderCard.Width(innerWidth).Render(left + "\n" + rightPill)
 	}
-	topLine := styleBrand.Render("◆ "+title) + strings.Repeat(" ", gap) + rightPill
+	topLine := titleLine + strings.Repeat(" ", gap) + rightPill
 	if subtitle != "" {
 		topLine += "\n" + styleSubtitle.Render(subtitle)
 	}
@@ -271,13 +283,7 @@ func (m syncModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m syncModel) View() string {
-	barWidth := m.width - 34
-	if barWidth < 18 {
-		barWidth = 18
-	}
-	if barWidth > 36 {
-		barWidth = 36
-	}
+	barWidth := calcBarWidth(m.width)
 	spin := styleAccent.Render(spinnerFrames[m.frame%len(spinnerFrames)])
 	elapsed := time.Since(m.startedAt).Round(100 * time.Millisecond)
 
@@ -584,9 +590,9 @@ func (m setupModel) View() string {
 		case "skip":
 			skipCount++
 		}
-		lines = append(lines, fmt.Sprintf("%s %-12s %s %s  %s",
+		lines = append(lines, fmt.Sprintf("%s %s %s %s  %s",
 			styleChecked.Render("•"),
-			styleActiveRow.Render(c.Name),
+			styleActiveRow.Width(12).Render(c.Name),
 			styleMuted.Render("→"),
 			styleText.Render(c.Target),
 			status,
@@ -601,9 +607,9 @@ func (m setupModel) View() string {
 			case "skip":
 				skipCount++
 			}
-			lines = append(lines, fmt.Sprintf("  %s %-10s %s %s  %s",
+			lines = append(lines, fmt.Sprintf("  %s %s %s %s  %s",
 				styleMuted.Render("+"),
-				styleMuted.Render(ex.Source),
+				styleMuted.Width(10).Render(ex.Source),
 				styleMuted.Render("→"),
 				styleMuted.Render(ex.Target),
 				exStatus,
@@ -661,18 +667,14 @@ type applyStepMsg struct {
 }
 
 type applyModel struct {
-	dotsDir         string
-	chosen          []Component
-	opts            ApplyOptions
-	results         []ApplyResult
-	index           int
-	frame           int
-	width           int
-	done            bool
-	hadErr          bool
-	needsHyprReload bool
-	hints           []string
-	installedIDs    []string
+	dotsDir string
+	chosen  []Component
+	opts    ApplyOptions
+	index   int
+	frame   int
+	width   int
+	done    bool
+	summary ApplySummary
 }
 
 // ApplySummary captures the final outcome of RunApplyTUI.
@@ -698,14 +700,7 @@ func RunApplyTUI(dotsDir string, chosen []Component, opts ApplyOptions) (ApplySu
 	if err != nil {
 		return ApplySummary{}, err
 	}
-	res := finalModel.(applyModel)
-	return ApplySummary{
-		InstalledIDs:    res.installedIDs,
-		Hints:           res.hints,
-		HadErr:          res.hadErr,
-		NeedsHyprReload: res.needsHyprReload,
-		Results:         res.results,
-	}, nil
+	return finalModel.(applyModel).summary, nil
 }
 
 func (m applyModel) runStep(idx int) tea.Cmd {
@@ -740,16 +735,16 @@ func (m applyModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, doTick()
 	case applyStepMsg:
 		r := msg.result
-		m.results = append(m.results, r)
+		m.summary.Results = append(m.summary.Results, r)
 		if r.Err != nil {
-			m.hadErr = true
+			m.summary.HadErr = true
 		} else {
-			m.installedIDs = append(m.installedIDs, r.ComponentID)
+			m.summary.InstalledIDs = append(m.summary.InstalledIDs, r.ComponentID)
 			if r.NeedsHyprReload {
-				m.needsHyprReload = true
+				m.summary.NeedsHyprReload = true
 			}
 		}
-		m.hints = append(m.hints, r.Hints...)
+		m.summary.Hints = append(m.summary.Hints, r.Hints...)
 		m.index = msg.index + 1
 		if m.index >= len(m.chosen) {
 			m.done = true
@@ -762,20 +757,14 @@ func (m applyModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m applyModel) View() string {
 	total := len(m.chosen)
-	done := len(m.results)
+	done := len(m.summary.Results)
 	frac := 0.0
 	if total > 0 {
 		frac = float64(done) / float64(total)
 	}
 	pct := int(frac*100 + 0.5)
 
-	barWidth := m.width - 36
-	if barWidth < 18 {
-		barWidth = 18
-	}
-	if barWidth > 36 {
-		barWidth = 36
-	}
+	barWidth := calcBarWidth(m.width)
 
 	spin := styleAccent.Render(spinnerFrames[m.frame%len(spinnerFrames)])
 	statusLine := fmt.Sprintf("%s Finishing…", spin)
@@ -786,7 +775,7 @@ func (m applyModel) View() string {
 		}
 		statusLine = fmt.Sprintf("%s %s %s…", spin, prefix, styleActiveRow.Render(m.chosen[m.index].Name))
 	} else if m.done {
-		if m.hadErr {
+		if m.summary.HadErr {
 			statusLine = styleError.Render("✗ Completed with errors")
 		} else if m.opts.DryRun {
 			statusLine = styleChecked.Render("✓ Dry run complete")
@@ -808,13 +797,13 @@ func (m applyModel) View() string {
 	)
 
 	var logLines []string
-	for i, r := range m.results {
+	for i, r := range m.summary.Results {
 		name := r.ComponentID
 		if i < len(m.chosen) {
 			name = m.chosen[i].Name
 		}
 		if r.Err != nil {
-			logLines = append(logLines, fmt.Sprintf("  %s %-12s %s", styleError.Render("✗"), styleError.Render(name), styleMuted.Render(r.Err.Error())))
+			logLines = append(logLines, fmt.Sprintf("  %s %s %s", styleError.Render("✗"), styleError.Width(12).Render(name), styleMuted.Render(r.Err.Error())))
 			continue
 		}
 		meta := ""
@@ -828,7 +817,7 @@ func (m applyModel) View() string {
 		if m.opts.DryRun {
 			icon = styleInfoBadge.Render("•")
 		}
-		logLines = append(logLines, fmt.Sprintf("  %s %-12s %s%s", icon, styleText.Render(name), styleMuted.Render(strings.Join(r.Copied, ", ")), meta))
+		logLines = append(logLines, fmt.Sprintf("  %s %s %s%s", icon, styleText.Width(12).Render(name), styleMuted.Render(strings.Join(r.Copied, ", ")), meta))
 	}
 
 	content := header
@@ -1031,13 +1020,14 @@ type doctorScanModel struct {
 	startedAt time.Time
 	width     int
 	done      bool
+	cancelled bool
 	report    DoctorReportData
 }
 
 // RunDoctorScanTUI runs the diagnostic callback while showing the Matus ASCII
-// logo, animated spinner, and sliding progress bar, then prints the final
-// rounded TUI report.
-func RunDoctorScanTUI(version string, run func() DoctorReportData) DoctorReportData {
+// logo, animated spinner, and sliding progress bar, then returns the report
+// and whether the user cancelled with ctrl+c.
+func RunDoctorScanTUI(version string, run func() DoctorReportData) (DoctorReportData, bool) {
 	m := doctorScanModel{
 		version:   version,
 		run:       run,
@@ -1047,9 +1037,10 @@ func RunDoctorScanTUI(version string, run func() DoctorReportData) DoctorReportD
 	p := tea.NewProgram(m)
 	finalModel, err := p.Run()
 	if err != nil {
-		return run()
+		return run(), false
 	}
-	return finalModel.(doctorScanModel).report
+	res := finalModel.(doctorScanModel)
+	return res.report, res.cancelled
 }
 
 func (m doctorScanModel) Init() tea.Cmd {
@@ -1075,6 +1066,7 @@ func (m doctorScanModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	case tea.KeyMsg:
 		if msg.String() == "ctrl+c" {
+			m.cancelled = true
 			return m, tea.Quit
 		}
 	}
@@ -1082,13 +1074,7 @@ func (m doctorScanModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m doctorScanModel) View() string {
-	barWidth := m.width - 34
-	if barWidth < 18 {
-		barWidth = 18
-	}
-	if barWidth > 36 {
-		barWidth = 36
-	}
+	barWidth := calcBarWidth(m.width)
 	spin := styleAccent.Render(spinnerFrames[m.frame%len(spinnerFrames)])
 	elapsed := time.Since(m.startedAt).Round(100 * time.Millisecond)
 
@@ -1182,7 +1168,7 @@ func RenderDoctorReportTUI(report DoctorReportData) string {
 		default:
 			icon = styleMuted.Render("•")
 		}
-		line := fmt.Sprintf("  %s %-28s", icon, nameStyle.Render(c.Name))
+		line := fmt.Sprintf("  %s %s", icon, nameStyle.Width(28).Render(c.Name))
 		if c.Detail != "" {
 			line += " " + styleMuted.Render(c.Detail)
 		}

@@ -122,14 +122,17 @@ func handleDoctor(args []string) {
 		}
 	}
 
-	useTUI := !jsonOut && !noColor && shouldUseColor()
+	useTUI := !jsonOut && !noColor && shouldUseColor(os.Stdout)
 	var report doctorReport
 	if useTUI {
 		var scanned doctorReport
-		tuiData := dots.RunDoctorScanTUI(version, func() dots.DoctorReportData {
+		tuiData, cancelled := dots.RunDoctorScanTUI(version, func() dots.DoctorReportData {
 			scanned = runDoctor()
 			return toDoctorReportData(scanned)
 		})
+		if cancelled {
+			os.Exit(130)
+		}
 		report = scanned
 		fmt.Print(dots.RenderDoctorReportTUI(tuiData))
 	} else {
@@ -170,15 +173,22 @@ func toDoctorReportData(r doctorReport) dots.DoctorReportData {
 	}
 }
 
-func shouldUseColor() bool {
-	if os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb" {
+func isTTY(f *os.File) bool {
+	if f == nil {
 		return false
 	}
-	fi, err := os.Stdout.Stat()
+	fi, err := f.Stat()
 	if err != nil {
 		return false
 	}
 	return (fi.Mode() & os.ModeCharDevice) != 0
+}
+
+func shouldUseColor(f *os.File) bool {
+	if os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb" {
+		return false
+	}
+	return isTTY(f)
 }
 
 func parseOSRelease(data string) map[string]string {
