@@ -67,7 +67,6 @@ RowLayout {
     }
 
     spacing: root._hasPlayer ? Math.round(14 * Theming.spacingMultiplier) : 0
-    implicitWidth: (root._hasPlayer ? (thumbWrapper.width + spacing) : 0) + root._textWidth
 
     Component.onCompleted: root._updateGlance()
 
