@@ -1,0 +1,576 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Effects
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import qs.Core
+import qs.Services
+import qs.Components.Animations
+import qs.Components.Visual
+import qs.Modules.Lockscreen.Components
+
+WlSessionLockSurface {
+    id: root
+
+    required property WlSessionLock lock
+    readonly property bool isPrimary: root.screen === Quickshell.screens[0]
+
+    readonly property real _fieldWidth: Math.round(360 * Theming.paddingMultiplier)
+    readonly property real _topMargin: Math.round(96 * Theming.paddingMultiplier)
+    readonly property real _sideMargin: Math.round(72 * Theming.paddingMultiplier)
+    readonly property real _bottomMargin: Math.round(56 * Theming.paddingMultiplier)
+
+    readonly property color _resolvedBlurColor: (MatusConfig.configLoaded && MatusConfig.lockscreen.blurColor === "shadow") ? Theming.shadow : Theming.surface
+    property real _bgBlur: 0.0
+    property real _bgScale: 1.035
+    property bool _anyHolding: false
+    property bool _surfaceReady: false
+    readonly property var _player: MatusMprisService.activePlayer
+
+    // Parallax matches desktop wallpaper 1:1 to avoid transition nudge
+    readonly property string _monName: root.screen ? root.screen.name : ""
+    readonly property bool _parallaxActive: MatusConfig.configLoaded && MatusConfig.lockscreen.parallaxEnabled && MatusConfig.wallpaper.parallaxEnabled && MatusConfig.wallpaper.parallaxZoom > 1.0
+    readonly property real _parallaxZoom: root._parallaxActive ? MatusConfig.wallpaper.parallaxZoom : 1.0
+    readonly property int _parallaxChunkSize: 10
+    readonly property int _currentLockWsId: {
+        if (root._monName && MatusLockService.temporaryWorkspaces[root._monName] !== undefined)
+            return Math.max(1, MatusLockService.temporaryWorkspaces[root._monName])
+        return Math.max(1, Hyprland.monitorFor(root.screen)?.activeWorkspace?.id ?? 1)
+    }
+    readonly property real _lockWsFraction: Math.max(0, Math.min(1, ((root._currentLockWsId - 1) % root._parallaxChunkSize) / (root._parallaxChunkSize - 1)))
+    readonly property real _parallaxFractionX: (root._parallaxActive && !MatusConfig.wallpaper.parallaxVertical) ? root._lockWsFraction : 0.5
+    readonly property real _parallaxFractionY: (root._parallaxActive && MatusConfig.wallpaper.parallaxVertical) ? root._lockWsFraction : 0.5
+
+    function _restoreFocus(): void {
+        if (!keyHandler.activeFocus)
+            keyHandler.forceActiveFocus()
+    }
+
+    color: "transparent"
+    Component.onCompleted: root._restoreFocus()
+
+    // Intro animation
+    ParallelAnimation {
+        id: initAnim
+
+        running: true
+
+        NumberAnimation {
+            target: root
+            property: "_bgBlur"
+            from: 0.0
+            to: 1.0
+            duration: MatusMotion.durationMedium4
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: MatusMotion.curveStandardDecel
+        }
+
+        NumberAnimation {
+            target: root
+            property: "_bgScale"
+            from: 1.035
+            to: 1.000
+            duration: MatusMotion.durationLong4
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: MatusMotion.curveEmphasizedDecel
+        }
+
+        SequentialAnimation {
+            PauseAnimation {
+                duration: MatusMotion.durationShort2
+            }
+
+            ParallelAnimation {
+                NumberAnimation {
+                    target: content
+                    property: "opacity"
+                    from: 0
+                    to: 1
+                    duration: MatusMotion.durationFastEffects
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: MatusMotion.curveDefaultEffects
+                }
+
+                NumberAnimation {
+                    target: content
+                    property: "scale"
+                    from: 0.94
+                    to: 1.0
+                    duration: MatusMotion.durationFastSpatial
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: MatusMotion.curveFastSpatial
+                }
+
+                NumberAnimation {
+                    target: contentSlide
+                    property: "y"
+                    from: Math.round(16 * Theming.paddingMultiplier)
+                    to: 0
+                    duration: MatusMotion.durationFastSpatial
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: MatusMotion.curveFastSpatial
+                }
+            }
+
+            ScriptAction {
+                script: root._surfaceReady = true
+            }
+        }
+    }
+
+    // Unlock exit animation
+    ParallelAnimation {
+        id: unlockAnim
+
+        running: false
+
+        NumberAnimation {
+            target: content
+            property: "opacity"
+            to: 0
+            duration: MatusMotion.durationFastEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: MatusMotion.curveDefaultEffects
+        }
+
+        NumberAnimation {
+            target: content
+            property: "scale"
+            to: 0.96
+            duration: MatusMotion.durationFastSpatial
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: MatusMotion.curveFastSpatial
+        }
+
+        NumberAnimation {
+            target: root
+            property: "_bgBlur"
+            to: 0.0
+            duration: MatusMotion.durationMedium4
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: MatusMotion.curveStandardDecel
+        }
+
+        NumberAnimation {
+            target: root
+            property: "_bgScale"
+            to: 1.035
+            duration: MatusMotion.durationMedium4
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: MatusMotion.curveStandardDecel
+        }
+    }
+
+    // Focus sink for outside clicks
+    MouseArea {
+        anchors.fill: parent
+        hoverEnabled: true
+        onClicked: root._restoreFocus()
+    }
+
+    // Base tint behind blur
+    Rectangle {
+        anchors.fill: parent
+        color: root._resolvedBlurColor
+        opacity: root._bgBlur * (MatusConfig.configLoaded ? (MatusConfig.lockscreen.tintStrength / 100) : 0.0)
+    }
+
+    // Wallpaper source matching desktop parallax
+    Item {
+        id: wallpaperViewport
+
+        anchors.fill: parent
+        clip: true
+        scale: root._bgScale
+        transformOrigin: Item.Center
+        visible: false
+
+        Image {
+            id: wallpaperSource
+
+            property bool _loadFailed: false
+            readonly property url _defaultWallpaper: Qt.resolvedUrl("../../assets/wallpaper/matushell.png")
+            readonly property real _cacheZoom: (MatusConfig.wallpaper.parallaxEnabled && MatusConfig.wallpaper.parallaxZoom > 1.0) ? MatusConfig.wallpaper.parallaxZoom : 1.0
+
+            width: root._parallaxActive ? (parent.width * root._parallaxZoom) : parent.width
+            height: root._parallaxActive ? (parent.height * root._parallaxZoom) : parent.height
+            x: root._parallaxActive ? (-(width - parent.width) * root._parallaxFractionX) : 0
+            y: root._parallaxActive ? (-(height - parent.height) * root._parallaxFractionY) : 0
+            source: (!wallpaperSource._loadFailed && MatusWallpaperService.stillImageUrl !== "") ? MatusWallpaperService.stillImageUrl : wallpaperSource._defaultWallpaper
+            fillMode: Image.PreserveAspectCrop
+            // Synchronous decode prevents a black flash when locking
+            asynchronous: false
+            cache: true
+            sourceSize: Qt.size(Math.round(parent.width * wallpaperSource._cacheZoom * Screen.devicePixelRatio), Math.round(parent.height * wallpaperSource._cacheZoom * Screen.devicePixelRatio))
+            onStatusChanged: {
+                if (status === Image.Error)
+                    wallpaperSource._loadFailed = true
+                else if (status === Image.Ready)
+                    wallpaperSource._loadFailed = false
+            }
+
+            Connections {
+                function onStillImageUrlChanged() {
+                    wallpaperSource._loadFailed = false
+                }
+
+                target: MatusWallpaperService
+            }
+        }
+    }
+
+    // Blur, scrim, and vignette stack
+    Item {
+        id: blurContainer
+
+        anchors.fill: parent
+        opacity: 1.0
+
+        ShaderEffectSource {
+            id: wallpaperSourceItem
+
+            anchors.fill: parent
+            sourceItem: wallpaperViewport
+            smooth: true
+            visible: false
+        }
+
+        MultiEffect {
+            id: wallpaperBlur
+
+            anchors.fill: parent
+            source: wallpaperSourceItem
+            scale: 1.0
+            blurEnabled: MatusConfig.configLoaded ? MatusConfig.lockscreen.blurStrength > 0 : true
+            blur: (MatusConfig.configLoaded ? (MatusConfig.lockscreen.blurStrength / 100) : 1.0) * root._bgBlur
+            blurMax: 64
+            blurMultiplier: 1.0
+            autoPaddingEnabled: false
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: Theming.withAlpha(root._resolvedBlurColor, MatusConfig.configLoaded ? (MatusConfig.lockscreen.tintStrength / 100) : 0.0)
+            opacity: root._bgBlur
+        }
+
+        ShaderEffect {
+            id: vignetteShader
+
+            readonly property color vignetteColor: (MatusConfig.configLoaded && MatusConfig.lockscreen.vignetteColor === "surface") ? Theming.surface : Theming.shadow
+            readonly property real innerRadius: 0.35
+            readonly property real maxAlpha: 0.60
+
+            anchors.fill: parent
+            opacity: (MatusConfig.configLoaded ? (MatusConfig.lockscreen.vignetteStrength / 100) : 0.65) * root._bgBlur
+            visible: opacity > 0
+            blending: true
+            fragmentShader: Qt.resolvedUrl("../../Shaders/qsb/lockvignette.frag.qsb")
+        }
+    }
+
+    // Unlock ripple wave
+    LockRippleEffect {
+        id: rippleEffect
+
+        anchors.fill: parent
+        visible: root.isPrimary
+        z: 2
+    }
+
+    // Password key input handler
+    FocusScope {
+        id: keyHandler
+
+        enabled: true
+        focus: true
+        Component.onCompleted: forceActiveFocus()
+        Keys.onPressed: function (event) {
+            event.accepted = true
+            if (event.key === Qt.Key_CapsLock) {
+                // Query daemon for real state — local toggles desync on auto-repeat
+                if (MatusDaemonService.isConnected)
+                    MatusDaemonService.send("get_keyboard_locks")
+                return
+            }
+
+            if (event.key === Qt.Key_Escape) {
+                MatusLockService.clearBuffer()
+                return
+            }
+
+            if (MatusLockService.isAuthenticating)
+                return
+            if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
+                return
+            if (event.key === Qt.Key_Backspace) {
+                if (MatusLockService.isError)
+                    MatusLockService.isError = false
+                MatusLockService.buffer = MatusLockService.buffer.slice(0, -1)
+                return
+            }
+            if (event.key === Qt.Key_Enter || event.key === Qt.Key_Return) {
+                MatusLockService.submitPassword()
+                return
+            }
+            if (event.text && event.text !== "" && event.text.length === 1) {
+                if (event.text.charCodeAt(0) < 32)
+                    return
+                if (MatusLockService.isError)
+                    MatusLockService.isError = false
+                MatusLockService.buffer += event.text
+            }
+        }
+    }
+
+    // Foreground lockscreen content
+    Item {
+        id: content
+
+        anchors.fill: parent
+        opacity: 0
+        scale: 1.0
+        transformOrigin: Item.Center
+        visible: root.isPrimary
+        z: 3
+
+        transform: Translate {
+            id: contentSlide
+        }
+
+        // Clock and glance/media stack (top-left)
+        ColumnLayout {
+            id: clockSection
+
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.leftMargin: root._sideMargin
+            anchors.topMargin: root._topMargin
+            spacing: 0
+
+            LockClock {
+                id: lockClock
+
+                visible: MatusConfig.configLoaded && MatusConfig.lockscreen.showClock
+            }
+
+            LockAtAGlance {
+                player: root._player
+                visible: MatusConfig.configLoaded && MatusConfig.lockscreen.showAtAGlance
+            }
+        }
+
+        // Notifications deck (top-right)
+        LockNotificationsCard {
+            anchors.right: parent.right
+            anchors.top: clockSection.top
+            anchors.topMargin: Math.round(30 * Theming.paddingMultiplier)
+            anchors.rightMargin: root._sideMargin
+            visible: MatusConfig.configLoaded && MatusConfig.lockscreen.showNotifications
+        }
+
+        // Auth column (bottom-center)
+        ColumnLayout {
+            id: authColumn
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: root._bottomMargin
+            spacing: Math.round(14 * Theming.spacingMultiplier)
+
+            MatusMaskedImage {
+                Layout.alignment: Qt.AlignHCenter
+                implicitWidth: Math.round(76 * Theming.paddingMultiplier)
+                implicitHeight: Math.round(76 * Theming.paddingMultiplier)
+                radius: width / 2
+                color: Theming.withAlpha(Theming.surfaceContainerHigh, 0.5)
+                source: MatusFaceService.faceUrl
+                sourceSize: Qt.size(Math.round(implicitWidth * Screen.devicePixelRatio), Math.round(implicitHeight * Screen.devicePixelRatio))
+                cache: false
+                fallbackIcon: "person"
+                fallbackIconColor: Theming.surfaceOn
+                fallbackIconSize: Math.round(38 * Theming.fontMultiplier)
+                fallbackIconFill: 1
+                visible: MatusConfig.configLoaded && MatusConfig.lockscreen.showAvatar
+            }
+
+            MatusText {
+                Layout.alignment: Qt.AlignHCenter
+                text: MatusSystemService.username || (MatusLockService.userName ? MatusLockService.userName : "User")
+                size: Math.round(Theming.fontSizeLarge * 1.25)
+                weight: MatusText.Weight.DemiBold
+                color: Theming.surfaceOn
+            }
+
+            LockPasswordField {
+                id: passwordField
+
+                Layout.alignment: Qt.AlignHCenter
+                maxWidth: root._fieldWidth
+                buffer: MatusLockService.buffer
+                isError: MatusLockService.isError
+                isAuthenticating: MatusLockService.isAuthenticating
+                isCapsLock: MatusLockService.capsLock
+                onSubmitted: {
+                    MatusLockService.submitPassword()
+                    root._restoreFocus()
+                }
+                onFocusRequested: root._restoreFocus()
+            }
+
+            RowLayout {
+                id: hintRow
+
+                Layout.alignment: Qt.AlignHCenter
+                spacing: Theming.spacingSm
+                opacity: root._anyHolding ? 1 : Theming.opacityHint
+
+                MatusIcon {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: "touch_app"
+                    color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
+                    font.pixelSize: Theming.fontSizeSmallie
+                }
+
+                MatusText {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: root._anyHolding ? "Hold to confirm..." : "Hold destructive actions to confirm"
+                    color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
+                    size: Theming.fontSizeSmallie
+                }
+
+                Behavior on opacity {
+                    MatusAnim {
+                        type: MatusAnim.FastEffects
+                    }
+                }
+            }
+        }
+
+        // Quick tools pill (bottom-left)
+        LockQuickTools {
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: root._sideMargin
+            anchors.bottomMargin: root._bottomMargin
+            visible: MatusConfig.configLoaded && MatusConfig.lockscreen.showQuickTools
+            onFocusRequested: root._restoreFocus()
+        }
+
+        // Power menu pill (bottom-right)
+        LockPowerMenu {
+            id: powerMenu
+
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.rightMargin: root._sideMargin
+            anchors.bottomMargin: root._bottomMargin
+            visible: MatusConfig.configLoaded && MatusConfig.lockscreen.showPowerMenu
+            onFocusRequested: root._restoreFocus()
+            onAnyHoldingChanged: root._anyHolding = powerMenu.anyHolding
+        }
+    }
+
+    // Status pill and error toast (top-center)
+    LockToast {
+        id: toast
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: Math.round(24 * Theming.paddingMultiplier)
+        z: 4
+        opacity: 0
+        visible: root.isPrimary
+
+        transform: Translate {
+            id: toastSlide
+        }
+    }
+
+    RevealAnim {
+        target: toast
+        trigger: root._surfaceReady && root.isPrimary
+        slide: toastSlide
+        vertical: true
+        offset: -Math.round(18 * Theming.paddingMultiplier)
+        fromScale: 0.92
+        delayBase: 60
+    }
+
+    // Screen bezel corners
+    Item {
+        anchors.fill: parent
+        visible: MatusConfig.configLoaded && MatusConfig.appearance.screenCornerMode > 0
+        z: 1000
+
+        RoundCorner {
+            anchors.left: parent.left
+            anchors.top: parent.top
+            corner: RoundCorner.CornerEnum.TopLeft
+            implicitSize: MatusConfig.appearance.screenCornerRadius
+            color: "#000000"
+        }
+
+        RoundCorner {
+            anchors.right: parent.right
+            anchors.top: parent.top
+            corner: RoundCorner.CornerEnum.TopRight
+            implicitSize: MatusConfig.appearance.screenCornerRadius
+            color: "#000000"
+        }
+
+        RoundCorner {
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            corner: RoundCorner.CornerEnum.BottomLeft
+            implicitSize: MatusConfig.appearance.screenCornerRadius
+            color: "#000000"
+        }
+
+        RoundCorner {
+            anchors.bottom: parent.bottom
+            anchors.right: parent.right
+            corner: RoundCorner.CornerEnum.BottomRight
+            implicitSize: MatusConfig.appearance.screenCornerRadius
+            color: "#000000"
+        }
+    }
+
+    Connections {
+        function onUnlockingChanged() {
+            if (MatusLockService.unlocking) {
+                rippleEffect.startRipple(root.width / 2, root.height / 2)
+                unlockAnim.restart()
+            }
+        }
+
+        function onLockedChanged() {
+            if (MatusLockService.locked) {
+                root._bgBlur = 1.0
+                root._bgScale = 1.0
+                root._surfaceReady = true
+            } else {
+                root._surfaceReady = false
+                root._bgBlur = 0.0
+                root._bgScale = 1.035
+            }
+        }
+
+        function onIsErrorChanged() {
+            if (MatusLockService.isError) {
+                toast.show()
+                root._restoreFocus()
+            }
+        }
+
+        function onBufferChanged() {
+            if (MatusLockService.buffer !== "")
+                toast.dismiss()
+        }
+
+        target: MatusLockService
+    }
+}

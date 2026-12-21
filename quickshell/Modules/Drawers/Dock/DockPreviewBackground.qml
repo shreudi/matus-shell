@@ -1,0 +1,36 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import qs.Core
+import qs.Components.Visual
+
+Item {
+    id: root
+
+    property var drawers: null
+
+    readonly property bool _previewVisible: drawers ? drawers.previewBgVisible : false
+    readonly property real _contentX: drawers ? drawers.previewBgX : 0
+    readonly property real _contentY: drawers ? drawers.previewBgY : 0
+    readonly property real _contentWidth: drawers ? drawers.previewBgWidth : 0
+    readonly property real _contentHeight: drawers ? drawers.previewBgHeight : 0
+    readonly property real _floatOffsetY: drawers ? drawers.previewFloatOffsetY : 0
+
+    anchors.fill: parent
+    visible: root._previewVisible
+
+    Rectangle {
+        x: Math.round(root._contentX)
+        y: Math.round(root._contentY)
+        width: root._contentWidth
+        height: root._contentHeight
+        radius: MatusConfig.dock.floatRadius
+        color: Theming.surface
+
+        transform: Translate {
+            y: root._floatOffsetY
+        }
+
+        MatusShellShadow {}
+    }
+}

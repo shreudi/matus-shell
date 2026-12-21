@@ -1,0 +1,90 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import qs.Core
+import qs.Components.Visual
+
+FloatingWindow {
+    id: root
+
+    default property alias contentData: contentItem.data
+
+    property color surfaceColor: Theming.surface
+    property bool enableShadow: true
+    readonly property bool isOpen: visible && !closeTimer.running
+
+    signal closeRequested
+    signal closeFinished
+
+    function open() {
+        closeTimer.stop()
+        visible = true
+    }
+
+    function close() {
+        if (!visible || closeTimer.running)
+            return
+
+        // Anchor active regular workspace before unmap (gotcha #12)
+        const ws = Hyprland.focusedWorkspace
+        if (ws && ws.id > 0 && !ws.name.startsWith("special:"))
+            ws.activate()
+
+        closeTimer.restart()
+    }
+
+    function toggle() {
+        isOpen ? close() : open()
+    }
+
+    color: "transparent"
+    surfaceFormat.opaque: false
+
+    onCloseRequested: close()
+    onClosed: {
+        closeTimer.stop()
+        visible = false
+        closeFinished()
+    }
+
+    // Delay unmap so async Hyprland ws.activate commits first
+    Timer {
+        id: closeTimer
+
+        interval: 50
+        onTriggered: {
+            root.visible = false
+            root.closeFinished()
+        }
+    }
+
+    // Separate background from content so shadow doesn't distort content
+    Rectangle {
+        id: bgRect
+
+        anchors.fill: parent
+        color: root.surfaceColor
+        opacity: Theming.shellSurfaceOpacity
+
+        // Square surface: Hyprland decoration:rounding owns window corners
+        MatusShellShadow {
+            active: root.enableShadow
+        }
+    }
+
+    Item {
+        id: contentItem
+
+        anchors.fill: parent
+
+        // Hover sink to reset pointer velocity tracker under a stationary cursor (gotchas §14)
+        MouseArea {
+            anchors.fill: parent
+            z: 0
+            hoverEnabled: true
+            acceptedButtons: Qt.NoButton
+        }
+    }
+}

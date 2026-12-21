@@ -1,0 +1,47 @@
+# Quickshell runtime files
+*.state
+*.cache
+*.log
+quickshell.log
+
+# QML compilation
+*.qmlc
+*.jsc
+
+# Editor and IDE files
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Backup files
+*.bak
+*.backup
+*~
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Node.js (if using npm for tooling)
+node_modules/
+package-lock.json
+
+# Build artifacts
+build/
+dist/
+bin/
+backend/bin/
+*.o
+*.so
+*.qsb
+*.sock
+
+# heaptrack artifacts
+heaptrack.*

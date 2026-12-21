@@ -1,0 +1,753 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"net"
+	"os"
+	"os/exec"
+	"os/user"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"matus/internal/supervisor"
+)
+
+type checkStatus string
+
+const (
+	statusOK   checkStatus = "ok"
+	statusWarn checkStatus = "warn"
+	statusFail checkStatus = "fail"
+)
+
+type doctorCheck struct {
+	Section string      `json:"section"`
+	Name    string      `json:"name"`
+	Status  checkStatus `json:"status"`
+	Detail  string      `json:"detail,omitempty"`
+	Hint    string      `json:"hint,omitempty"`
+	Pkg     string      `json:"package,omitempty"`
+	AUR     bool        `json:"aur,omitempty"`
+}
+
+type doctorReport struct {
+	Distro          string        `json:"distro"`
+	IsArch          bool          `json:"is_arch"`
+	AURHelper       string        `json:"aur_helper,omitempty"`
+	Checks          []doctorCheck `json:"checks"`
+	Passed          int           `json:"passed"`
+	Warnings        int           `json:"warnings"`
+	Failed          int           `json:"failed"`
+	MissingPacman   []string      `json:"missing_pacman,omitempty"`
+	MissingAUR      []string      `json:"missing_aur,omitempty"`
+	InstallCommands []string      `json:"install_commands,omitempty"`
+}
+
+type archDep struct {
+	pkg      string
+	aliases  []string
+	bin      string
+	aur      bool
+	required bool
+	purpose  string
+}
+
+var coreArchDeps = []archDep{
+	{pkg: "quickshell", aliases: []string{"quickshell-git"}, bin: "qs", required: true, purpose: "QML shell framework"},
+	{pkg: "hyprland", aliases: []string{"hyprland-git"}, bin: "hyprctl", required: true, purpose: "Wayland compositor"},
+	{pkg: "matugen", aliases: []string{"matugen-bin", "matugen-git"}, bin: "matugen", required: true, purpose: "Material You color generation"},
+	{pkg: "qt6-m3shapes-git", aliases: []string{"qt6-m3shapes"}, aur: true, required: true, purpose: "Material 3 Expressive shapes"},
+	{pkg: "qt6-base", required: true, purpose: "Qt6 core libraries"},
+	{pkg: "qt6-declarative", required: true, purpose: "Qt6 QML/Quick runtime"},
+	{pkg: "qt6-shadertools", required: true, purpose: "Qt6 shader compiler (qsb)"},
+	{pkg: "qt6-svg", required: true, purpose: "Qt6 SVG support"},
+	{pkg: "qt6-tools", required: true, purpose: "Qt6 tooling"},
+	{pkg: "qt6-wayland", required: true, purpose: "Qt6 Wayland QPA plugin"},
+	{pkg: "pipewire", required: true, purpose: "Audio server"},
+	{pkg: "wireplumber", required: true, purpose: "PipeWire session manager"},
+	{pkg: "libpulse", required: true, purpose: "PulseAudio/PipeWire client library"},
+	{pkg: "networkmanager", required: true, purpose: "Network management"},
+	{pkg: "xdg-desktop-portal-hyprland", aliases: []string{"xdg-desktop-portal-hyprland-git"}, required: true, purpose: "Desktop portal for Hyprland"},
+	{pkg: "xdg-utils", bin: "xdg-open", required: true, purpose: "XDG desktop helpers"},
+	{pkg: "wl-clipboard", bin: "wl-paste", required: true, purpose: "Wayland clipboard utilities"},
+	{pkg: "libnotify", bin: "notify-send", required: true, purpose: "Desktop notifications"},
+	{pkg: "jq", bin: "jq", required: true, purpose: "JSON CLI utility"},
+	{pkg: "curl", bin: "curl", required: true, purpose: "HTTP transfer tool"},
+}
+
+var featureArchDeps = []archDep{
+	{pkg: "skwd-deck-bin", aliases: []string{"skwd-deck", "skwd-deck-git"}, bin: "skwd-walld", aur: true, purpose: "delegated wallpaper daemon"},
+	{pkg: "skwd-paper-bin", aliases: []string{"skwd-paper", "skwd-paper-git"}, aur: true, purpose: "skwd wallpaper renderer"},
+	{pkg: "skwd-deck-steamworks-bin", aliases: []string{"skwd-deck-steamworks"}, aur: true, purpose: "Wallpaper Engine integration"},
+	{pkg: "cava", bin: "cava", purpose: "audio visualizer"},
+	{pkg: "cliphist", bin: "cliphist", purpose: "clipboard history"},
+	{pkg: "gpu-screen-recorder", aliases: []string{"gpu-screen-recorder-git"}, bin: "gpu-screen-recorder", purpose: "screen recording"},
+	{pkg: "slurp", bin: "slurp", purpose: "fallback region selector"},
+	{pkg: "swappy", bin: "swappy", purpose: "screenshot annotation"},
+	{pkg: "hyprsunset", aliases: []string{"hyprsunset-git"}, bin: "hyprsunset", purpose: "night light"},
+	{pkg: "brightnessctl", bin: "brightnessctl", purpose: "backlight control"},
+	{pkg: "ddcutil", bin: "ddcutil", purpose: "external monitor DDC/CI brightness"},
+	{pkg: "bluez", purpose: "Bluetooth stack"},
+	{pkg: "bluez-utils", bin: "bluetoothctl", purpose: "Bluetooth utilities"},
+	{pkg: "cpupower", bin: "cpupower", purpose: "CPU power management"},
+	{pkg: "ffmpeg", bin: "ffmpeg", purpose: "animated wallpaper poster extraction"},
+	{pkg: "libqalculate", bin: "qalc", purpose: "launcher calculator"},
+	{pkg: "trash-cli", purpose: "trash management"},
+	{pkg: "yad", bin: "yad", purpose: "file picker dialogs"},
+	{pkg: "gnome-keyring", purpose: "secrets/keyring service"},
+}
+
+var themeArchDeps = []archDep{
+	{pkg: "ttf-material-symbols-variable", aliases: []string{"ttf-material-symbols-variable-git"}, aur: true, required: true, purpose: "Material Symbols icon font"},
+	{pkg: "ttf-jetbrains-mono-nerd", purpose: "monospace Nerd Font"},
+	{pkg: "noto-fonts-emoji", purpose: "emoji font"},
+	{pkg: "papirus-icon-theme", purpose: "Papirus icon theme"},
+	{pkg: "bibata-cursor-theme-bin", aliases: []string{"bibata-cursor-theme"}, aur: true, purpose: "Bibata cursor theme"},
+	{pkg: "yamis-icon-theme-git", aliases: []string{"yamis-icon-theme"}, aur: true, purpose: "YAMIS icon theme"},
+}
+
+func handleDoctor(args []string) {
+	var jsonOut bool
+	var noColor bool
+
+	for _, a := range args {
+		switch a {
+		case "--json":
+			jsonOut = true
+		case "--no-color":
+			noColor = true
+		default:
+			usageError("doctor", "unknown flag %q", a)
+		}
+	}
+
+	report := runDoctor()
+
+	if jsonOut {
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(report)
+	} else {
+		useColor := !noColor && shouldUseColor()
+		printDoctorReport(report, useColor)
+	}
+
+	if report.Failed > 0 {
+		os.Exit(1)
+	}
+}
+
+func shouldUseColor() bool {
+	if os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb" {
+		return false
+	}
+	fi, err := os.Stdout.Stat()
+	if err != nil {
+		return false
+	}
+	return (fi.Mode() & os.ModeCharDevice) != 0
+}
+
+func parseOSRelease(data string) map[string]string {
+	out := map[string]string{}
+	for _, line := range strings.Split(data, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		k, v, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		v = strings.Trim(v, `"'`)
+		out[k] = v
+	}
+	return out
+}
+
+func isArchDistro(osRel map[string]string) bool {
+	id := strings.ToLower(osRel["ID"])
+	if id == "arch" || id == "archarm" || id == "endeavouros" || id == "cachyos" || id == "garuda" || id == "manjaro" {
+		return true
+	}
+	for _, like := range strings.Fields(strings.ToLower(osRel["ID_LIKE"])) {
+		if like == "arch" || like == "archlinux" {
+			return true
+		}
+	}
+	return false
+}
+
+// parsePacmanQ parses `pacman -Q` output ("<name> <version>") into a map.
+func parsePacmanQ(output string) map[string]string {
+	pkgs := map[string]string{}
+	for _, line := range strings.Split(output, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) >= 2 {
+			pkgs[fields[0]] = fields[1]
+		}
+	}
+	return pkgs
+}
+
+// matchArchPackage checks whether dep.pkg or any of its aliases is installed.
+func matchArchPackage(installed map[string]string, dep archDep) (pkgName, ver string, ok bool) {
+	if v, found := installed[dep.pkg]; found {
+		return dep.pkg, v, true
+	}
+	for _, alias := range dep.aliases {
+		if v, found := installed[alias]; found {
+			return alias, v, true
+		}
+	}
+	return "", "", false
+}
+
+// parseFontFamilies parses `fc-list : family` output into a lowercased set of family names.
+func parseFontFamilies(output string) map[string]bool {
+	families := map[string]bool{}
+	for _, line := range strings.Split(output, "\n") {
+		for _, part := range strings.Split(line, ",") {
+			name := strings.ToLower(strings.TrimSpace(part))
+			if name != "" {
+				families[name] = true
+			}
+		}
+	}
+	return families
+}
+
+func detectAURHelper() string {
+	for _, helper := range []string{"paru", "yay"} {
+		if _, err := exec.LookPath(helper); err == nil {
+			return helper
+		}
+	}
+	return ""
+}
+
+func isInGroup(groupName string) (bool, error) {
+	u, err := user.Current()
+	if err != nil {
+		return false, err
+	}
+	gids, err := u.GroupIds()
+	if err != nil {
+		return false, err
+	}
+	for _, gid := range gids {
+		if g, err := user.LookupGroupId(gid); err == nil && g.Name == groupName {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func formatInstallHints(missingPacman, missingAUR []string, aurHelper string) []string {
+	var cmds []string
+	if len(missingPacman) > 0 {
+		cmds = append(cmds, "sudo pacman -S --needed "+strings.Join(missingPacman, " "))
+	}
+	if len(missingAUR) > 0 {
+		helper := aurHelper
+		if helper == "" {
+			helper = "<paru|yay>"
+		}
+		cmds = append(cmds, helper+" -S --needed "+strings.Join(missingAUR, " "))
+	}
+	return cmds
+}
+
+func checkArchDep(section string, dep archDep, installed map[string]string, hasPacman bool) (doctorCheck, bool) {
+	if hasPacman {
+		if matched, ver, ok := matchArchPackage(installed, dep); ok {
+			detail := ver
+			if matched != dep.pkg {
+				detail = fmt.Sprintf("%s (%s)", ver, matched)
+			}
+			if dep.bin != "" {
+				if _, err := exec.LookPath(dep.bin); err != nil {
+					return doctorCheck{
+						Section: section,
+						Name:    dep.pkg,
+						Status:  statusWarn,
+						Detail:  fmt.Sprintf("%s installed, but %q not in PATH", detail, dep.bin),
+						Pkg:     dep.pkg,
+						AUR:     dep.aur,
+					}, false
+				}
+			}
+			return doctorCheck{
+				Section: section,
+				Name:    dep.pkg,
+				Status:  statusOK,
+				Detail:  detail,
+				Pkg:     dep.pkg,
+				AUR:     dep.aur,
+			}, false
+		}
+	} else if dep.bin != "" {
+		if path, err := exec.LookPath(dep.bin); err == nil {
+			return doctorCheck{
+				Section: section,
+				Name:    dep.pkg,
+				Status:  statusOK,
+				Detail:  path,
+				Pkg:     dep.pkg,
+				AUR:     dep.aur,
+			}, false
+		}
+	}
+
+	detail := "missing"
+	if dep.purpose != "" {
+		detail = "missing (" + dep.purpose + ")"
+	}
+	if dep.aur {
+		detail += " [AUR]"
+	}
+	return doctorCheck{
+		Section: section,
+		Name:    dep.pkg,
+		Status:  missingStatus(dep.required),
+		Detail:  detail,
+		Pkg:     dep.pkg,
+		AUR:     dep.aur,
+	}, true
+}
+
+func missingStatus(required bool) checkStatus {
+	if required {
+		return statusFail
+	}
+	return statusWarn
+}
+
+func runDoctor() doctorReport {
+	report := doctorReport{}
+
+	// 1. System & Environment
+	hasPacman := checkEnvironment(&report)
+
+	// Single pacman -Q query for all Arch package checks
+	installedPkgs := map[string]string{}
+	if hasPacman {
+		if out, err := exec.Command("pacman", "-Q").Output(); err == nil {
+			installedPkgs = parsePacmanQ(string(out))
+		}
+	}
+
+	missingPacmanSet := map[string]bool{}
+	missingAURSet := map[string]bool{}
+	recordDep := func(section string, deps []archDep) {
+		for _, dep := range deps {
+			chk, missing := checkArchDep(section, dep, installedPkgs, hasPacman)
+			report.Checks = append(report.Checks, chk)
+			if missing && hasPacman {
+				if dep.aur {
+					missingAURSet[dep.pkg] = true
+				} else {
+					missingPacmanSet[dep.pkg] = true
+				}
+			}
+		}
+	}
+
+	// 2. Core Packages
+	recordDep("Core Packages", coreArchDeps)
+
+	// 3. Feature Packages
+	recordDep("Feature Packages", featureArchDeps)
+
+	// 4. Fonts & Themes
+	const secFonts = "Fonts & Themes"
+	report.Checks = append(report.Checks, checkFonts(secFonts)...)
+	recordDep(secFonts, themeArchDeps)
+
+	// 5. Shell & Runtime
+	report.Checks = append(report.Checks, checkRuntime("Shell & Runtime")...)
+
+	// Tally counts & collect install commands
+	for _, c := range report.Checks {
+		switch c.Status {
+		case statusOK:
+			report.Passed++
+		case statusWarn:
+			report.Warnings++
+		case statusFail:
+			report.Failed++
+		}
+	}
+	for pkg := range missingPacmanSet {
+		report.MissingPacman = append(report.MissingPacman, pkg)
+	}
+	for pkg := range missingAURSet {
+		report.MissingAUR = append(report.MissingAUR, pkg)
+	}
+	sort.Strings(report.MissingPacman)
+	sort.Strings(report.MissingAUR)
+	report.InstallCommands = formatInstallHints(report.MissingPacman, report.MissingAUR, report.AURHelper)
+
+	return report
+}
+
+func checkEnvironment(report *doctorReport) bool {
+	const secEnv = "System & Environment"
+	var osRel map[string]string
+	if data, err := os.ReadFile("/etc/os-release"); err == nil {
+		osRel = parseOSRelease(string(data))
+		report.Distro = osRel["PRETTY_NAME"]
+		if report.Distro == "" {
+			report.Distro = osRel["ID"]
+		}
+		report.IsArch = isArchDistro(osRel)
+	}
+
+	_, pacmanErr := exec.LookPath("pacman")
+	hasPacman := pacmanErr == nil
+
+	if report.IsArch && hasPacman {
+		report.Checks = append(report.Checks, doctorCheck{
+			Section: secEnv,
+			Name:    "distro",
+			Status:  statusOK,
+			Detail:  report.Distro,
+		})
+	} else if hasPacman {
+		report.Checks = append(report.Checks, doctorCheck{
+			Section: secEnv,
+			Name:    "distro",
+			Status:  statusWarn,
+			Detail:  fmt.Sprintf("%s (pacman found; Arch-targeted checks active)", report.Distro),
+		})
+	} else {
+		distroName := report.Distro
+		if distroName == "" {
+			distroName = "unknown"
+		}
+		report.Checks = append(report.Checks, doctorCheck{
+			Section: secEnv,
+			Name:    "distro",
+			Status:  statusFail,
+			Detail:  fmt.Sprintf("%s — pacman not found (matus doctor currently targets Arch Linux)", distroName),
+		})
+	}
+
+	report.AURHelper = detectAURHelper()
+	if report.AURHelper != "" {
+		report.Checks = append(report.Checks, doctorCheck{
+			Section: secEnv,
+			Name:    "aur-helper",
+			Status:  statusOK,
+			Detail:  report.AURHelper,
+		})
+	} else {
+		report.Checks = append(report.Checks, doctorCheck{
+			Section: secEnv,
+			Name:    "aur-helper",
+			Status:  statusWarn,
+			Detail:  "neither paru nor yay found in PATH",
+			Hint:    "Install paru or yay to manage AUR packages",
+		})
+	}
+
+	if wd := os.Getenv("WAYLAND_DISPLAY"); wd != "" {
+		report.Checks = append(report.Checks, doctorCheck{
+			Section: secEnv,
+			Name:    "wayland",
+			Status:  statusOK,
+			Detail:  wd,
+		})
+	} else {
+		report.Checks = append(report.Checks, doctorCheck{
+			Section: secEnv,
+			Name:    "wayland",
+			Status:  statusWarn,
+			Detail:  "WAYLAND_DISPLAY is not set",
+		})
+	}
+
+	if his := os.Getenv("HYPRLAND_INSTANCE_SIGNATURE"); his != "" {
+		report.Checks = append(report.Checks, doctorCheck{
+			Section: secEnv,
+			Name:    "hyprland-session",
+			Status:  statusOK,
+			Detail:  "active",
+		})
+	} else {
+		report.Checks = append(report.Checks, doctorCheck{
+			Section: secEnv,
+			Name:    "hyprland-session",
+			Status:  statusWarn,
+			Detail:  "HYPRLAND_INSTANCE_SIGNATURE is not set",
+		})
+	}
+
+	if rd := os.Getenv("XDG_RUNTIME_DIR"); rd != "" {
+		if info, err := os.Stat(rd); err == nil && info.IsDir() {
+			report.Checks = append(report.Checks, doctorCheck{
+				Section: secEnv,
+				Name:    "xdg-runtime-dir",
+				Status:  statusOK,
+				Detail:  rd,
+			})
+		} else {
+			report.Checks = append(report.Checks, doctorCheck{
+				Section: secEnv,
+				Name:    "xdg-runtime-dir",
+				Status:  statusFail,
+				Detail:  fmt.Sprintf("%s does not exist", rd),
+			})
+		}
+	} else {
+		report.Checks = append(report.Checks, doctorCheck{
+			Section: secEnv,
+			Name:    "xdg-runtime-dir",
+			Status:  statusWarn,
+			Detail:  "XDG_RUNTIME_DIR not set (falling back to /tmp)",
+		})
+	}
+
+	if inInput, err := isInGroup("input"); err == nil {
+		if inInput {
+			report.Checks = append(report.Checks, doctorCheck{
+				Section: secEnv,
+				Name:    "input-group",
+				Status:  statusOK,
+				Detail:  "user is in 'input' group",
+			})
+		} else {
+			report.Checks = append(report.Checks, doctorCheck{
+				Section: secEnv,
+				Name:    "input-group",
+				Status:  statusWarn,
+				Detail:  "user is not in 'input' group (needed for hardware Caps/Num lock LED events)",
+				Hint:    "Run: sudo usermod -aG input $USER (then re-login)",
+			})
+		}
+	}
+
+	return hasPacman
+}
+
+func checkFonts(section string) []doctorCheck {
+	fontFamilies := map[string]bool{}
+	hasFcList := false
+	if _, err := exec.LookPath("fc-list"); err == nil {
+		hasFcList = true
+		if out, err := exec.Command("fc-list", ":", "family").Output(); err == nil {
+			fontFamilies = parseFontFamilies(string(out))
+		}
+	}
+
+	var checks []doctorCheck
+	checkFont := func(family string, required bool, hint string) {
+		if !hasFcList {
+			checks = append(checks, doctorCheck{
+				Section: section,
+				Name:    family,
+				Status:  missingStatus(required),
+				Detail:  "fc-list not found (install fontconfig to verify)",
+				Hint:    hint,
+			})
+			return
+		}
+		if fontFamilies[strings.ToLower(family)] {
+			checks = append(checks, doctorCheck{
+				Section: section,
+				Name:    family,
+				Status:  statusOK,
+				Detail:  "font installed",
+			})
+			return
+		}
+		checks = append(checks, doctorCheck{
+			Section: section,
+			Name:    family,
+			Status:  missingStatus(required),
+			Detail:  "font not found in fontconfig",
+			Hint:    hint,
+		})
+	}
+
+	checkFont("Google Sans Flex", true, "Install matus-shell (bundles font in /usr/share/fonts/matus/) or copy quickshell/assets/fonts/GoogleSansFlex.ttf to ~/.local/share/fonts/ and run fc-cache -f")
+	checkFont("Material Symbols Rounded", true, "Install AUR package ttf-material-symbols-variable and run fc-cache -f")
+	checkFont("Titan One", false, "Optional clock font — copy quickshell/assets/fonts/TitanOne-Regular.ttf to ~/.local/share/fonts/ and run fc-cache -f")
+	return checks
+}
+
+func checkRuntime(section string) []doctorCheck {
+	var checks []doctorCheck
+	mgr := supervisor.NewManager()
+	target := mgr.QSTargetArgs()
+	var shellDir string
+	if len(target) == 2 && target[0] == "-p" {
+		if _, err := os.Stat(target[1]); err == nil {
+			shellDir = filepath.Dir(target[1])
+			checks = append(checks, doctorCheck{
+				Section: section,
+				Name:    "shell.qml",
+				Status:  statusOK,
+				Detail:  target[1],
+			})
+		} else {
+			checks = append(checks, doctorCheck{
+				Section: section,
+				Name:    "shell.qml",
+				Status:  statusFail,
+				Detail:  fmt.Sprintf("not found at %s", target[1]),
+			})
+		}
+	} else {
+		checks = append(checks, doctorCheck{
+			Section: section,
+			Name:    "shell.qml",
+			Status:  statusWarn,
+			Detail:  fmt.Sprintf("fallback target %s (no local shell.qml found)", strings.Join(target, " ")),
+		})
+	}
+
+	if shellDir != "" {
+		checks = append(checks, checkCompiledShaders(section, shellDir))
+	}
+
+	if st := mgr.Status(); st.Running {
+		sockPath := st.SocketPath
+		conn, err := net.DialTimeout("unix", sockPath, 1*time.Second)
+		if err == nil {
+			_ = conn.Close()
+			checks = append(checks, doctorCheck{
+				Section: section,
+				Name:    "matus-daemon",
+				Status:  statusOK,
+				Detail:  fmt.Sprintf("running (PID %d, socket %s)", st.PID, sockPath),
+			})
+		} else {
+			checks = append(checks, doctorCheck{
+				Section: section,
+				Name:    "matus-daemon",
+				Status:  statusWarn,
+				Detail:  fmt.Sprintf("PID %d alive, but socket %s unreachable", st.PID, sockPath),
+				Hint:    "Run 'matus restart' to recover the daemon",
+			})
+		}
+	} else {
+		checks = append(checks, doctorCheck{
+			Section: section,
+			Name:    "matus-daemon",
+			Status:  statusWarn,
+			Detail:  "not running",
+			Hint:    "Start with 'matus run -d'",
+		})
+	}
+
+	return checks
+}
+
+func checkCompiledShaders(section, shellDir string) doctorCheck {
+	fragDir := filepath.Join(shellDir, "Shaders", "frag")
+	qsbDir := filepath.Join(shellDir, "Shaders", "qsb")
+
+	entries, err := os.ReadDir(fragDir)
+	if err != nil {
+		return doctorCheck{
+			Section: section,
+			Name:    "shaders",
+			Status:  statusWarn,
+			Detail:  fmt.Sprintf("shader source dir not readable (%s)", fragDir),
+		}
+	}
+
+	total := 0
+	var missing []string
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".frag") {
+			continue
+		}
+		total++
+		qsbPath := filepath.Join(qsbDir, e.Name()+".qsb")
+		if _, err := os.Stat(qsbPath); err != nil {
+			missing = append(missing, e.Name())
+		}
+	}
+
+	if len(missing) == 0 {
+		return doctorCheck{
+			Section: section,
+			Name:    "shaders",
+			Status:  statusOK,
+			Detail:  fmt.Sprintf("%d/%d compiled", total, total),
+		}
+	}
+
+	sort.Strings(missing)
+	return doctorCheck{
+		Section: section,
+		Name:    "shaders",
+		Status:  statusFail,
+		Detail:  fmt.Sprintf("missing %d/%d compiled .frag.qsb (%s)", len(missing), total, strings.Join(missing, ", ")),
+		Hint:    "Run 'make build' or './scripts/internal/compile-shaders.sh'",
+	}
+}
+
+func printDoctorReport(report doctorReport, useColor bool) {
+	const (
+		ansiReset  = "\033[0m"
+		ansiBold   = "\033[1m"
+		ansiDim    = "\033[2m"
+		ansiRed    = "\033[31m"
+		ansiGreen  = "\033[32m"
+		ansiYellow = "\033[33m"
+		ansiCyan   = "\033[36m"
+	)
+	paint := func(code, s string) string {
+		if !useColor {
+			return s
+		}
+		return code + s + ansiReset
+	}
+
+	fmt.Printf("%s\n", paint(ansiBold, fmt.Sprintf("matus doctor (v%s — Arch Linux)", version)))
+
+	currentSection := ""
+	for _, c := range report.Checks {
+		if c.Section != currentSection {
+			currentSection = c.Section
+			fmt.Printf("\n%s\n", paint(ansiBold+ansiCyan, currentSection))
+		}
+		var badge string
+		switch c.Status {
+		case statusOK:
+			badge = paint(ansiGreen, "[ OK ]")
+		case statusWarn:
+			badge = paint(ansiYellow, "[WARN]")
+		case statusFail:
+			badge = paint(ansiRed, "[FAIL]")
+		}
+		if c.Detail != "" {
+			fmt.Printf("  %s %-30s %s\n", badge, c.Name, c.Detail)
+		} else {
+			fmt.Printf("  %s %s\n", badge, c.Name)
+		}
+		if c.Hint != "" {
+			fmt.Printf("         %s\n", paint(ansiDim, "-> "+c.Hint))
+		}
+	}
+
+	fmt.Printf("\n%s %s, %s, %s\n",
+		paint(ansiBold, "Summary:"),
+		paint(ansiGreen, fmt.Sprintf("%d ok", report.Passed)),
+		paint(ansiYellow, fmt.Sprintf("%d warn", report.Warnings)),
+		paint(ansiRed, fmt.Sprintf("%d fail", report.Failed)),
+	)
+
+	if len(report.InstallCommands) > 0 {
+		fmt.Printf("\n%s\n", paint(ansiBold, "To install missing packages:"))
+		for _, cmd := range report.InstallCommands {
+			fmt.Printf("  %s\n", cmd)
+		}
+	}
+}

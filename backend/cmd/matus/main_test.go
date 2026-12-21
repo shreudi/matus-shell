@@ -1,0 +1,207 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+)
+
+func TestIsHelpFlag(t *testing.T) {
+	tests := []struct {
+		arg  string
+		want bool
+	}{
+		{"-h", true},
+		{"--help", true},
+		{"help", true},
+		{"status", false},
+		{"-v", false},
+		{"", false},
+	}
+	for _, tc := range tests {
+		if got := isHelpFlag(tc.arg); got != tc.want {
+			t.Errorf("isHelpFlag(%q) = %v; want %v", tc.arg, got, tc.want)
+		}
+	}
+}
+
+func TestResolveWallpaperPath(t *testing.T) {
+	// 1. Wallpaper Engine we: prefix remains untouched
+	wePath := "we:12345678"
+	if got := resolveWallpaperPath(wePath); got != wePath {
+		t.Errorf("resolveWallpaperPath(%q) = %q; want %q", wePath, got, wePath)
+	}
+
+	// 2. Home dir expansion
+	home, err := os.UserHomeDir()
+	if err == nil {
+		tildePath := "~/Pictures/wall.png"
+		want := filepath.Join(home, "Pictures", "wall.png")
+		if got := resolveWallpaperPath(tildePath); got != want {
+			t.Errorf("resolveWallpaperPath(%q) = %q; want %q", tildePath, got, want)
+		}
+	}
+
+	// 3. Absolute path remains clean
+	absPath := "/tmp/test/wall.png"
+	if got := resolveWallpaperPath(absPath); got != absPath {
+		t.Errorf("resolveWallpaperPath(%q) = %q; want %q", absPath, got, absPath)
+	}
+}
+
+func TestKebabToCamel(t *testing.T) {
+	tests := []struct {
+		in   string
+		want string
+	}{
+		{"toggle", "toggle"},
+		{"setMode", "setMode"},
+		{"stop-preview", "stopPreview"},
+		{"toggle-pause", "togglePause"},
+		{"set-mode", "setMode"},
+		{"get-scheme-types", "getSchemeTypes"},
+		{"set-scheme-type", "setSchemeType"},
+		{"", ""},
+	}
+	for _, tc := range tests {
+		if got := kebabToCamel(tc.in); got != tc.want {
+			t.Errorf("kebabToCamel(%q) = %q; want %q", tc.in, got, tc.want)
+		}
+	}
+}
+
+func TestClosestCommand(t *testing.T) {
+	tests := []struct {
+		in   string
+		want string
+	}{
+		{"logz", "logs"},
+		{"scre", "screenshot"},
+		{"kil", "kill"},
+		{"xyzzy", ""},
+	}
+	for _, tc := range tests {
+		if got := closestCommand(tc.in); got != tc.want {
+			t.Errorf("closestCommand(%q) = %q; want %q", tc.in, got, tc.want)
+		}
+	}
+}
+
+func TestCommandsTable(t *testing.T) {
+	seen := map[string]bool{}
+	for _, cmd := range commandList() {
+		if seen[cmd.name] {
+			t.Errorf("duplicate command %q", cmd.name)
+		}
+		seen[cmd.name] = true
+		if cmd.help == "" || cmd.run == nil {
+			t.Errorf("command %q missing help or handler", cmd.name)
+		}
+	}
+	// Removed wrappers and alias soup must stay gone; debug commands stay hidden.
+	for _, gone := range []string{"wallpaper", "wp", "theme", "dnd", "gamemode", "keepawake", "cava", "overview", "ipc", "stop", "log"} {
+		if findCommand(gone) != nil {
+			t.Errorf("command %q should not be registered", gone)
+		}
+	}
+	for _, hidden := range []string{"skwd", "clipnotify"} {
+		cmd := findCommand(hidden)
+		if cmd == nil || cmd.short != "" {
+			t.Errorf("command %q should be registered but hidden from root help", hidden)
+		}
+	}
+}
+
+func TestParseRunFlags(t *testing.T) {
+	tests := []struct {
+		name              string
+		args              []string
+		allowForce        bool
+		wantErr           bool
+		wantVerbose       bool
+		wantForce         bool
+		wantDetach        bool
+		wantSocket        string
+		wantExplicitFlags []string
+		wantQsArgs        []string
+		wantDoubleDash    bool
+	}{
+		{
+			name:              "run flags with pass-through qs args",
+			args:              []string{"-v", "-d", "-s", "/tmp/m.sock", "--", "-p", "/tmp/shell.qml"},
+			allowForce:        false,
+			wantVerbose:       true,
+			wantDetach:        true,
+			wantSocket:        "/tmp/m.sock",
+			wantExplicitFlags: []string{"-v", "-s", "/tmp/m.sock"},
+			wantQsArgs:        []string{"-p", "/tmp/shell.qml"},
+			wantDoubleDash:    true,
+		},
+		{
+			name:              "restart accepts -f and --socket=",
+			args:              []string{"-f", "--socket=/tmp/r.sock", "--no-qs"},
+			allowForce:        true,
+			wantForce:         true,
+			wantSocket:        "/tmp/r.sock",
+			wantExplicitFlags: []string{"--socket=/tmp/r.sock", "--no-qs"},
+		},
+		{
+			name:       "run rejects -f",
+			args:       []string{"-f"},
+			allowForce: false,
+			wantErr:    true,
+		},
+		{
+			name:       "missing socket value errors",
+			args:       []string{"-s"},
+			allowForce: false,
+			wantErr:    true,
+		},
+		{
+			name:       "empty --socket= errors",
+			args:       []string{"--socket="},
+			allowForce: true,
+			wantErr:    true,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseRunFlags(tc.args, tc.allowForce)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("parseRunFlags(%v, %v) expected error, got nil", tc.args, tc.allowForce)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("parseRunFlags(%v, %v) unexpected error: %v", tc.args, tc.allowForce, err)
+			}
+			if got.verbose != tc.wantVerbose || got.force != tc.wantForce || got.detach != tc.wantDetach || got.hasDoubleDash != tc.wantDoubleDash {
+				t.Errorf("parseRunFlags flags mismatch: got %+v", got)
+			}
+			if tc.wantSocket != "" && got.socketPath != tc.wantSocket {
+				t.Errorf("socketPath = %q; want %q", got.socketPath, tc.wantSocket)
+			}
+			if !slices.Equal(got.explicitFlags, tc.wantExplicitFlags) {
+				t.Errorf("explicitFlags = %v; want %v", got.explicitFlags, tc.wantExplicitFlags)
+			}
+			if !slices.Equal(got.qsArgs, tc.wantQsArgs) {
+				t.Errorf("qsArgs = %v; want %v", got.qsArgs, tc.wantQsArgs)
+			}
+		})
+	}
+}
+
+func TestRestartAndDoctorRegistered(t *testing.T) {
+	for _, name := range []string{"restart", "doctor"} {
+		cmd := findCommand(name)
+		if cmd == nil {
+			t.Fatalf("command %q not registered", name)
+		}
+		if cmd.group != "Daemon" || cmd.short == "" || cmd.help == "" {
+			t.Errorf("command %q missing group/short/help: %+v", name, cmd)
+		}
+	}
+}

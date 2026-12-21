@@ -1,0 +1,486 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell
+
+Singleton {
+    id: root
+
+    // Search metadata for the Style & Theming chapter — colocated with the pages it describes.
+    readonly property var entries: [
+        {
+            route: "style/wallpaper-picker",
+            section: "STYLE",
+            title: "Wallpaper picker",
+            subtitle: "Browse local wallpapers, Wallhaven, and Wallpaper Engine workshop",
+            keywords: "wallpaper background image wallhaven engine steam workshop browse",
+            controlType: "nav"
+        },
+        {
+            route: "style/wallpaper",
+            section: "STYLE",
+            title: "Wallpaper Settings",
+            subtitle: "Manage wallpapers, parallax and transitions",
+            keywords: "wallpaper settings parallax transitions manager",
+            controlType: "nav"
+        },
+        {
+            route: "style/theme",
+            section: "STYLE",
+            title: "Theme Settings",
+            subtitle: "Configure theme mode and color schemes",
+            keywords: "theme settings dark light mode color scheme matugen",
+            controlType: "nav"
+        },
+        {
+            route: "style/appearance",
+            section: "STYLE",
+            title: "Appearance Settings",
+            subtitle: "Customise appearance, scaling and animations",
+            keywords: "appearance settings scaling animations oled transparency corners",
+            controlType: "nav"
+        },
+        {
+            route: "style/wallpaper",
+            section: "WALLPAPER",
+            title: "Wallpaper manager",
+            subtitle: "Manage wallpapers, parallax and background layers from Matushell",
+            keywords: "wallpaper enabled manager active run layers",
+            controlType: "toggle",
+            iconName: "wallpaper",
+            configKey: "wallpaper.enabled"
+        },
+        {
+            route: "style/wallpaper",
+            section: "PARALLAX & MOTION",
+            title: "Wallpaper parallax (Static images only)",
+            subtitle: "Subtly shift wallpaper across workspaces and towards open panels",
+            keywords: "parallax wallpaper shift workspaces movement static",
+            controlType: "toggle",
+            iconName: "transition_slide",
+            configKey: "wallpaper.parallaxEnabled"
+        },
+        {
+            route: "style/wallpaper",
+            section: "PARALLAX & MOTION",
+            title: "Panel parallax",
+            subtitle: "Shift the wallpaper toward open panels, sidebar, and the expanded island",
+            keywords: "parallax panel sidebar island shift",
+            controlType: "toggle",
+            iconName: "web_asset",
+            configKey: "wallpaper.parallaxPanel"
+        },
+        {
+            route: "style/wallpaper",
+            section: "PARALLAX & MOTION",
+            title: "Launcher zoom",
+            subtitle: "Zoom the wallpaper further in when the app launcher opens",
+            keywords: "launcher zoom wallpaper app drawer",
+            controlType: "toggle",
+            iconName: "zoom_in_map",
+            configKey: "wallpaper.launcherZoom"
+        },
+        {
+            route: "style/wallpaper",
+            section: "PARALLAX & MOTION",
+            title: "Launcher zoom amount",
+            subtitle: "How far the wallpaper zooms in for the launcher",
+            keywords: "launcher zoom amount depth wallpaper",
+            controlType: "slider",
+            iconName: "zoom_in_map",
+            configKey: "wallpaper.launcherZoomAmount",
+            from: 1.0,
+            to: 1.1,
+            step: 0.01,
+            offset: 1.0,
+            scale: 100,
+            unit: "%",
+            defaultValue: 1.05
+        },
+        {
+            route: "style/wallpaper",
+            section: "PARALLAX & MOTION",
+            title: "Parallax zoom depth",
+            subtitle: "Overall wallpaper overscan and 3D depth margin",
+            keywords: "parallax zoom depth overscan 3d margin wallpaper",
+            controlType: "slider",
+            iconName: "zoom_in",
+            configKey: "wallpaper.parallaxZoom",
+            from: 1.0,
+            to: 1.1,
+            step: 0.01,
+            offset: 1.0,
+            scale: 100,
+            unit: "%",
+            defaultValue: 1.07
+        },
+        {
+            route: "style/wallpaper",
+            section: "DESKTOP LIVE PREVIEW",
+            title: "Live desktop preview",
+            subtitle: "Preview wallpapers directly on the desktop canvas while browsing in launcher",
+            keywords: "live preview wallpaper desktop canvas launcher",
+            controlType: "toggle",
+            iconName: "visibility",
+            configKey: "wallpaper.livePreview"
+        },
+        {
+            route: "style/wallpaper",
+            section: "LIVE & VIDEO WALLPAPERS",
+            title: "Pause on window appear",
+            subtitle: "Pause playback when windows are visible on the workspace to conserve GPU resources",
+            keywords: "pause window video playback gpu wallpaper",
+            controlType: "toggle",
+            iconName: "desktop_windows",
+            configKey: "wallpaper.pauseOnWindow"
+        },
+        {
+            route: "style/wallpaper",
+            section: "LIVE & VIDEO WALLPAPERS",
+            title: "Pause on battery power",
+            subtitle: "Pause playback while running on battery power",
+            keywords: "pause battery power playback wallpaper",
+            controlType: "toggle",
+            iconName: "battery_saver",
+            configKey: "wallpaper.pauseOnBattery"
+        },
+        {
+            route: "style/wallpaper",
+            section: "LIVE & VIDEO WALLPAPERS",
+            title: "Optimize scenes on battery",
+            subtitle: "Clamp Wallpaper Engine scenes on battery (1280p cap, fewer effects, no particles)",
+            keywords: "optimize battery wallpaper engine scenes particles",
+            controlType: "nav"
+        },
+        {
+            route: "style/wallpaper",
+            section: "WINDOW BLUR",
+            title: "Blur when windows open",
+            subtitle: "Frost the wallpaper and desktop widgets while windows are visible on the workspace",
+            keywords: "blur frost wallpaper desktop widgets window open",
+            controlType: "toggle",
+            iconName: "blur_on",
+            configKey: "wallpaper.windowBlur.enabled"
+        },
+        {
+            route: "style/wallpaper",
+            section: "WINDOW BLUR",
+            title: "Dim strength",
+            subtitle: "Tint the frost toward the theme surface color · 0% is pure frost",
+            keywords: "dim tint frost blur wallpaper focus strength",
+            controlType: "slider",
+            iconName: "opacity",
+            configKey: "wallpaper.windowBlur.dimStrength",
+            from: 0,
+            to: 100,
+            step: 1,
+            offset: 0,
+            scale: 1,
+            unit: "%",
+            defaultValue: 60
+        },
+        {
+            route: "style/wallpaper",
+            section: "WINDOW BLUR",
+            title: "Blur strength",
+            subtitle: "Frost intensity applied over the blurred desktop",
+            keywords: "blur strength radius frost intensity",
+            controlType: "slider",
+            iconName: "blur_linear",
+            configKey: "wallpaper.windowBlur.radius",
+            requiresShellFrost: true,
+            from: 0,
+            to: 100,
+            step: 1,
+            offset: 0,
+            scale: 1,
+            unit: "%",
+            defaultValue: 100
+        },
+        {
+            route: "style/wallpaper",
+            section: "WINDOW BLUR",
+            title: "Fade duration",
+            subtitle: "Frost fade on shell-managed wallpapers · 0 snaps in instantly",
+            keywords: "fade duration speed frost blur animation",
+            controlType: "slider",
+            iconName: "transition_fade",
+            configKey: "wallpaper.windowBlur.fadeMs",
+            requiresShellFrost: true,
+            from: 0,
+            to: 500,
+            step: 10,
+            offset: 0,
+            scale: 1,
+            unit: "ms",
+            defaultValue: 300
+        },
+        {
+            route: "style/wallpaper",
+            section: "WALLPAPER ENGINE",
+            title: "Steam Workshop path",
+            subtitle: "Wallpaper Engine workshop directory",
+            keywords: "steam workshop path directory wallpaper engine",
+            controlType: "nav"
+        },
+        {
+            route: "style/theme",
+            section: "THEME",
+            title: "Colour source",
+            subtitle: "Switch between dynamic wallpaper colours and custom palettes",
+            keywords: "colour color source dynamic wallpaper custom theme palette json",
+            controlType: "nav"
+        },
+        {
+            route: "style/theme",
+            section: "THEME",
+            title: "Theme mode",
+            subtitle: "Dark, light, or smart system-following theme",
+            keywords: "theme mode dark light smart system",
+            controlType: "nav"
+        },
+        {
+            route: "style/theme",
+            section: "THEME",
+            title: "Source color",
+            subtitle: "Matugen source color index",
+            keywords: "source color matugen index palette",
+            controlType: "nav"
+        },
+        {
+            route: "style/theme",
+            section: "THEME",
+            title: "Scheme type",
+            subtitle: "Material You scheme variant",
+            keywords: "scheme type tonal spot content expressive fidelity fruit salad monochrome neutral rainbow vibrant smart matugen",
+            controlType: "option",
+            iconName: "invert_colors",
+            configKey: "theme.matugenType",
+            options: ["scheme-tonal-spot", "scheme-content", "scheme-expressive", "scheme-fidelity", "scheme-fruit-salad", "scheme-monochrome", "scheme-neutral", "scheme-rainbow", "scheme-vibrant", "scheme-smart"]
+        },
+        {
+            route: "style/theme",
+            section: "THEME",
+            title: "Custom colours",
+            subtitle: "Tokyo Night, Gruvbox, Catppuccin, Nord and user JSON palettes",
+            keywords: "custom colours colors palette tokyo night gruvbox catppuccin nord dracula rose pine kanagawa everforest solarized",
+            controlType: "nav"
+        },
+        {
+            route: "style/appearance",
+            section: "SHELL EFFECTS",
+            title: "Background blur",
+            subtitle: "Blur shell surfaces (may reduce performance)",
+            keywords: "blur effect background surface glass",
+            controlType: "toggle",
+            iconName: "blur_on",
+            configKey: "appearance.blurEnabled"
+        },
+        {
+            route: "style/appearance",
+            section: "SHELL EFFECTS",
+            title: "Drop shadows",
+            subtitle: "Depth elevation behind shell surfaces",
+            keywords: "shadow drop depth elevation",
+            controlType: "toggle",
+            iconName: "shadow",
+            configKey: "appearance.shadowsEnabled"
+        },
+        {
+            route: "style/appearance",
+            section: "OLED MODE",
+            title: "OLED mode",
+            subtitle: "All-black surfaces with no transparency, locked to dark theme",
+            keywords: "oled black pure dark amoled surface",
+            controlType: "toggle",
+            iconName: "dark_mode",
+            configKey: "appearance.oledMode"
+        },
+        {
+            route: "style/appearance",
+            section: "OLED MODE",
+            title: "Surface override scope",
+            subtitle: "Where the black surface override applies",
+            keywords: "oled scope surface matugen shell override",
+            controlType: "option",
+            iconName: "layers",
+            configKey: "appearance.oledScope",
+            options: ["shell", "matugen"]
+        },
+        {
+            route: "style/appearance",
+            section: "SCREEN CORNERS",
+            title: "Screen corners",
+            subtitle: "Rounded laptop-bezel style display corners",
+            keywords: "screen corners bezel rounding display laptop",
+            controlType: "option",
+            iconName: "crop_square",
+            configKey: "appearance.screenCornerMode",
+            options: [0, 1, 2]
+        },
+        {
+            route: "style/appearance",
+            section: "SCREEN CORNERS",
+            title: "Corner radius",
+            subtitle: "Rounded screen corner size",
+            keywords: "screen corner radius size rounding",
+            controlType: "slider",
+            iconName: "rounded_corner",
+            configKey: "appearance.screenCornerRadius",
+            from: 5,
+            to: 50,
+            step: 1,
+            unit: " px",
+            defaultValue: 23
+        },
+        {
+            route: "style/appearance",
+            section: "TRANSPARENCY",
+            title: "Transparency preset",
+            subtitle: "Frosted glass, subtle, or opaque surface presets",
+            keywords: "transparency preset frosted glass subtle opaque",
+            controlType: "nav"
+        },
+        {
+            route: "style/appearance",
+            section: "TRANSPARENCY",
+            title: "Base transparency",
+            subtitle: "Status bar, launcher, and panel backgrounds",
+            keywords: "transparency opacity base bar panel glass",
+            controlType: "slider",
+            iconName: "dashboard",
+            configKey: "appearance.baseTransparency",
+            from: 0.1,
+            to: 1.0,
+            step: 0.01,
+            unit: "%",
+            defaultValue: 1.0,
+            updateOnRelease: true
+        },
+        {
+            route: "style/appearance",
+            section: "TRANSPARENCY",
+            title: "Layers transparency",
+            subtitle: "Pills, buttons, and row interface backgrounds",
+            keywords: "transparency opacity layers pills buttons rows",
+            controlType: "slider",
+            iconName: "layers",
+            configKey: "appearance.layerTransparency",
+            from: 0.0,
+            to: 1.0,
+            step: 0.01,
+            unit: "%",
+            defaultValue: 1.0,
+            updateOnRelease: true
+        },
+        {
+            route: "style/appearance",
+            section: "ANIMATION",
+            title: "M3's Expressive motion",
+            subtitle: "Bouncy spatial curves with overshoot",
+            keywords: "expressive motion bouncy overshoot spring animation",
+            controlType: "toggle",
+            iconName: "animation",
+            configKey: "animation.overshootEnabled"
+        },
+        {
+            route: "style/appearance",
+            section: "ANIMATION",
+            title: "Overshoot strength",
+            subtitle: "How bouncy the expressive motion feels",
+            keywords: "overshoot strength bouncy spring animation",
+            controlType: "slider",
+            iconName: "motion_blur",
+            configKey: "animation.overshootStrength",
+            from: 0,
+            to: 200,
+            unit: " %",
+            defaultValue: 100
+        },
+        {
+            route: "style/appearance",
+            section: "ANIMATION",
+            title: "Duration scale",
+            subtitle: "Lower is faster animation, higher is slower animation",
+            keywords: "animation speed duration motion fast slow",
+            controlType: "slider",
+            iconName: "speed",
+            configKey: "animation.speedScale",
+            from: 50,
+            to: 200,
+            unit: " %",
+            defaultValue: 100
+        },
+        {
+            route: "style/appearance",
+            section: "MOTION",
+            title: "Deform scale",
+            subtitle: "How bouncy the blob jelly effect feels",
+            keywords: "deform jelly blob squash stretch spring motion",
+            controlType: "slider",
+            iconName: "waves",
+            configKey: "animation.jellyStrength",
+            from: 0,
+            to: 200,
+            unit: " %",
+            defaultValue: 100
+        },
+        {
+            route: "style/appearance",
+            section: "SCALING & METRICS",
+            title: "Font size",
+            subtitle: "Scale all text sizes",
+            keywords: "font size text scale typography",
+            controlType: "stepper",
+            iconName: "text_fields",
+            configKey: "appearance.fontScale",
+            defaultValue: 5,
+            from: 0,
+            to: 10,
+            step: 1
+        },
+        {
+            route: "style/appearance",
+            section: "SCALING & METRICS",
+            title: "Padding",
+            subtitle: "Scale component sizes and heights",
+            keywords: "padding size scale heights components",
+            controlType: "stepper",
+            iconName: "padding",
+            configKey: "appearance.paddingScale",
+            defaultValue: 5,
+            from: 0,
+            to: 10,
+            step: 1
+        },
+        {
+            route: "style/appearance",
+            section: "SCALING & METRICS",
+            title: "Spacing",
+            subtitle: "Scale gaps and margins",
+            keywords: "spacing gaps margins scale",
+            controlType: "stepper",
+            iconName: "aspect_ratio",
+            configKey: "appearance.spacingScale",
+            defaultValue: 5,
+            from: 0,
+            to: 10,
+            step: 1
+        },
+        {
+            route: "style/appearance",
+            section: "SCALING & METRICS",
+            title: "Corner roundness",
+            subtitle: "Scale border radius (0 = sharp)",
+            keywords: "corner radius round scale geometry sharp",
+            controlType: "stepper",
+            iconName: "rounded_corner",
+            configKey: "appearance.radiusScale",
+            defaultValue: 5,
+            from: 0,
+            to: 10,
+            step: 1
+        }
+    ]
+}

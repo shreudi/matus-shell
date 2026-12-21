@@ -1,0 +1,10 @@
+{
+  "qt-core.qtInstallationRoot": "/usr/lib/qt6",
+  "editor.defaultFormatter": "theqtcompany.qt-qml",
+  "[qml]": {
+    "editor.defaultFormatter": "theqtcompany.qt-qml",
+  },
+  "[jsonc]": {
+    "editor.defaultFormatter": "vscode.json-language-features",
+  },
+}

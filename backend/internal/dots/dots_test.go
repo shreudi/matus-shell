@@ -1,0 +1,486 @@
+package dots
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"testing"
+)
+
+func TestLoadManifest(t *testing.T) {
+	tests := []struct {
+		name      string
+		content   string
+		wantRepo  string
+		wantIDs   []string
+		wantMutex string
+		wantErr   bool
+	}{
+		{
+			name: "valid manifest with explicit repo and mutex group",
+			content: `
+version = 1
+repo = "https://github.com/shreudi/matus-dots.git"
+
+[[components]]
+id = "fish"
+name = "Fish"
+category = "Shell"
+mutex_group = "term_shell"
+source = "fish"
+target = "~/.config/fish"
+default = true
+preserve_files = ["fish_variables"]
+`,
+			wantRepo:  "https://github.com/shreudi/matus-dots.git",
+			wantIDs:   []string{"fish"},
+			wantMutex: "term_shell",
+		},
+		{
+			name: "missing repo falls back to DefaultRepoURL",
+			content: `
+version = 1
+
+[[components]]
+id = "hypr"
+name = "Hyprland"
+source = "hypr"
+target = "~/.config/hypr"
+`,
+			wantRepo: DefaultRepoURL,
+			wantIDs:  []string{"hypr"},
+		},
+		{
+			name:    "invalid toml returns error",
+			content: `version = [invalid`,
+			wantErr: true,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, ManifestFileName), []byte(tc.content), 0644); err != nil {
+				t.Fatal(err)
+			}
+
+			m, err := LoadManifest(dir)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("LoadManifest() err = %v, wantErr = %v", err, tc.wantErr)
+			}
+			if tc.wantErr {
+				return
+			}
+			if m.Repo != tc.wantRepo {
+				t.Errorf("Repo = %q, want %q", m.Repo, tc.wantRepo)
+			}
+			var gotIDs []string
+			for _, c := range m.Components {
+				gotIDs = append(gotIDs, c.ID)
+			}
+			if !slices.Equal(gotIDs, tc.wantIDs) {
+				t.Errorf("component IDs = %v, want %v", gotIDs, tc.wantIDs)
+			}
+			if len(m.Components) > 0 && m.Components[0].MutexGroup != tc.wantMutex {
+				t.Errorf("MutexGroup = %q, want %q", m.Components[0].MutexGroup, tc.wantMutex)
+			}
+		})
+	}
+}
+
+func TestExpandHome(t *testing.T) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatalf("UserHomeDir failed: %v", err)
+	}
+
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{name: "tilde only", in: "~", want: home},
+		{name: "tilde slash subpath", in: "~/.config/fish", want: filepath.Join(home, ".config/fish")},
+		{name: "absolute path unchanged", in: "/etc/xdg/matus", want: "/etc/xdg/matus"},
+		{name: "relative path unchanged", in: "dots/fish", want: "dots/fish"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := ExpandHome(tc.in); got != tc.want {
+				t.Errorf("ExpandHome(%q) = %q, want %q", tc.in, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestStateLoadSave(t *testing.T) {
+	tests := []struct {
+		name      string
+		save      *State
+		wantRev   string
+		wantIDs   []string
+		wantStamp bool
+	}{
+		{
+			name:    "absent state file returns empty state",
+			save:    nil,
+			wantRev: "",
+			wantIDs: nil,
+		},
+		{
+			name: "saved state round-trips with timestamp",
+			save: &State{
+				LastRev:      "abc1234",
+				InstalledIDs: []string{"hypr", "fish"},
+			},
+			wantRev:   "abc1234",
+			wantIDs:   []string{"hypr", "fish"},
+			wantStamp: true,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("XDG_DATA_HOME", t.TempDir())
+			if tc.save != nil {
+				if err := SaveState(*tc.save); err != nil {
+					t.Fatalf("SaveState() error: %v", err)
+				}
+			}
+			got := LoadState()
+			if got.LastRev != tc.wantRev {
+				t.Errorf("LastRev = %q, want %q", got.LastRev, tc.wantRev)
+			}
+			if !slices.Equal(got.InstalledIDs, tc.wantIDs) {
+				t.Errorf("InstalledIDs = %v, want %v", got.InstalledIDs, tc.wantIDs)
+			}
+			if tc.wantStamp && got.UpdatedAt == "" {
+				t.Errorf("expected UpdatedAt to be populated")
+			}
+		})
+	}
+}
+
+func TestResolveDotsDir(t *testing.T) {
+	writeManifest := func(t *testing.T, dir string) {
+		t.Helper()
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, ManifestFileName), []byte("version = 1\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	tests := []struct {
+		name       string
+		setup      func(t *testing.T) (override string, wantDir string)
+		wantSource string
+		wantErr    bool
+	}{
+		{
+			name: "explicit override with manifest",
+			setup: func(t *testing.T) (string, string) {
+				dir := t.TempDir()
+				writeManifest(t, dir)
+				return dir, dir
+			},
+			wantSource: "custom",
+		},
+		{
+			name: "explicit override without manifest errors",
+			setup: func(t *testing.T) (string, string) {
+				return t.TempDir(), ""
+			},
+			wantErr: true,
+		},
+		{
+			name: "user cache directory when offline",
+			setup: func(t *testing.T) (string, string) {
+				xdg := t.TempDir()
+				t.Setenv("XDG_DATA_HOME", xdg)
+				userDots := filepath.Join(xdg, "matus", "dots")
+				writeManifest(t, userDots)
+				return "", userDots
+			},
+			wantSource: "user-cache",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			override, wantDir := tc.setup(t)
+			gotDir, gotSource, err := ResolveDotsDir(override, false)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("ResolveDotsDir() err = %v, wantErr = %v", err, tc.wantErr)
+			}
+			if tc.wantErr {
+				return
+			}
+			if gotDir != wantDir || gotSource != tc.wantSource {
+				t.Errorf("ResolveDotsDir() = (%q, %q), want (%q, %q)", gotDir, gotSource, wantDir, tc.wantSource)
+			}
+		})
+	}
+}
+
+func TestChangedComponentsSince(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not available")
+	}
+
+	repo := t.TempDir()
+	runGit := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", repo}, args...)...)
+		cmd.Env = append(os.Environ(),
+			"GIT_AUTHOR_NAME=test",
+			"GIT_AUTHOR_EMAIL=test@example.com",
+			"GIT_COMMITTER_NAME=test",
+			"GIT_COMMITTER_EMAIL=test@example.com",
+		)
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v failed: %v\n%s", args, err, string(out))
+		}
+		return string(out)
+	}
+
+	runGit("init")
+	if err := os.MkdirAll(filepath.Join(repo, "fish"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repo, "fish", "config.fish"), []byte("v1"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repo, "extra.conf"), []byte("v1"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	runGit("add", ".")
+	runGit("commit", "-m", "init")
+	rev1 := GitHeadRev(repo)
+
+	if err := os.WriteFile(filepath.Join(repo, "fish", "config.fish"), []byte("v2"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repo, "extra.conf"), []byte("v2"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	runGit("add", ".")
+	runGit("commit", "-m", "update")
+
+	manifest := &Manifest{
+		Components: []Component{
+			{ID: "fish", Source: "fish"},
+			{ID: "hypr", Source: "hypr", ExtraCopies: []ExtraCopy{{Source: "extra.conf", Target: "~/.config/extra.conf"}}},
+			{ID: "kitty", Source: "kitty"},
+		},
+	}
+
+	tests := []struct {
+		name    string
+		prevRev string
+		m       *Manifest
+		wantIDs []string
+	}{
+		{
+			name:    "empty prevRev returns empty",
+			prevRev: "",
+			m:       manifest,
+			wantIDs: nil,
+		},
+		{
+			name:    "detects direct source and extra_copies changes",
+			prevRev: rev1,
+			m:       manifest,
+			wantIDs: []string{"fish", "hypr"},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := ChangedComponentsSince(repo, tc.prevRev, tc.m)
+			if len(got) != len(tc.wantIDs) {
+				t.Fatalf("ChangedComponentsSince() = %v, want %v", got, tc.wantIDs)
+			}
+			for _, id := range tc.wantIDs {
+				if !got[id] {
+					t.Errorf("expected component %q to be marked changed", id)
+				}
+			}
+		})
+	}
+}
+
+func TestApplyComponent(t *testing.T) {
+	t.Run("copy backup preserve and only_if_missing", func(t *testing.T) {
+		dotsDir := t.TempDir()
+		homeDir := t.TempDir()
+		backupDir := t.TempDir()
+
+		fishSrc := filepath.Join(dotsDir, "fish")
+		if err := os.MkdirAll(fishSrc, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(fishSrc, "config.fish"), []byte("new-fish"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dotsDir, "override.conf"), []byte("default-override"), 0644); err != nil {
+			t.Fatal(err)
+		}
+
+		fishDst := filepath.Join(homeDir, "fish")
+		if err := os.MkdirAll(fishDst, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(fishDst, "config.fish"), []byte("old-fish"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(fishDst, "fish_variables"), []byte("user-vars"), 0644); err != nil {
+			t.Fatal(err)
+		}
+
+		overrideDst := filepath.Join(homeDir, "override.conf")
+		if err := os.WriteFile(overrideDst, []byte("user-override"), 0644); err != nil {
+			t.Fatal(err)
+		}
+
+		comp := Component{
+			ID:            "fish",
+			Source:        "fish",
+			Target:        fishDst,
+			PreserveFiles: []string{"fish_variables"},
+			ExtraCopies: []ExtraCopy{
+				{Source: "override.conf", Target: overrideDst, OnlyIfMissing: true},
+			},
+		}
+
+		dryRes := ApplyComponent(dotsDir, comp, ApplyOptions{DryRun: true, BackupRoot: backupDir})
+		if dryRes.Err != nil {
+			t.Fatalf("dry run failed: %v", dryRes.Err)
+		}
+		gotOld, _ := os.ReadFile(filepath.Join(fishDst, "config.fish"))
+		if string(gotOld) != "old-fish" {
+			t.Fatalf("dry run modified target file: %q", string(gotOld))
+		}
+
+		res := ApplyComponent(dotsDir, comp, ApplyOptions{DryRun: false, BackupRoot: backupDir})
+		if res.Err != nil {
+			t.Fatalf("apply failed: %v", res.Err)
+		}
+		if len(res.BackedUp) != 1 {
+			t.Fatalf("expected 1 backup, got %v", res.BackedUp)
+		}
+		if len(res.Skipped) != 1 {
+			t.Fatalf("expected 1 skipped only_if_missing, got %v", res.Skipped)
+		}
+
+		if got, _ := os.ReadFile(filepath.Join(fishDst, "config.fish")); string(got) != "new-fish" {
+			t.Errorf("config.fish = %q, want new-fish", string(got))
+		}
+		if got, _ := os.ReadFile(filepath.Join(fishDst, "fish_variables")); string(got) != "user-vars" {
+			t.Errorf("fish_variables = %q, want user-vars", string(got))
+		}
+		if got, _ := os.ReadFile(overrideDst); string(got) != "user-override" {
+			t.Errorf("override.conf = %q, want user-override", string(got))
+		}
+	})
+
+	t.Run("distinct backup paths for shared basenames and dangling symlinks", func(t *testing.T) {
+		dotsDir := t.TempDir()
+		homeDir := t.TempDir()
+		backupDir := t.TempDir()
+
+		if err := os.WriteFile(filepath.Join(dotsDir, "a.conf"), []byte("new-a"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dotsDir, "b.conf"), []byte("new-b"), 0644); err != nil {
+			t.Fatal(err)
+		}
+
+		dstA := filepath.Join(homeDir, "appA", "config.toml")
+		dstB := filepath.Join(homeDir, "appB", "config.toml")
+		if err := os.MkdirAll(filepath.Dir(dstA), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Dir(dstB), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(dstA, []byte("old-a"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		// Dangling symlink at dstB should be backed up as a symlink without failing.
+		if err := os.Symlink("/nonexistent/target", dstB); err != nil {
+			t.Fatal(err)
+		}
+
+		comp := Component{
+			ID:     "multi",
+			Source: "a.conf",
+			Target: dstA,
+			ExtraCopies: []ExtraCopy{
+				{Source: "b.conf", Target: dstB},
+			},
+		}
+
+		res := ApplyComponent(dotsDir, comp, ApplyOptions{DryRun: false, BackupRoot: backupDir})
+		if res.Err != nil {
+			t.Fatalf("apply failed: %v", res.Err)
+		}
+		if len(res.BackedUp) != 2 {
+			t.Fatalf("expected 2 backups, got %v", res.BackedUp)
+		}
+		if res.BackedUp[0] == res.BackedUp[1] {
+			t.Fatalf("backup paths collided: %q", res.BackedUp[0])
+		}
+		if got, _ := os.ReadFile(res.BackedUp[0]); string(got) != "old-a" {
+			t.Errorf("backup A = %q, want old-a", string(got))
+		}
+		if linkTarget, err := os.Readlink(res.BackedUp[1]); err != nil || linkTarget != "/nonexistent/target" {
+			t.Errorf("backup B symlink = (%q, %v), want (/nonexistent/target, nil)", linkTarget, err)
+		}
+	})
+}
+
+func TestMutexGroupToggle(t *testing.T) {
+	tests := []struct {
+		name         string
+		initial      map[string]bool
+		cursor       int
+		wantSelected map[string]bool
+	}{
+		{
+			name:         "selecting zsh deselects fish in same mutex group",
+			initial:      map[string]bool{"fish": true, "zsh": false},
+			cursor:       1,
+			wantSelected: map[string]bool{"fish": false, "zsh": true},
+		},
+		{
+			name:         "deselecting active item leaves group unselected",
+			initial:      map[string]bool{"fish": true, "zsh": false},
+			cursor:       0,
+			wantSelected: map[string]bool{"fish": false, "zsh": false},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			m := setupModel{
+				components: []Component{
+					{ID: "fish", MutexGroup: "term_shell"},
+					{ID: "zsh", MutexGroup: "term_shell"},
+				},
+				selected: tc.initial,
+				cursor:   tc.cursor,
+			}
+			m.toggleCurrent()
+			for id, want := range tc.wantSelected {
+				if m.selected[id] != want {
+					t.Errorf("selected[%q] = %v, want %v", id, m.selected[id], want)
+				}
+			}
+		})
+	}
+}
