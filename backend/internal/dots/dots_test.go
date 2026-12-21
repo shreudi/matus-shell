@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestLoadManifest(t *testing.T) {
@@ -563,6 +564,18 @@ func TestSplitDeferredHyprReload(t *testing.T) {
 			wantDeferred: true,
 		},
 		{
+			name:         "trailing hyprctl reload after semicolon keeps sibling command",
+			in:           "fc-cache -f; hyprctl reload",
+			wantRem:      "fc-cache -f",
+			wantDeferred: true,
+		},
+		{
+			name:         "mixed semicolon and && keeps sibling commands",
+			in:           "echo a; hyprctl reload && echo b",
+			wantRem:      "echo a && echo b",
+			wantDeferred: true,
+		},
+		{
 			name:         "unrelated command untouched",
 			in:           "fc-cache -f",
 			wantRem:      "fc-cache -f",
@@ -703,6 +716,13 @@ func TestTUIViewsRenderCleanly(t *testing.T) {
 		}
 	})
 
+	t.Run("update view handles empty items without NaN", func(t *testing.T) {
+		v := (updateModel{width: 76}).View()
+		if strings.Contains(v, "NaN") {
+			t.Errorf("updateModel.View() contained NaN:\n%s", v)
+		}
+	})
+
 	t.Run("doctor scan and report views render cleanly", func(t *testing.T) {
 		scanView := (doctorScanModel{version: "1.0.0", width: 76}).View()
 		if !strings.Contains(scanView, "MATUSHELL DOCTOR") || !strings.Contains(scanView, "▄████▄") {
@@ -720,7 +740,10 @@ func TestTUIViewsRenderCleanly(t *testing.T) {
 			},
 			InstallCommands: []string{"paru -S ttf-material-symbols-variable"},
 		})
-		for _, want := range []string{"MATUSHELL DOCTOR", "67%", "CORE", "FONTS", "Install missing packages", "paru -S", "Summary", "2 ok", "0 warn", "1 fail"} {
+		if strings.Contains(reportView, "▄████▄") || strings.Contains(reportView, "MATUSHELL DOCTOR") {
+			t.Errorf("RenderDoctorReportTUI() should not repeat the logo banner:\n%s", reportView)
+		}
+		for _, want := range []string{"67%", "CORE", "FONTS", "Install missing packages", "paru -S", "Summary", "2 ok", "0 warn", "1 fail"} {
 			if !strings.Contains(reportView, want) {
 				t.Errorf("RenderDoctorReportTUI() missing %q:\n%s", want, reportView)
 			}
@@ -804,4 +827,82 @@ func TestMoveTapeToBackup(t *testing.T) {
 			}
 		}
 	})
+
+	t.Run("rollbackMovedTapes restores backups to original paths", func(t *testing.T) {
+		tmp := t.TempDir()
+		orig := filepath.Join(tmp, "tapes", "matus")
+		bak := filepath.Join(tmp, "backups", "tapes-matus")
+		if err := os.MkdirAll(filepath.Dir(orig), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(bak, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(bak, "tape.toml"), []byte("restored"), 0644); err != nil {
+			t.Fatal(err)
+		}
+
+		remaining := rollbackMovedTapes([]tapeBackup{{origPath: orig, backupPath: bak}})
+		if len(remaining) != 0 {
+			t.Fatalf("remaining = %v, want empty", remaining)
+		}
+		got, err := os.ReadFile(filepath.Join(orig, "tape.toml"))
+		if err != nil {
+			t.Fatalf("read restored file: %v", err)
+		}
+		if string(got) != "restored" {
+			t.Errorf("restored tape.toml = %q, want restored", string(got))
+		}
+	})
+}
+
+func TestGitRemoteHeadRev(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not available")
+	}
+
+	tmp := t.TempDir()
+	remote := filepath.Join(tmp, "remote.git")
+	work := filepath.Join(tmp, "work")
+
+	runGit := func(dir string, args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+		cmd.Env = append(os.Environ(),
+			"GIT_AUTHOR_NAME=test",
+			"GIT_AUTHOR_EMAIL=test@example.com",
+			"GIT_COMMITTER_NAME=test",
+			"GIT_COMMITTER_EMAIL=test@example.com",
+		)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v failed: %v\n%s", args, err, string(out))
+		}
+	}
+
+	if err := os.MkdirAll(remote, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(work, 0755); err != nil {
+		t.Fatal(err)
+	}
+	runGit(remote, "init", "--bare")
+	runGit(work, "init")
+	if err := os.WriteFile(filepath.Join(work, "README.md"), []byte("hello"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	runGit(work, "add", ".")
+	runGit(work, "commit", "-m", "init")
+	wantRev := GitHeadRev(work)
+	runGit(work, "remote", "add", "origin", "file://"+remote)
+	runGit(work, "push", "-u", "origin", "HEAD")
+
+	if got := GitRemoteHeadRev(work, "", 5*time.Second); got != wantRev {
+		t.Errorf("GitRemoteHeadRev(work) = %q, want %q", got, wantRev)
+	}
+	if got := GitRemoteHeadRev("", "file://"+remote, 5*time.Second); got != wantRev {
+		t.Errorf("GitRemoteHeadRev(url) = %q, want %q", got, wantRev)
+	}
+	if got := GitRemoteHeadRev("", "file://"+filepath.Join(tmp, "missing.git"), 5*time.Second); got != "" {
+		t.Errorf("GitRemoteHeadRev(missing) = %q, want empty", got)
+	}
 }

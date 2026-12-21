@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -574,14 +575,8 @@ func (m setupModel) View() string {
 		skipCount int
 		hasHypr   bool
 	)
-	for _, c := range m.components {
-		if !m.selected[c.ID] {
-			continue
-		}
-		if c.ID == "hypr" {
-			hasHypr = true
-		}
-		status, kind := targetStatusKind(c.Target, c.OnlyIfMissing)
+	recordTarget := func(target string, onlyIfMissing bool) string {
+		status, kind := targetStatusKind(target, onlyIfMissing)
 		switch kind {
 		case "new":
 			newCount++
@@ -590,6 +585,16 @@ func (m setupModel) View() string {
 		case "skip":
 			skipCount++
 		}
+		return status
+	}
+	for _, c := range m.components {
+		if !m.selected[c.ID] {
+			continue
+		}
+		if c.ID == "hypr" {
+			hasHypr = true
+		}
+		status := recordTarget(c.Target, c.OnlyIfMissing)
 		lines = append(lines, fmt.Sprintf("%s %s %s %s  %s",
 			styleChecked.Render("•"),
 			styleActiveRow.Width(12).Render(c.Name),
@@ -598,15 +603,7 @@ func (m setupModel) View() string {
 			status,
 		))
 		for _, ex := range c.ExtraCopies {
-			exStatus, exKind := targetStatusKind(ex.Target, ex.OnlyIfMissing)
-			switch exKind {
-			case "new":
-				newCount++
-			case "backup":
-				bakCount++
-			case "skip":
-				skipCount++
-			}
+			exStatus := recordTarget(ex.Target, ex.OnlyIfMissing)
 			lines = append(lines, fmt.Sprintf("  %s %s %s %s  %s",
 				styleMuted.Render("+"),
 				styleMuted.Width(10).Render(ex.Source),
@@ -677,13 +674,27 @@ type applyModel struct {
 	summary ApplySummary
 }
 
-// ApplySummary captures the final outcome of RunApplyTUI.
+// ApplySummary captures the final outcome of applying selected components.
 type ApplySummary struct {
 	InstalledIDs    []string
 	Hints           []string
 	HadErr          bool
 	NeedsHyprReload bool
 	Results         []ApplyResult
+}
+
+// Record folds a single component ApplyResult into the summary.
+func (s *ApplySummary) Record(r ApplyResult) {
+	s.Results = append(s.Results, r)
+	if r.Err != nil {
+		s.HadErr = true
+		return
+	}
+	s.InstalledIDs = append(s.InstalledIDs, r.ComponentID)
+	if r.NeedsHyprReload {
+		s.NeedsHyprReload = true
+	}
+	s.Hints = append(s.Hints, r.Hints...)
 }
 
 // RunApplyTUI installs selected components sequentially while rendering an
@@ -734,17 +745,7 @@ func (m applyModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.frame++
 		return m, doTick()
 	case applyStepMsg:
-		r := msg.result
-		m.summary.Results = append(m.summary.Results, r)
-		if r.Err != nil {
-			m.summary.HadErr = true
-		} else {
-			m.summary.InstalledIDs = append(m.summary.InstalledIDs, r.ComponentID)
-			if r.NeedsHyprReload {
-				m.summary.NeedsHyprReload = true
-			}
-		}
-		m.summary.Hints = append(m.summary.Hints, r.Hints...)
+		m.summary.Record(msg.result)
 		m.index = msg.index + 1
 		if m.index >= len(m.chosen) {
 			m.done = true
@@ -943,7 +944,11 @@ func (m updateModel) View() string {
 		}
 	}
 
-	stepBar := renderProgressBar(24, float64(selectedSteps)/float64(len(m.items)))
+	ratio := 0.0
+	if len(m.items) > 0 {
+		ratio = float64(selectedSteps) / float64(len(m.items))
+	}
+	stepBar := renderProgressBar(24, ratio)
 	header := renderLogoBanner(
 		"MATUSHELL UPDATE",
 		"choose update steps to run",
@@ -1028,16 +1033,27 @@ type doctorScanModel struct {
 // logo, animated spinner, and sliding progress bar, then returns the report
 // and whether the user cancelled with ctrl+c.
 func RunDoctorScanTUI(version string, run func() DoctorReportData) (DoctorReportData, bool) {
+	var (
+		once   sync.Once
+		cached DoctorReportData
+	)
+	runOnce := func() DoctorReportData {
+		once.Do(func() {
+			cached = run()
+		})
+		return cached
+	}
+
 	m := doctorScanModel{
 		version:   version,
-		run:       run,
+		run:       runOnce,
 		startedAt: time.Now(),
 		width:     defaultTUIWidth,
 	}
 	p := tea.NewProgram(m)
 	finalModel, err := p.Run()
 	if err != nil {
-		return run(), false
+		return runOnce(), false
 	}
 	res := finalModel.(doctorScanModel)
 	return res.report, res.cancelled
@@ -1079,10 +1095,14 @@ func (m doctorScanModel) View() string {
 	elapsed := time.Since(m.startedAt).Round(100 * time.Millisecond)
 
 	status := fmt.Sprintf("%s Scanning system dependencies…", spin)
+	subtitle := "environment & dependency check"
 	bar := renderIndeterminateBar(barWidth, m.frame)
 	meta := styleMuted.Render(fmt.Sprintf("v%s  ·  elapsed %s", m.version, elapsed))
 
 	if m.done {
+		if m.report.Distro != "" {
+			subtitle = fmt.Sprintf("v%s  ·  %s", m.version, m.report.Distro)
+		}
 		if m.report.Failed > 0 {
 			status = styleError.Render(fmt.Sprintf("✗ Found %d issue(s)", m.report.Failed))
 		} else if m.report.Warnings > 0 {
@@ -1096,7 +1116,7 @@ func (m doctorScanModel) View() string {
 
 	body := renderLogoBanner(
 		"MATUSHELL DOCTOR",
-		"environment & dependency check",
+		subtitle,
 		status,
 		bar,
 		meta,
@@ -1104,9 +1124,9 @@ func (m doctorScanModel) View() string {
 	return styleCard.Width(m.width).Render(body) + "\n"
 }
 
-// RenderDoctorReportTUI renders the completed doctor report with the Matus
-// ASCII logo, health progress bar, section rules, and install hints card using
-// standard ANSI 16 colors only.
+// RenderDoctorReportTUI renders the doctor check sections, install hints, and
+// bottom summary card using standard ANSI 16 colors only. The logo/progress
+// header is rendered once above by RunDoctorScanTUI.
 func RenderDoctorReportTUI(report DoctorReportData) string {
 	w := defaultTUIWidth
 	total := report.Passed + report.Warnings + report.Failed
@@ -1116,11 +1136,6 @@ func RenderDoctorReportTUI(report DoctorReportData) string {
 	}
 	pct := int(ratio*100 + 0.5)
 
-	distro := report.Distro
-	if distro == "" {
-		distro = "Arch Linux"
-	}
-
 	summaryPills := fmt.Sprintf("%s  ·  %s  ·  %s",
 		styleOKBadge.Render(fmt.Sprintf("%d ok", report.Passed)),
 		styleWarnBadge.Render(fmt.Sprintf("%d warn", report.Warnings)),
@@ -1129,13 +1144,6 @@ func RenderDoctorReportTUI(report DoctorReportData) string {
 	healthBar := fmt.Sprintf("%s  %s",
 		renderProgressBar(24, ratio),
 		styleBrand.Render(fmt.Sprintf("%3d%%", pct))+styleMuted.Render(fmt.Sprintf("  %d/%d", report.Passed, total)),
-	)
-
-	header := renderLogoBanner(
-		"MATUSHELL DOCTOR",
-		fmt.Sprintf("v%s  ·  %s", report.Version, distro),
-		summaryPills,
-		healthBar,
 	)
 
 	var sections []string
@@ -1168,7 +1176,7 @@ func RenderDoctorReportTUI(report DoctorReportData) string {
 		default:
 			icon = styleMuted.Render("•")
 		}
-		line := fmt.Sprintf("  %s %s", icon, nameStyle.Width(28).Render(c.Name))
+		line := fmt.Sprintf("  %s %s", icon, nameStyle.Width(30).Render(c.Name))
 		if c.Detail != "" {
 			line += " " + styleMuted.Render(c.Detail)
 		}
@@ -1180,8 +1188,7 @@ func RenderDoctorReportTUI(report DoctorReportData) string {
 	flushSection()
 
 	var out strings.Builder
-	out.WriteString(styleHeaderCard.Width(w).Render(header))
-	out.WriteString("\n\n")
+	out.WriteString("\n")
 	for i, s := range sections {
 		if i > 0 {
 			out.WriteString("\n\n")

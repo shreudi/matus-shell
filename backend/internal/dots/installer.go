@@ -129,31 +129,24 @@ func splitDeferredHyprReload(postCmd string) (remaining string, deferred bool) {
 		if part == "" {
 			continue
 		}
-		if isHyprReloadSegment(part) {
-			deferred = true
-			continue
-		}
-		// Handle semicolon-chained commands within a segment as well.
-		if strings.Contains(part, ";") {
-			subParts := strings.Split(part, ";")
-			subKept := make([]string, 0, len(subParts))
-			for _, sp := range subParts {
-				spTrim := strings.TrimSpace(sp)
-				if spTrim == "" {
-					continue
-				}
-				if isHyprReloadSegment(spTrim) {
-					deferred = true
-					continue
-				}
-				subKept = append(subKept, spTrim)
+		// Split on ';' before matching so sibling commands in the same
+		// segment (e.g. "fc-cache -f; hyprctl reload") are never dropped.
+		subParts := strings.Split(part, ";")
+		subKept := make([]string, 0, len(subParts))
+		for _, sp := range subParts {
+			spTrim := strings.TrimSpace(sp)
+			if spTrim == "" {
+				continue
 			}
-			if len(subKept) > 0 {
-				kept = append(kept, strings.Join(subKept, "; "))
+			if isHyprReloadSegment(spTrim) {
+				deferred = true
+				continue
 			}
-			continue
+			subKept = append(subKept, spTrim)
 		}
-		kept = append(kept, part)
+		if len(subKept) > 0 {
+			kept = append(kept, strings.Join(subKept, "; "))
+		}
 	}
 	return strings.Join(kept, " && "), deferred
 }
@@ -375,17 +368,31 @@ type tapeBackup struct {
 	backupPath string
 }
 
+func rollbackMovedTapes(moved []tapeBackup) []string {
+	remaining := make([]string, 0, len(moved))
+	for _, m := range moved {
+		if _, statErr := os.Lstat(m.origPath); os.IsNotExist(statErr) {
+			if rerr := os.Rename(m.backupPath, m.origPath); rerr == nil {
+				continue
+			}
+		}
+		remaining = append(remaining, m.backupPath)
+	}
+	return remaining
+}
+
 func moveTapesToBackup(tapesRoot, backupRoot string) ([]tapeBackup, error) {
 	var moved []tapeBackup
 	for _, name := range []string{"matus", "matushell"} {
 		origPath := filepath.Join(tapesRoot, name)
 		backupDst := filepath.Join(backupRoot, "tapes-"+name)
 		backupPath, err := moveTapeToBackup(origPath, backupDst)
-		if err != nil {
-			return moved, err
-		}
 		if backupPath != "" {
 			moved = append(moved, tapeBackup{origPath: origPath, backupPath: backupPath})
+		}
+		if err != nil {
+			_ = rollbackMovedTapes(moved)
+			return nil, err
 		}
 	}
 	return moved, nil
@@ -436,16 +443,7 @@ func ApplyWithTapes(dotsDir string, dryRun bool) ([]string, error) {
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
-		remaining := make([]string, 0, len(moved))
-		for _, m := range moved {
-			if _, statErr := os.Lstat(m.origPath); os.IsNotExist(statErr) {
-				if rerr := os.Rename(m.backupPath, m.origPath); rerr == nil {
-					continue
-				}
-			}
-			remaining = append(remaining, m.backupPath)
-		}
-		return remaining, fmt.Errorf("tapes install failed: %w", err)
+		return rollbackMovedTapes(moved), fmt.Errorf("tapes install failed: %w", err)
 	}
 
 	// Copy user override templates if missing.

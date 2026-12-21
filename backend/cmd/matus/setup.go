@@ -338,15 +338,10 @@ func applyAndReport(dotsDir string, chosen []dots.Component, dryRun bool) {
 	} else {
 		for _, c := range chosen {
 			res := dots.ApplyComponent(dotsDir, c, opts)
-			summary.Results = append(summary.Results, res)
+			summary.Record(res)
 			if res.Err != nil {
 				fmt.Fprintf(os.Stderr, "  %s %s: %v\n", ansiPaintErr("\033[31m", "✗"), c.Name, res.Err)
-				summary.HadErr = true
 				continue
-			}
-			summary.InstalledIDs = append(summary.InstalledIDs, c.ID)
-			if res.NeedsHyprReload {
-				summary.NeedsHyprReload = true
 			}
 			prefix := ansiPaint("\033[32m", "✓")
 			if dryRun {
@@ -359,7 +354,6 @@ func applyAndReport(dotsDir string, chosen []dots.Component, dryRun bool) {
 			for _, s := range res.Skipped {
 				fmt.Printf("      %s %s\n", ansiPaint("\033[2m", "skipped:"), s)
 			}
-			summary.Hints = append(summary.Hints, res.Hints...)
 		}
 	}
 
