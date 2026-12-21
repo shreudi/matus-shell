@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"matus/internal/dots"
 	"matus/internal/supervisor"
 )
 
@@ -121,19 +122,51 @@ func handleDoctor(args []string) {
 		}
 	}
 
-	report := runDoctor()
-
-	if jsonOut {
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		_ = enc.Encode(report)
+	useTUI := !jsonOut && !noColor && shouldUseColor()
+	var report doctorReport
+	if useTUI {
+		var scanned doctorReport
+		tuiData := dots.RunDoctorScanTUI(version, func() dots.DoctorReportData {
+			scanned = runDoctor()
+			return toDoctorReportData(scanned)
+		})
+		report = scanned
+		fmt.Print(dots.RenderDoctorReportTUI(tuiData))
 	} else {
-		useColor := !noColor && shouldUseColor()
-		printDoctorReport(report, useColor)
+		report = runDoctor()
+		if jsonOut {
+			enc := json.NewEncoder(os.Stdout)
+			enc.SetIndent("", "  ")
+			_ = enc.Encode(report)
+		} else {
+			printDoctorReport(report, false)
+		}
 	}
 
 	if report.Failed > 0 {
 		os.Exit(1)
+	}
+}
+
+func toDoctorReportData(r doctorReport) dots.DoctorReportData {
+	items := make([]dots.DoctorCheckItem, 0, len(r.Checks))
+	for _, c := range r.Checks {
+		items = append(items, dots.DoctorCheckItem{
+			Section: c.Section,
+			Name:    c.Name,
+			Status:  string(c.Status),
+			Detail:  c.Detail,
+			Hint:    c.Hint,
+		})
+	}
+	return dots.DoctorReportData{
+		Version:         version,
+		Distro:          r.Distro,
+		Checks:          items,
+		Passed:          r.Passed,
+		Warnings:        r.Warnings,
+		Failed:          r.Failed,
+		InstallCommands: r.InstallCommands,
 	}
 }
 

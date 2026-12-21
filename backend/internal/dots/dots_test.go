@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -528,4 +529,201 @@ func TestMutexGroupToggle(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestSplitDeferredHyprReload(t *testing.T) {
+	tests := []struct {
+		name         string
+		in           string
+		wantRem      string
+		wantDeferred bool
+	}{
+		{
+			name:         "standalone hyprctl reload is deferred",
+			in:           "hyprctl reload",
+			wantRem:      "",
+			wantDeferred: true,
+		},
+		{
+			name:         "absolute path hyprctl reload is deferred",
+			in:           "/usr/bin/hyprctl reload",
+			wantRem:      "",
+			wantDeferred: true,
+		},
+		{
+			name:         "chained with && keeps other command",
+			in:           "fc-cache -f && hyprctl reload",
+			wantRem:      "fc-cache -f",
+			wantDeferred: true,
+		},
+		{
+			name:         "chained with semicolon keeps other command",
+			in:           "echo ok; hyprctl reload; echo done",
+			wantRem:      "echo ok; echo done",
+			wantDeferred: true,
+		},
+		{
+			name:         "unrelated command untouched",
+			in:           "fc-cache -f",
+			wantRem:      "fc-cache -f",
+			wantDeferred: false,
+		},
+		{
+			name:         "other hyprctl subcommand untouched",
+			in:           "hyprctl version",
+			wantRem:      "hyprctl version",
+			wantDeferred: false,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			gotRem, gotDef := splitDeferredHyprReload(tc.in)
+			if gotRem != tc.wantRem || gotDef != tc.wantDeferred {
+				t.Errorf("splitDeferredHyprReload(%q) = (%q, %v), want (%q, %v)",
+					tc.in, gotRem, gotDef, tc.wantRem, tc.wantDeferred)
+			}
+		})
+	}
+}
+
+func TestApplyComponentDefersHyprReload(t *testing.T) {
+	dotsDir := t.TempDir()
+	dstDir := t.TempDir()
+	backupDir := t.TempDir()
+
+	if err := os.WriteFile(filepath.Join(dotsDir, "hypr.lua"), []byte("-- ok"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	marker := filepath.Join(t.TempDir(), "post-cmd-ran")
+
+	fakeBin := t.TempDir()
+	fakeHypr := filepath.Join(fakeBin, "hyprctl")
+	script := "#!/bin/sh\ntouch " + marker + "\n"
+	if err := os.WriteFile(fakeHypr, []byte(script), 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", fakeBin+":"+os.Getenv("PATH"))
+
+	comp := Component{
+		ID:      "custom",
+		Name:    "Custom",
+		Source:  "hypr.lua",
+		Target:  filepath.Join(dstDir, "hypr.lua"),
+		PostCmd: "hyprctl reload",
+	}
+
+	res := ApplyComponent(dotsDir, comp, ApplyOptions{BackupRoot: backupDir})
+	if res.Err != nil {
+		t.Fatalf("ApplyComponent() err = %v", res.Err)
+	}
+	if !res.NeedsHyprReload {
+		t.Errorf("expected NeedsHyprReload = true")
+	}
+	if _, err := os.Stat(marker); err == nil {
+		t.Errorf("expected hyprctl reload NOT to be executed during ApplyComponent")
+	}
+}
+
+func TestANSIColorPaletteBounds(t *testing.T) {
+	for _, c := range []uint{
+		uint(ansiRed), uint(ansiGreen), uint(ansiYellow), uint(ansiBlue),
+		uint(ansiMagenta), uint(ansiCyan), uint(ansiWhite), uint(ansiBrightBlack),
+		uint(ansiBrightCyan), uint(ansiBrightWhite),
+	} {
+		if c > 15 {
+			t.Errorf("color code %d exceeds standard ANSI 16 palette (0..15)", c)
+		}
+	}
+}
+
+func TestTUIViewsRenderCleanly(t *testing.T) {
+	t.Run("progress bar clamping", func(t *testing.T) {
+		if got := renderProgressBar(10, -0.5); strings.Contains(got, "━") {
+			t.Errorf("expected empty bar for negative fraction, got %q", got)
+		}
+		if got := renderProgressBar(10, 1.5); strings.Contains(got, "─") {
+			t.Errorf("expected full bar for fraction > 1, got %q", got)
+		}
+	})
+
+	t.Run("sync view contains logo and title", func(t *testing.T) {
+		v := (syncModel{width: 76}).View()
+		if !strings.Contains(v, "MATUSHELL") || !strings.Contains(v, "▄████▄") {
+			t.Errorf("syncModel.View() missing expected banner/logo:\n%s", v)
+		}
+	})
+
+	t.Run("setup view select and confirm stages", func(t *testing.T) {
+		m := setupModel{
+			title: "Matushell Setup",
+			components: []Component{
+				{ID: "hypr", Name: "Hyprland", Category: "WM", Description: "Window manager", Target: "~/.config/hypr"},
+			},
+			selected: map[string]bool{"hypr": true},
+			changed:  map[string]bool{"hypr": true},
+			width:    76,
+		}
+		v1 := m.View()
+		if !strings.Contains(v1, "Hyprland") || !strings.Contains(v1, "1/1 selected") || !strings.Contains(v1, "changed") {
+			t.Errorf("setup select view missing expected elements:\n%s", v1)
+		}
+		m.stage = stageConfirm
+		v2 := m.View()
+		if !strings.Contains(v2, "Review & Conflict Preview") || !strings.Contains(v2, "reload once") {
+			t.Errorf("setup confirm view missing expected elements:\n%s", v2)
+		}
+	})
+
+	t.Run("apply view shows progress percentage", func(t *testing.T) {
+		m := applyModel{
+			chosen:  []Component{{ID: "fish", Name: "Fish"}},
+			results: []ApplyResult{{ComponentID: "fish", Copied: []string{"~/.config/fish"}}},
+			index:   1,
+			done:    true,
+			width:   76,
+		}
+		v := m.View()
+		if !strings.Contains(v, "100%") || !strings.Contains(v, "1/1") {
+			t.Errorf("apply view missing progress readout:\n%s", v)
+		}
+	})
+
+	t.Run("update view shows logo and steps", func(t *testing.T) {
+		m := updateModel{
+			width: 76,
+			items: []updateItem{
+				{label: "Update system", detail: "via paru", enabled: true, checked: true},
+				{label: "Update matus-dots (optional)", detail: "git pull", enabled: true, checked: true},
+			},
+		}
+		v := m.View()
+		if !strings.Contains(v, "MATUSHELL UPDATE") || !strings.Contains(v, "2/2 steps selected") {
+			t.Errorf("update view missing expected elements:\n%s", v)
+		}
+	})
+
+	t.Run("doctor scan and report views render cleanly", func(t *testing.T) {
+		scanView := (doctorScanModel{version: "1.0.0", width: 76}).View()
+		if !strings.Contains(scanView, "MATUSHELL DOCTOR") || !strings.Contains(scanView, "▄████▄") {
+			t.Errorf("doctorScanModel.View() missing expected banner/logo:\n%s", scanView)
+		}
+		reportView := RenderDoctorReportTUI(DoctorReportData{
+			Version: "1.0.0",
+			Distro:  "Arch Linux",
+			Passed:  2,
+			Failed:  1,
+			Checks: []DoctorCheckItem{
+				{Section: "Core", Name: "quickshell", Status: "ok", Detail: "v0.2"},
+				{Section: "Core", Name: "hyprland", Status: "ok"},
+				{Section: "Fonts", Name: "material", Status: "fail", Hint: "install ttf-material-symbols-variable"},
+			},
+			InstallCommands: []string{"paru -S ttf-material-symbols-variable"},
+		})
+		for _, want := range []string{"MATUSHELL DOCTOR", "67%", "CORE", "FONTS", "Install missing packages", "paru -S", "Summary", "2 ok", "0 warn", "1 fail"} {
+			if !strings.Contains(reportView, want) {
+				t.Errorf("RenderDoctorReportTUI() missing %q:\n%s", want, reportView)
+			}
+		}
+	})
 }

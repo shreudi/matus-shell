@@ -20,12 +20,13 @@ type ApplyOptions struct {
 
 // ApplyResult summarizes the outcome of installing one component.
 type ApplyResult struct {
-	ComponentID string
-	Copied      []string
-	BackedUp    []string
-	Skipped     []string
-	Hints       []string
-	Err         error
+	ComponentID     string
+	Copied          []string
+	BackedUp        []string
+	Skipped         []string
+	Hints           []string
+	NeedsHyprReload bool
+	Err             error
 }
 
 // State tracks the last applied dots commit and installed component IDs.
@@ -95,16 +96,95 @@ func ApplyComponent(dotsDir string, comp Component, opts ApplyOptions) ApplyResu
 		}
 	}
 
+	if comp.ID == "hypr" || strings.HasSuffix(filepath.Clean(dst), string(filepath.Separator)+".config"+string(filepath.Separator)+"hypr") {
+		res.NeedsHyprReload = true
+	}
+
 	if comp.PostCmd != "" && !opts.DryRun {
-		cmd := exec.Command("sh", "-c", comp.PostCmd)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			res.Hints = append(res.Hints, fmt.Sprintf("post_cmd %q failed: %s", comp.PostCmd, strings.TrimSpace(string(out))))
+		remaining, deferred := splitDeferredHyprReload(comp.PostCmd)
+		if deferred {
+			res.NeedsHyprReload = true
+		}
+		if remaining != "" {
+			cmd := exec.Command("sh", "-c", remaining)
+			if out, err := cmd.CombinedOutput(); err != nil {
+				res.Hints = append(res.Hints, fmt.Sprintf("post_cmd %q failed: %s", remaining, strings.TrimSpace(string(out))))
+			}
 		}
 	}
 	if comp.PostHint != "" {
 		res.Hints = append(res.Hints, comp.PostHint)
 	}
 	return res
+}
+
+// splitDeferredHyprReload removes `hyprctl reload` segments from a shell
+// command string so setup never triggers a compositor reload mid-install
+// (which can trip Hyprland emergency mode before all configs are in place).
+func splitDeferredHyprReload(postCmd string) (remaining string, deferred bool) {
+	parts := strings.Split(postCmd, "&&")
+	kept := make([]string, 0, len(parts))
+	for _, raw := range parts {
+		part := strings.TrimSpace(raw)
+		if part == "" {
+			continue
+		}
+		if isHyprReloadSegment(part) {
+			deferred = true
+			continue
+		}
+		// Handle semicolon-chained commands within a segment as well.
+		if strings.Contains(part, ";") {
+			subParts := strings.Split(part, ";")
+			subKept := make([]string, 0, len(subParts))
+			for _, sp := range subParts {
+				spTrim := strings.TrimSpace(sp)
+				if spTrim == "" {
+					continue
+				}
+				if isHyprReloadSegment(spTrim) {
+					deferred = true
+					continue
+				}
+				subKept = append(subKept, spTrim)
+			}
+			if len(subKept) > 0 {
+				kept = append(kept, strings.Join(subKept, "; "))
+			}
+			continue
+		}
+		kept = append(kept, part)
+	}
+	return strings.Join(kept, " && "), deferred
+}
+
+func isHyprReloadSegment(segment string) bool {
+	fields := strings.Fields(strings.ToLower(segment))
+	for i := 0; i < len(fields)-1; i++ {
+		bin := filepath.Base(fields[i])
+		if bin == "hyprctl" && fields[i+1] == "reload" {
+			return true
+		}
+	}
+	return false
+}
+
+// ReloadHyprland runs `hyprctl reload` once when inside an active Hyprland
+// session. Call only after full setup completes so partial writes never trip
+// emergency mode.
+func ReloadHyprland() error {
+	if os.Getenv("HYPRLAND_INSTANCE_SIGNATURE") == "" {
+		return nil
+	}
+	hyprctl, err := exec.LookPath("hyprctl")
+	if err != nil {
+		return nil
+	}
+	cmd := exec.Command(hyprctl, "reload")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("hyprctl reload failed: %s (%w)", strings.TrimSpace(string(out)), err)
+	}
+	return nil
 }
 
 func applyEntry(src, dst string, onlyIfMissing bool, preserveFiles []string, opts ApplyOptions, res *ApplyResult) error {
