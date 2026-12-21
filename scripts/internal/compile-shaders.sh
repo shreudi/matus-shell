@@ -1,5 +1,5 @@
 #!/bin/bash
-# Used by: Makefile (make build) & install.sh (compile_shaders function)
+# Used by: Makefile (make build) & packaging/PKGBUILD (build function)
 #
 # Compiles GLSL fragment shaders (quickshell/Shaders/frag/*.frag) to Qt Shader
 # Binary format (quickshell/Shaders/qsb/*.frag.qsb) using Qt's qsb tool.
