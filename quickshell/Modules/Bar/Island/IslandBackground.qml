@@ -62,24 +62,32 @@ Item {
         height: Math.max(root.height, root.maxHeight) + 2 * root.shadowMargin
         anchors.centerIn: parent
 
-        // Pill mode: floating capsule morphing corner radius and zero-FBO drop shadow
-        Rectangle {
-            id: pillShape
+        // Pill mode: group-opacity FBO flattens opaque fill + shadow
+        Item {
+            id: pillGroup
 
             visible: root.isPill
-            anchors.centerIn: parent
-            width: root.width > 0 ? root.width : (root.bar && root.bar.dynamicIsland ? root.bar.dynamicIsland.currentWidth : 0)
-            height: root.height > 0 ? root.height : (root.bar && root.bar.dynamicIsland ? root.bar.dynamicIsland.currentHeight : 0)
-            radius: root.effectiveRadius
-            color: MatusConfig.bar.island.transparent ? Theming.shellSurface : Theming.surface
+            anchors.fill: parent
+            opacity: MatusConfig.bar.island.transparent ? Theming.shellSurfaceOpacity : 1.0
+            layer.enabled: visible && MatusConfig.bar.island.transparent && Theming.shellSurfaceOpacity < 0.999
 
-            MatusShellShadow {
-                active: root.isPill
-            }
+            Rectangle {
+                id: pillShape
 
-            Behavior on radius {
-                MatusAnim {
-                    type: MatusAnim.DefaultSpatial
+                anchors.centerIn: parent
+                width: root.width > 0 ? root.width : (root.bar && root.bar.dynamicIsland ? root.bar.dynamicIsland.currentWidth : 0)
+                height: root.height > 0 ? root.height : (root.bar && root.bar.dynamicIsland ? root.bar.dynamicIsland.currentHeight : 0)
+                radius: root.effectiveRadius
+                color: Theming.surface
+
+                MatusShellShadow {
+                    active: root.isPill
+                }
+
+                Behavior on radius {
+                    MatusAnim {
+                        type: MatusAnim.DefaultSpatial
+                    }
                 }
             }
         }

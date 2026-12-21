@@ -60,17 +60,24 @@ FloatingWindow {
         }
     }
 
-    // Separate background from content so shadow doesn't distort content
-    Rectangle {
-        id: bgRect
+    // Background + shadow (group-opacity FBO when translucent)
+    Item {
+        id: bgGroup
 
         anchors.fill: parent
-        color: root.surfaceColor
         opacity: Theming.shellSurfaceOpacity
+        layer.enabled: root.visible && root.enableShadow && Theming.shellSurfaceOpacity < 0.999
 
-        // Square surface: Hyprland decoration:rounding owns window corners
-        MatusShellShadow {
-            active: root.enableShadow
+        Rectangle {
+            id: bgRect
+
+            anchors.fill: parent
+            color: root.surfaceColor
+
+            // Square surface: Hyprland decoration:rounding owns window corners
+            MatusShellShadow {
+                active: root.enableShadow
+            }
         }
     }
 

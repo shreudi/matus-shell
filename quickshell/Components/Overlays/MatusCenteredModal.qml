@@ -144,15 +144,27 @@ Item {
                     }
                 }
 
-                Rectangle {
-                    id: bgRect
+                // Background + shadow (group-opacity FBO when translucent)
+                Item {
+                    id: bgGroup
+
+                    readonly property int _shadowMargin: Theming.shellShadowBlurMax
 
                     anchors.fill: parent
-                    color: root.surfaceColor
+                    anchors.margins: -bgGroup._shadowMargin
                     opacity: Theming.shellSurfaceOpacity
-                    radius: Theming.radiusLg
+                    layer.enabled: root.visible && Theming.shellSurfaceOpacity < 0.999
 
-                    MatusShellShadow {}
+                    Rectangle {
+                        id: bgRect
+
+                        anchors.fill: parent
+                        anchors.margins: bgGroup._shadowMargin
+                        color: root.surfaceColor
+                        radius: Theming.radiusLg
+
+                        MatusShellShadow {}
+                    }
                 }
 
                 Item {

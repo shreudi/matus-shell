@@ -58,17 +58,34 @@ Item {
         type: MatusAnim.DefaultSpatial
     }
 
-    Rectangle {
+    Item {
         id: menuCard
 
         width: menuColumn.width + 2 * root._cardPad
         height: menuColumn.height + 2 * root._cardPad
-        radius: Theming.radiusLg
-        color: Theming.shellSurface
         scale: 0.82
         transformOrigin: Item.Center
 
-        MatusShellShadow {}
+        // Background + shadow (group-opacity FBO when translucent)
+        Item {
+            id: menuBg
+
+            readonly property int _shadowMargin: Theming.shellShadowBlurMax
+
+            anchors.fill: parent
+            anchors.margins: -menuBg._shadowMargin
+            opacity: Theming.shellSurfaceOpacity
+            layer.enabled: root.visible && Theming.shellSurfaceOpacity < 0.999
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: menuBg._shadowMargin
+                radius: Theming.radiusLg
+                color: Theming.surface
+
+                MatusShellShadow {}
+            }
+        }
 
         Column {
             id: menuColumn

@@ -125,20 +125,31 @@ Item {
         scale: 0.82
         transformOrigin: Item.Center
 
-        // Floating card shadow (matches EditModeDrawer & CardPoster)
-        MatusShellShadow {
-            active: root.opacity > 0.05
-            radius: MatusEditMode.cardRadius
-            color: Theming.withAlpha(Theming.shellShadowColor, Theming.shellShadowOpacity * root.opacity)
-            blur: Math.round(30 * Theming.paddingMultiplier * root.opacity)
-            spread: Math.round(10 * Theming.paddingMultiplier * root.opacity)
-        }
+        // Panel background + shadow (group-opacity FBO when translucent)
+        Item {
+            id: panelBg
 
-        // Floating panel surface
-        Rectangle {
+            readonly property int _shadowMargin: Math.round(40 * Theming.paddingMultiplier)
+
             anchors.fill: parent
-            radius: MatusEditMode.cardRadius
-            color: Theming.shellSurface
+            anchors.margins: -panelBg._shadowMargin
+            opacity: Theming.shellSurfaceOpacity
+            layer.enabled: root.visible && Theming.shellSurfaceOpacity < 0.999
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: panelBg._shadowMargin
+                radius: MatusEditMode.cardRadius
+                color: Theming.surface
+
+                MatusShellShadow {
+                    active: root.opacity > 0.05
+                    radius: MatusEditMode.cardRadius
+                    color: Theming.withAlpha(Theming.shellShadowColor, Theming.shellShadowOpacity * root.opacity)
+                    blur: Math.round(30 * Theming.paddingMultiplier * root.opacity)
+                    spread: Math.round(10 * Theming.paddingMultiplier * root.opacity)
+                }
+            }
         }
 
         Item {

@@ -331,22 +331,34 @@ Item {
         visible: opacity > 0.01
         focus: root._spotlightActive
 
-        // Floating card background + analytical shadow (unclipped so shadow isn't cut)
-        Rectangle {
+        // Floating card background + shadow (group-opacity FBO when translucent)
+        Item {
+            id: spotlightBg
+
+            readonly property int _shadowMargin: Theming.shellShadowBlurMax
+
             anchors.fill: parent
-            radius: spotlightCard._expanded ? Theming.radiusLg : (height / 2)
-            color: Theming.shellSurface
+            anchors.margins: -spotlightBg._shadowMargin
+            opacity: Theming.shellSurfaceOpacity
+            layer.enabled: spotlightCard.visible && Theming.shellSurfaceOpacity < 0.999
 
-            Behavior on radius {
-                enabled: root._spotlightActive && spotlightCard.opacity > 0.01
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: spotlightBg._shadowMargin
+                radius: spotlightCard._expanded ? Theming.radiusLg : (height / 2)
+                color: Theming.surface
 
-                MatusAnim {
-                    type: MatusAnim.DefaultSpatial
+                Behavior on radius {
+                    enabled: root._spotlightActive && spotlightCard.opacity > 0.01
+
+                    MatusAnim {
+                        type: MatusAnim.DefaultSpatial
+                    }
                 }
-            }
 
-            MatusShellShadow {
-                active: spotlightCard.opacity > 0.01
+                MatusShellShadow {
+                    active: spotlightCard.opacity > 0.01
+                }
             }
         }
 
