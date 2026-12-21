@@ -497,16 +497,16 @@ func TestMutexGroupToggle(t *testing.T) {
 		wantSelected map[string]bool
 	}{
 		{
-			name:         "selecting zsh deselects fish in same mutex group",
-			initial:      map[string]bool{"fish": true, "zsh": false},
+			name:         "selecting second item deselects first in same mutex group",
+			initial:      map[string]bool{"alpha": true, "beta": false},
 			cursor:       1,
-			wantSelected: map[string]bool{"fish": false, "zsh": true},
+			wantSelected: map[string]bool{"alpha": false, "beta": true},
 		},
 		{
 			name:         "deselecting active item leaves group unselected",
-			initial:      map[string]bool{"fish": true, "zsh": false},
+			initial:      map[string]bool{"alpha": true, "beta": false},
 			cursor:       0,
-			wantSelected: map[string]bool{"fish": false, "zsh": false},
+			wantSelected: map[string]bool{"alpha": false, "beta": false},
 		},
 	}
 
@@ -514,8 +514,8 @@ func TestMutexGroupToggle(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			m := setupModel{
 				components: []Component{
-					{ID: "fish", MutexGroup: "term_shell"},
-					{ID: "zsh", MutexGroup: "term_shell"},
+					{ID: "alpha", MutexGroup: "group_a"},
+					{ID: "beta", MutexGroup: "group_a"},
 				},
 				selected: tc.initial,
 				cursor:   tc.cursor,
