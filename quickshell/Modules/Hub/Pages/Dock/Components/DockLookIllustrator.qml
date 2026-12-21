@@ -28,6 +28,7 @@ MatusConnectedRect {
     readonly property real _iconPixel: root._material ? MatusConfig.dock.iconSize * 0.55 : MatusConfig.dock.iconSize * 0.62
 
     readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
+    readonly property bool _compact: QsWindow.window?.compactRows ?? false
 
     // Fake app tiles for the preview strip
     readonly property var _tiles: ["folder", "terminal", "music_note", "image", "mail", "chat_bubble"]
@@ -36,7 +37,7 @@ MatusConnectedRect {
     signal styleSelected(string style)
 
     Layout.fillWidth: true
-    implicitHeight: Math.round(410 * Theming.paddingMultiplier)
+    implicitHeight: root._compact ? Math.round(470 * Theming.paddingMultiplier) : Math.round(410 * Theming.paddingMultiplier)
     color: root.effTone.row
 
     ColumnLayout {
@@ -58,7 +59,7 @@ MatusConnectedRect {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.minimumHeight: Math.round(190 * Theming.paddingMultiplier)
+            Layout.minimumHeight: root._compact ? Math.round(140 * Theming.paddingMultiplier) : Math.round(190 * Theming.paddingMultiplier)
             radius: Math.round(12 * Theming.radiusMultiplier)
             color: root.effTone.bg
 
@@ -97,6 +98,8 @@ MatusConnectedRect {
                 height: root._dockBodyH
                 x: (stage.width - width) / 2
                 y: _float ? stage.height - height - _edgeGap : stage.height - height
+                scale: Math.min(1.0, (stage.width - Math.round(24 * Theming.paddingMultiplier)) / Math.max(1, width + (_float ? 0 : 2 * _fillet)))
+                transformOrigin: Item.Bottom
 
                 Behavior on width {
                     MatusAnim {
@@ -294,11 +297,13 @@ MatusConnectedRect {
             }
         }
 
-        // Mode & style pickers side by side so tiles keep a sane width
-        RowLayout {
+        // Mode & style pickers side by side in Hub, stacked in compact drawer
+        GridLayout {
             Layout.fillWidth: true
             Layout.topMargin: Math.round(6 * Theming.spacingMultiplier)
-            spacing: Math.round(12 * Theming.spacingMultiplier)
+            columns: root._compact ? 1 : 2
+            columnSpacing: Math.round(12 * Theming.spacingMultiplier)
+            rowSpacing: Math.round(8 * Theming.spacingMultiplier)
 
             HubOptionGrid {
                 Layout.fillWidth: true

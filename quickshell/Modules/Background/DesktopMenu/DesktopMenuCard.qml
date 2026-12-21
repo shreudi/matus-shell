@@ -161,10 +161,23 @@ Item {
                 }
             }
 
-            // Change wallpaper
+            // Edit Style
             MatusConnectedRow {
                 width: root._rowWidth
                 first: !root.canEditDesktop
+                active: true
+                nudgeOnHover: false
+                iconName: "palette"
+                title: "Edit Style"
+                onClicked: {
+                    MatusEditMode.finishDesktopMenuClose()
+                    MatusOverlays.requestOverlay("hub", "openRoute", ["style"])
+                }
+            }
+
+            // Change wallpaper
+            MatusConnectedRow {
+                width: root._rowWidth
                 active: true
                 nudgeOnHover: false
                 iconName: "wallpaper"

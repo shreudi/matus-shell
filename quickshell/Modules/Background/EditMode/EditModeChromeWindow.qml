@@ -4,12 +4,15 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.Core
+import qs.Modules.Hub
 import qs.Modules.Background.EditMode as EditMode
 
 // Fullscreen edit-mode chrome on Overlay; click-through outside masked controls
 PanelWindow {
     id: chromeWindow
 
+    property HubState hubState: null
+    readonly property var currentTone: hubState ? HubRegistry.cardTone(hubState.currentChapterSlug) : null
     property int _baseContentChildren: 0
     property bool compactRows: true
     readonly property bool _flyoutOpen: chromeWindow.contentItem !== null && chromeWindow._baseContentChildren > 0 && chromeWindow.contentItem.children.length > chromeWindow._baseContentChildren

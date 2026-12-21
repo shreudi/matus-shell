@@ -273,4 +273,20 @@ HubPageBase {
             MatusLogger.log("Set", "Dock pinned apps reset to defaults")
         }
     }
+
+    // Launcher look & style picker
+    HubSectionHeader {
+        text: "Launcher Look"
+    }
+
+    LauncherLookIllustrator {
+        onModeSelected: function (mode) {
+            MatusConfig.launcher.mode = mode
+            MatusLogger.log("Set", "Launcher mode: " + mode)
+        }
+        onStyleSelected: function (style) {
+            MatusConfig.launcher.style = style
+            MatusLogger.log("Set", "Launcher style: " + style)
+        }
+    }
 }

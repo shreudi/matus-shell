@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.Core
@@ -17,6 +18,7 @@ RowLayout {
     property var tone: null
 
     readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
+    readonly property bool _compact: QsWindow.window?.compactRows ?? false
 
     Layout.fillWidth: true
     spacing: Math.round(10 * Theming.spacingMultiplier)
@@ -32,9 +34,15 @@ RowLayout {
 
     ColumnLayout {
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        Layout.alignment: Qt.AlignVCenter
         spacing: Theming.spacingXs
 
         MatusText {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.preferredWidth: 0
+            elide: Text.ElideRight
             text: root.title
             size: Theming.fontSizeLarge
             weight: MatusText.Weight.DemiBold
@@ -42,6 +50,11 @@ RowLayout {
         }
 
         MatusText {
+            visible: root.subtitle !== "" && !root._compact
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.preferredWidth: 0
+            elide: Text.ElideRight
             text: root.subtitle
             size: Theming.fontSizeSmallie
             color: Theming.withAlpha(root.effTone.on, Theming.opacityHint)

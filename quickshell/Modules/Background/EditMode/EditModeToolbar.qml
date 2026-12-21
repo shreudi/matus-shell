@@ -37,20 +37,8 @@ Item {
         {
             id: "dock",
             icon: "bottom_drawer",
-            title: "Dock",
+            title: "Dock & Launcher",
             shape: MaterialShape.Shape.Cookie4Sided
-        },
-        {
-            id: "wallpaper",
-            icon: "wallpaper",
-            title: "Wallpaper",
-            shape: MaterialShape.Shape.SoftBurst
-        },
-        {
-            id: "style",
-            icon: "palette",
-            title: "Style",
-            shape: MaterialShape.Shape.Flower
         }
     ]
 
