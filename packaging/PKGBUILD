@@ -17,6 +17,7 @@ depends=(
   'cpupower'
   'ddcutil'
   'ffmpeg'
+  'fish'
   'foot'
   'gnome-keyring'
   'gpu-screen-recorder'
