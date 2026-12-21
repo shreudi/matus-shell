@@ -24,7 +24,7 @@ MatusConnectedRow {
     active: true
     iconName: "layers_clear"
     title: "Remove all widgets"
-    subtitle: "Fully clears the desktop canvas for a clean slate. Re-add widgets individually at any time."
+    subtitle: "Fully clears the desktop canvas for a clean slate."
 
     rightChildren: [
         MatusConnectedButton {

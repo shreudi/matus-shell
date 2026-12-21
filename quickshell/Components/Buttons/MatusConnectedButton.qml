@@ -30,7 +30,9 @@ Item {
     property real bounceCompress: Math.round(6 * Theming.paddingMultiplier)
     property var tone: null
     property bool soundEnabled: true
+    property bool fillWidth: false
 
+    readonly property int _segmentCount: Math.max(1, root.model.length)
     readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? null
     readonly property color _activeColor: root.effTone ? root.effTone.acc : Theming.primary
     readonly property color _activeColorOn: root.effTone ? root.effTone.accOn : Theming.primaryOn
@@ -39,8 +41,9 @@ Item {
 
     signal selected(int index)
 
+    objectName: "matusConnectedButton"
     implicitHeight: root.buttonHeight
-    implicitWidth: row.implicitWidth
+    implicitWidth: root.fillWidth ? 0 : row.implicitWidth
 
     Row {
         id: row
@@ -71,9 +74,10 @@ Item {
                 readonly property bool showIcon: (root.mode === MatusConnectedButton.Mode.TextAndIcon || root.mode === MatusConnectedButton.Mode.IconOnly) && hasIcon
                 readonly property bool showText: (root.mode === MatusConnectedButton.Mode.TextAndIcon || root.mode === MatusConnectedButton.Mode.TextOnly) && labelText !== ""
 
-                readonly property real baseWidth: contentRow.implicitWidth + root.paddingH * 2
+                readonly property real _equalWidth: (row.width - row.spacing * (root._segmentCount - 1)) / root._segmentCount
+                readonly property real baseWidth: root.fillWidth ? Math.max(0, segment._equalWidth) : (contentRow.implicitWidth + root.paddingH * 2)
                 readonly property real targetWidth: {
-                    if (!root.bounce)
+                    if (root.fillWidth || !root.bounce)
                         return baseWidth
                     if (isPressed)
                         return baseWidth + (isFirst || isLast ? root.bounceExpand * 0.75 : root.bounceExpand)
@@ -118,6 +122,7 @@ Item {
                     id: contentRow
 
                     anchors.centerIn: parent
+                    width: root.fillWidth ? Math.min(implicitWidth, Math.max(0, segment.width - root.paddingH)) : implicitWidth
                     spacing: Theming.spacingSm
 
                     MatusIcon {
@@ -150,6 +155,8 @@ Item {
                         size: root.fontSize
                         weight: MatusText.Weight.DemiBold
                         horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        Layout.fillWidth: root.fillWidth
                         Layout.alignment: Qt.AlignVCenter
 
                         Behavior on color {

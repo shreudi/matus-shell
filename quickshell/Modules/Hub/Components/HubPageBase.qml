@@ -226,9 +226,9 @@ ColumnLayout {
         root._stopAllScrollAnims()
     }
 
-    // Subpage title header (hidden in embedded hosts without hubState)
+    // Subpage title header (hidden in embedded hosts without hubState or compact drawer)
     MatusText {
-        visible: root.isSubPage && root.hubState !== null
+        visible: root.isSubPage && root.hubState !== null && !(root.hubWindow?.compactRows ?? false)
         Layout.fillWidth: true
         Layout.leftMargin: Theming.spacingMd + contentCol._hPad
         Layout.rightMargin: Theming.spacingMd + contentCol._hPad
@@ -292,8 +292,8 @@ ColumnLayout {
             anchors.bottom: parent.bottom
             anchors.top: pinnedContainer.visible ? pinnedContainer.bottom : parent.top
             anchors.topMargin: pinnedContainer.visible ? Theming.spacingSm : Theming.spacingMd
-            anchors.leftMargin: Theming.spacingMd
-            anchors.rightMargin: Theming.spacingMd
+            anchors.leftMargin: (root.hubWindow?.compactRows ?? false) ? 0 : Theming.spacingMd
+            anchors.rightMargin: (root.hubWindow?.compactRows ?? false) ? 0 : Theming.spacingMd
             anchors.bottomMargin: Theming.spacingMd
 
             // Scrollable content with top/bottom edge fading
@@ -319,7 +319,7 @@ ColumnLayout {
                 ColumnLayout {
                     id: contentCol
 
-                    readonly property real _hPad: Math.round(6 * Theming.paddingMultiplier)
+                    readonly property real _hPad: Math.round(((root.hubWindow?.compactRows ?? false) ? 2 : 6) * Theming.paddingMultiplier)
                     readonly property real _topPad: Math.round(4 * Theming.paddingMultiplier)
                     readonly property real _bottomPad: Math.round(8 * Theming.paddingMultiplier)
 
