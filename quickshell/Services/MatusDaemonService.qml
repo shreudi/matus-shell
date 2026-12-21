@@ -93,6 +93,13 @@ Item {
         root.messageReceived(type, data)
     }
 
+    onIsConnectedChanged: {
+        if (root.isConnected) {
+            MatusLogger.log("Daemon", "Connected to Go daemon socket at " + root.socketPath)
+            root._notifyConnected()
+        }
+    }
+
     // Recreate the Socket via Loader because dead sockets ignore connected = true.
     Timer {
         id: reconnectTimer
@@ -112,10 +119,7 @@ Item {
             connected: true
 
             onConnectedChanged: {
-                if (connected) {
-                    MatusLogger.log("Daemon", "Connected to Go daemon socket at " + root.socketPath)
-                    root._notifyConnected()
-                } else {
+                if (!connected) {
                     MatusLogger.warn("Daemon", "Disconnected from Go daemon socket; retrying...")
                     socketLoader.active = false
                     reconnectTimer.restart()
