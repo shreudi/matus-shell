@@ -226,6 +226,7 @@ func handleUpdate(args []string) {
 	if helper == "" {
 		helper = detectAURHelper()
 	}
+	pkgName := detectMatusPackage()
 	daemonRunning := supervisor.NewManager().Status().Running
 
 	var plan dots.UpdatePlan
@@ -240,6 +241,7 @@ func handleUpdate(args []string) {
 		var err error
 		plan, confirmed, err = dots.RunUpdateTUI(dots.UpdateTUIOptions{
 			AURHelper:     helper,
+			PackageName:   pkgName,
 			DaemonRunning: daemonRunning,
 		})
 		if err != nil {
@@ -253,13 +255,19 @@ func handleUpdate(args []string) {
 	}
 
 	if plan.UpgradePackage {
+		cmdArgs := buildSystemUpdateArgs(pkgName)
+		cmdDisplay := helper + " " + strings.Join(cmdArgs, " ")
 		if helper == "" {
 			fmt.Fprintln(os.Stderr, ansiPaint("\033[33m", "No AUR helper (paru/yay) found on $PATH; skipping package upgrade."))
 		} else if dryRun {
-			fmt.Printf("%s Would run: %s -Syu matus-shell\n", ansiPaint("\033[36m", "[dry-run]"), helper)
+			fmt.Printf("%s Would run: %s\n", ansiPaint("\033[36m", "[dry-run]"), cmdDisplay)
 		} else {
-			fmt.Printf("%s %s\n", ansiPaint("\033[36m", "◆"), ansiPaint("\033[1m", fmt.Sprintf("Updating system & matus-shell via %s…", helper)))
-			cmd := exec.Command(helper, "-Syu", "matus-shell")
+			msg := fmt.Sprintf("Updating system via %s…", helper)
+			if pkgName != "" {
+				msg = fmt.Sprintf("Updating system & %s via %s…", pkgName, helper)
+			}
+			fmt.Printf("%s %s\n", ansiPaint("\033[36m", "◆"), ansiPaint("\033[1m", msg))
+			cmd := exec.Command(helper, cmdArgs...)
 			cmd.Stdin = os.Stdin
 			cmd.Stdout = os.Stdout
 			cmd.Stderr = os.Stderr
@@ -397,4 +405,26 @@ func reloadHyprlandFinal() {
 		return
 	}
 	fmt.Printf("  %s Hyprland reloaded cleanly\n", ansiPaint("\033[32m", "✓"))
+}
+
+// detectMatusPackage checks pacman for the installed Matushell package name,
+// supporting both stable (matus-shell) and git (matus-shell-git) variants.
+func detectMatusPackage() string {
+	pacman, err := exec.LookPath("pacman")
+	if err != nil {
+		return ""
+	}
+	for _, candidate := range []string{"matus-shell", "matus-shell-git"} {
+		if exec.Command(pacman, "-Q", candidate).Run() == nil {
+			return candidate
+		}
+	}
+	return ""
+}
+
+func buildSystemUpdateArgs(pkgName string) []string {
+	if pkgName != "" {
+		return []string{"-Syu", pkgName}
+	}
+	return []string{"-Syu"}
 }

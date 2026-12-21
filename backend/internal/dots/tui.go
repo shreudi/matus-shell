@@ -843,6 +843,7 @@ func (m applyModel) View() string {
 // UpdateTUIOptions configures the interactive `matus update` TUI.
 type UpdateTUIOptions struct {
 	AURHelper     string
+	PackageName   string
 	DaemonRunning bool
 }
 
@@ -874,7 +875,11 @@ func RunUpdateTUI(opts UpdateTUIOptions) (UpdatePlan, bool, error) {
 	helperDetail := "no paru/yay found on $PATH"
 	helperBadge := styleMutedBadge.Render("[unavailable]")
 	if opts.AURHelper != "" {
-		helperDetail = fmt.Sprintf("via %s -Syu matus-shell", opts.AURHelper)
+		if opts.PackageName != "" {
+			helperDetail = fmt.Sprintf("via %s -Syu %s", opts.AURHelper, opts.PackageName)
+		} else {
+			helperDetail = fmt.Sprintf("via %s -Syu (no matus-shell pkg installed)", opts.AURHelper)
+		}
 		helperBadge = styleOKBadge.Render("[" + opts.AURHelper + "]")
 	}
 	restartDetail := "daemon not running"

@@ -205,3 +205,23 @@ func TestRestartAndDoctorRegistered(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildSystemUpdateArgs(t *testing.T) {
+	tests := []struct {
+		name string
+		pkg  string
+		want []string
+	}{
+		{name: "stable package", pkg: "matus-shell", want: []string{"-Syu", "matus-shell"}},
+		{name: "git package", pkg: "matus-shell-git", want: []string{"-Syu", "matus-shell-git"}},
+		{name: "no package installed", pkg: "", want: []string{"-Syu"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := buildSystemUpdateArgs(tc.pkg)
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("buildSystemUpdateArgs(%q) = %v, want %v", tc.pkg, got, tc.want)
+			}
+		})
+	}
+}
