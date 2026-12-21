@@ -20,7 +20,7 @@ Item {
     readonly property real _targetX: _geometry ? _geometry.drawerX : 0
     readonly property real _targetY: _geometry ? _geometry.drawerY : 0
     readonly property real _clampedProgress: Math.max(0.0, Math.min(1.0, root.progress))
-    readonly property var _sectionOrder: ["widgets", "bar", "dock", "style"]
+    readonly property var _sectionOrder: ["widgets", "bar", "dock"]
 
     property string _loadedSection: ""
     property string _pendingSection: ""

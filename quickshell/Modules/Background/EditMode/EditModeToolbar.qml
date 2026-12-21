@@ -39,12 +39,6 @@ Item {
             icon: "bottom_drawer",
             title: "Dock & Launcher",
             shape: MaterialShape.Shape.Cookie4Sided
-        },
-        {
-            id: "style",
-            icon: "palette",
-            title: "Style",
-            shape: MaterialShape.Shape.Flower
         }
     ]
 
