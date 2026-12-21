@@ -129,13 +129,27 @@ func applyEntry(src, dst string, onlyIfMissing bool, preserveFiles []string, opt
 		return nil
 	}
 
-	// Preserve requested files (e.g. fish_variables) before moving existing target.
-	preserved := make(map[string][]byte)
-	if dstExists && srcInfo.IsDir() {
+	// Preserve requested files/directories (e.g. fish_variables, conf.d) before moving existing target.
+	var preserved []string
+	var preserveTmp string
+	if dstExists && srcInfo.IsDir() && len(preserveFiles) > 0 {
 		for _, rel := range preserveFiles {
-			if data, err := os.ReadFile(filepath.Join(dst, rel)); err == nil {
-				preserved[rel] = data
+			p := filepath.Join(dst, rel)
+			if _, err := os.Lstat(p); err != nil {
+				continue
 			}
+			if preserveTmp == "" {
+				tmpDir, err := os.MkdirTemp("", "matus-dots-preserve-*")
+				if err != nil {
+					return fmt.Errorf("create preserve temp dir: %w", err)
+				}
+				preserveTmp = tmpDir
+				defer func() { _ = os.RemoveAll(preserveTmp) }()
+			}
+			if err := copyPath(p, filepath.Join(preserveTmp, rel)); err != nil {
+				return fmt.Errorf("preserve %s: %w", p, err)
+			}
+			preserved = append(preserved, rel)
 		}
 	}
 
@@ -158,10 +172,12 @@ func applyEntry(src, dst string, onlyIfMissing bool, preserveFiles []string, opt
 		return fmt.Errorf("copy %s -> %s: %w", src, dst, err)
 	}
 
-	for rel, data := range preserved {
+	for _, rel := range preserved {
 		p := filepath.Join(dst, rel)
-		_ = os.MkdirAll(filepath.Dir(p), 0755)
-		_ = os.WriteFile(p, data, 0644)
+		_ = os.RemoveAll(p)
+		if err := copyPath(filepath.Join(preserveTmp, rel), p); err != nil {
+			return fmt.Errorf("restore preserved %s: %w", p, err)
+		}
 	}
 
 	res.Copied = append(res.Copied, dst)
@@ -171,6 +187,10 @@ func applyEntry(src, dst string, onlyIfMissing bool, preserveFiles []string, opt
 func backupPathFor(backupRoot, dst string) string {
 	cleanDst := filepath.Clean(dst)
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		configDir := filepath.Join(home, ".config")
+		if rel, err := filepath.Rel(configDir, cleanDst); err == nil && rel != "." && !strings.HasPrefix(rel, "..") {
+			return filepath.Join(backupRoot, rel)
+		}
 		if rel, err := filepath.Rel(home, cleanDst); err == nil && rel != "." && !strings.HasPrefix(rel, "..") {
 			return filepath.Join(backupRoot, rel)
 		}

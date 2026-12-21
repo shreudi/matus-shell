@@ -341,6 +341,12 @@ func TestApplyComponent(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(fishDst, "fish_variables"), []byte("user-vars"), 0644); err != nil {
 			t.Fatal(err)
 		}
+		if err := os.MkdirAll(filepath.Join(fishDst, "conf.d"), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(fishDst, "conf.d", "user.fish"), []byte("set -gx FOO bar"), 0644); err != nil {
+			t.Fatal(err)
+		}
 
 		overrideDst := filepath.Join(homeDir, "override.conf")
 		if err := os.WriteFile(overrideDst, []byte("user-override"), 0644); err != nil {
@@ -351,7 +357,7 @@ func TestApplyComponent(t *testing.T) {
 			ID:            "fish",
 			Source:        "fish",
 			Target:        fishDst,
-			PreserveFiles: []string{"fish_variables"},
+			PreserveFiles: []string{"fish_variables", "conf.d"},
 			ExtraCopies: []ExtraCopy{
 				{Source: "override.conf", Target: overrideDst, OnlyIfMissing: true},
 			},
@@ -382,6 +388,9 @@ func TestApplyComponent(t *testing.T) {
 		}
 		if got, _ := os.ReadFile(filepath.Join(fishDst, "fish_variables")); string(got) != "user-vars" {
 			t.Errorf("fish_variables = %q, want user-vars", string(got))
+		}
+		if got, _ := os.ReadFile(filepath.Join(fishDst, "conf.d", "user.fish")); string(got) != "set -gx FOO bar" {
+			t.Errorf("conf.d/user.fish = %q, want set -gx FOO bar", string(got))
 		}
 		if got, _ := os.ReadFile(overrideDst); string(got) != "user-override" {
 			t.Errorf("override.conf = %q, want user-override", string(got))
@@ -442,6 +451,42 @@ func TestApplyComponent(t *testing.T) {
 			t.Errorf("backup B symlink = (%q, %v), want (/nonexistent/target, nil)", linkTarget, err)
 		}
 	})
+}
+
+func TestBackupPathFor(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	backupRoot := filepath.Join(home, ".config", "matushell", "backups", "config.bak-test")
+
+	tests := []struct {
+		name string
+		dst  string
+		want string
+	}{
+		{
+			name: "strips .config prefix",
+			dst:  filepath.Join(home, ".config", "hypr"),
+			want: filepath.Join(backupRoot, "hypr"),
+		},
+		{
+			name: "preserves nested path under .config",
+			dst:  filepath.Join(home, ".config", "matushell", "hypr"),
+			want: filepath.Join(backupRoot, "matushell", "hypr"),
+		},
+		{
+			name: "keeps relative home path outside .config",
+			dst:  filepath.Join(home, ".zshrc"),
+			want: filepath.Join(backupRoot, ".zshrc"),
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := backupPathFor(backupRoot, tc.dst); got != tc.want {
+				t.Errorf("backupPathFor(%q) = %q, want %q", tc.dst, got, tc.want)
+			}
+		})
+	}
 }
 
 func TestMutexGroupToggle(t *testing.T) {
