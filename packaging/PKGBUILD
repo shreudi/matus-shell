@@ -1,11 +1,13 @@
 # Maintainer: shreudi
-pkgname=matus-shell
-pkgver=0.1.0
+pkgname=matus-shell-git
+pkgver=r1.5a9a28a
 pkgrel=1
-pkgdesc="Material 3 Expressive Quickshell desktop shell and Go daemon for Hyprland"
+pkgdesc="Material 3 Expressive Quickshell desktop shell and Go daemon for Hyprland (git)"
 arch=('x86_64')
 url="https://github.com/shreudi/matus-shell"
 license=('GPL-3.0-or-later')
+provides=('matus-shell')
+conflicts=('matus-shell')
 depends=(
   'bluez'
   'bluez-utils'
@@ -71,14 +73,18 @@ optdepends=(
 )
 install=matus-shell.install
 source=(
-  "${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz"
+  "${pkgname}::git+${url}.git"
   "matus-dots::git+https://github.com/shreudi/matus-dots.git"
 )
-# Run `updpkgsums` when tagging a release to pin the tarball checksum (keep 'SKIP' for the matus-dots git source).
 sha256sums=('SKIP' 'SKIP')
 
+pkgver() {
+  cd "${srcdir}/${pkgname}"
+  printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
 build() {
-  cd "${srcdir}/${pkgname}-${pkgver}"
+  cd "${srcdir}/${pkgname}"
 
   # Rebuild Qt Quick shaders against the installed qt6-shadertools
   ./scripts/internal/compile-shaders.sh
@@ -92,7 +98,7 @@ build() {
 }
 
 package() {
-  cd "${srcdir}/${pkgname}-${pkgver}"
+  cd "${srcdir}/${pkgname}"
 
   # Binary
   install -Dm755 backend/bin/matus "${pkgdir}/usr/bin/matus"
@@ -100,6 +106,8 @@ package() {
   # System Quickshell config (/etc/xdg/quickshell/matus -> `qs -c matus`)
   install -dm755 "${pkgdir}/etc/xdg/quickshell/matus"
   cp -a quickshell/. "${pkgdir}/etc/xdg/quickshell/matus/"
+  rm -f "${pkgdir}/etc/xdg/quickshell/matus/.gitignore" \
+    "${pkgdir}/etc/xdg/quickshell/matus/.qmllint.ini"
 
   # Bundled fonts
   install -Dm644 quickshell/assets/fonts/GoogleSansFlex.ttf \
