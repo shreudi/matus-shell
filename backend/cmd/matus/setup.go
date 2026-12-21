@@ -374,6 +374,20 @@ func applyAndReport(dotsDir string, chosen []dots.Component, dryRun bool) {
 		}
 	}
 
+	if missingOpt := dots.MissingOptionalDeps(chosen); len(missingOpt) > 0 {
+		helper := detectAURHelper()
+		if helper == "" {
+			helper = "<paru|yay>"
+		}
+		fmt.Printf("\n%s\n", ansiPaint("\033[1;33m", "Optional packages for selected dotfiles:"))
+		fmt.Printf("  %s %s\n", ansiPaint("\033[33m", "•"), strings.Join(missingOpt, ", "))
+		fmt.Printf("  %s %s -S --needed %s\n",
+			ansiPaint("\033[2m", "install:"),
+			helper,
+			strings.Join(missingOpt, " "),
+		)
+	}
+
 	if summary.HadErr {
 		os.Exit(1)
 	}

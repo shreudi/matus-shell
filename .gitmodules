@@ -1,3 +1,4 @@
 [submodule "dots"]
 	path = dots
 	url = https://github.com/shreudi/matus-dots.git
+	branch = main

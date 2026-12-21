@@ -458,9 +458,84 @@ func ApplyWithTapes(dotsDir string, dryRun bool) ([]string, error) {
 }
 
 // CheckOptionalDeps checks which optional Arch packages are installed.
+// Queries `pacman -Q` at most once and matches common -git/-bin variants.
 func CheckOptionalDeps(deps []string) (installed []string, missing []string) {
+	if len(deps) == 0 {
+		return nil, nil
+	}
+	pkgs, hasPacman := queryInstalledPacmanPkgs()
+	return checkOptionalDepsWithMap(deps, pkgs, hasPacman)
+}
+
+// CheckManifestOptionalDeps checks optional_deps for all components using a
+// single `pacman -Q` invocation.
+func CheckManifestOptionalDeps(components []Component) map[string][]string {
+	pkgs, hasPacman := queryInstalledPacmanPkgs()
+	return checkManifestOptionalDepsWithMap(components, pkgs, hasPacman)
+}
+
+func checkManifestOptionalDepsWithMap(components []Component, pkgs map[string]bool, hasPacman bool) map[string][]string {
+	out := make(map[string][]string, len(components))
+	forEachMissingOptionalDep(components, pkgs, hasPacman, func(id string, miss []string) {
+		out[id] = miss
+	})
+	return out
+}
+
+// MissingOptionalDeps returns the deduplicated list of missing optional_deps
+// across the given components, preserving first-seen order.
+func MissingOptionalDeps(components []Component) []string {
+	pkgs, hasPacman := queryInstalledPacmanPkgs()
+	return missingOptionalDepsWithMap(components, pkgs, hasPacman)
+}
+
+func missingOptionalDepsWithMap(components []Component, pkgs map[string]bool, hasPacman bool) []string {
+	seen := make(map[string]bool)
+	var missing []string
+	forEachMissingOptionalDep(components, pkgs, hasPacman, func(_ string, miss []string) {
+		for _, pkg := range miss {
+			if !seen[pkg] {
+				seen[pkg] = true
+				missing = append(missing, pkg)
+			}
+		}
+	})
+	return missing
+}
+
+func forEachMissingOptionalDep(components []Component, pkgs map[string]bool, hasPacman bool, fn func(id string, miss []string)) {
+	for _, c := range components {
+		if len(c.OptionalDeps) == 0 {
+			continue
+		}
+		_, miss := checkOptionalDepsWithMap(c.OptionalDeps, pkgs, hasPacman)
+		if len(miss) > 0 {
+			fn(c.ID, miss)
+		}
+	}
+}
+
+func queryInstalledPacmanPkgs() (map[string]bool, bool) {
+	if _, err := exec.LookPath("pacman"); err != nil {
+		return nil, false
+	}
+	out, err := exec.Command("pacman", "-Q").Output()
+	if err != nil {
+		return nil, false
+	}
+	pkgs := make(map[string]bool)
+	for _, line := range strings.Split(string(out), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) >= 1 {
+			pkgs[fields[0]] = true
+		}
+	}
+	return pkgs, true
+}
+
+func checkOptionalDepsWithMap(deps []string, installedPkgs map[string]bool, hasPacman bool) (installed []string, missing []string) {
 	for _, pkg := range deps {
-		if isPkgInstalled(pkg) {
+		if isPkgInstalledWithMap(pkg, installedPkgs, hasPacman) {
 			installed = append(installed, pkg)
 		} else {
 			missing = append(missing, pkg)
@@ -469,10 +544,16 @@ func CheckOptionalDeps(deps []string) (installed []string, missing []string) {
 	return installed, missing
 }
 
-func isPkgInstalled(pkg string) bool {
-	if _, err := exec.LookPath("pacman"); err == nil {
-		if exec.Command("pacman", "-Q", pkg).Run() == nil {
+func isPkgInstalledWithMap(pkg string, installedPkgs map[string]bool, hasPacman bool) bool {
+	if hasPacman {
+		if installedPkgs[pkg] {
 			return true
+		}
+		base := strings.TrimSuffix(strings.TrimSuffix(pkg, "-bin"), "-git")
+		for _, variant := range []string{base, base + "-bin", base + "-git"} {
+			if variant != pkg && installedPkgs[variant] {
+				return true
+			}
 		}
 	}
 	_, err := exec.LookPath(pkg)
