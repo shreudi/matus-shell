@@ -10,6 +10,8 @@ import (
 	"matus/internal/supervisor"
 )
 
+const discordInviteURL = "https://discord.gg/cqfYA2FuGh"
+
 const setupHelp = `Usage:
   matus setup [options]
 
@@ -121,6 +123,7 @@ func handleSetup(args []string) {
 		} else {
 			fmt.Println(ansiPaint("\033[32m", "✓"), "Installed dots via tapes.")
 			reloadHyprlandFinal()
+			printDiscordInvite()
 		}
 		return
 	}
@@ -380,8 +383,20 @@ func applyAndReport(dotsDir string, chosen []dots.Component, dryRun bool) {
 			reloadHyprlandFinal()
 		}
 		fmt.Printf("\n%s %s\n", ansiPaint("\033[36m", "◆"), ansiPaint("\033[1m", "Running matus doctor…"))
-		handleDoctor(nil)
+		exitCode := executeDoctor(nil)
+		printDiscordInvite()
+		if exitCode != 0 {
+			os.Exit(exitCode)
+		}
 	}
+}
+
+func printDiscordInvite() {
+	fmt.Printf("\n%s %s %s\n",
+		ansiPaint("\033[36m", "◆"),
+		ansiPaint("\033[1m", "Need help? Join the Discord server (highly recommended):"),
+		ansiPaint("\033[4;36m", discordInviteURL),
+	)
 }
 
 func reloadHyprlandFinal() {

@@ -108,6 +108,12 @@ var themeArchDeps = []archDep{
 }
 
 func handleDoctor(args []string) {
+	if code := executeDoctor(args); code != 0 {
+		os.Exit(code)
+	}
+}
+
+func executeDoctor(args []string) int {
 	var jsonOut bool
 	var noColor bool
 
@@ -131,7 +137,7 @@ func handleDoctor(args []string) {
 			return toDoctorReportData(scanned)
 		})
 		if cancelled {
-			os.Exit(130)
+			return 130
 		}
 		report = scanned
 		fmt.Print(dots.RenderDoctorReportTUI(tuiData))
@@ -147,8 +153,9 @@ func handleDoctor(args []string) {
 	}
 
 	if report.Failed > 0 {
-		os.Exit(1)
+		return 1
 	}
+	return 0
 }
 
 func toDoctorReportData(r doctorReport) dots.DoctorReportData {
