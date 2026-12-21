@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import qs.Core
-import qs.Components.Animations
 import qs.Components.Buttons
 import qs.Components.Inputs
 import qs.Components.Shapes
@@ -22,8 +21,8 @@ Item {
     readonly property real _targetY: _geometry ? _geometry.drawerY : 0
     readonly property int _totalWidgets: MatusWidgetRegistry.entries.length
     readonly property int _activeWidgets: {
-        var count = 0
-        for (var i = 0; i < MatusWidgetRegistry.entries.length; i++) {
+        let count = 0
+        for (let i = 0; i < MatusWidgetRegistry.entries.length; i++) {
             if (MatusWidgetRegistry.isEnabled(MatusWidgetRegistry.entries[i].id))
                 count++
         }
@@ -48,12 +47,12 @@ Item {
     readonly property var _categories: MatusWidgetRegistry.categories()
 
     readonly property var _results: {
-        var q = root._query.trim().toLowerCase()
-        var out = []
+        const q = root._query.trim().toLowerCase()
+        const out = []
         if (q === "")
             return out
-        for (var i = 0; i < MatusWidgetRegistry.entries.length; i++) {
-            var e = MatusWidgetRegistry.entries[i]
+        for (let i = 0; i < MatusWidgetRegistry.entries.length; i++) {
+            const e = MatusWidgetRegistry.entries[i]
             if (e.id === "customImage")
                 continue
             if (e.name.toLowerCase().indexOf(q) !== -1 || e.category.toLowerCase().indexOf(q) !== -1)
@@ -64,7 +63,7 @@ Item {
 
     signal openFullSettings(route: string)
 
-    function _openSettings(id) {
+    function _openSettings(id: string): void {
         MatusEditMode.openWidgetSettings(id, {
             x: root._targetX,
             y: root._targetY,
@@ -75,26 +74,16 @@ Item {
 
     // Replay the home cascade from zero (edit-mode entry / section load while
     // the drawer is already open); snap with the Behavior held off
-    function _restartOpenCascade() {
+    function _restartOpenCascade(): void {
         root._openSnapping = true
         root._openT = 0.0
         root._openSnapping = false
         root._openT = MatusEditMode.drawerOpen ? 1.0 : 0.0
     }
 
-    // Header title/subtitle entrance (widget-add PopAnim pattern), replayed
-    // on drawer open and subpage navigation
-    function _replayHeaderPops() {
-        headerTitlePop.reset()
-        headerSubtitlePop.reset()
-        Qt.callLater(headerTitlePop.start)
-        Qt.callLater(headerSubtitlePop.start)
-    }
-
     Component.onCompleted: {
         if (MatusEditMode.active)
             Qt.callLater(root._restartOpenCascade)
-        Qt.callLater(root._replayHeaderPops)
     }
 
     Component.onDestruction: {
@@ -102,14 +91,11 @@ Item {
             MatusEditMode.confirmOpen = false
     }
 
-    on_OnSubpageChanged: {
-        root._pageT = root._onSubpage ? 1.0 : 0.0
-        root._replayHeaderPops()
-    }
+    on_OnSubpageChanged: root._pageT = root._onSubpage ? 1.0 : 0.0
 
     onVisibleChanged: {
         if (visible) {
-            root._replayHeaderPops()
+            drawerHeader.replayPops()
         } else {
             searchField.textInput.focus = false
             root._category = ""
@@ -169,85 +155,19 @@ Item {
         id: widgetCatalog
     }
 
-    PopAnim {
-        id: headerTitlePop
-
-        target: headerTitle
-    }
-
-    PopAnim {
-        id: headerSubtitlePop
-
-        target: headerSubtitle
-        delayBase: 70
-    }
-
     ColumnLayout {
         anchors.fill: parent
         spacing: Math.round(10 * Theming.spacingMultiplier)
 
         // Drawer header: back button on subpages, title, full-settings shortcut
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: Theming.spacingSm
-            Layout.rightMargin: Theming.spacingSm
-            spacing: Math.round(10 * Theming.spacingMultiplier)
+        EditDrawerHeader {
+            id: drawerHeader
 
-            ColumnLayout {
-                Layout.alignment: Qt.AlignVCenter
-                spacing: Math.round(1 * Theming.spacingMultiplier)
-
-                MatusText {
-                    id: headerTitle
-
-                    text: root._onSubpage ? root._category : "Widgets"
-                    size: Theming.fontSizeLarger
-                    weight: MatusText.Weight.DemiBold
-                    color: Theming.surfaceOn
-                    opacity: 0.0
-                    scale: 0.9
-                }
-
-                MatusText {
-                    id: headerSubtitle
-
-                    text: root._onSubpage ? ((root._category === "Images" ? MatusWidgetRegistry.imageShapes.length : MatusWidgetRegistry.entriesForCategory(root._category).length) + " widgets") : (root._totalWidgets + " widgets available · " + root._activeWidgets + " on desktop")
-                    size: Theming.fontSizeSmaller
-                    color: Theming.surfaceVariantOn
-                    opacity: 0.0
-                    scale: 0.9
-                }
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            MatusIconButton {
-                visible: !root._onSubpage
-                Layout.alignment: Qt.AlignVCenter
-                iconName: "open_in_new"
-                buttonSize: Theming.iconCircleSize
-                iconSize: Theming.iconSizeSm
-                bgColor: Theming.primaryContainer
-                iconColor: Theming.primaryContainerOn
-                restShape: MaterialShape.Shape.Cookie9Sided
-                morphShape: MaterialShape.Shape.Cookie9Sided
-                onClicked: root.openFullSettings("widgets")
-            }
-
-            MatusIconButton {
-                visible: root._onSubpage
-                Layout.alignment: Qt.AlignVCenter
-                iconName: "arrow_back"
-                buttonSize: Theming.iconCircleSize
-                iconSize: Theming.iconSizeSm
-                bgColor: Theming.primaryContainer
-                iconColor: Theming.primaryContainerOn
-                restShape: MaterialShape.Shape.Cookie9Sided
-                morphShape: MaterialShape.Shape.Cookie9Sided
-                onClicked: root._category = ""
-            }
+            title: root._onSubpage ? root._category : "Widgets"
+            subtitle: root._onSubpage ? ((root._category === "Images" ? MatusWidgetRegistry.imageShapes.length : MatusWidgetRegistry.entriesForCategory(root._category).length) + " widgets") : (root._totalWidgets + " widgets available · " + root._activeWidgets + " on desktop")
+            onSubpage: root._onSubpage
+            onOpenFullSettings: root.openFullSettings("widgets")
+            onBack: root._category = ""
         }
 
         // Search pill (home only)

@@ -44,8 +44,8 @@ Singleton {
     // Drop edit-mode surfaces to Bottom while yad (normal Hyprland window) is open
     readonly property bool suppressedForPicker: presented && MatusYadService.picking
     readonly property real cardRadius: Math.round(24 * Theming.radiusMultiplier)
-    readonly property bool showBar: active && (drawerSection === "bar" || drawerSection === "style")
-    readonly property bool showDock: active && (drawerSection === "dock" || drawerSection === "style")
+    readonly property bool showBar: active && drawerSection === "bar"
+    readonly property bool showDock: active && drawerSection === "dock"
     readonly property bool canUndo: undoStack.length > 0 && !_replaying
     readonly property bool canRedo: redoStack.length > 0 && !_replaying
     readonly property bool selectionActive: selectedWidget !== ""

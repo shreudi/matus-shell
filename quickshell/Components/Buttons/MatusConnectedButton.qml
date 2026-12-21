@@ -32,6 +32,7 @@ Item {
     property bool soundEnabled: true
     property bool fillWidth: false
 
+    readonly property bool isConnectedButton: true
     readonly property int _segmentCount: Math.max(1, root.model.length)
     readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? null
     readonly property color _activeColor: root.effTone ? root.effTone.acc : Theming.primary
@@ -41,7 +42,6 @@ Item {
 
     signal selected(int index)
 
-    objectName: "matusConnectedButton"
     implicitHeight: root.buttonHeight
     implicitWidth: root.fillWidth ? 0 : row.implicitWidth
 

@@ -27,13 +27,11 @@ Item {
     property bool _transitioning: false
 
     function _sectionComponent(section: string): Component {
-        if (section === "widgets")
-            return widgetsDrawerComp
         if (section === "bar")
             return barDrawerComp
         if (section === "dock")
             return dockDrawerComp
-        return placeholderComp
+        return widgetsDrawerComp
     }
 
     function _sectionIndex(section: string): int {
@@ -124,7 +122,7 @@ Item {
                 const nextSection = root._pendingSection
                 const nextIdx = root._sectionIndex(nextSection)
                 const prevIdx = root._sectionIndex(root._loadedSection)
-                sectionSlide.y = (nextIdx >= prevIdx ? 1 : -1) * Math.round(24 * Theming.paddingMultiplier)
+                sectionSlide.y = (nextIdx >= prevIdx ? 1 : -1) * Math.round(24 * Theming.spacingMultiplier)
                 root._applySection(nextSection)
                 root._transitioning = false
                 enterAnim.restart()
@@ -222,15 +220,6 @@ Item {
             title: "Dock & Launcher"
             subtitle: "Dock, launcher, look & icons"
             onOpenFullSettings: route => root._openFullSettings(route)
-        }
-    }
-
-    Component {
-        id: placeholderComp
-
-        EditSectionPlaceholder {
-            section: root._loadedSection
-            onOpenFullSettings: root._openFullSettings(root._loadedSection)
         }
     }
 }

@@ -27,34 +27,30 @@ Item {
     default property alias middleChildren: middleSlot.data
     property alias rightChildren: rightSlot.data
 
+    property bool _hasConnectedButton: false
+
     readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? null
     readonly property bool _compact: QsWindow.window?.compactRows ?? false
-    property bool _hasConnectedButton: false
     readonly property bool stackRight: root.stackRightOverride || (root._compact && root._hasConnectedButton)
     readonly property real _vPad: root.stackRight ? Math.round(10 * Theming.paddingMultiplier) : 0
     readonly property real stackedHeight: headerRow.implicitHeight + mainCol.spacing + rightSlot.implicitHeight + root._vPad * 2
 
     signal iconClicked
 
-    function _syncRightPlacement() {
-        let found = false
+    function _syncRightPlacement(): void {
+        const buttons = []
         for (let i = 0; i < rightSlot.children.length; i++) {
             const c = rightSlot.children[i]
-            if (c && c.objectName === "matusConnectedButton") {
-                found = true
-                break
-            }
+            if (c && c.isConnectedButton)
+                buttons.push(c)
         }
-        root._hasConnectedButton = found
+        root._hasConnectedButton = buttons.length > 0
         const stacked = root.stackRight
         rightSlot.parent = stacked ? mainCol : headerRow
         rightSlot.Layout.fillWidth = stacked
-        for (let i = 0; i < rightSlot.children.length; i++) {
-            const c = rightSlot.children[i]
-            if (c && c.objectName === "matusConnectedButton") {
-                c.fillWidth = stacked
-                c.Layout.fillWidth = stacked
-            }
+        for (let i = 0; i < buttons.length; i++) {
+            buttons[i].fillWidth = stacked
+            buttons[i].Layout.fillWidth = stacked
         }
     }
 
