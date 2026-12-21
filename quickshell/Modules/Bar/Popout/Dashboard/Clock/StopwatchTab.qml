@@ -27,6 +27,16 @@ Item {
         timeAnim.start()
     }
 
+    function syncRetain() {
+        if (isOpen && !retained) {
+            retained = true
+            MatusStopwatchService.retain()
+        } else if (!isOpen && retained) {
+            retained = false
+            MatusStopwatchService.release()
+        }
+    }
+
     onIsOpenChanged: {
         syncRetain()
         if (isOpen) {
