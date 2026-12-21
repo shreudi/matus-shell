@@ -225,3 +225,23 @@ func TestBuildSystemUpdateArgs(t *testing.T) {
 		})
 	}
 }
+
+func TestFormatDotsStatusLine(t *testing.T) {
+	tests := []struct {
+		name   string
+		local  string
+		remote string
+		want   string
+	}{
+		{name: "offline omits status", local: "3d25a8a1234", remote: "", want: "matus-dots 3d25a8a"},
+		{name: "matching commit is up to date", local: "3d25a8a1234", remote: "3d25a8a1234", want: "matus-dots 3d25a8a (up to date)"},
+		{name: "different commit is outdated", local: "3d25a8a1234", remote: "9f8e7d65432", want: "matus-dots 3d25a8a (outdated, latest 9f8e7d6)"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := formatDotsStatusLine(tc.local, tc.remote); got != tc.want {
+				t.Errorf("formatDotsStatusLine(%q, %q) = %q, want %q", tc.local, tc.remote, got, tc.want)
+			}
+		})
+	}
+}

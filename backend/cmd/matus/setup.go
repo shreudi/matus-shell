@@ -410,16 +410,29 @@ func reloadHyprlandFinal() {
 // detectMatusPackage checks pacman for the installed Matushell package name,
 // supporting both stable (matus-shell) and git (matus-shell-git) variants.
 func detectMatusPackage() string {
+	name, _ := detectMatusPackageInfo()
+	return name
+}
+
+// detectMatusPackageInfo returns the installed Matushell package name and
+// pacman version string, or ("", "") when neither package is installed.
+func detectMatusPackageInfo() (name, ver string) {
 	pacman, err := exec.LookPath("pacman")
 	if err != nil {
-		return ""
+		return "", ""
 	}
 	for _, candidate := range []string{"matus-shell", "matus-shell-git"} {
-		if exec.Command(pacman, "-Q", candidate).Run() == nil {
-			return candidate
+		out, err := exec.Command(pacman, "-Q", candidate).Output()
+		if err != nil {
+			continue
 		}
+		fields := strings.Fields(string(out))
+		if len(fields) >= 2 {
+			return fields[0], fields[1]
+		}
+		return candidate, ""
 	}
-	return ""
+	return "", ""
 }
 
 func buildSystemUpdateArgs(pkgName string) []string {

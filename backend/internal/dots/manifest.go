@@ -1,11 +1,13 @@
 package dots
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/BurntSushi/toml"
 )
@@ -137,6 +139,40 @@ func GitHeadRev(dir string) string {
 		return ""
 	}
 	return strings.TrimSpace(string(out))
+}
+
+// GitRemoteHeadRev queries the remote HEAD commit hash using `git ls-remote`
+// with a bounded timeout, returning "" when offline or unreachable.
+func GitRemoteHeadRev(dir, repoURL string, timeout time.Duration) string {
+	if _, err := exec.LookPath("git"); err != nil {
+		return ""
+	}
+	target := repoURL
+	if target == "" {
+		target = DefaultRepoURL
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+
+	var cmd *exec.Cmd
+	if dir != "" {
+		if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
+			cmd = exec.CommandContext(ctx, "git", "-C", dir, "ls-remote", "--quiet", "origin", "HEAD")
+		}
+	}
+	if cmd == nil {
+		cmd = exec.CommandContext(ctx, "git", "ls-remote", "--quiet", target, "HEAD")
+	}
+	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	out, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+	fields := strings.Fields(string(out))
+	if len(fields) == 0 {
+		return ""
+	}
+	return strings.TrimSpace(fields[0])
 }
 
 func hasManifest(dir string) bool {
