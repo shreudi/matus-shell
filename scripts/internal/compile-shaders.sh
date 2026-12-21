@@ -11,7 +11,7 @@ SHADERS_DIR="$REPO_ROOT/quickshell/Shaders"
 
 if [ ! -f "$QSB" ]; then
     echo "Error: qsb not found at $QSB"
-    echo "Install: sudo pacman -S qtshadertools"
+    echo "Install: sudo pacman -S qt6-shadertools"
     exit 1
 fi
 
