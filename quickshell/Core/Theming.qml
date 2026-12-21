@@ -270,31 +270,31 @@ Item {
             "value": "inverseSurface",
             "colors": [inverseSurface]
         },
-        // Pairs — visualiser gradients
+        // Pairs — visualiser gradients (base -> tip)
         {
             "text": "Primary",
             "value": "primary",
-            "colors": [primary, inversePrimary]
+            "colors": [primaryContainer, primary]
         },
         {
             "text": "Secondary",
             "value": "secondary",
-            "colors": [secondary, primary]
+            "colors": [secondaryContainer, secondary]
         },
         {
             "text": "Tertiary",
             "value": "tertiary",
-            "colors": [tertiary, secondary]
+            "colors": [tertiaryContainer, tertiary]
+        },
+        {
+            "text": "Vivid",
+            "value": "inverse",
+            "colors": [primary, tertiary]
         },
         {
             "text": "Warm",
             "value": "warm",
-            "colors": [error, tertiary]
-        },
-        {
-            "text": "Inverse",
-            "value": "inverse",
-            "colors": [primaryContainer, primary]
+            "colors": [errorContainer, error]
         }
     ]
 

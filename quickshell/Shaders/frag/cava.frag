@@ -163,7 +163,7 @@ void main() {
         }
 
         float gradT = clamp(fromEdge / max(drawDepth, 0.001), 0.0, 1.0);
-        vec4 barColor = mix(ubuf.colorAlt, ubuf.colorMain, gradT);
+        vec4 barColor = mix(ubuf.colorMain, ubuf.colorAlt, gradT);
 
         float alpha = barMask * barColor.a * ubuf.qt_Opacity;
         fragColor = vec4(barColor.rgb * alpha, alpha);
@@ -227,7 +227,9 @@ void main() {
         float distShadow = fromEdge - hShadow;
         float maskShadow = (1.0 - smoothstep(-aa, aa, distShadow)) * smoothstep(-1.0, 1.0, fromEdge);
 
-        vec4 colMain = vec4(ubuf.colorMain.rgb * ubuf.colorMain.a, ubuf.colorMain.a) * maskMain;
+        float gradT = clamp(fromEdge / max(drawDepth, 0.001), 0.0, 1.0);
+        vec4 waveColor = mix(ubuf.colorMain, ubuf.colorAlt, gradT);
+        vec4 colMain = vec4(waveColor.rgb * waveColor.a, waveColor.a) * maskMain;
         vec4 colShadow = vec4(ubuf.colorAlt.rgb * (ubuf.colorAlt.a * 0.4), ubuf.colorAlt.a * 0.4) * maskShadow;
 
         vec4 color = colMain + colShadow * (1.0 - colMain.a);

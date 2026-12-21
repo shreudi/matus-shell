@@ -385,7 +385,6 @@ Item {
                 // Glow uniforms carry 0.75 alpha (vs cava.frag's 0.7) for stronger ambient bloom; names must match each shader's uniform block
                 property color colorPrimary: Theming.withAlpha(root.palette.colors[0], 0.75)
                 property color colorSecondary: Theming.withAlpha(root.palette.colors[1], 0.75)
-                property color colorAccent: Theming.withAlpha(Theming.tertiary, 0.75)
 
                 x: root._edge === 3 ? gpuContent.width - width : 0
                 y: root._edge === 0 ? gpuContent.height - height : 0
