@@ -26,6 +26,19 @@ func New(verbose bool, shellArgs []string) *Supervisor {
 	}
 }
 
+// childEnvWithout returns a copy of base with any entry matching key removed.
+func childEnvWithout(base []string, key string) []string {
+	prefix := key + "="
+	out := make([]string, 0, len(base))
+	for _, entry := range base {
+		if strings.HasPrefix(entry, prefix) {
+			continue
+		}
+		out = append(out, entry)
+	}
+	return out
+}
+
 // return with a custom QT_LOGGING_RULES
 func childEnvWithLoggingRule(base []string, rule string) []string {
 	for i, entry := range base {
@@ -49,9 +62,10 @@ func (s *Supervisor) Run() error {
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
-	// Inherit environment; ignore Qt 6.12 added qCWarnings on redundant
-	// text-input enable/disable calls
-	env := os.Environ()
+	// Inherit environment without MATUS_DETACHED (so child processes such as
+	// keybind-invoked `matus restart` don't skip detachment); ignore Qt 6.12
+	// added qCWarnings on redundant text-input enable/disable calls.
+	env := childEnvWithout(os.Environ(), "MATUS_DETACHED")
 	env = childEnvWithLoggingRule(env, "qt.qpa.wayland.textinput.warning=false")
 
 	cmd.Env = env

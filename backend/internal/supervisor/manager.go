@@ -338,29 +338,7 @@ func (m *Manager) Run(opts RunOptions, startServices ServicesStarter) (*RunResul
 
 	// Handle background detachment (-d / --detach).
 	if opts.Detach && m.sys.getenv("MATUS_DETACHED") != "1" {
-		exe, err := m.sys.executable()
-		if err != nil {
-			exe = os.Args[0]
-		}
-
-		childArgs := buildDetachedRunArgs(opts.RawArgs)
-
-		// Rotate previous log file so current session starts clean while preserving history.
-		if info, err := m.sys.statFile(m.logPath); err == nil && info.Size() > 0 {
-			_ = m.sys.renameFile(m.logPath, m.logPath+".old")
-		}
-
-		pid, err := m.sys.startDetached(exe, childArgs, m.logPath)
-		if err != nil {
-			return nil, err
-		}
-
-		_ = m.sys.writeFile(m.pidPath, []byte(strconv.Itoa(pid)), 0644)
-		return &RunResult{
-			Detached: true,
-			PID:      pid,
-			LogPath:  m.logPath,
-		}, nil
+		return m.detachRun(opts.RawArgs)
 	}
 
 	// Configure logger level and destination.
@@ -436,9 +414,35 @@ func (m *Manager) Run(opts RunOptions, startServices ServicesStarter) (*RunResul
 	return &RunResult{PID: m.sys.getpid(), LogPath: m.logPath}, nil
 }
 
+func (m *Manager) detachRun(rawArgs []string) (*RunResult, error) {
+	exe, err := m.sys.executable()
+	if err != nil {
+		exe = os.Args[0]
+	}
+
+	childArgs := buildDetachedRunArgs(rawArgs)
+
+	// Rotate previous log file so current session starts clean while preserving history.
+	if info, err := m.sys.statFile(m.logPath); err == nil && info.Size() > 0 {
+		_ = m.sys.renameFile(m.logPath, m.logPath+".old")
+	}
+
+	pid, err := m.sys.startDetached(exe, childArgs, m.logPath)
+	if err != nil {
+		return nil, err
+	}
+
+	_ = m.sys.writeFile(m.pidPath, []byte(strconv.Itoa(pid)), 0644)
+	return &RunResult{
+		Detached: true,
+		PID:      pid,
+		LogPath:  m.logPath,
+	}, nil
+}
+
 // Restart snapshots the running daemon's argv, stops the unit, and launches a
 // fresh detached session preserving previous flags/target when not overridden.
-func (m *Manager) Restart(opts RestartOptions, startServices ServicesStarter) (*RestartResult, error) {
+func (m *Manager) Restart(opts RestartOptions, _ ServicesStarter) (*RestartResult, error) {
 	prevArgv := m.findRunningDaemonArgv(m.sys.readProcTable())
 
 	killRes, err := m.Kill(opts.Force)
@@ -447,12 +451,7 @@ func (m *Manager) Restart(opts RestartOptions, startServices ServicesStarter) (*
 	}
 
 	runArgs := buildRestartRunArgs(opts.ExplicitFlags, opts.QSArgs, opts.HasExplicitQS, prevArgv)
-	runRes, err := m.Run(RunOptions{
-		Version:    opts.Version,
-		Detach:     true,
-		SocketPath: opts.SocketPath,
-		RawArgs:    runArgs,
-	}, startServices)
+	runRes, err := m.detachRun(runArgs)
 	if err != nil {
 		return &RestartResult{Kill: killRes}, err
 	}

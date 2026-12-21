@@ -64,3 +64,11 @@ func TestChildEnvWithLoggingRule(t *testing.T) {
 		})
 	}
 }
+
+func TestChildEnvWithout(t *testing.T) {
+	in := []string{"PATH=/usr/bin", "MATUS_DETACHED=1", "HOME=/home/marv"}
+	got := childEnvWithout(in, "MATUS_DETACHED")
+	if len(got) != 2 || got[0] != "PATH=/usr/bin" || got[1] != "HOME=/home/marv" {
+		t.Fatalf("childEnvWithout() = %v; want [PATH=/usr/bin HOME=/home/marv]", got)
+	}
+}

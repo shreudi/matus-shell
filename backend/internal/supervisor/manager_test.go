@@ -604,3 +604,36 @@ func TestManagerDevShellTargetArgs(t *testing.T) {
 		})
 	}
 }
+
+func TestManagerRestartDetachesWhenInheritedMatusDetached(t *testing.T) {
+	sys := newFakeSys()
+	sys.env["MATUS_DETACHED"] = "1"
+	sys.table[100] = &procInfo{
+		ppid: 1,
+		comm: "matus",
+		argv: []string{"matus", "run", "-v", "--", "-p", "/custom/shell.qml"},
+	}
+	sys.files["/tmp/test.pid"] = []byte("100")
+	sys.onSignal = func(pid int, sig syscall.Signal, f *fakeSysAdapter) error {
+		if sig == syscall.SIGTERM || sig == syscall.SIGKILL {
+			delete(f.table, pid)
+		}
+		return nil
+	}
+
+	mgr := newTestManager(sys)
+	res, err := mgr.Restart(RestartOptions{Version: "test"}, nil)
+	if err != nil {
+		t.Fatalf("Restart() error = %v", err)
+	}
+	if res.Run == nil || !res.Run.Detached {
+		t.Fatalf("Restart() Run = %+v; want Detached=true", res.Run)
+	}
+	if len(sys.detachedCalls) != 1 {
+		t.Fatalf("detachedCalls = %d; want 1", len(sys.detachedCalls))
+	}
+	wantArgs := []string{"run", "-v", "--", "-p", "/custom/shell.qml"}
+	if !slices.Equal(sys.detachedCalls[0].args, wantArgs) {
+		t.Errorf("detachedCalls[0].args = %v; want %v", sys.detachedCalls[0].args, wantArgs)
+	}
+}
