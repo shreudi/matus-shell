@@ -1,8 +1,8 @@
 # Maintainer: shreudi
 pkgname=matus-shell-git
-pkgver=r8.cff325f
+pkgver=r9.4c12c13
 pkgrel=1
-pkgdesc="Material 3 Expressive Quickshell desktop shell and Go daemon for Hyprland (git)"
+pkgdesc="Material 3 Expressive Quickshell desktop shell for Hyprland (git)"
 arch=('x86_64')
 url="https://github.com/shreudi/matus-shell"
 license=('GPL-3.0-or-later')
