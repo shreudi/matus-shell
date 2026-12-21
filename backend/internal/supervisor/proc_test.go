@@ -127,6 +127,10 @@ func TestIsLeftover(t *testing.T) {
 		{"orphaned skwd-walld", &procInfo{comm: "skwd-walld", ppid: 1, argv: []string{"skwd-walld"}}, true},
 		{"orphaned skwd-paper", &procInfo{comm: "skwd-paper", ppid: 1, argv: []string{"/usr/bin/skwd-paper"}}, true},
 		{"orphaned matushell qs", &procInfo{comm: "qs", ppid: 1, argv: []string{"qs", "-p", "/home/u/.config/quickshell/matushell/quickshell/shell.qml"}}, true},
+		{"orphaned packaged qs -c matus", &procInfo{comm: "qs", ppid: 1, argv: []string{"qs", "-c", "matus"}}, true},
+		{"orphaned packaged qs --config matus", &procInfo{comm: "qs", ppid: 1, argv: []string{"qs", "--config", "matus"}}, true},
+		{"orphaned packaged qs --config=matus", &procInfo{comm: "qs", ppid: 1, argv: []string{"qs", "--config=matus"}}, true},
+		{"orphaned dev qs -p matus-shell", &procInfo{comm: "qs", ppid: 1, argv: []string{"qs", "-p", "/home/u/Projects/matus-shell/quickshell/shell.qml"}}, true},
 		{"other qs config", &procInfo{comm: "qs", ppid: 1, argv: []string{"qs", "-c", "other"}}, false},
 		{"daemon is not leftover", &procInfo{comm: "matus", ppid: 1, argv: []string{"matus", "run"}}, false},
 	}

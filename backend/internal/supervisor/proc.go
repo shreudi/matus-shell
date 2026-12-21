@@ -131,8 +131,30 @@ func isLeftover(info *procInfo) bool {
 		return true
 	case base == "wl-paste" && slices.Contains(info.argv, "clipnotify"):
 		return true
-	case (base == "qs" || info.comm == "qs") && strings.Contains(strings.Join(info.argv, " "), "matushell"):
+	case (base == "qs" || info.comm == "qs") && isMatusQSArgv(info.argv):
 		return true
+	}
+	return false
+}
+
+func isMatusQSArgv(argv []string) bool {
+	if strings.Contains(strings.Join(argv, " "), "matushell") {
+		return true
+	}
+	for i := 0; i < len(argv); i++ {
+		arg := argv[i]
+		if (arg == "-c" || arg == "--config") && i+1 < len(argv) && argv[i+1] == "matus" {
+			return true
+		}
+		if arg == "--config=matus" {
+			return true
+		}
+		if (arg == "-p" || arg == "--path") && i+1 < len(argv) {
+			p := argv[i+1]
+			if strings.Contains(p, "/matus/shell.qml") || strings.Contains(p, "/matus-shell/") {
+				return true
+			}
+		}
 	}
 	return false
 }
