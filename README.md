@@ -42,7 +42,7 @@ matus doctor     # check dependencies, fonts, shaders, and runtime health
 
 ## Dotfiles (optional)
 
-matus works on its own, so the [extra dotfiles](https://github.com/shreudi/matus-dots) are completely optional. If you want the matching configs for Hyprland, Matugen, Fontconfig, Kitty, Foot, Fish, Yazi, Thunar, and Fastfetch, `matus setup` installs them and backs up your existing files first:
+matus works on its own, so the [extra dotfiles](https://github.com/shreudi/matus-dots) are completely optional. `matus setup` installs them and backs up your existing files, backups are created in `~/.config/matushell/backups`:
 
 ```bash
 matus setup                    # interactive TUI
