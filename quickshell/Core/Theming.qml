@@ -239,7 +239,7 @@ Item {
     readonly property real opacityScrimModal: 0.45
 
     readonly property color shellShadowColor: shadow
-    readonly property real shellShadowOpacity: 0.4
+    readonly property real shellShadowOpacity: 0.75
     readonly property int shellShadowBlurMax: 20
 
     // Adaptive contrast scrim gradient stops (scaled by bar.shadowStrength).
