@@ -439,7 +439,7 @@ Item {
         case "demibold":
             return thick ? 700 : 550
         case "bold":
-            return thick ? 800 : (fontStyle === "normal" ? 600 : 650)
+            return thick ? 700 : (fontStyle === "normal" ? 600 : 650)
         default:
             return thick ? 500 : (fontStyle === "round" ? 425 : 400)
         }
