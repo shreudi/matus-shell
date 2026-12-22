@@ -87,6 +87,31 @@ Singleton {
                     iconName: "access_time"
                 },
                 {
+                    slug: "widgets/poster-clock",
+                    title: "Poster clock",
+                    iconName: "format_bold"
+                },
+                {
+                    slug: "widgets/shape-clock",
+                    title: "Shape clock",
+                    iconName: "cookie"
+                },
+                {
+                    slug: "widgets/oval-clock",
+                    title: "Oval clock",
+                    iconName: "radio_button_unchecked"
+                },
+                {
+                    slug: "widgets/stacked-card-clock",
+                    title: "Stacked card clock",
+                    iconName: "splitscreen"
+                },
+                {
+                    slug: "widgets/world-clock",
+                    title: "World clock",
+                    iconName: "public"
+                },
+                {
                     slug: "widgets/weather-pill",
                     title: "Weather pill",
                     iconName: "cloud"
@@ -464,6 +489,11 @@ Singleton {
             "widgets/pixel-clock": compPixelClockSettings,
             "widgets/stacked-clock": compStackedClockSettings,
             "widgets/smooth-clock": compSmoothClockSettings,
+            "widgets/poster-clock": compPosterClockSettings,
+            "widgets/shape-clock": compShapeClockSettings,
+            "widgets/oval-clock": compOvalClockSettings,
+            "widgets/stacked-card-clock": compStackedCardClockSettings,
+            "widgets/world-clock": compWorldClockSettings,
             "widgets/weather-pill": compWeatherPillSettings,
             "widgets/weather-card": compWeatherCardSettings,
             "widgets/weather-sun": compWeatherSunSettings,
@@ -802,6 +832,36 @@ Singleton {
         id: compSmoothClockSettings
 
         SmoothClockSettings {}
+    }
+
+    Component {
+        id: compPosterClockSettings
+
+        PosterClockSettings {}
+    }
+
+    Component {
+        id: compShapeClockSettings
+
+        ShapeClockSettings {}
+    }
+
+    Component {
+        id: compOvalClockSettings
+
+        OvalClockSettings {}
+    }
+
+    Component {
+        id: compStackedCardClockSettings
+
+        StackedCardClockSettings {}
+    }
+
+    Component {
+        id: compWorldClockSettings
+
+        WorldClockSettings {}
     }
 
     Component {

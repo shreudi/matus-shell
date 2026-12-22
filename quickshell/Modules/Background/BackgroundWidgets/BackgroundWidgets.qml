@@ -279,6 +279,86 @@ Variants {
                     }
                 }
 
+                // Poster clock widget (dragable)
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.clock.poster.enabled
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.clock.poster
+                        settingsRoute: "widgets/poster-clock"
+                        logTag: "Poster clock"
+                        registryId: "clock.poster"
+                        defaultX: Math.round((canvasWindow.width - 200) / 2)
+                        defaultY: Math.round((canvasWindow.height - 248) / 2)
+
+                        ClockWidgets.PosterClock {}
+                    }
+                }
+
+                // Shape clock widget (dragable)
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.clock.shape.enabled
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.clock.shape
+                        settingsRoute: "widgets/shape-clock"
+                        logTag: "Shape clock"
+                        registryId: "clock.shape"
+                        defaultX: Math.round((canvasWindow.width - 220) / 2)
+                        defaultY: Math.round((canvasWindow.height - 220) / 2)
+
+                        ClockWidgets.ShapeClock {}
+                    }
+                }
+
+                // Oval clock widget (dragable)
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.clock.oval.enabled
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.clock.oval
+                        settingsRoute: "widgets/oval-clock"
+                        logTag: "Oval clock"
+                        registryId: "clock.oval"
+                        defaultX: Math.round((canvasWindow.width - 220) / 2)
+                        defaultY: Math.round((canvasWindow.height - 220) / 2)
+
+                        ClockWidgets.OvalClock {}
+                    }
+                }
+
+                // Stacked card clock widget (dragable)
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.clock.stackedCard.enabled
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.clock.stackedCard
+                        settingsRoute: "widgets/stacked-card-clock"
+                        logTag: "Stacked card clock"
+                        registryId: "clock.stackedCard"
+                        defaultX: Math.round((canvasWindow.width - 220) / 2)
+                        defaultY: Math.round((canvasWindow.height - 220) / 2)
+
+                        ClockWidgets.StackedCardClock {}
+                    }
+                }
+
+                // World clock widget (dragable)
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.clock.world.enabled
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.clock.world
+                        settingsRoute: "widgets/world-clock"
+                        logTag: "World clock"
+                        registryId: "clock.world"
+                        defaultX: Math.round((canvasWindow.width - 276) / 2)
+                        defaultY: Math.round((canvasWindow.height - 220) / 2)
+
+                        ClockWidgets.WorldClock {}
+                    }
+                }
+
                 // At a glance widget (dragable)
                 Loader {
                     active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.atAGlance.enabled
