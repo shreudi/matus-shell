@@ -2,38 +2,14 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.Core
-import qs.Components.Buttons
 import qs.Components.Rows
 import qs.Modules.Hub.Components
+import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 
 HubPageBase {
     id: root
 
-    readonly property var _backdropModel: [
-        {
-            "text": "Glass",
-            "value": "glass"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        }
-    ]
-
     readonly property bool _materialMode: MatusConfig.backgroundWidgets.clock.stackedCard.style === "material"
-
-    function _backdropIndex(): int {
-        const s = MatusConfig.backgroundWidgets.clock.stackedCard.style || "material"
-        for (let i = 0; i < root._backdropModel.length; i++) {
-            if (root._backdropModel[i].value === s)
-                return i
-        }
-        return 1
-    }
 
     title: "Stacked Card Clock Settings"
     isSubPage: true
@@ -72,24 +48,12 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.clock.stackedCard.showSeconds
     }
 
-    MatusConnectedRow {
+    WidgetStyleRow {
         visible: MatusConfig.backgroundWidgets.clock.stackedCard.enabled
-        interactive: false
         iconName: "blur_on"
         title: "Widget backdrop"
-        subtitle: "Glass, frosted Blur, or solid Material surface"
-        active: true
-
-        rightChildren: [
-            MatusConnectedButton {
-                model: root._backdropModel
-                currentIndex: root._backdropIndex()
-                onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.clock.stackedCard.style = root._backdropModel[index].value
-                    MatusLogger.log("Set", "Stacked card clock backdrop: " + root._backdropModel[index].value)
-                }
-            }
-        ]
+        configNode: MatusConfig.backgroundWidgets.clock.stackedCard
+        logLabel: "Stacked card clock backdrop"
     }
 
     ColorPaletteGrid {

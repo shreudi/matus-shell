@@ -12,7 +12,6 @@ BackgroundWidgetRoot {
 
     property bool vertical: false
     property string cardType: ""
-    property string style: MatusConfig.backgroundWidgets.expressiveResources.style || "material"
 
     readonly property real _screenWidth: root.Window.window ? root.Window.window.width : Screen.width
     readonly property real _screenHeight: root.Window.window ? root.Window.window.height : Screen.height
@@ -23,6 +22,7 @@ BackgroundWidgetRoot {
 
     property real _phase: 0
 
+    style: MatusConfig.backgroundWidgets.expressiveResources.style || "material"
     widgetScale: MatusConfig.backgroundWidgets.expressiveResources.scale ?? 1.0
 
     implicitWidth: shapeGrid.implicitWidth

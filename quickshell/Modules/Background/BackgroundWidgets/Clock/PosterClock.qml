@@ -11,7 +11,6 @@ BackgroundWidgetRoot {
     id: root
 
     property bool showCard: MatusConfig.backgroundWidgets.clock.poster.showCard
-    property string backgroundColorRole: MatusConfig.backgroundWidgets.clock.poster.backgroundColor
     property string textColorRole: MatusConfig.backgroundWidgets.clock.poster.textColor
 
     readonly property real baseWidth: 200
@@ -26,6 +25,7 @@ BackgroundWidgetRoot {
     readonly property color cardColor: Theming.withAlpha(Theming.roleColor(root.backgroundColorRole), 0.30)
     readonly property color figureColor: Theming.roleColor(root.textColorRole)
 
+    backgroundColorRole: MatusConfig.backgroundWidgets.clock.poster.backgroundColor
     widgetScale: MatusConfig.backgroundWidgets.clock.poster.scale ?? 1.0
     marginBaseX: root.baseWidth
     marginBaseY: root.baseHeight

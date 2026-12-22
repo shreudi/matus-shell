@@ -5,6 +5,7 @@ import qs.Core
 import qs.Components.Buttons
 import qs.Components.Rows
 import qs.Modules.Hub.Components
+import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 
 // Resources settings — enable toggle, layout orientation, fill style, and per-card toggles.
 HubPageBase {
@@ -28,21 +29,6 @@ HubPageBase {
         }
     ]
 
-    readonly property var _styleModel: [
-        {
-            "text": "Glass",
-            "value": "glass"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        }
-    ]
-
     function _fillModeIndex() {
         var mode = MatusConfig.backgroundWidgets.resources.fillMode || "wave"
         for (let i = 0; i < _fillModeModel.length; i++) {
@@ -50,15 +36,6 @@ HubPageBase {
                 return i
         }
         return 0
-    }
-
-    function _styleIndex() {
-        var s = MatusConfig.backgroundWidgets.resources.style || "material"
-        for (let i = 0; i < _styleModel.length; i++) {
-            if (_styleModel[i].value === s)
-                return i
-        }
-        return 1
     }
 
     title: "System Resources Settings"
@@ -118,24 +95,10 @@ HubPageBase {
         ]
     }
 
-    MatusConnectedRow {
+    WidgetStyleRow {
         visible: MatusConfig.backgroundWidgets.resources.enabled
-        interactive: false
-        iconName: "category"
-        title: "Preset"
-        subtitle: "Glass, frosted Blur, or solid Material surface"
-        active: true
-
-        rightChildren: [
-            MatusConnectedButton {
-                model: root._styleModel
-                currentIndex: root._styleIndex()
-                onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.resources.style = root._styleModel[index].value
-                    MatusLogger.log("Set", "Resources preset: " + root._styleModel[index].value)
-                }
-            }
-        ]
+        configNode: MatusConfig.backgroundWidgets.resources
+        logLabel: "Resources preset"
     }
 
     HubSectionHeader {

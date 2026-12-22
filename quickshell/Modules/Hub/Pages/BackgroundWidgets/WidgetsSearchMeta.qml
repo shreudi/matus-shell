@@ -24,8 +24,18 @@ Singleton {
             section: "DESKTOP WIDGETS",
             title: "Widget style",
             subtitle: "One preset for every widget. Per-widget overrides show as Custom.",
-            keywords: "widget style preset glass material blur global",
+            keywords: "widget style preset wallpaper material blur global",
             controlType: "nav"
+        },
+        {
+            route: "widgets",
+            section: "DESKTOP WIDGETS",
+            title: "Show widget borders",
+            subtitle: "Outline widget cards with preset-matched border colors (Material, Wallpaper, or Blur)",
+            keywords: "widget borders outline hairline global override wallpaper material blur",
+            controlType: "toggle",
+            iconName: "border_outer",
+            configKey: "backgroundWidgets.showBorders"
         },
         {
             route: "widgets/cookie-clock",
@@ -225,12 +235,12 @@ Singleton {
             route: "widgets/cookie-clock",
             section: "COOKIE CLOCK",
             title: "Cookie preset",
-            subtitle: "Ambient glass reflection, frosted blur or solid Material surface",
-            keywords: "cookie style preset glass material blur",
+            subtitle: "Wallpaper, frosted Blur, or solid Material surface",
+            keywords: "cookie style preset wallpaper material blur",
             controlType: "option",
             iconName: "category",
             configKey: "backgroundWidgets.clock.cookie.style",
-            options: ["glass", "material", "blur"]
+            options: ["wallpaper", "material", "blur"]
         },
         {
             route: "widgets/cookie-clock",
@@ -529,12 +539,12 @@ Singleton {
             route: "widgets/shape-clock",
             section: "SHAPE CLOCK",
             title: "Widget backdrop",
-            subtitle: "Glass, frosted Blur, or solid Material surface",
-            keywords: "shape clock backdrop style glass material blur",
+            subtitle: "Wallpaper, frosted Blur, or solid Material surface",
+            keywords: "shape clock backdrop style wallpaper material blur",
             controlType: "option",
             iconName: "blur_on",
             configKey: "backgroundWidgets.clock.shape.style",
-            options: ["glass", "material", "blur"]
+            options: ["wallpaper", "material", "blur"]
         },
         {
             route: "widgets/oval-clock",
@@ -550,12 +560,12 @@ Singleton {
             route: "widgets/oval-clock",
             section: "OVAL CLOCK",
             title: "Widget backdrop",
-            subtitle: "Glass, frosted Blur, or solid Material surface",
-            keywords: "oval clock backdrop style glass material blur",
+            subtitle: "Wallpaper, frosted Blur, or solid Material surface",
+            keywords: "oval clock backdrop style wallpaper material blur",
             controlType: "option",
             iconName: "blur_on",
             configKey: "backgroundWidgets.clock.oval.style",
-            options: ["glass", "material", "blur"]
+            options: ["wallpaper", "material", "blur"]
         },
         {
             route: "widgets/stacked-card-clock",
@@ -571,12 +581,12 @@ Singleton {
             route: "widgets/stacked-card-clock",
             section: "STACKED CARD CLOCK",
             title: "Widget backdrop",
-            subtitle: "Glass, frosted Blur, or solid Material surface",
-            keywords: "stacked card clock backdrop style glass material blur",
+            subtitle: "Wallpaper, frosted Blur, or solid Material surface",
+            keywords: "stacked card clock backdrop style wallpaper material blur",
             controlType: "option",
             iconName: "blur_on",
             configKey: "backgroundWidgets.clock.stackedCard.style",
-            options: ["glass", "material", "blur"]
+            options: ["wallpaper", "material", "blur"]
         },
         {
             route: "widgets/world-clock",
@@ -602,12 +612,12 @@ Singleton {
             route: "widgets/weather-pill",
             section: "WEATHER PILL",
             title: "Pill backdrop",
-            subtitle: "Ambient glass reflection, frosted blur or solid Material surface",
-            keywords: "weather pill backdrop style glass material blur",
+            subtitle: "Wallpaper, frosted Blur, or solid Material surface",
+            keywords: "weather pill backdrop style wallpaper material blur",
             controlType: "option",
             iconName: "blur_on",
             configKey: "backgroundWidgets.weather.pill.style",
-            options: ["glass", "material", "blur"]
+            options: ["wallpaper", "material", "blur"]
         },
         {
             route: "widgets/weather-pill",
@@ -675,12 +685,12 @@ Singleton {
             route: "widgets/weather-card",
             section: "WEATHER CARD",
             title: "Card backdrop",
-            subtitle: "Glass, frosted Blur, or solid Material surface",
-            keywords: "weather card backdrop style glass material blur",
+            subtitle: "Wallpaper, frosted Blur, or solid Material surface",
+            keywords: "weather card backdrop style wallpaper material blur",
             controlType: "option",
             iconName: "blur_on",
             configKey: "backgroundWidgets.weather.card.style",
-            options: ["glass", "material", "blur"]
+            options: ["wallpaper", "material", "blur"]
         },
         {
             route: "widgets/weather-card",
@@ -738,12 +748,12 @@ Singleton {
             route: "widgets/weather-sun",
             section: "SUN & DAYLIGHT",
             title: "Widget backdrop",
-            subtitle: "Glass, frosted Blur, or solid Material surface",
-            keywords: "sun widget backdrop style glass material blur weather",
+            subtitle: "Wallpaper, frosted Blur, or solid Material surface",
+            keywords: "sun widget backdrop style wallpaper material blur weather",
             controlType: "option",
             iconName: "blur_on",
             configKey: "backgroundWidgets.weather.sun.style",
-            options: ["glass", "material", "blur"]
+            options: ["wallpaper", "material", "blur"]
         },
         {
             route: "widgets/weather-sun",
@@ -821,12 +831,12 @@ Singleton {
             route: "widgets/weather-widget",
             section: "WEATHER WIDGETS",
             title: "Widget backdrop",
-            subtitle: "Glass, frosted Blur, or solid Material surface",
-            keywords: "weather widget backdrop style glass material blur",
+            subtitle: "Wallpaper, frosted Blur, or solid Material surface",
+            keywords: "weather widget backdrop style wallpaper material blur",
             controlType: "option",
             iconName: "blur_on",
             configKey: "backgroundWidgets.weather.widget.style",
-            options: ["glass", "material", "blur"]
+            options: ["wallpaper", "material", "blur"]
         },
         {
             route: "widgets/weather-widget",
@@ -1026,12 +1036,12 @@ Singleton {
             route: "widgets/calendar",
             section: "CALENDAR",
             title: "Calendar preset",
-            subtitle: "Glass, frosted Blur, or solid Material surface",
-            keywords: "calendar style preset glass material blur",
+            subtitle: "Wallpaper, frosted Blur, or solid Material surface",
+            keywords: "calendar style preset wallpaper material blur",
             controlType: "option",
             iconName: "category",
             configKey: "backgroundWidgets.calendar.style",
-            options: ["glass", "material", "blur"]
+            options: ["wallpaper", "material", "blur"]
         },
         {
             route: "widgets/todo",
@@ -1077,12 +1087,12 @@ Singleton {
             route: "widgets/todo",
             section: "TODO CHECKLIST",
             title: "Todo preset",
-            subtitle: "Ambient glass, solid Material, or liquid frosted blur",
-            keywords: "todo style preset glass material blur",
+            subtitle: "Wallpaper, frosted Blur, or solid Material surface",
+            keywords: "todo style preset wallpaper material blur",
             controlType: "option",
             iconName: "category",
             configKey: "backgroundWidgets.todo.style",
-            options: ["glass", "material", "blur"]
+            options: ["wallpaper", "material", "blur"]
         },
         {
             route: "widgets/notes",
@@ -1118,12 +1128,12 @@ Singleton {
             route: "widgets/notes",
             section: "STICKY NOTES",
             title: "Notes preset",
-            subtitle: "Ambient glass, solid Material, or liquid frosted blur",
-            keywords: "notes style preset glass material blur",
+            subtitle: "Wallpaper, frosted Blur, or solid Material surface",
+            keywords: "notes style preset wallpaper material blur",
             controlType: "option",
             iconName: "category",
             configKey: "backgroundWidgets.notes.style",
-            options: ["glass", "material", "blur"]
+            options: ["wallpaper", "material", "blur"]
         },
         {
             route: "widgets/timers",
@@ -1139,12 +1149,12 @@ Singleton {
             route: "widgets/timers",
             section: "PRODUCTIVITY TIMERS",
             title: "Timers preset",
-            subtitle: "Ambient glass reflection, frosted blur or solid Material surface",
-            keywords: "timers style preset glass material blur",
+            subtitle: "Wallpaper, frosted Blur, or solid Material surface",
+            keywords: "timers style preset wallpaper material blur",
             controlType: "option",
             iconName: "category",
             configKey: "backgroundWidgets.timers.style",
-            options: ["glass", "material", "blur"]
+            options: ["wallpaper", "material", "blur"]
         },
         {
             route: "widgets/timers",
@@ -1201,12 +1211,12 @@ Singleton {
             route: "widgets/resources",
             section: "SYSTEM RESOURCES",
             title: "Resources preset",
-            subtitle: "Glass, frosted Blur, or solid Material surface",
-            keywords: "resources style preset glass material blur",
+            subtitle: "Wallpaper, frosted Blur, or solid Material surface",
+            keywords: "resources style preset wallpaper material blur",
             controlType: "option",
             iconName: "category",
             configKey: "backgroundWidgets.resources.style",
-            options: ["glass", "material", "blur"]
+            options: ["wallpaper", "material", "blur"]
         },
         {
             route: "widgets/resources",
@@ -1303,12 +1313,12 @@ Singleton {
             route: "widgets/expressive-resources",
             section: "EXPRESSIVE RESOURCES",
             title: "Expressive resources preset",
-            subtitle: "Glass, frosted Blur, or solid Material surface",
-            keywords: "expressive resources style preset glass material blur",
+            subtitle: "Wallpaper, frosted Blur, or solid Material surface",
+            keywords: "expressive resources style preset wallpaper material blur",
             controlType: "option",
             iconName: "category",
             configKey: "backgroundWidgets.expressiveResources.style",
-            options: ["glass", "material", "blur"]
+            options: ["wallpaper", "material", "blur"]
         },
         {
             route: "widgets/expressive-resources",
@@ -1404,12 +1414,12 @@ Singleton {
             route: "widgets/media",
             section: "MEDIA PLAYER",
             title: "Media preset",
-            subtitle: "Glass, frosted Blur, or solid Material surface",
-            keywords: "media style preset glass material blur",
+            subtitle: "Wallpaper, frosted Blur, or solid Material surface",
+            keywords: "media style preset wallpaper material blur",
             controlType: "option",
             iconName: "category",
             configKey: "backgroundWidgets.media.style",
-            options: ["glass", "material", "blur"]
+            options: ["wallpaper", "material", "blur"]
         },
         {
             route: "widgets/media",
@@ -1663,12 +1673,12 @@ Singleton {
             route: "widgets/user-card",
             section: "USER CARD",
             title: "User card preset",
-            subtitle: "Glass, frosted Blur, or solid Material surface",
-            keywords: "user card style preset glass material blur",
+            subtitle: "Wallpaper, frosted Blur, or solid Material surface",
+            keywords: "user card style preset wallpaper material blur",
             controlType: "option",
             iconName: "category",
             configKey: "backgroundWidgets.usercard.style",
-            options: ["glass", "material", "blur"]
+            options: ["wallpaper", "material", "blur"]
         },
         {
             route: "widgets/stickers",

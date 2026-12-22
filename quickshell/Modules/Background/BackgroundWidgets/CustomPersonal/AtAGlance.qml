@@ -13,6 +13,10 @@ import qs.Components.Visual
 Item {
     id: root
 
+    property string greetingColorRole: root.cfg.greetingColor
+    property string dateColorRole: root.cfg.dateColor
+    property string contentColorRole: root.cfg.contentColor
+
     readonly property var cfg: MatusConfig.backgroundWidgets.atAGlance
 
     // Minute-aligned clock; the 10-minute block re-rolls greeting + quote
@@ -64,9 +68,9 @@ Item {
     property real bluetoothTextOpacity: 1.0
 
     // Colors (matugen roles picked by config key)
-    readonly property color greetingColor: Theming.roleColor(root.cfg.greetingColor)
-    readonly property color dateColor: Theming.roleColor(root.cfg.dateColor)
-    readonly property color contentColor: Theming.roleColor(root.cfg.contentColor)
+    readonly property color greetingColor: Theming.roleColor(root.greetingColorRole)
+    readonly property color dateColor: Theming.roleColor(root.dateColorRole)
+    readonly property color contentColor: Theming.roleColor(root.contentColorRole)
 
     // Fixed width keeps the widget's anchor and alignment rock-solid across
     // greeting, date, weather, quote and Now Playing track-title changes

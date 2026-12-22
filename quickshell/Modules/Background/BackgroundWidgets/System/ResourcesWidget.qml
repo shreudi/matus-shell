@@ -15,14 +15,6 @@ BackgroundWidgetRoot {
 
     property bool vertical: false
     property string cardType: ""
-    property string style: MatusConfig.backgroundWidgets.resources.style || "material"
-
-    readonly property bool isMaterial: root.style === "material"
-    readonly property bool isBlur: root.style === "blur"
-    readonly property bool isGlass: root.style === "glass"
-
-    readonly property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
-    readonly property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
 
     readonly property real cardSpacing: root.cellSpacing
 
@@ -31,9 +23,6 @@ BackgroundWidgetRoot {
     readonly property real cardWidth: root.cellWidth
 
     readonly property real cornerRadius: 26
-
-    // Hairline card chrome — glass only (material and blur have zero borders)
-    readonly property real cardBorderWidth: root.isGlass ? 1 : 0
 
     readonly property color warningCardBg: root.isMaterial ? Theming.errorContainer : (root.isBlur ? Theming.withAlpha(Theming.errorContainer, 0.35) : Theming.withAlpha(Theming.errorContainer, 0.45))
 
@@ -96,7 +85,7 @@ BackgroundWidgetRoot {
     }
 
     function cardBgFor(containerColor) {
-        return root.isMaterial ? containerColor : (root.isBlur ? Theming.withAlpha("#ffffff", 0.12) : Theming.withAlpha(Theming.surfaceContainer, 0.85))
+        return root.isMaterial ? containerColor : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.12) : Theming.withAlpha(Theming.surfaceContainer, 0.85))
     }
 
     function dryInkFor(containerOn) {
@@ -111,6 +100,7 @@ BackgroundWidgetRoot {
         return root.isMaterial ? onColor : waveColor
     }
 
+    style: MatusConfig.backgroundWidgets.resources.style || "material"
     widgetScale: MatusConfig.backgroundWidgets.resources.scale ?? 1.0
 
     implicitWidth: root.cardType !== "" ? root.cardWidth : (contentLoader.item ? contentLoader.item.implicitWidth : root.cardWidth)
@@ -509,13 +499,13 @@ BackgroundWidgetRoot {
             }
         }
 
-        // Base container surface (hairline border for glass only; zero borders for material and blur)
+        // Base container surface (respects global showBorders override with preset-matched border color)
         Rectangle {
             anchors.fill: parent
             radius: card.cornerRadius
             color: card.activeCardBg
             border.width: root.cardBorderWidth
-            border.color: card.cardBorderColor
+            border.color: card.isWarning ? Theming.withAlpha(Theming.error, 0.55) : root.cardBorderColor
 
             Behavior on color {
                 MatusColorAnim {

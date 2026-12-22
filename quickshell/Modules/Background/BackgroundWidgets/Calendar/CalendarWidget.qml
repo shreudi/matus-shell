@@ -12,23 +12,13 @@ import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Background.BackgroundWidgets.Components
 
-// Month and week calendar widget (1x1, 1x2, 2x2, 2x3; Material/Glass/Blur)
+// Month and week calendar widget (1x1, 1x2, 2x2, 2x3; Material/Wallpaper/Blur)
 BackgroundWidgetRoot {
     id: root
 
     property string sizeMode: "2x2"
-    property string style: "material"
-
-    readonly property bool isMaterial: root.style === "material"
-    readonly property bool isBlur: root.style === "blur"
-    readonly property bool isGlass: root.style === "glass"
-
-    readonly property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
-    readonly property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
 
     property int monthShift: 0
-
-    readonly property string wallpaperSource: MatusWallpaperService.stillImageUrl
 
     readonly property var today: clock.date
 
@@ -70,38 +60,28 @@ BackgroundWidgetRoot {
 
     readonly property real snapWidth3: root.cellWidth3
 
-    // Content ink & secondary strength
-    readonly property color onSurface: root.isMaterial ? Theming.primaryContainerOn : Theming.surfaceOn
-
-    readonly property real dimOpacity: 0.65
-
-    // Hairline card chrome — glass only (material and blur have zero borders)
-    readonly property real cardBorderWidth: root.isGlass ? 1 : 0
-
-    readonly property color cardBorderColor: Theming.withAlpha(root.onSurface, 0.12)
-
-    // Inner recessed cards & matrices (following TodoWidget tonal hierarchy instead of generic surfaceContainer)
-    readonly property color innerCardFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha("#ffffff", 0.12) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.60))
+    // Inner recessed cards & matrices
+    readonly property color innerCardFill: root.surfaceCardFill
 
     // Washes & interactive controls
-    readonly property color controlWashIdle: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha("#ffffff", 0.14) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.65))
+    readonly property color controlWashIdle: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.14) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.65))
 
-    readonly property color controlWashHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.15) : (root.isBlur ? Theming.withAlpha("#ffffff", 0.22) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.90))
+    readonly property color controlWashHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.15) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.22) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.90))
 
-    readonly property color controlWashPress: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.22) : (root.isBlur ? Theming.withAlpha("#ffffff", 0.30) : Theming.withAlpha(Theming.surfaceContainerHigh, 1.0))
+    readonly property color controlWashPress: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.22) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.30) : Theming.withAlpha(Theming.surfaceContainerHigh, 1.0))
 
     // Shared chip & tag tokens
-    readonly property color primaryChipFill: root.isMaterial ? Theming.primary : (root.isBlur ? Theming.withAlpha("#ffffff", 0.18) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.85))
+    readonly property color primaryChipFill: root.isMaterial ? Theming.primary : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.18) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.85))
 
     readonly property color primaryChipOn: root.isMaterial ? Theming.primaryOn : root.onSurface
 
     readonly property color primaryChipIcon: root.isMaterial ? Theming.primaryOn : Theming.primary
 
-    readonly property color pillTagFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha("#ffffff", 0.14) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.70))
+    readonly property color pillTagFill: root.surfaceChipFill
 
     readonly property color pillTagOn: root.isMaterial ? root.onSurface : Theming.primary
 
-    readonly property color dividerColor: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.15) : Theming.withAlpha(root.onSurface, 0.12)
+    readonly property color dividerColor: root.surfaceDivider
 
     readonly property real targetWidth: {
         switch (root.sizeMode) {
@@ -206,6 +186,7 @@ BackgroundWidgetRoot {
         return matrix[0] || []
     }
 
+    style: MatusConfig.backgroundWidgets.calendar.style || "material"
     implicitWidth: widgetWidth
     implicitHeight: widgetHeight
     width: implicitWidth
@@ -293,10 +274,11 @@ BackgroundWidgetRoot {
         precision: SystemClock.Minutes
     }
 
-    // Style backdrop: ambient wallpaper (glass), flat M3 surface (material) or live dither blur (blur)
-    Loader {
+    // Shared backdrop (material, wallpaper, or blur)
+    BackgroundWidgetBackdrop {
         anchors.fill: parent
-        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : glassBackdrop)
+        widgetRoot: root
+        radius: root.cornerRadius
     }
 
     // Shared size-mode content loader, driven by root.state
@@ -305,107 +287,6 @@ BackgroundWidgetRoot {
 
         anchors.fill: parent
         sourceComponent: twoByTwoContent
-    }
-
-    // Glass: ambient blurred wallpaper + tint + glare specular
-    Component {
-        id: glassBackdrop
-
-        ClippingRectangle {
-            anchors.fill: parent
-            radius: root.cornerRadius
-            color: Theming.surfaceContainer
-
-            Image {
-                id: bgSource
-
-                anchors.fill: parent
-                source: root.wallpaperSource
-                sourceSize: Qt.size(480, 240)
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: true
-                visible: false
-            }
-
-            MultiEffect {
-                anchors.fill: parent
-                source: bgSource
-                blurEnabled: true
-                blur: 1.0
-                saturation: 0.25
-                brightness: -0.20
-                visible: root.wallpaperSource !== ""
-                opacity: 0.65
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                color: Theming.withAlpha(Theming.surfaceContainer, root.wallpaperSource !== "" ? 0.70 : 0.95)
-                radius: root.cornerRadius
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: root.cornerRadius
-                border.width: root.cardBorderWidth
-                border.color: Theming.withAlpha(Theming.primary, 0.18)
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-
-                    GradientStop {
-                        position: 0.0
-                        color: Theming.withAlpha("#ffffff", 0.14)
-                    }
-
-                    GradientStop {
-                        position: 0.4
-                        color: Theming.withAlpha("#ffffff", 0.02)
-                    }
-
-                    GradientStop {
-                        position: 1.0
-                        color: Theming.withAlpha("#000000", 0.35)
-                    }
-                }
-            }
-        }
-    }
-
-    // Material: flat M3 surface, zero borders/glare
-    Component {
-        id: materialBackdrop
-
-        Rectangle {
-            anchors.fill: parent
-            radius: root.cornerRadius
-            color: Theming.primaryContainer
-        }
-    }
-
-    // Blur: real-time bokeh dither blur aligned to the wallpaper under the widget
-    Component {
-        id: blurBackdrop
-
-        Item {
-            anchors.fill: parent
-
-            MatusDitherBlur {
-                anchors.fill: parent
-                cornerRadius: root.cornerRadius
-                canvasX: root.visualCanvasX
-                canvasY: root.visualCanvasY
-                screenWidth: root.screenWidth
-                screenHeight: root.screenHeight
-                visualScale: root.effectiveScale
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: root.cornerRadius
-                color: Theming.withAlpha("#ffffff", 0.12)
-            }
-        }
     }
 
     // 1x1 Desk Calendar Tear-Off Tile Mode

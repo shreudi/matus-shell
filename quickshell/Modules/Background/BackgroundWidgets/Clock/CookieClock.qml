@@ -14,22 +14,13 @@ import qs.Modules.Background.BackgroundWidgets.Components
 BackgroundWidgetRoot {
     id: root
 
-    property string style: MatusConfig.backgroundWidgets.clock.cookie.style || "material"
     readonly property real implicitSize: 230
-    readonly property bool isMaterial: root.style === "material"
-    readonly property bool isBlur: root.style === "blur"
-    readonly property bool isGlass: !root.isMaterial && !root.isBlur
 
     readonly property bool surfaceHidden: QsWindow.window ? !QsWindow.window.visible : false
 
-    readonly property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
-    readonly property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
-
-    readonly property string wallpaperSource: MatusWallpaperService.stillImageUrl
-
     readonly property color colBackground: Theming.withAlpha(Theming.primaryContainer, 0.95)
 
-    readonly property color colOnBackground: root.isMaterial ? Theming.primaryContainerOn : Theming.surfaceOn
+    readonly property color colOnBackground: root.onSurface
 
     readonly property color colHourHand: Theming.primary
 
@@ -37,7 +28,7 @@ BackgroundWidgetRoot {
 
     readonly property color colSecondHand: Theming.secondary
 
-    readonly property color colDateContainer: root.isMaterial ? Theming.secondaryContainer : (root.isBlur ? Theming.withAlpha("#ffffff", 0.20) : Theming.surfaceContainerHigh)
+    readonly property color colDateContainer: root.isMaterial ? Theming.secondaryContainer : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.20) : Theming.surfaceContainerHigh)
 
     readonly property color colOnDateContainer: root.isMaterial ? Theming.secondaryContainerOn : Theming.surfaceOn
 
@@ -47,6 +38,7 @@ BackgroundWidgetRoot {
 
     readonly property int clockSecond: clock.date.getSeconds()
 
+    style: MatusConfig.backgroundWidgets.clock.cookie.style || "material"
     widgetScale: MatusConfig.backgroundWidgets.clock.cookie.scale ?? 1.0
     marginBaseX: root.implicitSize
 
@@ -146,7 +138,9 @@ BackgroundWidgetRoot {
                         return materialContainer
                     if (root.isBlur)
                         return blurContainer
-                    return glassContainer
+                    if (root.isWallpaper)
+                        return wallpaperContainer
+                    return null
                 }
             }
         }
@@ -288,16 +282,16 @@ BackgroundWidgetRoot {
         }
     }
 
-    // Ambient Glass Preset: Wallpaper blur + surface tint masked to cookie shape
+    // Ambient Wallpaper Preset: Wallpaper blur + surface tint masked to cookie shape
     Component {
-        id: glassContainer
+        id: wallpaperContainer
 
         Item {
             anchors.fill: parent
 
             // Offscreen cookie shape mask
             MaterialShape {
-                id: cookieGlassMask
+                id: cookieWallpaperMask
 
                 anchors.fill: parent
                 visible: false
@@ -317,19 +311,19 @@ BackgroundWidgetRoot {
                     shadowBlur: 0.6
                 }
 
-                // Glass stack masked to the cookie shape
+                // Wallpaper stack masked to the cookie shape
                 Item {
                     anchors.fill: parent
                     layer.enabled: !root.surfaceHidden && root.visible
                     layer.smooth: true
                     layer.effect: MultiEffect {
                         maskEnabled: true
-                        maskSource: cookieGlassMask
+                        maskSource: cookieWallpaperMask
                         maskSpreadAtMin: 1
                         maskThresholdMin: 0.5
                     }
 
-                    // Content wrapper counter-rotated so glass background stays upright
+                    // Content wrapper counter-rotated so wallpaper background stays upright
                     Item {
                         anchors.centerIn: parent
                         width: Math.ceil(parent.width * 1.5)
@@ -338,7 +332,7 @@ BackgroundWidgetRoot {
 
                         // Ambient blurred wallpaper image source
                         Image {
-                            id: bgSourceGlass
+                            id: bgSourceWallpaper
 
                             anchors.fill: parent
                             source: root.wallpaperSource
@@ -352,7 +346,7 @@ BackgroundWidgetRoot {
                         // MultiEffect GPU ambient blur layer
                         MultiEffect {
                             anchors.fill: parent
-                            source: bgSourceGlass
+                            source: bgSourceWallpaper
                             blurEnabled: true
                             blur: 1.0
                             saturation: 0.25
@@ -367,7 +361,7 @@ BackgroundWidgetRoot {
                             color: Theming.withAlpha(Theming.surfaceContainer, root.wallpaperSource !== "" ? 0.70 : 0.95)
                         }
 
-                        // Glass glare specular gradient overlay
+                        // Wallpaper glare specular gradient overlay
                         Rectangle {
                             anchors.fill: parent
                             gradient: Gradient {

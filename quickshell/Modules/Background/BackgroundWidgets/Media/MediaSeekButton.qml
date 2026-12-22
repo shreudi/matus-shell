@@ -15,7 +15,7 @@ MatusIconButton {
     property string direction: "previous"
     property bool cookie: true
     property bool bare: false
-    // Blur/glass widget styles use the primary-container tone instead of tertiary
+    // Blur/wallpaper widget styles use the primary-container tone instead of tertiary
     property bool usePrimaryContainer: false
 
     readonly property color _bg: root.usePrimaryContainer ? Theming.primaryContainer : Theming.tertiaryContainer

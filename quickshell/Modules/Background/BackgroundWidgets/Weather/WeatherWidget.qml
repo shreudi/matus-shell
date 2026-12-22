@@ -1,10 +1,8 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
-import Quickshell.Widgets
 import qs.Core
 import qs.Services
 import qs.Components.Shapes
@@ -16,27 +14,13 @@ BackgroundWidgetRoot {
     id: root
 
     property string variant: "current"
-    property string style: "material"
-    property string backgroundColorRole: "primaryContainer"
-    property string accentColorRole: "primary"
     property bool preview: false
 
-    readonly property bool isMaterial: root.style === "material"
-    readonly property bool isBlur: root.style === "blur"
-    readonly property bool isGlass: root.style === "glass"
-
-    readonly property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
-    readonly property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
-    readonly property string wallpaperSource: MatusWallpaperService.stillImageUrl
-
-    readonly property color bgColor: Theming.roleColor(root.backgroundColorRole)
-    readonly property color bgColorOn: Theming.roleOnColor(root.backgroundColorRole)
-    readonly property color accentColor: Theming.roleColor(root.accentColorRole)
     readonly property real cornerRadius: 26
 
     // Ambient rotation period for the current-variant badge (not a UI transition)
     readonly property int _badgeSpinMs: 90000
-    readonly property color _inkColor: root.isMaterial ? root.bgColorOn : Theming.surfaceOn
+    readonly property color _inkColor: root.onSurface
     readonly property color _inkDim: Theming.withAlpha(root._inkColor, 0.72)
     readonly property color _inkFaint: Theming.withAlpha(root._inkColor, 0.52)
     readonly property color _detailBadgeFill: Theming.withAlpha(root.accentColor, root.isMaterial ? 0.22 : 0.28)
@@ -268,13 +252,17 @@ BackgroundWidgetRoot {
             return 188
         return 168
     }
+    style: MatusConfig.backgroundWidgets.weather.widget.style || "material"
+    backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
+    accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
     width: implicitWidth
     height: implicitHeight
 
-    // Backdrop matched to SunWidget styles
-    Loader {
+    // Shared backdrop (material, wallpaper, or blur)
+    BackgroundWidgetBackdrop {
         anchors.fill: parent
-        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : glassBackdrop)
+        widgetRoot: root
+        radius: root.cornerRadius
     }
 
     // Loading and empty state
@@ -315,97 +303,6 @@ BackgroundWidgetRoot {
             if (root.variant === "hourly")
                 return hourlyContent
             return currentContent
-        }
-    }
-
-    // Material: flat M3 tonal surface
-    Component {
-        id: materialBackdrop
-
-        Rectangle {
-            anchors.fill: parent
-            radius: root.cornerRadius
-            color: root.bgColor
-        }
-    }
-
-    // Blur: real-time bokeh dither blur aligned to the wallpaper
-    Component {
-        id: blurBackdrop
-
-        Item {
-            anchors.fill: parent
-
-            MatusDitherBlur {
-                anchors.fill: parent
-                cornerRadius: root.cornerRadius
-                canvasX: root.visualCanvasX
-                canvasY: root.visualCanvasY
-                screenWidth: root.screenWidth
-                screenHeight: root.screenHeight
-                visualScale: root.effectiveScale
-            }
-        }
-    }
-
-    // Glass: ambient blurred wallpaper with subtle specular gradient
-    Component {
-        id: glassBackdrop
-
-        ClippingRectangle {
-            anchors.fill: parent
-            radius: root.cornerRadius
-            color: Theming.surfaceContainer
-
-            Image {
-                id: bgSource
-
-                anchors.fill: parent
-                source: root.wallpaperSource
-                sourceSize: Qt.size(480, 240)
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: false
-                visible: false
-            }
-
-            MultiEffect {
-                anchors.fill: parent
-                source: bgSource
-                blurEnabled: true
-                blur: 1.0
-                saturation: 0.25
-                brightness: -0.20
-                visible: root.wallpaperSource !== ""
-                opacity: 0.65
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: root.cornerRadius
-                color: Theming.withAlpha(Theming.surfaceContainer, root.wallpaperSource !== "" ? 0.70 : 0.95)
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: root.cornerRadius
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-
-                    GradientStop {
-                        position: 0.0
-                        color: Theming.withAlpha(Theming.surfaceOn, 0.10)
-                    }
-                    GradientStop {
-                        position: 0.4
-                        color: Theming.withAlpha(Theming.surfaceOn, 0.02)
-                    }
-                    GradientStop {
-                        position: 1.0
-                        color: Theming.withAlpha(Theming.scrim, 0.30)
-                    }
-                }
-            }
         }
     }
 

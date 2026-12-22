@@ -8,6 +8,7 @@ import qs.Components.Rows
 import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Hub.Components
+import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 
 // Media player settings — shared preset/background for every size variant.
 HubPageBase {
@@ -26,22 +27,7 @@ HubPageBase {
         }
     ]
 
-    readonly property var _styleModel: [
-        {
-            "text": "Glass",
-            "value": "glass"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        }
-    ]
-
-    readonly property bool _isGlass: (MatusConfig.backgroundWidgets.media.style || "material") === "glass"
+    readonly property bool _isWallpaper: MatusWidgetRegistry.normalizeWidgetStyle(MatusConfig.backgroundWidgets.media.style) === "wallpaper"
     readonly property string _currentShape: MatusConfig.backgroundWidgets.media.shape.shape || "Cookie9Sided"
     readonly property var _shapeModel: MatusWidgetRegistry.imageShapes.filter(s => s.value !== "Rounded")
 
@@ -69,15 +55,6 @@ HubPageBase {
         return model.length > 0 ? model[0].text : s
     }
 
-    function _styleIndex() {
-        var s = MatusConfig.backgroundWidgets.media.style || "material"
-        for (let i = 0; i < _styleModel.length; i++) {
-            if (_styleModel[i].value === s)
-                return i
-        }
-        return 1
-    }
-
     function _backgroundIndex() {
         var mode = MatusConfig.backgroundWidgets.media.backgroundMode || "art"
         for (let i = 0; i < _backgroundModel.length; i++) {
@@ -95,27 +72,13 @@ HubPageBase {
         text: "Media Player"
     }
 
-    MatusConnectedRow {
-        interactive: false
-        iconName: "category"
-        title: "Preset"
-        subtitle: "Glass, frosted Blur, or solid Material surface"
-        active: true
-
-        rightChildren: [
-            MatusConnectedButton {
-                model: root._styleModel
-                currentIndex: root._styleIndex()
-                onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.media.style = root._styleModel[index].value
-                    MatusLogger.log("Set", "Media preset: " + root._styleModel[index].value)
-                }
-            }
-        ]
+    WidgetStyleRow {
+        configNode: MatusConfig.backgroundWidgets.media
+        logLabel: "Media preset"
     }
 
     MatusConnectedRow {
-        visible: root._isGlass
+        visible: root._isWallpaper
         interactive: false
         iconName: "wallpaper"
         title: "Background"

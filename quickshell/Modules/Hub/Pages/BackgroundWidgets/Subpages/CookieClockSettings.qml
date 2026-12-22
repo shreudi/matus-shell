@@ -5,24 +5,10 @@ import qs.Core
 import qs.Components.Buttons
 import qs.Components.Rows
 import qs.Modules.Hub.Components
+import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 
 HubPageBase {
     id: root
-
-    readonly property var _presetModel: [
-        {
-            "text": "Glass",
-            "value": "glass"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        }
-    ]
 
     readonly property var _shapeModel: [
         {
@@ -199,24 +185,10 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.clock.cookie.enabled
     }
 
-    MatusConnectedRow {
+    WidgetStyleRow {
         visible: MatusConfig.backgroundWidgets.clock.cookie.enabled
-        interactive: false
-        iconName: "category"
-        title: "Preset"
-        subtitle: "Ambient glass reflection, frosted blur or solid Material surface"
-        active: true
-
-        rightChildren: [
-            MatusConnectedButton {
-                model: root._presetModel
-                currentIndex: root._keyIndex(root._presetModel, MatusConfig.backgroundWidgets.clock.cookie.style || "material", 1)
-                onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.clock.cookie.style = root._presetModel[index].value
-                    MatusLogger.log("Set", "Cookie clock preset: " + root._presetModel[index].value)
-                }
-            }
-        ]
+        configNode: MatusConfig.backgroundWidgets.clock.cookie
+        logLabel: "Cookie clock preset"
     }
 
     MatusConnectedRow {

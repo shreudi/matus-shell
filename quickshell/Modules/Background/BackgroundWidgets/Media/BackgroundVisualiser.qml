@@ -13,11 +13,12 @@ Item {
     property bool preview: false
     // Edit-mode live preview: keeps visualiser awake and simulates bars while silent
     property bool editMode: false
+    property string colorRole: MatusConfig.visualiser.color
 
     readonly property bool _simulating: root.preview || (root.editMode && MatusCavaService.isSilent)
 
     readonly property real frameInset: MatusConfig.bar.mode === "connected" ? MatusConfig.bar.connectedFrameThickness : 0
-    readonly property var palette: Theming.visualiserPalette(MatusConfig.visualiser.color)
+    readonly property var palette: Theming.visualiserPalette(root.colorRole)
     readonly property real fullscreenWidth: Window.window ? Window.window.width : Screen.width
     readonly property real fullscreenHeight: Window.window ? Window.window.height : Screen.height
     readonly property int _edge: {

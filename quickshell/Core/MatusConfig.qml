@@ -979,6 +979,7 @@ Item {
             property JsonObject backgroundWidgets: JsonObject {
                 property bool enabled: true
                 property bool alwaysShowGrid: true
+                property bool showBorders: false
 
                 property JsonObject clock: JsonObject {
                     property JsonObject cookie: JsonObject {
@@ -1037,8 +1038,8 @@ Item {
                         property real y: -1
                         property real scale: 1.0
                         property bool showCard: true
-                        property string backgroundColor: "surfaceContainerHigh"
-                        property string textColor: "surfaceOn"
+                        property string backgroundColor: "surface"
+                        property string textColor: "inverseSurface"
                     }
 
                     property JsonObject shape: JsonObject {
@@ -1154,8 +1155,8 @@ Item {
 
                     property JsonObject sun: JsonObject {
                         property string style: "material"
-                        property string backgroundColor: "tertiaryContainer"
-                        property string accentColor: "tertiary"
+                        property string backgroundColor: "primaryContainer"
+                        property string accentColor: "primary"
 
                         property JsonObject compact: JsonObject {
                             property bool enabled: false

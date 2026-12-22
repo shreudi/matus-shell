@@ -1,12 +1,9 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import Quickshell
-import Quickshell.Widgets
 import qs.Core
 import qs.Services
-import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Background.BackgroundWidgets.Components
 
@@ -14,16 +11,10 @@ import qs.Modules.Background.BackgroundWidgets.Components
 BackgroundWidgetRoot {
     id: root
 
-    property string style: MatusConfig.backgroundWidgets.clock.oval.style || "material"
     property bool showDate: MatusConfig.backgroundWidgets.clock.oval.showDate
     property bool showSeconds: MatusConfig.backgroundWidgets.clock.oval.showSeconds
-    property string backgroundColorRole: MatusConfig.backgroundWidgets.clock.oval.backgroundColor
-    property string accentColorRole: MatusConfig.backgroundWidgets.clock.oval.accentColor
 
     readonly property real baseSize: 220
-    readonly property bool isGlass: root.style === "glass"
-    readonly property bool isMaterial: root.style === "material"
-    readonly property bool isBlur: root.style === "blur"
     readonly property bool is12Hour: MatusConfig.services.clock.format.toLowerCase().indexOf("ap") !== -1
     readonly property date now: clock.date
     readonly property string timeText: {
@@ -33,14 +24,10 @@ BackgroundWidgetRoot {
     }
     readonly property string dayText: root.now.toLocaleDateString(Qt.locale(), "dddd")
     readonly property string dateText: root.now.toLocaleDateString(Qt.locale(), "d MMMM")
-    readonly property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
-    readonly property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
-    readonly property string wallpaperSource: MatusWallpaperService.stillImageUrl
-    readonly property color bgColor: Theming.roleColor(root.backgroundColorRole)
-    readonly property color onSurface: root.isMaterial ? Theming.roleOnColor(root.backgroundColorRole) : Theming.surfaceOn
-    readonly property color accentColor: Theming.roleColor(root.accentColorRole)
-    readonly property color accentOnColor: Theming.roleOnColor(root.accentColorRole)
 
+    style: MatusConfig.backgroundWidgets.clock.oval.style || "material"
+    backgroundColorRole: MatusConfig.backgroundWidgets.clock.oval.backgroundColor
+    accentColorRole: MatusConfig.backgroundWidgets.clock.oval.accentColor
     widgetScale: MatusConfig.backgroundWidgets.clock.oval.scale ?? 1.0
     marginBaseX: root.baseSize
     marginBaseY: root.baseSize
@@ -56,10 +43,11 @@ BackgroundWidgetRoot {
         precision: root.showSeconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 
-    // Circular backdrop matched to Weather/Sun widget styles
-    Loader {
+    // Circular backdrop matched to shared widget styles
+    BackgroundWidgetBackdrop {
         anchors.fill: parent
-        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : (root.isGlass ? glassBackdrop : null))
+        widgetRoot: root
+        radius: root.baseSize / 2
     }
 
     // Supersampled pill band and labels
@@ -87,7 +75,7 @@ BackgroundWidgetRoot {
                 MatusText {
                     anchors.centerIn: parent
                     size: Math.round(stage.diameter * 0.20)
-                    color: root.accentOnColor
+                    color: root.accentColorOn
                     text: root.timeText
                     axes: ({
                             "wght": 640,
@@ -135,69 +123,6 @@ BackgroundWidgetRoot {
                 height: 8 * root.renderScale
                 radius: width / 2
                 color: root.accentColor
-            }
-        }
-    }
-
-    Component {
-        id: materialBackdrop
-
-        MaterialShape {
-            anchors.fill: parent
-            shape: MaterialShape.Shape.Circle
-            color: root.bgColor
-        }
-    }
-
-    Component {
-        id: blurBackdrop
-
-        MatusDitherBlur {
-            anchors.fill: parent
-            cornerRadius: root.baseSize / 2
-            canvasX: root.visualCanvasX
-            canvasY: root.visualCanvasY
-            screenWidth: root.screenWidth
-            screenHeight: root.screenHeight
-            visualScale: root.effectiveScale
-        }
-    }
-
-    Component {
-        id: glassBackdrop
-
-        ClippingRectangle {
-            anchors.fill: parent
-            radius: root.baseSize / 2
-            color: Theming.surfaceContainer
-
-            Image {
-                id: bgSource
-
-                anchors.fill: parent
-                source: root.wallpaperSource
-                sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: true
-                visible: false
-            }
-
-            MultiEffect {
-                anchors.fill: parent
-                source: bgSource
-                blurEnabled: true
-                blur: 1.0
-                saturation: 0.25
-                brightness: -0.20
-                visible: root.wallpaperSource !== ""
-                opacity: 0.65
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: root.baseSize / 2
-                color: Theming.withAlpha(Theming.surfaceContainer, root.wallpaperSource !== "" ? 0.70 : 0.95)
             }
         }
     }

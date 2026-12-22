@@ -2,38 +2,13 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.Core
-import qs.Components.Buttons
-import qs.Components.Rows
 import qs.Modules.Hub.Components
+import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 
 HubPageBase {
     id: root
 
-    readonly property var _backdropModel: [
-        {
-            "text": "Glass",
-            "value": "glass"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        }
-    ]
-
     readonly property bool _cardMaterialMode: MatusConfig.backgroundWidgets.weather.card.style === "material"
-
-    function _cardBackdropIndex() {
-        var s = MatusConfig.backgroundWidgets.weather.card.style || "material"
-        for (let i = 0; i < root._backdropModel.length; i++) {
-            if (root._backdropModel[i].value === s)
-                return i
-        }
-        return 1
-    }
 
     title: "Weather Card Settings"
     isSubPage: true
@@ -43,23 +18,11 @@ HubPageBase {
         text: "Weather Card"
     }
 
-    MatusConnectedRow {
-        interactive: false
+    WidgetStyleRow {
         iconName: "blur_on"
         title: "Card backdrop"
-        subtitle: "Glass, frosted Blur, or solid Material surface"
-        active: true
-
-        rightChildren: [
-            MatusConnectedButton {
-                model: root._backdropModel
-                currentIndex: root._cardBackdropIndex()
-                onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.weather.card.style = root._backdropModel[index].value
-                    MatusLogger.log("Set", "Weather card backdrop: " + root._backdropModel[index].value)
-                }
-            }
-        ]
+        configNode: MatusConfig.backgroundWidgets.weather.card
+        logLabel: "Weather card backdrop"
     }
 
     ColorPaletteGrid {

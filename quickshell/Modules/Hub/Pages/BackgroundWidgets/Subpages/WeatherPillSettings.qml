@@ -2,38 +2,14 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.Core
-import qs.Components.Buttons
 import qs.Components.Rows
 import qs.Modules.Hub.Components
+import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 
 HubPageBase {
     id: root
 
-    readonly property var _backdropModel: [
-        {
-            "text": "Glass",
-            "value": "glass"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        }
-    ]
-
     readonly property bool _pillMaterialMode: MatusConfig.backgroundWidgets.weather.pill.enabled && (MatusConfig.backgroundWidgets.weather.pill.style === "material" || !MatusConfig.backgroundWidgets.weather.pill.style)
-
-    function _pillBackdropIndex() {
-        var s = MatusConfig.backgroundWidgets.weather.pill.style || "material"
-        for (let i = 0; i < root._backdropModel.length; i++) {
-            if (root._backdropModel[i].value === s)
-                return i
-        }
-        return 1
-    }
 
     title: "Weather Pill Settings"
     isSubPage: true
@@ -52,24 +28,12 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.weather.pill.enabled
     }
 
-    MatusConnectedRow {
+    WidgetStyleRow {
         visible: MatusConfig.backgroundWidgets.weather.pill.enabled
-        interactive: false
         iconName: "blur_on"
         title: "Pill backdrop"
-        subtitle: "Ambient glass reflection, frosted blur or solid Material surface"
-        active: true
-
-        rightChildren: [
-            MatusConnectedButton {
-                model: root._backdropModel
-                currentIndex: root._pillBackdropIndex()
-                onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.weather.pill.style = root._backdropModel[index].value
-                    MatusLogger.log("Set", "Weather pill backdrop: " + root._backdropModel[index].value)
-                }
-            }
-        ]
+        configNode: MatusConfig.backgroundWidgets.weather.pill
+        logLabel: "Weather pill backdrop"
     }
 
     ColorPaletteGrid {

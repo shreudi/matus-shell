@@ -1,72 +1,39 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
-import Quickshell.Widgets
 import qs.Core
 import qs.Services
 import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Background.BackgroundWidgets.Components
 
-// Weather card widget with 1x1/1x2/1x3/2x3 layouts and Material/Glass/Blur styles
+// Weather card widget with 1x1/1x2/1x3/2x3 layouts and Material/Wallpaper/Blur styles
 BackgroundWidgetRoot {
     id: root
 
     property string sizeMode: "1x3"
-    property string style: "material"
-    property string backgroundColorRole: "primaryContainer"
-    property string accentColorRole: "primary"
-
-    readonly property bool isMaterial: root.style === "material"
-    readonly property bool isBlur: root.style === "blur"
-    readonly property bool isGlass: root.style === "glass"
-
-    readonly property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
-    readonly property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
-
-    readonly property string wallpaperSource: MatusWallpaperService.stillImageUrl
 
     readonly property var wx: MatusWeatherService
 
-    // Solid Material mode roles (picked by config; on-colors follow the M3 pairing)
-    readonly property color bgColor: Theming.roleColor(root.backgroundColorRole)
-
-    readonly property color bgColorOn: Theming.roleOnColor(root.backgroundColorRole)
-
-    // Single resolution point for per-style visual differences
-    readonly property color onSurface: root.isMaterial ? root.bgColorOn : Theming.surfaceOn
-
-    readonly property real dimOpacity: 0.65
-
-    readonly property color accentColor: root.isMaterial ? Theming.roleColor(root.accentColorRole) : Theming.primary
-
-    readonly property color accentColorOn: root.isMaterial ? Theming.roleOnColor(root.accentColorRole) : Theming.primaryOn
-
-    // Hairline card chrome — glass only
-    readonly property real cardBorderWidth: root.isGlass ? 1 : 0
-
-    readonly property color cardBorderColor: Theming.withAlpha(root.onSurface, 0.12)
-
     // Hero condition panel (1x2 slab)
-    readonly property color heroPanelFill: root.isMaterial ? root.accentColor : (root.isBlur ? Theming.withAlpha("#ffffff", 0.18) : Theming.withAlpha("#000000", 0.30))
+    readonly property color heroPanelFill: root.isMaterial ? root.accentColor : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.18) : Theming.withAlpha(Theming.shadow, 0.30))
 
     readonly property color heroPanelOn: root.isMaterial ? root.accentColorOn : root.accentColor
 
     // Capsule badges & chips
-    readonly property color badgeFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.10) : (root.isBlur ? Theming.withAlpha("#ffffff", 0.18) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.75))
+    readonly property color badgeFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.10) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.18) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.75))
 
-    readonly property color dividerColor: root.isMaterial ? Theming.outline : Theming.withAlpha(root.onSurface, 0.15)
+    readonly property color dividerColor: root.surfaceDivider
 
     // 2x3 Metric tiles
-    readonly property color tileNormalFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha("#ffffff", 0.18) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.70))
+    readonly property color tileNormalFill: root.surfaceCardFill
 
-    readonly property color tileHighlightFill: root.isMaterial ? Theming.withAlpha(root.accentColor, 0.25) : (root.isBlur ? Theming.withAlpha(Theming.primary, 0.15) : Theming.withAlpha(Theming.primary, 0.12))
+    readonly property color tileHighlightFill: root.isMaterial ? Theming.withAlpha(root.accentColor, 0.25) : (root.isBlur ? Theming.withAlpha(root.accentColor, 0.15) : Theming.withAlpha(root.accentColor, 0.12))
 
-    readonly property color tileHighlightBorder: root.isGlass ? Theming.withAlpha(Theming.primary, 0.35) : "transparent"
+    readonly property color tileHighlightBorder: root.showBorders ? Theming.withAlpha(root.accentColor, 0.45) : "transparent"
 
-    readonly property real tileHighlightBorderWidth: root.isGlass ? 1 : 0
+    readonly property real tileHighlightBorderWidth: root.cardBorderWidth
 
     readonly property real cardSpacing: root.cellSpacing
 
@@ -86,6 +53,9 @@ BackgroundWidgetRoot {
 
     readonly property bool isExpanded: root.sizeMode === "2x3"
 
+    style: MatusConfig.backgroundWidgets.weather.card.style || "material"
+    backgroundColorRole: MatusConfig.backgroundWidgets.weather.card.backgroundColor
+    accentColorRole: MatusConfig.backgroundWidgets.weather.card.accentColor
     implicitWidth: root.snapWidth3
     implicitHeight: root.cardHeight
     width: implicitWidth
@@ -167,10 +137,11 @@ BackgroundWidgetRoot {
         }
     }
 
-    // Style backdrop: ambient wallpaper (glass), flat M3 surface (material) or live dither blur (blur)
-    Loader {
+    // Shared backdrop (material, wallpaper, or blur)
+    BackgroundWidgetBackdrop {
         anchors.fill: parent
-        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : glassBackdrop)
+        widgetRoot: root
+        radius: root.cornerRadius
     }
 
     // Shared size-mode content, driven by root.state and tinted by style tokens
@@ -179,103 +150,6 @@ BackgroundWidgetRoot {
 
         anchors.fill: parent
         sourceComponent: oneByThreeContent
-    }
-
-    // Glass: ambient blurred wallpaper + tint + glare specular
-    Component {
-        id: glassBackdrop
-
-        ClippingRectangle {
-            anchors.fill: parent
-            radius: root.cornerRadius
-            color: Theming.surfaceContainer
-
-            // Ambient blurred wallpaper image source (sampled by MultiEffect)
-            Image {
-                id: bgSource
-
-                anchors.fill: parent
-                source: root.wallpaperSource
-                sourceSize: Qt.size(480, 240)
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: true
-                visible: false
-            }
-
-            // MultiEffect GPU ambient blur layer
-            MultiEffect {
-                anchors.fill: parent
-                source: bgSource
-                blurEnabled: true
-                blur: 1.0
-                saturation: 0.25
-                brightness: -0.20
-                visible: root.wallpaperSource !== ""
-                opacity: 0.65
-            }
-
-            // Dark ambient surface tint
-            Rectangle {
-                anchors.fill: parent
-                color: Theming.withAlpha(Theming.surfaceContainer, root.wallpaperSource !== "" ? 0.70 : 0.95)
-                radius: root.cornerRadius
-            }
-
-            // Glass glare specular gradient overlay
-            Rectangle {
-                anchors.fill: parent
-                radius: root.cornerRadius
-                border.width: 1
-                border.color: Theming.withAlpha(Theming.primary, 0.18)
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-
-                    GradientStop {
-                        position: 0.0
-                        color: Theming.withAlpha("#ffffff", 0.14)
-                    }
-                    GradientStop {
-                        position: 0.4
-                        color: Theming.withAlpha("#ffffff", 0.02)
-                    }
-                    GradientStop {
-                        position: 1.0
-                        color: Theming.withAlpha("#000000", 0.35)
-                    }
-                }
-            }
-        }
-    }
-
-    // Material: flat M3 surface, zero borders/glare
-    Component {
-        id: materialBackdrop
-
-        Rectangle {
-            anchors.fill: parent
-            radius: root.cornerRadius
-            color: root.bgColor
-        }
-    }
-
-    // Blur: real-time bokeh dither blur aligned to the wallpaper under the widget
-    Component {
-        id: blurBackdrop
-
-        Item {
-            anchors.fill: parent
-
-            MatusDitherBlur {
-                anchors.fill: parent
-                cornerRadius: root.cornerRadius
-                canvasX: root.visualCanvasX
-                canvasY: root.visualCanvasY
-                screenWidth: root.screenWidth
-                screenHeight: root.screenHeight
-                visualScale: root.effectiveScale
-            }
-        }
     }
 
     // 1x1 compact tile
@@ -382,7 +256,7 @@ BackgroundWidgetRoot {
                         color: root.heroPanelFill
                     }
 
-                    // Glass-mode hairline separation
+                    // Hairline separation when widget borders are enabled
                     Rectangle {
                         visible: root.cardBorderWidth > 0
                         anchors.right: parent.right

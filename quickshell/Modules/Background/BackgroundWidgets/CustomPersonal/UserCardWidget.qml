@@ -19,22 +19,13 @@ BackgroundWidgetRoot {
     id: root
 
     property string sizeMode: "2x2"
-    property string style: "material"
     // Catalog previews: hide real avatar, identity, and wallpaper behind placeholders
     property bool preview: false
-
-    readonly property bool isMaterial: root.style === "material"
-    readonly property bool isBlur: root.style === "blur"
-    readonly property bool isGlass: root.style === "glass"
 
     readonly property string username: root.preview ? "username" : MatusSystemService.username || "User"
     readonly property string hostname: root.preview ? "" : MatusSystemService.hostname || ""
     readonly property string avatarSource: root.preview ? "" : MatusFaceService.faceUrl
-    readonly property string wallpaperSource: root.preview ? "" : MatusWallpaperService.stillImageUrl
-
-    readonly property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
-
-    readonly property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
+    readonly property string effectiveWallpaperSource: root.preview ? "" : root.wallpaperSource
 
     readonly property string greetingIcon: {
         const h = clock.date.getHours()
@@ -119,23 +110,14 @@ BackgroundWidgetRoot {
 
     readonly property real snapWidth3: root.singleWidth * 3 + root.cardSpacing * 2
 
-    readonly property color onSurface: root.isMaterial ? Theming.primaryContainerOn : Theming.surfaceOn
-
-    readonly property real dimOpacity: 0.65
-
-    // Hairline card chrome — glass only (material and blur have zero borders)
-    readonly property real cardBorderWidth: root.isGlass ? 1 : 0
-
-    readonly property color cardBorderColor: Theming.withAlpha(root.onSurface, 0.12)
-
     // Shared surface & chip fills
-    readonly property color chipFill: root.isMaterial ? Theming.withAlpha(Theming.primaryContainerOn, 0.08) : (root.isBlur ? Theming.withAlpha("#ffffff", 0.16) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.75))
+    readonly property color chipFill: root.surfaceChipFill
 
-    readonly property color iconBtnBg: root.isMaterial ? Theming.withAlpha(Theming.primaryContainerOn, 0.10) : (root.isBlur ? Theming.withAlpha("#ffffff", 0.18) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.85))
+    readonly property color iconBtnBg: root.isMaterial ? Theming.withAlpha(Theming.primaryContainerOn, 0.10) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.18) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.85))
 
     readonly property color iconBtnOn: root.onSurface
 
-    readonly property color dividerColor: root.isMaterial ? Theming.withAlpha(Theming.primaryContainerOn, 0.15) : Theming.withAlpha(root.onSurface, 0.12)
+    readonly property color dividerColor: root.surfaceDivider
 
     // Lock pill button tokens: primary fill in every style (hover/press follow the CalendarWidget primary-button pattern)
     readonly property color lockBtnFillIdle: Theming.primary
@@ -176,6 +158,7 @@ BackgroundWidgetRoot {
         Hyprland.dispatch("hl.dsp.global('matushell:lock')")
     }
 
+    style: MatusConfig.backgroundWidgets.usercard.style || "material"
     implicitWidth: widgetWidth
     implicitHeight: widgetHeight
     width: implicitWidth
@@ -249,10 +232,12 @@ BackgroundWidgetRoot {
         precision: SystemClock.Minutes
     }
 
-    // Style backdrop: ambient wallpaper (glass), flat M3 surface (material) or live dither blur (blur)
-    Loader {
+    // Shared backdrop (material, wallpaper, or blur)
+    BackgroundWidgetBackdrop {
         anchors.fill: parent
-        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : glassBackdrop)
+        widgetRoot: root
+        radius: root.cornerRadius
+        wallpaperSource: root.effectiveWallpaperSource
     }
 
     // Shared content loader, driven by root.state
@@ -261,110 +246,6 @@ BackgroundWidgetRoot {
 
         anchors.fill: parent
         sourceComponent: twoByTwoContent
-    }
-
-    // Glass: ambient blurred wallpaper + tint + glare specular
-    Component {
-        id: glassBackdrop
-
-        ClippingRectangle {
-            anchors.fill: parent
-            radius: root.cornerRadius
-            color: Theming.surfaceContainer
-
-            Image {
-                id: bgSource
-
-                anchors.fill: parent
-                source: root.wallpaperSource
-                sourceSize: Qt.size(Math.round(480 * root.renderScale), Math.round(240 * root.renderScale))
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: true
-                smooth: true
-                mipmap: true
-                visible: false
-            }
-
-            MultiEffect {
-                anchors.fill: parent
-                source: bgSource
-                blurEnabled: true
-                blur: 1.0
-                saturation: 0.25
-                brightness: -0.20
-                visible: root.wallpaperSource !== ""
-                opacity: 0.65
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                color: Theming.withAlpha(Theming.surfaceContainer, root.wallpaperSource !== "" ? 0.70 : 0.95)
-                radius: root.cornerRadius
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: root.cornerRadius
-                border.width: root.cardBorderWidth
-                border.color: Theming.withAlpha(Theming.primary, 0.18)
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-
-                    GradientStop {
-                        position: 0.0
-                        color: Theming.withAlpha("#ffffff", 0.16)
-                    }
-
-                    GradientStop {
-                        position: 0.4
-                        color: Theming.withAlpha("#ffffff", 0.02)
-                    }
-
-                    GradientStop {
-                        position: 1.0
-                        color: Theming.withAlpha("#000000", 0.35)
-                    }
-                }
-            }
-        }
-    }
-
-    // Material: flat M3 surface, zero borders/glare
-    Component {
-        id: materialBackdrop
-
-        Rectangle {
-            anchors.fill: parent
-            radius: root.cornerRadius
-            color: Theming.primaryContainer
-        }
-    }
-
-    // Blur: real-time bokeh dither blur aligned to the wallpaper under the widget
-    Component {
-        id: blurBackdrop
-
-        Item {
-            anchors.fill: parent
-
-            MatusDitherBlur {
-                anchors.fill: parent
-                cornerRadius: root.cornerRadius
-                rimGlow: 0
-                canvasX: root.visualCanvasX
-                canvasY: root.visualCanvasY
-                screenWidth: root.screenWidth
-                screenHeight: root.screenHeight
-                visualScale: root.effectiveScale
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: root.cornerRadius
-                color: Theming.withAlpha("#ffffff", 0.12)
-            }
-        }
     }
 
     Component {
