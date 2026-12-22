@@ -31,8 +31,9 @@ BackgroundWidgetRoot {
     readonly property string wallpaperSource: MatusWallpaperService.stillImageUrl
 
     readonly property color bgColor: Theming.roleColor(root.backgroundColorRole)
+    readonly property color bgColorOn: Theming.roleOnColor(root.backgroundColorRole)
     readonly property color accentColor: Theming.roleColor(root.accentColorRole)
-    readonly property color onSurface: root.accentColor
+    readonly property color onSurface: root.isMaterial ? root.bgColorOn : Theming.surfaceOn
     readonly property color inkDim: Theming.withAlpha(root.onSurface, 0.72)
     readonly property color inkFaint: Theming.withAlpha(root.onSurface, 0.52)
     readonly property real cornerRadius: 26
