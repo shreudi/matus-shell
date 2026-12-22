@@ -18,12 +18,21 @@ Item {
     property color waveColor: accent
     property color backdropColor: Theming.withAlpha(accent, 0.15)
     property bool active: false
+    property real waves: 1.0
+    property real customAmplitude: -1
+    property real customPhase: -1
+    default property alias content: customContent.data
 
     property real _phase: 0
     property real _splashAmplitude: 0
     readonly property real _clampedFill: Math.max(0, Math.min(1, root.fillLevel))
     readonly property real _baseAmplitude: Theming.paddingMultiplier
-    readonly property real _currentAmplitude: _baseAmplitude + _splashAmplitude
+    readonly property real _currentAmplitude: root.customAmplitude >= 0 ? root.customAmplitude : (_baseAmplitude + _splashAmplitude)
+    readonly property real _effectivePhase: root.customPhase >= 0 ? root.customPhase : root._phase
+
+    function pointAtAngle(angleDegrees: real): point {
+        return shapeMask.pointAtAngle(angleDegrees)
+    }
 
     width: implicitSize
     height: implicitSize
@@ -42,7 +51,7 @@ Item {
         maskSource.scheduleUpdate()
 
     FrameAnimation {
-        running: root.active
+        running: root.active && root.visible && root.customPhase < 0
         onTriggered: root._phase += 0.05 * frameTime * 60
     }
 
@@ -84,8 +93,9 @@ Item {
         property real itemWidth: width
         property real itemHeight: height
         property real fill: root._clampedFill
-        property real phase: root._phase
+        property real phase: root._effectivePhase
         property real amplitude: root._currentAmplitude
+        property real waves: root.waves
         property color colorWave: root.waveColor
         property color colorBackdrop: root.backdropColor
 
@@ -99,10 +109,11 @@ Item {
         }
     }
 
-    // Dual-tone glyph split at the mean liquid level
+    // Dual-tone glyph split at the mean liquid level (hidden when custom content is supplied)
     Item {
         id: glyph
 
+        visible: root.iconName !== "" && customContent.children.length === 0
         anchors.fill: parent
 
         MatusIcon {
@@ -149,5 +160,12 @@ Item {
                 }
             }
         }
+    }
+
+    // Optional custom overlay slot
+    Item {
+        id: customContent
+
+        anchors.fill: parent
     }
 }

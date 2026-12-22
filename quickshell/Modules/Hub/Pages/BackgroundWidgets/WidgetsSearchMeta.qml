@@ -140,6 +140,14 @@ Singleton {
             iconName: "memory"
         },
         {
+            route: "widgets/expressive-resources",
+            section: "WIDGETS",
+            title: "Expressive Resources",
+            keywords: "expressive resources shapes floating cpu ram memory gpu disk battery monitor hardware",
+            controlType: "nav",
+            iconName: "shapes"
+        },
+        {
             route: "widgets/media",
             section: "WIDGETS",
             title: "Media Player",
@@ -1249,6 +1257,97 @@ Singleton {
             controlType: "toggle",
             iconName: "battery_charging_full",
             configKey: "backgroundWidgets.resources.showBattery"
+        },
+        {
+            route: "widgets/expressive-resources",
+            section: "EXPRESSIVE RESOURCES",
+            title: "Expressive resources",
+            subtitle: "Floating M3 shape hardware usage gauges",
+            keywords: "expressive resources enabled shapes floating hardware monitor",
+            controlType: "toggle",
+            iconName: "shapes",
+            configKey: "backgroundWidgets.expressiveResources.enabled"
+        },
+        {
+            route: "widgets/expressive-resources",
+            section: "EXPRESSIVE RESOURCES",
+            title: "Free positioning",
+            subtitle: "Drag and position each shape gauge freely across the desktop",
+            keywords: "expressive resources free positioning drag shapes",
+            controlType: "toggle",
+            iconName: "dashboard_customize",
+            configKey: "backgroundWidgets.expressiveResources.freePositioning"
+        },
+        {
+            route: "widgets/expressive-resources",
+            section: "EXPRESSIVE RESOURCES",
+            title: "Vertical layout",
+            subtitle: "Stack shape gauges vertically instead of in a row",
+            keywords: "expressive resources vertical stack row layout",
+            controlType: "toggle",
+            iconName: "view_column",
+            configKey: "backgroundWidgets.expressiveResources.vertical"
+        },
+        {
+            route: "widgets/expressive-resources",
+            section: "EXPRESSIVE RESOURCES",
+            title: "Fill style",
+            subtitle: "Animated liquid wave or flat level fill",
+            keywords: "expressive resources fill wave flat animated",
+            controlType: "option",
+            iconName: "waves",
+            configKey: "backgroundWidgets.expressiveResources.fillMode",
+            options: ["wave", "flat"]
+        },
+        {
+            route: "widgets/expressive-resources",
+            section: "EXPRESSIVE RESOURCES",
+            title: "Processor (CPU)",
+            subtitle: "CPU load percentage and core temperature",
+            keywords: "expressive resources cpu processor load temperature show",
+            controlType: "toggle",
+            iconName: "memory",
+            configKey: "backgroundWidgets.expressiveResources.showCpu"
+        },
+        {
+            route: "widgets/expressive-resources",
+            section: "EXPRESSIVE RESOURCES",
+            title: "Memory (RAM)",
+            subtitle: "Memory usage percentage",
+            keywords: "expressive resources ram memory usage show",
+            controlType: "toggle",
+            iconName: "memory_alt",
+            configKey: "backgroundWidgets.expressiveResources.showRam"
+        },
+        {
+            route: "widgets/expressive-resources",
+            section: "EXPRESSIVE RESOURCES",
+            title: "Graphics (GPU)",
+            subtitle: "GPU utilization and temperature",
+            keywords: "expressive resources gpu graphics utilization temperature show",
+            controlType: "toggle",
+            iconName: "developer_board",
+            configKey: "backgroundWidgets.expressiveResources.showGpu"
+        },
+        {
+            route: "widgets/expressive-resources",
+            section: "EXPRESSIVE RESOURCES",
+            title: "Storage (Disk)",
+            subtitle: "Primary disk utilization",
+            keywords: "expressive resources disk storage utilization show",
+            controlType: "toggle",
+            iconName: "storage",
+            configKey: "backgroundWidgets.expressiveResources.showDisk"
+        },
+        {
+            route: "widgets/expressive-resources",
+            section: "EXPRESSIVE RESOURCES",
+            title: "Battery",
+            subtitle: "Laptop battery percentage and charging state",
+            keywords: "expressive resources battery percentage charging laptop show",
+            controlType: "toggle",
+            iconName: "battery_charging_full",
+            configKey: "backgroundWidgets.expressiveResources.showBattery"
         },
         {
             route: "widgets/media",

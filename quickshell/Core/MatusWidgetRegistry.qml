@@ -438,6 +438,14 @@ Singleton {
             configPath: "resources"
         },
         {
+            id: "expressiveResources",
+            name: "Expressive Resources",
+            category: "System",
+            icon: "shapes",
+            settingsRoute: "widgets/expressive-resources",
+            configPath: "expressiveResources"
+        },
+        {
             id: "atAGlance",
             name: "At a Glance",
             category: "Personal",
