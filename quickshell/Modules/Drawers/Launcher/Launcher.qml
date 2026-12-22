@@ -349,7 +349,7 @@ Item {
                     color: Theming.surfaceOn
                     font.family: Theming.fontFamily
                     font.pixelSize: root._simple ? Theming.fontSizeLarger : Theming.fontSizeNormal
-                    font.variableAxes: Theming.fontAxes(searchField.font.pixelSize, root._simple ? 500 : 550, 0)
+                    font.variableAxes: Theming.fontAxes(root._simple ? Theming.fontSizeLarger : Theming.fontSizeNormal, root._simple ? 500 : 550, 0)
                     verticalAlignment: Text.AlignVCenter
                     topPadding: 0
                     bottomPadding: 0

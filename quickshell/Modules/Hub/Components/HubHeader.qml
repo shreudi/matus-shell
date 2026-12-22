@@ -149,7 +149,7 @@ RowLayout {
                     background: null
                     font.family: Theming.fontFamily
                     font.pixelSize: Math.round(16 * Theming.fontMultiplier)
-                    font.variableAxes: Theming.fontAxes(searchInput.font.pixelSize, 425, 0)
+                    font.variableAxes: Theming.fontAxes(Math.round(16 * Theming.fontMultiplier), 425, 0)
                     color: Theming.surfaceOn
                     placeholderText: "Search settings and pages"
                     placeholderTextColor: Theming.surfaceVariantOn

@@ -16,12 +16,12 @@ Text {
     }
 
     property int weight: MatusText.Weight.Regular
-    property alias size: root.font.pixelSize
     property alias features: root.font.features
     property var axes: null
 
     // Tracked outside the font group to avoid a fontChanged binding loop.
     property string family: Theming.fontFamily
+    property int size: Theming.fontSizeSmall
 
     // True while this text or any ancestor is scaled or rotated (uses QtRendering).
     readonly property bool transformed: {
@@ -99,7 +99,7 @@ Text {
     smooth: true
     verticalAlignment: Text.AlignVCenter
     font.family: root.family
-    font.pixelSize: Theming.fontSizeSmall
+    font.pixelSize: root.size
     font.variableAxes: _resolvedAxes()
     font.weight: _resolvedWeight()
     color: Theming.surfaceOn
