@@ -34,6 +34,8 @@ Item {
     readonly property string symbol: root._symbols[root.kind] || "cloud"
     readonly property var _parts: Symbols.parts[root._shown] || []
 
+    // Ambient loop period (seconds); all part periods divide 120s for a seamless wrap
+    readonly property int _cycleSeconds: 120
     property string _shown: ""
     property real _clock: 0
 
@@ -115,11 +117,11 @@ Item {
 
     Component.onCompleted: root._shown = root.symbol
 
-    // Ambient loop clock; all part periods divide 120s for a seamless wrap
+    // Ambient loop clock (not a UI transition)
     NumberAnimation on _clock {
         from: 0
-        to: 120
-        duration: 120000
+        to: root._cycleSeconds
+        duration: root._cycleSeconds * 1000
         loops: Animation.Infinite
         running: root._moving
     }

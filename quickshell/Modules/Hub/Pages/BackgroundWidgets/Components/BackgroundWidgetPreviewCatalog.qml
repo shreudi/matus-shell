@@ -293,11 +293,11 @@ Item {
                     "variant": id.split(".")[2] || "arc"
                 }
             }
-        if (id === "weather-compact" || id === "weather-current" || id === "weather-details" || id === "weather-forecast" || id === "weather-hourly")
+        if (id.indexOf("weather.widget.") === 0)
             return {
                 comp: root.cWeatherWidget,
                 props: {
-                    "variant": id.slice("weather-".length)
+                    "variant": id.split(".")[2] || "current"
                 }
             }
         if (id.indexOf("calendar.") === 0)

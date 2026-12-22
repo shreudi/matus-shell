@@ -32,10 +32,13 @@ BackgroundWidgetRoot {
     readonly property color bgColor: Theming.roleColor(root.backgroundColorRole)
     readonly property color bgColorOn: Theming.roleOnColor(root.backgroundColorRole)
     readonly property color accentColor: Theming.roleColor(root.accentColorRole)
+    readonly property real cornerRadius: 26
+
+    // Ambient rotation period for the current-variant badge (not a UI transition)
+    readonly property int _badgeSpinMs: 90000
     readonly property color _inkColor: root.isMaterial ? root.bgColorOn : Theming.surfaceOn
     readonly property color _inkDim: Theming.withAlpha(root._inkColor, 0.72)
     readonly property color _inkFaint: Theming.withAlpha(root._inkColor, 0.52)
-    readonly property real cornerRadius: 26
 
     readonly property bool _hasLiveData: MatusWeatherService.temperature !== "" && MatusWeatherService.temperature !== "--"
     readonly property bool _useSample: root.preview && !root._hasLiveData
@@ -353,7 +356,7 @@ BackgroundWidgetRoot {
                 sourceSize: Qt.size(480, 240)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
-                cache: true
+                cache: false
                 visible: false
             }
 
@@ -484,7 +487,7 @@ BackgroundWidgetRoot {
                     RotationAnimation on rotation {
                         from: 0
                         to: 360
-                        duration: 90000
+                        duration: root._badgeSpinMs
                         loops: Animation.Infinite
                         running: root.visible && !root.preview
                     }

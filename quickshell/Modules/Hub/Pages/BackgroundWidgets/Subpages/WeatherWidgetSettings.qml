@@ -27,7 +27,7 @@ HubPageBase {
     readonly property bool _weatherMaterialMode: MatusConfig.backgroundWidgets.weather.widget.style === "material"
 
     function _weatherBackdropIndex(): int {
-        var s = MatusConfig.backgroundWidgets.weather.widget.style || "material"
+        const s = MatusConfig.backgroundWidgets.weather.widget.style || "material"
         for (let i = 0; i < root._backdropModel.length; i++) {
             if (root._backdropModel[i].value === s)
                 return i

@@ -182,7 +182,7 @@ Singleton {
             configPath: "weather.sun.arc"
         },
         {
-            id: "weather-compact",
+            id: "weather.widget.compact",
             name: "Weather Compact",
             category: "Weather",
             icon: "thermostat",
@@ -190,7 +190,7 @@ Singleton {
             configPath: "weather.widget.compact"
         },
         {
-            id: "weather-current",
+            id: "weather.widget.current",
             name: "Weather Current",
             category: "Weather",
             icon: "partly_cloudy_day",
@@ -198,7 +198,7 @@ Singleton {
             configPath: "weather.widget.current"
         },
         {
-            id: "weather-details",
+            id: "weather.widget.details",
             name: "Weather Details",
             category: "Weather",
             icon: "water_drop",
@@ -206,7 +206,7 @@ Singleton {
             configPath: "weather.widget.details"
         },
         {
-            id: "weather-forecast",
+            id: "weather.widget.forecast",
             name: "Weather Forecast",
             category: "Weather",
             icon: "calendar_month",
@@ -214,7 +214,7 @@ Singleton {
             configPath: "weather.widget.forecast"
         },
         {
-            id: "weather-hourly",
+            id: "weather.widget.hourly",
             name: "Weather Hourly",
             category: "Weather",
             icon: "schedule",

@@ -473,7 +473,7 @@ Variants {
                         cfg: MatusConfig.backgroundWidgets.weather.widget.compact
                         settingsRoute: "widgets/weather-widget"
                         logTag: "Weather Compact"
-                        registryId: "weather-compact"
+                        registryId: "weather.widget.compact"
                         defaultX: Math.round((canvasWindow.width - 276) / 2)
                         defaultY: 252
 
@@ -482,6 +482,7 @@ Variants {
                             style: MatusConfig.backgroundWidgets.weather.widget.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
                             accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
+                            widgetScale: MatusConfig.backgroundWidgets.weather.widget.compact.scale ?? 1.0
                         }
                     }
                 }
@@ -494,7 +495,7 @@ Variants {
                         cfg: MatusConfig.backgroundWidgets.weather.widget.current
                         settingsRoute: "widgets/weather-widget"
                         logTag: "Weather Current"
-                        registryId: "weather-current"
+                        registryId: "weather.widget.current"
                         defaultX: Math.round((canvasWindow.width - 276) / 2) + 36
                         defaultY: 288
 
@@ -503,6 +504,7 @@ Variants {
                             style: MatusConfig.backgroundWidgets.weather.widget.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
                             accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
+                            widgetScale: MatusConfig.backgroundWidgets.weather.widget.current.scale ?? 1.0
                         }
                     }
                 }
@@ -515,7 +517,7 @@ Variants {
                         cfg: MatusConfig.backgroundWidgets.weather.widget.details
                         settingsRoute: "widgets/weather-widget"
                         logTag: "Weather Details"
-                        registryId: "weather-details"
+                        registryId: "weather.widget.details"
                         defaultX: Math.round((canvasWindow.width - 276) / 2) + 72
                         defaultY: 324
 
@@ -524,6 +526,7 @@ Variants {
                             style: MatusConfig.backgroundWidgets.weather.widget.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
                             accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
+                            widgetScale: MatusConfig.backgroundWidgets.weather.widget.details.scale ?? 1.0
                         }
                     }
                 }
@@ -536,7 +539,7 @@ Variants {
                         cfg: MatusConfig.backgroundWidgets.weather.widget.forecast
                         settingsRoute: "widgets/weather-widget"
                         logTag: "Weather Forecast"
-                        registryId: "weather-forecast"
+                        registryId: "weather.widget.forecast"
                         defaultX: Math.round((canvasWindow.width - 276) / 2) + 108
                         defaultY: 360
 
@@ -545,6 +548,7 @@ Variants {
                             style: MatusConfig.backgroundWidgets.weather.widget.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
                             accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
+                            widgetScale: MatusConfig.backgroundWidgets.weather.widget.forecast.scale ?? 1.0
                         }
                     }
                 }
@@ -557,7 +561,7 @@ Variants {
                         cfg: MatusConfig.backgroundWidgets.weather.widget.hourly
                         settingsRoute: "widgets/weather-widget"
                         logTag: "Weather Hourly"
-                        registryId: "weather-hourly"
+                        registryId: "weather.widget.hourly"
                         defaultX: Math.round((canvasWindow.width - 276) / 2) + 144
                         defaultY: 396
 
@@ -566,6 +570,7 @@ Variants {
                             style: MatusConfig.backgroundWidgets.weather.widget.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
                             accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
+                            widgetScale: MatusConfig.backgroundWidgets.weather.widget.hourly.scale ?? 1.0
                         }
                     }
                 }
