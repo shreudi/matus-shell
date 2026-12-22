@@ -1121,6 +1121,47 @@ Item {
                             property real scale: 1.0
                         }
                     }
+
+                    property JsonObject widget: JsonObject {
+                        property string style: "material"
+                        property string backgroundColor: "primaryContainer"
+                        property string accentColor: "primary"
+
+                        property JsonObject compact: JsonObject {
+                            property bool enabled: false
+                            property real x: -1
+                            property real y: -1
+                            property real scale: 1.0
+                        }
+
+                        property JsonObject current: JsonObject {
+                            property bool enabled: false
+                            property real x: -1
+                            property real y: -1
+                            property real scale: 1.0
+                        }
+
+                        property JsonObject details: JsonObject {
+                            property bool enabled: false
+                            property real x: -1
+                            property real y: -1
+                            property real scale: 1.0
+                        }
+
+                        property JsonObject forecast: JsonObject {
+                            property bool enabled: false
+                            property real x: -1
+                            property real y: -1
+                            property real scale: 1.0
+                        }
+
+                        property JsonObject hourly: JsonObject {
+                            property bool enabled: false
+                            property real x: -1
+                            property real y: -1
+                            property real scale: 1.0
+                        }
+                    }
                 }
 
                 property JsonObject customText: JsonObject {
