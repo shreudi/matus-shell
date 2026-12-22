@@ -124,27 +124,13 @@ Item {
     readonly property int fontWeightDemiBold: Font.DemiBold
     readonly property int fontWeightBold: Font.Bold
 
-    // Variable axis mappings for Google Sans Flex (Qt 6.7+).
-    readonly property var fontAxesLight: ({
-            "wght": 300,
-            "wdth": 100
-        })
-    readonly property var fontAxesRegular: ({
-            "wght": 400,
-            "wdth": 100
-        })
-    readonly property var fontAxesMedium: ({
-            "wght": 500,
-            "wdth": 100
-        })
-    readonly property var fontAxesDemiBold: ({
-            "wght": 550,
-            "wdth": 100
-        })
-    readonly property var fontAxesBold: ({
-            "wght": 600,
-            "wdth": 100
-        })
+    // Variable axis mappings for Google Sans Flex (driven by appearance.fontStyle).
+    readonly property string fontStyle: MatusConfig.appearance?.fontStyle ?? "round"
+    readonly property var fontAxesLight: fontAxes(18, fontAxisWeight("light"), 0)
+    readonly property var fontAxesRegular: fontAxes(18, fontAxisWeight("regular"), 0)
+    readonly property var fontAxesMedium: fontAxes(18, fontAxisWeight("medium"), 0)
+    readonly property var fontAxesDemiBold: fontAxes(18, fontAxisWeight("demibold"), 0)
+    readonly property var fontAxesBold: fontAxes(18, fontAxisWeight("bold"), 0)
 
     // Darker-bg icons need lighter grade for equal visual weight.
     readonly property int fontIconGrad: currentTheme === "dark" ? -25 : 0
@@ -308,6 +294,7 @@ Item {
     property var previewPalette: null
     property bool _initialColorsLoaded: false
     property bool _revertingOled: false
+    readonly property var _opszStops: [9, 13, 18, 28, 48, 96]
 
     readonly property var paletteData: root.previewPalette !== null ? root.previewPalette : root.appliedPalette
     readonly property var darkColors: paletteData.colors ? paletteData.colors.dark : ({})
@@ -429,6 +416,72 @@ Item {
     signal recolorRequested
     signal themeModeChanged
     signal themeChangeBlocked(string reason)
+
+    function _snapOpsz(px: real): int {
+        const v = Math.max(6, Math.min(144, px))
+        let best = _opszStops[0]
+        for (let i = 1; i < _opszStops.length; i++) {
+            if (Math.abs(_opszStops[i] - v) < Math.abs(best - v))
+                best = _opszStops[i]
+        }
+        return best
+    }
+
+    function fontAxisWeight(role: string): int {
+        const thick = fontStyle === "thick"
+        switch (role) {
+        case "light":
+            return thick ? 400 : 300
+        case "regular":
+            return thick ? 500 : (fontStyle === "round" ? 425 : 400)
+        case "medium":
+            return thick ? 600 : 500
+        case "demibold":
+            return thick ? 700 : 550
+        case "bold":
+            return thick ? 800 : (fontStyle === "normal" ? 600 : 650)
+        default:
+            return thick ? 500 : (fontStyle === "round" ? 425 : 400)
+        }
+    }
+
+    function fontRoundForSize(px: real): int {
+        if (fontStyle !== "round")
+            return 0
+        const base = px / Math.max(0.1, fontMultiplier)
+        if (base >= 42)
+            return 100
+        if (base >= 32)
+            return 60
+        if (base >= 30)
+            return 40
+        if (base >= 26)
+            return 30
+        if (base >= 22)
+            return 20
+        return 0
+    }
+
+    function fontAxes(px: real, wght: real, rond: real): var {
+        if (fontStyle === "normal") {
+            return ({
+                    "wght": wght || 400,
+                    "wdth": 100
+                })
+        }
+        if (fontStyle === "thick") {
+            return ({
+                    "wght": Math.round((wght || 500) / 25) * 25,
+                    "opsz": _snapOpsz(px),
+                    "ROND": 0
+                })
+        }
+        return ({
+                "wght": Math.round((wght || 400) / 25) * 25,
+                "opsz": _snapOpsz(px),
+                "ROND": Math.round((rond || 0) / 10) * 10
+            })
+    }
 
     // Re-derive currentTheme from palette output; preserve persisted "smart" preference.
     function updateAutoTheme(suppressPersist) {

@@ -16,12 +16,12 @@ Text {
     }
 
     property int weight: MatusText.Weight.Regular
-    property alias size: root.font.pixelSize
     property alias features: root.font.features
     property var axes: null
 
     // Tracked outside the font group to avoid a fontChanged binding loop.
     property string family: Theming.fontFamily
+    property int size: Theming.fontSizeSmall
 
     // True while this text or any ancestor is scaled or rotated (uses QtRendering).
     readonly property bool transformed: {
@@ -32,6 +32,23 @@ Text {
         return false
     }
 
+    function _resolvedAxisWeight() {
+        switch (weight) {
+        case MatusText.Weight.Light:
+            return Theming.fontAxisWeight("light")
+        case MatusText.Weight.Regular:
+            return Theming.fontAxisWeight("regular")
+        case MatusText.Weight.Medium:
+            return Theming.fontAxisWeight("medium")
+        case MatusText.Weight.DemiBold:
+            return Theming.fontAxisWeight("demibold")
+        case MatusText.Weight.Bold:
+            return Theming.fontAxisWeight("bold")
+        default:
+            return Theming.fontAxisWeight("regular")
+        }
+    }
+
     function _resolvedAxes() {
         if (axes !== null)
             return axes
@@ -40,20 +57,7 @@ Text {
         if (family !== Theming.fontFamily)
             return ({})
 
-        switch (weight) {
-        case MatusText.Weight.Light:
-            return Theming.fontAxesLight
-        case MatusText.Weight.Regular:
-            return Theming.fontAxesRegular
-        case MatusText.Weight.Medium:
-            return Theming.fontAxesMedium
-        case MatusText.Weight.DemiBold:
-            return Theming.fontAxesDemiBold
-        case MatusText.Weight.Bold:
-            return Theming.fontAxesBold
-        default:
-            return Theming.fontAxesRegular
-        }
+        return Theming.fontAxes(root.size, _resolvedAxisWeight(), Theming.fontRoundForSize(root.size))
     }
 
     function _resolvedWeight() {
@@ -78,7 +82,7 @@ Text {
     smooth: true
     verticalAlignment: Text.AlignVCenter
     font.family: root.family
-    font.pixelSize: Theming.fontSizeSmall
+    font.pixelSize: root.size
     font.variableAxes: _resolvedAxes()
     font.weight: _resolvedWeight()
     color: Theming.surfaceOn

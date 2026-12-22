@@ -443,6 +443,18 @@ Singleton {
         {
             route: "style/appearance",
             section: "SCALING & METRICS",
+            title: "Font style",
+            subtitle: "Soft rounded headings, classic normal, or bold thick text",
+            keywords: "font style type axes round normal thick bold heavy google sans flex typography",
+            controlType: "option",
+            iconName: "font_download",
+            configKey: "appearance.fontStyle",
+            options: ["round", "normal", "thick"],
+            defaultValue: "round"
+        },
+        {
+            route: "style/appearance",
+            section: "SCALING & METRICS",
             title: "Padding",
             subtitle: "Scale component sizes and heights",
             keywords: "padding size scale heights components",

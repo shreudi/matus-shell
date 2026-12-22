@@ -325,7 +325,7 @@ Item {
                 verticalAlignment: Text.AlignVCenter
                 font.family: Theming.fontFamily
                 font.pixelSize: Theming.fontSizeNormal
-                font.variableAxes: Theming.fontAxesDemiBold
+                font.variableAxes: Theming.fontAxes(Theming.fontSizeNormal, Theming.fontAxisWeight("demibold"), Theming.fontRoundForSize(Theming.fontSizeNormal))
                 color: root._inactiveColorOn
                 selectionColor: Theming.withAlpha(root._activeColor, 0.4)
                 selectedTextColor: root._inactiveColorOn

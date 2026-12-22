@@ -349,7 +349,10 @@ Item {
                     color: Theming.surfaceOn
                     font.family: Theming.fontFamily
                     font.pixelSize: root._simple ? Theming.fontSizeLarger : Theming.fontSizeNormal
-                    font.variableAxes: root._simple ? Theming.fontAxesMedium : Theming.fontAxesDemiBold
+                    font.variableAxes: {
+                        const px = root._simple ? Theming.fontSizeLarger : Theming.fontSizeNormal
+                        return Theming.fontAxes(px, Theming.fontAxisWeight(root._simple ? "medium" : "demibold"), Theming.fontRoundForSize(px))
+                    }
                     verticalAlignment: Text.AlignVCenter
                     topPadding: 0
                     bottomPadding: 0
