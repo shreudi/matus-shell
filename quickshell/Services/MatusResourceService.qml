@@ -27,12 +27,14 @@ Item {
     readonly property bool _primaryFullscreen: Quickshell.screens.length > 0 && MatusHyprlandState.isMonitorFullscreen(Hyprland.monitorFor(Quickshell.screens[0]))
     readonly property bool _primaryEditPresented: Quickshell.screens.length > 0 && MatusEditMode.presented && MatusEditMode.monitor === Quickshell.screens[0].name
     readonly property bool _backgroundLoadable: MatusOverlays.shellReady && MatusConfig.configLoaded && MatusConfig.backgroundWidgets.enabled && (!_primaryFullscreen || _primaryEditPresented)
-    readonly property bool _resourcesWidgetVisible: MatusConfig.backgroundWidgets.resources.enabled && (!MatusConfig.backgroundWidgets.resources.freePositioning || MatusConfig.backgroundWidgets.resources.showCpu || MatusConfig.backgroundWidgets.resources.showRam || MatusConfig.backgroundWidgets.resources.showGpu || MatusConfig.backgroundWidgets.resources.showDisk || MatusConfig.backgroundWidgets.resources.showBattery)
-    readonly property bool _expressiveResourcesVisible: MatusConfig.backgroundWidgets.expressiveResources.enabled && (!MatusConfig.backgroundWidgets.expressiveResources.freePositioning || MatusConfig.backgroundWidgets.expressiveResources.showCpu || MatusConfig.backgroundWidgets.expressiveResources.showRam || MatusConfig.backgroundWidgets.expressiveResources.showGpu || MatusConfig.backgroundWidgets.expressiveResources.showDisk || MatusConfig.backgroundWidgets.expressiveResources.showBattery)
-    readonly property bool _backgroundResourcesVisible: _backgroundLoadable && (_resourcesWidgetVisible || _expressiveResourcesVisible)
+    readonly property bool _backgroundResourcesVisible: _backgroundLoadable && (_isWidgetVisible(MatusConfig.backgroundWidgets.resources) || _isWidgetVisible(MatusConfig.backgroundWidgets.expressiveResources))
 
     // Demand-driven sampling: 1s while popout open, 10s for visible surfaces, paused otherwise
     readonly property int _desiredIntervalMs: _isPopoutOpen ? 1000 : (_barMonitorVisible || _backgroundResourcesVisible) ? 10000 : 0
+
+    function _isWidgetVisible(cfg): bool {
+        return cfg.enabled && (!cfg.freePositioning || cfg.showCpu || cfg.showRam || cfg.showGpu || cfg.showDisk || cfg.showBattery)
+    }
 
     function _sendDesiredInterval() {
         if (!MatusDaemonService.isConnected)

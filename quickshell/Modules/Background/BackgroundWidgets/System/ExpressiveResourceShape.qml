@@ -49,18 +49,14 @@ Item {
     height: implicitHeight
 
     Behavior on _fillLevel {
-        NumberAnimation {
-            duration: MatusMotion.durationDefaultSpatial
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: MatusMotion.curveDefaultSpatial
+        MatusAnim {
+            type: MatusAnim.DefaultSpatial
         }
     }
 
     Behavior on _amplitude {
-        NumberAnimation {
-            duration: MatusMotion.durationFastEffects
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: MatusMotion.curveDefaultEffects
+        MatusAnim {
+            type: MatusAnim.FastEffects
         }
     }
 

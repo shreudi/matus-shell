@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
 
-import "WeatherSymbolPaths.js" as Symbols
 import QtQuick
 import QtQuick.Shapes
 import qs.Core
+import "WeatherSymbolPaths.js" as Symbols
 
 // Two-tone animated vector weather icon built from Material Symbol path parts
 Item {
