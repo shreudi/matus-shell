@@ -6,16 +6,18 @@ import QtQuick.Layouts
 import Quickshell.Widgets
 import qs.Core
 import qs.Services
+import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Background.BackgroundWidgets.Components
 
-// M3 Expressive media player widget (1x1, 1x2, 2x2, 1x3)
+// M3 Expressive media player widget (1x1, 1x2, 2x2, 1x3, shape, capsule, card)
 BackgroundWidgetRoot {
     id: root
 
     property string sizeMode: "1x3"
     property string style: "material"
     property string backgroundMode: "art"
+    property string coverShape: "Cookie9Sided"
     // Catalog previews: hide real album art behind the music-note fallback
     property bool preview: false
     // Preview placeholder palette: secondary-container chip, containerless full-bleed (1x1)
@@ -26,6 +28,7 @@ BackgroundWidgetRoot {
     readonly property bool isMaterial: root.style === "material"
     readonly property bool isBlur: root.style === "blur"
     readonly property bool isGlass: root.style === "glass"
+    readonly property bool isBare: root.sizeMode === "shape"
 
     readonly property var player: MatusMprisService.activePlayer
     readonly property string artUrl: root.preview ? "" : (root.player && root.player.trackArtUrl ? root.player.trackArtUrl.toString() : "")
@@ -39,6 +42,7 @@ BackgroundWidgetRoot {
     readonly property bool isPlaying: root.preview || (root.player ? root.player.isPlaying : false)
     readonly property string trackTitle: root.preview ? "Track Title" : (root.player ? (root.player.trackTitle || "Not Playing") : "No Media Player")
     readonly property string trackArtist: root.preview ? "Artist Name" : (root.player ? (root.player.trackArtist || "Play music to see metadata") : "Inactive")
+    readonly property string playerIdentity: root.preview ? "Spotify" : (root.player && root.player.identity ? root.player.identity : "")
     readonly property real trackPos: root.preview ? 64 : (root.player && root.player.position ? root.player.position : 0)
     readonly property real trackLen: root.preview ? 195 : (root.player && root.player.length ? root.player.length : 0)
 
@@ -50,7 +54,19 @@ BackgroundWidgetRoot {
     readonly property real oneByThreeHeight: 72
 
     readonly property real cornerRadius: 26
-    readonly property real cardRadius: root.sizeMode === "1x3" ? root._widgetHeight / 2 : root.sizeMode === "2x2" ? 48 : root.cornerRadius
+    readonly property real cardRadius: {
+        switch (root.sizeMode) {
+        case "1x3":
+        case "capsule":
+            return Math.min(root._widgetWidth, root._widgetHeight) / 2
+        case "2x2":
+            return 48
+        case "card":
+            return 28
+        default:
+            return root.cornerRadius
+        }
+    }
 
     readonly property color onSurface: root.isMaterial ? Theming.primaryContainerOn : Theming.surfaceOn
 
@@ -59,6 +75,7 @@ BackgroundWidgetRoot {
     // Hairline card chrome — glass only (material and blur have zero borders)
     readonly property real cardBorderWidth: root.isGlass ? 1 : 0
 
+    readonly property bool _seekPrimaryContainer: root.isBlur || root.isGlass
     property real _widgetWidth: cellWidth3
     property real _widgetHeight: oneByThreeHeight
 
@@ -137,6 +154,48 @@ BackgroundWidgetRoot {
                 target: contentLoader
                 sourceComponent: oneByThreeContent
             }
+        },
+        State {
+            name: "shape"
+
+            PropertyChanges {
+                target: root
+                _widgetWidth: 248
+                _widgetHeight: 300
+            }
+
+            PropertyChanges {
+                target: contentLoader
+                sourceComponent: shapeContent
+            }
+        },
+        State {
+            name: "capsule"
+
+            PropertyChanges {
+                target: root
+                _widgetWidth: 92
+                _widgetHeight: 316
+            }
+
+            PropertyChanges {
+                target: contentLoader
+                sourceComponent: capsuleContent
+            }
+        },
+        State {
+            name: "card"
+
+            PropertyChanges {
+                target: root
+                _widgetWidth: 276
+                _widgetHeight: 416
+            }
+
+            PropertyChanges {
+                target: contentLoader
+                sourceComponent: cardContent
+            }
         }
     ]
 
@@ -159,6 +218,7 @@ BackgroundWidgetRoot {
     // Style backdrop: ambient wallpaper/art (glass), flat M3 surface (material) or live dither blur (blur)
     Loader {
         anchors.fill: parent
+        active: !root.isBare
         sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : glassBackdrop)
     }
 
@@ -343,7 +403,7 @@ BackgroundWidgetRoot {
                     player: root.player
                     preview: root.preview
                     previewPlaying: root.isPlaying
-                    usePrimaryContainer: root.isBlur || root.isGlass
+                    usePrimaryContainer: root._seekPrimaryContainer
                     scaleFactor: root.renderScale
                     pillWidth: 112
                     pillHeight: 32
@@ -418,7 +478,7 @@ BackgroundWidgetRoot {
                 visible: root.preview || root.hasPlayer
 
                 MediaSeekButton {
-                    usePrimaryContainer: root.isBlur || root.isGlass
+                    usePrimaryContainer: root._seekPrimaryContainer
                     player: root.player
                     preview: root.preview
                     direction: "previous"
@@ -436,7 +496,7 @@ BackgroundWidgetRoot {
                 }
 
                 MediaSeekButton {
-                    usePrimaryContainer: root.isBlur || root.isGlass
+                    usePrimaryContainer: root._seekPrimaryContainer
                     player: root.player
                     preview: root.preview
                     direction: "next"
@@ -549,7 +609,7 @@ BackgroundWidgetRoot {
                                 Layout.fillWidth: true
                                 text: root.trackTitle
                                 size: Theming.fontSizeNormal * root.renderScale
-                                weight: MatusText.Weight.Bold
+                                weight: MatusText.Weight.DemiBold
                                 color: root.preview ? Theming.secondaryOn : Theming.primary
                                 horizontalAlignment: Text.AlignHCenter
                                 elide: Text.ElideRight
@@ -576,7 +636,7 @@ BackgroundWidgetRoot {
                 visible: root.preview || root.hasPlayer
 
                 MediaSeekButton {
-                    usePrimaryContainer: root.isBlur || root.isGlass
+                    usePrimaryContainer: root._seekPrimaryContainer
                     player: root.player
                     preview: root.preview
                     direction: "previous"
@@ -594,7 +654,7 @@ BackgroundWidgetRoot {
                 }
 
                 MediaSeekButton {
-                    usePrimaryContainer: root.isBlur || root.isGlass
+                    usePrimaryContainer: root._seekPrimaryContainer
                     player: root.player
                     preview: root.preview
                     direction: "next"
@@ -701,7 +761,430 @@ BackgroundWidgetRoot {
                 player: root.player
                 preview: root.preview
                 previewPlaying: root.isPlaying
-                usePrimaryContainer: root.isBlur || root.isGlass
+                usePrimaryContainer: root._seekPrimaryContainer
+            }
+        }
+    }
+
+    // Bare shaped album art variant with per-track morphing M3 silhouette
+    Component {
+        id: shapeContent
+
+        Item {
+            id: shapeRoot
+
+            anchors.fill: parent
+
+            // Supersampled morphing album art shape
+            Item {
+                id: blobWrap
+
+                x: 8
+                y: 4
+                width: shapeRoot.width - 16
+                height: width
+
+                MatusSupersampled {
+                    anchors.fill: parent
+                    renderScale: root.renderScale
+
+                    ClippingMaterialShape {
+                        anchors.fill: parent
+                        shape: root.coverShape
+                        morphDuration: MatusMotion.durationSlowSpatial
+                        color: root.artPlaceholderBg
+
+                        Image {
+                            id: shapeArt
+
+                            anchors.fill: parent
+                            source: root.artUrl
+                            sourceSize: Qt.size(Math.ceil(Math.max(1, width)), Math.ceil(Math.max(1, height)))
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: false
+                            smooth: true
+                            mipmap: true
+                            visible: status === Image.Ready
+                        }
+
+                        MatusIcon {
+                            anchors.centerIn: parent
+                            text: root.preview || root.hasPlayer ? "music_note" : "music_off"
+                            font.pixelSize: Math.round(blobWrap.width * 0.32 * root.renderScale)
+                            fill: 1
+                            color: root.artPlaceholderIcon
+                            visible: shapeArt.status !== Image.Ready
+                        }
+                    }
+                }
+            }
+
+            // Floating play/pause button overlapping bottom-right of the shape
+            MediaPlaybackCircleButton {
+                x: Math.round(blobWrap.x + blobWrap.width * 0.8 - width / 2)
+                y: Math.round(blobWrap.y + blobWrap.height * 0.8 - height / 2)
+                player: root.player
+                preview: root.preview
+                previewPlaying: root.isPlaying
+                buttonSize: 56
+                iconSize: 26
+                playingScale: 1.08
+                z: 2
+            }
+
+            // Bottom-left shadowed metadata and wavy progress
+            ColumnLayout {
+                anchors.left: parent.left
+                anchors.leftMargin: 12
+                anchors.right: shapeSkips.left
+                anchors.rightMargin: 8
+                y: blobWrap.y + blobWrap.height + 10
+                spacing: 2
+
+                MatusText {
+                    Layout.fillWidth: true
+                    text: root.trackTitle
+                    size: 16
+                    weight: MatusText.Weight.DemiBold
+                    color: Theming.surfaceOn
+                    style: Text.Raised
+                    styleColor: Theming.withAlpha(Theming.shadow, 0.75)
+                    elide: Text.ElideRight
+                }
+
+                MatusText {
+                    Layout.fillWidth: true
+                    text: root.trackArtist
+                    size: 12
+                    color: Theming.withAlpha(Theming.surfaceOn, 0.82)
+                    style: Text.Raised
+                    styleColor: Theming.withAlpha(Theming.shadow, 0.65)
+                    elide: Text.ElideRight
+                }
+
+                MediaSquiggleSlider {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 12
+                    visible: root.preview || root.hasPlayer
+                    lineWidth: 3
+                    waveAmplitude: 2
+                    waveLength: 18
+                    thumbSize: 0
+                    pixelScale: root.renderScale
+                    waveColor: Theming.withAlpha(Theming.surfaceOn, 0.95)
+                    trackColor: Theming.withAlpha(Theming.surfaceOn, 0.28)
+                    thumbColor: "transparent"
+                    isPlaying: root.isPlaying
+                    position: root.trackPos
+                    duration: root.trackLen
+                    canSeek: !root.preview && root.player ? root.player.canSeek && root.player.positionSupported : false
+                    onSeekRequested: position => root._seekTo(position)
+                }
+            }
+
+            // Bottom-right circular/morphing skip controls
+            RowLayout {
+                id: shapeSkips
+
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                y: blobWrap.y + blobWrap.height + 10
+                spacing: 6
+                visible: root.preview || root.hasPlayer
+
+                MediaSeekButton {
+                    usePrimaryContainer: true
+                    player: root.player
+                    preview: root.preview
+                    direction: "previous"
+                    cookie: true
+                    buttonSize: 38
+                    iconSize: 18
+                }
+
+                MediaSeekButton {
+                    usePrimaryContainer: true
+                    player: root.player
+                    preview: root.preview
+                    direction: "next"
+                    cookie: true
+                    buttonSize: 38
+                    iconSize: 18
+                }
+            }
+        }
+    }
+
+    // Tall vertical capsule variant with rotated metadata and wavy progress
+    Component {
+        id: capsuleContent
+
+        Item {
+            id: capsuleRoot
+
+            anchors.fill: parent
+
+            // Circular album art at top
+            Item {
+                id: capArt
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 12
+                width: capsuleRoot.width - 24
+                height: width
+
+                MatusSupersampled {
+                    anchors.fill: parent
+                    renderScale: root.renderScale
+
+                    MatusMaskedImage {
+                        anchors.fill: parent
+                        radius: Math.min(width, height) / 2
+                        color: root.artPlaceholderBg
+                        source: root.artUrl
+                        sourceSize: Qt.size(Math.ceil(Math.max(1, width)), Math.ceil(Math.max(1, height)))
+                        fallbackIcon: root.preview || root.hasPlayer ? "music_note" : "music_off"
+                        fallbackIconColor: root.artPlaceholderIcon
+                        fallbackIconSize: Math.round(capArt.width * 0.4 * root.renderScale)
+                    }
+                }
+            }
+
+            // Rotated track metadata and wavy progress running vertically
+            Item {
+                readonly property real _spanFrom: capArt.y + capArt.height + 14
+                readonly property real _spanTo: capNext.y - 14
+
+                x: Math.round(capsuleRoot.width / 2 - width / 2)
+                y: Math.round((_spanFrom + _spanTo) / 2 - height / 2)
+                width: Math.max(0, _spanTo - _spanFrom)
+                height: 54
+                rotation: -90
+
+                ColumnLayout {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    spacing: 2
+
+                    MatusText {
+                        Layout.fillWidth: true
+                        text: root.trackTitle
+                        size: 13
+                        weight: MatusText.Weight.DemiBold
+                        color: root.onSurface
+                        elide: Text.ElideRight
+                    }
+
+                    MatusText {
+                        Layout.fillWidth: true
+                        text: root.trackArtist
+                        size: 11
+                        color: Theming.withAlpha(root.onSurface, root.dimOpacity)
+                        elide: Text.ElideRight
+                    }
+
+                    MediaSquiggleSlider {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 10
+                        visible: root.preview || root.hasPlayer
+                        lineWidth: 3
+                        waveAmplitude: 2
+                        waveLength: 18
+                        thumbSize: 0
+                        pixelScale: root.renderScale
+                        waveColor: Theming.withAlpha(root.onSurface, 0.9)
+                        trackColor: Theming.withAlpha(root.onSurface, 0.22)
+                        thumbColor: "transparent"
+                        isPlaying: root.isPlaying
+                        position: root.trackPos
+                        duration: root.trackLen
+                        canSeek: false
+                    }
+                }
+            }
+
+            // Skip next above large play/pause button
+            MediaSeekButton {
+                id: capNext
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: capPlay.top
+                anchors.bottomMargin: 8
+                visible: root.preview || root.hasPlayer
+                usePrimaryContainer: root._seekPrimaryContainer
+                player: root.player
+                preview: root.preview
+                direction: "next"
+                cookie: true
+                buttonSize: 42
+                iconSize: 19
+            }
+
+            MediaPlaybackCircleButton {
+                id: capPlay
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 14
+                visible: root.preview || root.hasPlayer
+                player: root.player
+                preview: root.preview
+                previewPlaying: root.isPlaying
+                buttonSize: capsuleRoot.width - 30
+                iconSize: 26
+                playingScale: 1.06
+            }
+        }
+    }
+
+    // Vertical rounded card variant with source badge, wavy seek, and centered transport
+    Component {
+        id: cardContent
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 18
+            spacing: 0
+
+            // Square rounded album art with optional player source pill badge
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: width
+
+                MatusSupersampled {
+                    anchors.fill: parent
+                    renderScale: root.renderScale
+
+                    MatusMaskedImage {
+                        anchors.fill: parent
+                        radius: 22 * root.renderScale
+                        color: root.artPlaceholderBg
+                        source: root.artUrl
+                        sourceSize: Qt.size(Math.ceil(Math.max(1, width)), Math.ceil(Math.max(1, height)))
+                        fallbackIcon: root.preview || root.hasPlayer ? "music_note" : "music_off"
+                        fallbackIconColor: root.artPlaceholderIcon
+                        fallbackIconSize: Math.round(width * 0.32)
+                    }
+                }
+
+                Rectangle {
+                    visible: root.playerIdentity !== ""
+                    x: 10
+                    y: 10
+                    width: cardSrcLabel.implicitWidth + 18
+                    height: 24
+                    radius: 12
+                    color: Theming.withAlpha(Theming.surfaceContainer, 0.85)
+
+                    MatusText {
+                        id: cardSrcLabel
+
+                        anchors.centerIn: parent
+                        text: root.playerIdentity
+                        size: 11
+                        color: Theming.surfaceOn
+                    }
+                }
+            }
+
+            // Track title and artist
+            MatusText {
+                Layout.fillWidth: true
+                Layout.topMargin: 12
+                text: root.trackTitle
+                size: 16
+                weight: MatusText.Weight.DemiBold
+                color: root.onSurface
+                elide: Text.ElideRight
+            }
+
+            MatusText {
+                Layout.fillWidth: true
+                Layout.topMargin: 1
+                text: root.trackArtist
+                size: 12
+                color: Theming.withAlpha(root.onSurface, root.dimOpacity)
+                elide: Text.ElideRight
+            }
+
+            Item {
+                Layout.fillHeight: true
+            }
+
+            // Wavy seek slider with elapsed/total timestamps
+            MediaSquiggleSlider {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 14
+                visible: root.preview || root.hasPlayer
+                pixelScale: root.renderScale
+                waveColor: Theming.withAlpha(root.onSurface, 0.95)
+                trackColor: Theming.withAlpha(root.onSurface, 0.24)
+                thumbColor: root.onSurface
+                isPlaying: root.isPlaying
+                position: root.trackPos
+                duration: root.trackLen
+                canSeek: !root.preview && root.player ? root.player.canSeek && root.player.positionSupported : false
+                onSeekRequested: position => root._seekTo(position)
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 3
+                visible: root.preview || root.hasPlayer
+
+                MatusText {
+                    text: root._formatTime(root.trackPos)
+                    size: 11
+                    color: Theming.withAlpha(root.onSurface, root.dimOpacity)
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                }
+
+                MatusText {
+                    text: root._formatTime(root.trackLen)
+                    size: 11
+                    color: Theming.withAlpha(root.onSurface, root.dimOpacity)
+                }
+            }
+
+            // Centered transport row (prev, play/pause pill, next)
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: 10
+                spacing: 12
+                visible: root.preview || root.hasPlayer
+
+                MediaSeekButton {
+                    usePrimaryContainer: root._seekPrimaryContainer
+                    player: root.player
+                    preview: root.preview
+                    direction: "previous"
+                    cookie: false
+                    buttonSize: 38
+                    iconSize: 18
+                }
+
+                MediaPlaybackButton {
+                    Layout.preferredWidth: 72
+                    buttonHeight: 46
+                    iconSize: 22
+                    player: root.player
+                    preview: root.preview
+                    previewPlaying: root.isPlaying
+                }
+
+                MediaSeekButton {
+                    usePrimaryContainer: root._seekPrimaryContainer
+                    player: root.player
+                    preview: root.preview
+                    direction: "next"
+                    cookie: false
+                    buttonSize: 38
+                    iconSize: 18
+                }
             }
         }
     }
