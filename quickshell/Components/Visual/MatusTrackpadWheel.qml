@@ -21,16 +21,19 @@ WheelHandler {
     }
     readonly property Connections _flickConnections: Connections {
         function onDragStarted() {
-            root._scrollAnim.stop()
-            root._scrollTargetActive = false
+            root._cancelScroll()
         }
 
         function onFlickStarted() {
-            root._scrollAnim.stop()
-            root._scrollTargetActive = false
+            root._cancelScroll()
         }
 
         target: root.flickable
+    }
+
+    function _cancelScroll() {
+        root._scrollAnim.stop()
+        root._scrollTargetActive = false
     }
 
     enabled: root.flickable.interactive
@@ -40,8 +43,7 @@ WheelHandler {
         // Discrete mouse wheels send multiples of 120 with no scroll phase — let Qt handle them natively
         const isDiscreteWheel = event.phase === Qt.NoScrollPhase && event.angleDelta.y !== 0 && (Math.abs(event.angleDelta.y) % 120 === 0)
         if (event.pixelDelta.y === 0 || isDiscreteWheel) {
-            root._scrollAnim.stop()
-            root._scrollTargetActive = false
+            root._cancelScroll()
             return
         }
 
