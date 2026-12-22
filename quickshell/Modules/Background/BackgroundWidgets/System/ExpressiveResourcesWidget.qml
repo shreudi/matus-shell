@@ -12,7 +12,10 @@ BackgroundWidgetRoot {
 
     property bool vertical: false
     property string cardType: ""
+    property string style: MatusConfig.backgroundWidgets.expressiveResources.style || "material"
 
+    readonly property real _screenWidth: root.Window.window ? root.Window.window.width : Screen.width
+    readonly property real _screenHeight: root.Window.window ? root.Window.window.height : Screen.height
     readonly property bool _isWaveMode: (MatusConfig.backgroundWidgets.expressiveResources.fillMode ?? "wave") === "wave"
     readonly property bool _cpuWarning: MatusResourceService.cpuUsage >= MatusConfig.bar.widgets.monitors.cpuWarningThreshold || (MatusResourceService.cpuTemp >= MatusConfig.bar.widgets.monitors.tempWarningThreshold && MatusResourceService.cpuTemp > 0)
     readonly property bool _memWarning: MatusResourceService.memUsage >= MatusConfig.bar.widgets.monitors.memoryWarningThreshold
@@ -46,7 +49,13 @@ BackgroundWidgetRoot {
         // CPU shape (Pentagon + temp badge)
         ExpressiveResourceShape {
             visible: root.cardType !== "" ? (root.cardType === "cpu") : MatusConfig.backgroundWidgets.expressiveResources.showCpu
+            style: root.style
             renderScale: root.renderScale
+            effectiveScale: root.effectiveScale
+            canvasX: root.visualCanvasX + x * root.effectiveScale
+            canvasY: root.visualCanvasY + y * root.effectiveScale
+            screenWidth: root._screenWidth
+            screenHeight: root._screenHeight
             shape: MaterialShape.Shape.Pentagon
             iconName: "memory"
             valuePercent: MatusResourceService.cpuUsage
@@ -63,7 +72,13 @@ BackgroundWidgetRoot {
         // RAM shape (Slanted squircle)
         ExpressiveResourceShape {
             visible: root.cardType !== "" ? (root.cardType === "ram") : MatusConfig.backgroundWidgets.expressiveResources.showRam
+            style: root.style
             renderScale: root.renderScale
+            effectiveScale: root.effectiveScale
+            canvasX: root.visualCanvasX + x * root.effectiveScale
+            canvasY: root.visualCanvasY + y * root.effectiveScale
+            screenWidth: root._screenWidth
+            screenHeight: root._screenHeight
             shape: MaterialShape.Shape.Slanted
             iconName: "memory_alt"
             valuePercent: MatusResourceService.memUsage
@@ -78,7 +93,13 @@ BackgroundWidgetRoot {
         // GPU shape (4-sided cookie + temp badge)
         ExpressiveResourceShape {
             visible: root.cardType !== "" ? (root.cardType === "gpu") : MatusConfig.backgroundWidgets.expressiveResources.showGpu
+            style: root.style
             renderScale: root.renderScale
+            effectiveScale: root.effectiveScale
+            canvasX: root.visualCanvasX + x * root.effectiveScale
+            canvasY: root.visualCanvasY + y * root.effectiveScale
+            screenWidth: root._screenWidth
+            screenHeight: root._screenHeight
             shape: MaterialShape.Shape.Cookie4Sided
             iconName: "developer_board"
             valuePercent: MatusGpuService.gpuUsage
@@ -95,7 +116,13 @@ BackgroundWidgetRoot {
         // Disk shape (Gem rounded hexagon)
         ExpressiveResourceShape {
             visible: root.cardType !== "" ? (root.cardType === "disk") : MatusConfig.backgroundWidgets.expressiveResources.showDisk
+            style: root.style
             renderScale: root.renderScale
+            effectiveScale: root.effectiveScale
+            canvasX: root.visualCanvasX + x * root.effectiveScale
+            canvasY: root.visualCanvasY + y * root.effectiveScale
+            screenWidth: root._screenWidth
+            screenHeight: root._screenHeight
             shape: MaterialShape.Shape.Gem
             iconName: "storage"
             valuePercent: MatusResourceService.diskUsage
@@ -110,7 +137,13 @@ BackgroundWidgetRoot {
         // Battery shape (6-sided cookie)
         ExpressiveResourceShape {
             visible: root.cardType !== "" ? (root.cardType === "battery") : MatusConfig.backgroundWidgets.expressiveResources.showBattery
+            style: root.style
             renderScale: root.renderScale
+            effectiveScale: root.effectiveScale
+            canvasX: root.visualCanvasX + x * root.effectiveScale
+            canvasY: root.visualCanvasY + y * root.effectiveScale
+            screenWidth: root._screenWidth
+            screenHeight: root._screenHeight
             shape: MaterialShape.Shape.Cookie6Sided
             iconName: !MatusBatteryService.isPresent ? "power" : (MatusBatteryService.isCharging ? "battery_charging_full" : (MatusBatteryService.percentage <= 20 ? "battery_alert" : (MatusBatteryService.percentage <= 50 ? "battery_4_bar" : "battery_full")))
             valuePercent: !MatusBatteryService.isPresent ? 100 : MatusBatteryService.percentage

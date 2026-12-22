@@ -1302,6 +1302,17 @@ Singleton {
         {
             route: "widgets/expressive-resources",
             section: "EXPRESSIVE RESOURCES",
+            title: "Expressive resources preset",
+            subtitle: "Glass, frosted Blur, or solid Material surface",
+            keywords: "expressive resources style preset glass material blur",
+            controlType: "option",
+            iconName: "category",
+            configKey: "backgroundWidgets.expressiveResources.style",
+            options: ["glass", "material", "blur"]
+        },
+        {
+            route: "widgets/expressive-resources",
+            section: "EXPRESSIVE RESOURCES",
             title: "Processor (CPU)",
             subtitle: "CPU load percentage and core temperature",
             keywords: "expressive resources cpu processor load temperature show",

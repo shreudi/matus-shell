@@ -1,7 +1,10 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
+import Quickshell
 import qs.Core
+import qs.Services
 import qs.Components.Animations
 import qs.Components.Shapes
 import qs.Components.Visual
@@ -12,6 +15,12 @@ Item {
 
     property real shapeSize: 112
     property real renderScale: 1.0
+    property real effectiveScale: 1.0
+    property string style: "material"
+    property real canvasX: 0
+    property real canvasY: 0
+    property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
+    property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
     property int shape: MaterialShape.Shape.Pentagon
     property string iconName: ""
     property real valuePercent: 0
@@ -24,14 +33,18 @@ Item {
     property color accentColor: Theming.primary
     property color valueColor: Theming.primaryContainerOn
 
+    readonly property bool _isMaterial: root.style === "material"
+    readonly property bool _isGlass: root.style === "glass"
+    readonly property bool _isBlur: root.style === "blur"
     readonly property real _effectiveScale: Math.max(1.0, Math.min(3.0, root.renderScale))
     readonly property real _targetFill: Math.max(0.03, Math.min(0.97, root.valuePercent / 100))
     readonly property real _targetAmplitude: root.waveEnabled ? 3.5 : 0
-    readonly property color _activeContainer: root.isWarning ? Theming.errorContainer : root.containerColor
+    readonly property string _wallpaperSource: MatusWallpaperService.stillImageUrl
+    readonly property color _activeContainer: root._isMaterial ? (root.isWarning ? Theming.errorContainer : root.containerColor) : "transparent"
     readonly property color _activeAccent: root.isWarning ? Theming.error : root.accentColor
-    readonly property color _activeValueColor: root.isWarning ? Theming.errorContainerOn : root.valueColor
-    readonly property color _activeWaveColor: root._blendOpaque(root._activeContainer, root._activeAccent, 0.36)
-    readonly property color _activeBadgeColor: root.badgeWarning ? Theming.errorContainer : Theming.surfaceContainerHighest
+    readonly property color _activeValueColor: root.isWarning ? Theming.errorContainerOn : (root._isMaterial ? root.valueColor : Theming.surfaceOn)
+    readonly property color _activeWaveColor: root._isMaterial ? root._blendOpaque(root._activeContainer, root._activeAccent, 0.36) : Theming.withAlpha(root._activeAccent, 0.42)
+    readonly property color _activeBadgeColor: root.badgeWarning ? Theming.errorContainer : (root._isMaterial ? Theming.surfaceContainerHighest : Theming.withAlpha(Theming.surfaceContainer, root._isGlass ? 0.85 : 0.82))
     readonly property color _activeBadgeOnColor: root.badgeWarning ? Theming.errorContainerOn : Theming.surfaceOn
 
     property real _fillLevel: _targetFill
@@ -72,6 +85,13 @@ Item {
 
             width: _scaledSize
             height: _scaledSize
+
+            // Shape-masked backdrop for glass and blur presets
+            Loader {
+                anchors.fill: parent
+                active: root._isGlass || root._isBlur
+                sourceComponent: root._isBlur ? blurBackdrop : glassBackdrop
+            }
 
             // Shape silhouette with GPU wavy liquid fill
             LiquidShape {
@@ -178,6 +198,116 @@ Item {
                             type: MatusAnim.FastEffects
                         }
                     }
+                }
+            }
+        }
+    }
+
+    // Ambient glass preset: blurred wallpaper + surface tint masked to shape
+    Component {
+        id: glassBackdrop
+
+        Item {
+            anchors.fill: parent
+
+            MaterialShape {
+                id: glassMask
+
+                anchors.fill: parent
+                visible: false
+                layer.enabled: root.visible
+                layer.smooth: true
+                shape: root.shape
+                color: "black"
+            }
+
+            Item {
+                anchors.fill: parent
+                layer.enabled: root.visible
+                layer.smooth: true
+                layer.effect: MultiEffect {
+                    maskEnabled: true
+                    maskSource: glassMask
+                    maskSpreadAtMin: 1
+                    maskThresholdMin: 0.5
+                }
+
+                Image {
+                    id: bgSourceGlass
+
+                    anchors.fill: parent
+                    source: root._wallpaperSource
+                    sourceSize: Qt.size(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)))
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    cache: true
+                    visible: false
+                }
+
+                MultiEffect {
+                    anchors.fill: parent
+                    source: bgSourceGlass
+                    blurEnabled: true
+                    blur: 1.0
+                    saturation: 0.25
+                    brightness: -0.20
+                    visible: root._wallpaperSource !== ""
+                    opacity: 0.65
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: root.isWarning ? Theming.withAlpha(Theming.errorContainer, 0.45) : Theming.withAlpha(Theming.surfaceContainer, root._wallpaperSource !== "" ? 0.70 : 0.85)
+                }
+            }
+        }
+    }
+
+    // Frosted blur preset: live bokeh dither blur masked to shape
+    Component {
+        id: blurBackdrop
+
+        Item {
+            anchors.fill: parent
+
+            MaterialShape {
+                id: blurMask
+
+                anchors.fill: parent
+                visible: false
+                layer.enabled: root.visible
+                layer.smooth: true
+                shape: root.shape
+                color: "black"
+            }
+
+            Item {
+                anchors.fill: parent
+                layer.enabled: root.visible
+                layer.smooth: true
+                layer.effect: MultiEffect {
+                    maskEnabled: true
+                    maskSource: blurMask
+                    maskSpreadAtMin: 1
+                    maskThresholdMin: 0.5
+                }
+
+                // Inside the supersampled holder layout is already ×renderScale, so the
+                // shader's layout→screen factor is effectiveScale/_effectiveScale.
+                MatusDitherBlur {
+                    anchors.fill: parent
+                    cornerRadius: 0
+                    canvasX: root.canvasX
+                    canvasY: root.canvasY
+                    screenWidth: root.screenWidth
+                    screenHeight: root.screenHeight
+                    visualScale: root.effectiveScale / root._effectiveScale
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    visible: root.isWarning
+                    color: Theming.withAlpha(Theming.errorContainer, 0.35)
                 }
             }
         }

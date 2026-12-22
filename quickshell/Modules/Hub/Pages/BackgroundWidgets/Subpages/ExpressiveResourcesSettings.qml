@@ -23,6 +23,21 @@ HubPageBase {
         }
     ]
 
+    readonly property var _styleModel: [
+        {
+            "text": "Glass",
+            "value": "glass"
+        },
+        {
+            "text": "Material",
+            "value": "material"
+        },
+        {
+            "text": "Blur",
+            "value": "blur"
+        }
+    ]
+
     function _fillModeIndex(): int {
         var mode = MatusConfig.backgroundWidgets.expressiveResources.fillMode || "wave"
         for (let i = 0; i < _fillModeModel.length; i++) {
@@ -30,6 +45,15 @@ HubPageBase {
                 return i
         }
         return 0
+    }
+
+    function _styleIndex(): int {
+        var s = MatusConfig.backgroundWidgets.expressiveResources.style || "material"
+        for (let i = 0; i < _styleModel.length; i++) {
+            if (_styleModel[i].value === s)
+                return i
+        }
+        return 1
     }
 
     title: "Expressive Resources Settings"
@@ -84,6 +108,26 @@ HubPageBase {
                 onSelected: function (index) {
                     MatusConfig.backgroundWidgets.expressiveResources.fillMode = root._fillModeModel[index].value
                     MatusLogger.log("Set", "Expressive resources fill mode: " + root._fillModeModel[index].value)
+                }
+            }
+        ]
+    }
+
+    MatusConnectedRow {
+        visible: MatusConfig.backgroundWidgets.expressiveResources.enabled
+        interactive: false
+        iconName: "category"
+        title: "Preset"
+        subtitle: "Glass, frosted Blur, or solid Material surface"
+        active: true
+
+        rightChildren: [
+            MatusConnectedButton {
+                model: root._styleModel
+                currentIndex: root._styleIndex()
+                onSelected: function (index) {
+                    MatusConfig.backgroundWidgets.expressiveResources.style = root._styleModel[index].value
+                    MatusLogger.log("Set", "Expressive resources preset: " + root._styleModel[index].value)
                 }
             }
         ]

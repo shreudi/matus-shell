@@ -1365,6 +1365,7 @@ Item {
                     property bool vertical: false
                     property bool freePositioning: false
                     property string fillMode: "wave"
+                    property string style: "material"
                     property bool showCpu: true
                     property bool showRam: true
                     property bool showGpu: true
