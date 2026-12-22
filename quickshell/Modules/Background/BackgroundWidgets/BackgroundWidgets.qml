@@ -1091,6 +1091,70 @@ Variants {
                     }
                 }
 
+                // Media Player Shape widget (draggable)
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.media.shape.enabled
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.media.shape
+                        settingsRoute: "widgets/media"
+                        logTag: "Media Player Shape"
+                        registryId: "media.shape"
+                        defaultX: Math.round((canvasWindow.width - 248) / 2)
+                        defaultY: 500
+
+                        MediaWidgets.MediaWidget {
+                            sizeMode: "shape"
+                            style: MatusConfig.backgroundWidgets.media.style
+                            backgroundMode: MatusConfig.backgroundWidgets.media.backgroundMode || "art"
+                            coverShape: MatusConfig.backgroundWidgets.media.shape.shape || "Cookie9Sided"
+                            widgetScale: MatusConfig.backgroundWidgets.media.shape.scale ?? 1.0
+                        }
+                    }
+                }
+
+                // Media Player Capsule widget (draggable)
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.media.capsule.enabled
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.media.capsule
+                        settingsRoute: "widgets/media"
+                        logTag: "Media Player Capsule"
+                        registryId: "media.capsule"
+                        defaultX: Math.round((canvasWindow.width - 92) / 2)
+                        defaultY: 420
+
+                        MediaWidgets.MediaWidget {
+                            sizeMode: "capsule"
+                            style: MatusConfig.backgroundWidgets.media.style
+                            backgroundMode: MatusConfig.backgroundWidgets.media.backgroundMode || "art"
+                            widgetScale: MatusConfig.backgroundWidgets.media.capsule.scale ?? 1.0
+                        }
+                    }
+                }
+
+                // Media Player Card widget (draggable)
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.media.card.enabled
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.media.card
+                        settingsRoute: "widgets/media"
+                        logTag: "Media Player Card"
+                        registryId: "media.card"
+                        defaultX: Math.round((canvasWindow.width - 248) / 2) + 36
+                        defaultY: 420
+
+                        MediaWidgets.MediaWidget {
+                            sizeMode: "card"
+                            style: MatusConfig.backgroundWidgets.media.style
+                            backgroundMode: MatusConfig.backgroundWidgets.media.backgroundMode || "art"
+                            widgetScale: MatusConfig.backgroundWidgets.media.card.scale ?? 1.0
+                        }
+                    }
+                }
+
                 // Lyrics widget (dragable, resize grip targets font size — GPU-scale exception)
                 Loader {
                     active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.lyrics.enabled

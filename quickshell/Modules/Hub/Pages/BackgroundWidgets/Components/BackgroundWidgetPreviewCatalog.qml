@@ -307,13 +307,15 @@ Item {
                     "sizeMode": root._sizeMode(entry)
                 }
             }
-        if (id.indexOf("media.") === 0)
+        if (id.indexOf("media.") === 0) {
+            var mediaVariant = id.split(".")[1] || "1x1"
             return {
                 comp: root.cMedia,
                 props: {
-                    "sizeMode": root._sizeMode(entry)
+                    "sizeMode": mediaVariant
                 }
             }
+        }
         if (id === "lyrics")
             return {
                 comp: root.cLyrics,

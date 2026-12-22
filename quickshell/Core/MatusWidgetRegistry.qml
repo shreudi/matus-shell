@@ -286,6 +286,30 @@ Singleton {
             configPath: "media.v1x3"
         },
         {
+            id: "media.shape",
+            name: "Media Player Shape",
+            category: "Media",
+            icon: "music_note",
+            settingsRoute: "widgets/media",
+            configPath: "media.shape"
+        },
+        {
+            id: "media.capsule",
+            name: "Media Player Capsule",
+            category: "Media",
+            icon: "music_note",
+            settingsRoute: "widgets/media",
+            configPath: "media.capsule"
+        },
+        {
+            id: "media.card",
+            name: "Media Player Card",
+            category: "Media",
+            icon: "music_note",
+            settingsRoute: "widgets/media",
+            configPath: "media.card"
+        },
+        {
             id: "lyrics",
             name: "Lyrics",
             category: "Media",

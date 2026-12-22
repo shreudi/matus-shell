@@ -1356,6 +1356,28 @@ Item {
                         property real y: -1
                         property real scale: 1.0
                     }
+
+                    property JsonObject shape: JsonObject {
+                        property bool enabled: false
+                        property real x: -1
+                        property real y: -1
+                        property real scale: 1.0
+                        property string shape: "Cookie9Sided"
+                    }
+
+                    property JsonObject capsule: JsonObject {
+                        property bool enabled: false
+                        property real x: -1
+                        property real y: -1
+                        property real scale: 1.0
+                    }
+
+                    property JsonObject card: JsonObject {
+                        property bool enabled: false
+                        property real x: -1
+                        property real y: -1
+                        property real scale: 1.0
+                    }
                 }
 
                 property JsonObject lyrics: JsonObject {
