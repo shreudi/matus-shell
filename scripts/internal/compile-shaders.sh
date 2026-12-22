@@ -4,14 +4,16 @@
 # Compiles GLSL fragment shaders (quickshell/Shaders/frag/*.frag) to Qt Shader
 # Binary format (quickshell/Shaders/qsb/*.frag.qsb) using Qt's qsb tool.
 
-QSB="/usr/lib/qt6/bin/qsb"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SHADERS_DIR="$REPO_ROOT/quickshell/Shaders"
 
-if [ ! -f "$QSB" ]; then
-    echo "Error: qsb not found at $QSB"
-    echo "Install: sudo pacman -S qt6-shadertools"
+QSB="${QSB:-$(command -v qsb || true)}"
+QSB="${QSB:-/usr/lib/qt6/bin/qsb}"
+
+if [ ! -x "$QSB" ]; then
+    echo "Error: qsb not found (checked \$PATH and /usr/lib/qt6/bin/qsb)"
+    echo "Install: sudo pacman -S qt6-shadertools (Arch) or your distro's equivalent"
     exit 1
 fi
 
