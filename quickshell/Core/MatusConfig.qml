@@ -1357,6 +1357,32 @@ Item {
                     property real batteryY: -1
                 }
 
+                property JsonObject expressiveResources: JsonObject {
+                    property bool enabled: false
+                    property real x: -1
+                    property real y: -1
+                    property real scale: 1.0
+                    property bool vertical: false
+                    property bool freePositioning: false
+                    property string fillMode: "wave"
+                    property string style: "material"
+                    property bool showCpu: true
+                    property bool showRam: true
+                    property bool showGpu: true
+                    property bool showDisk: true
+                    property bool showBattery: false
+                    property real cpuX: -1
+                    property real cpuY: -1
+                    property real ramX: -1
+                    property real ramY: -1
+                    property real gpuX: -1
+                    property real gpuY: -1
+                    property real diskX: -1
+                    property real diskY: -1
+                    property real batteryX: -1
+                    property real batteryY: -1
+                }
+
                 property JsonObject usercard: JsonObject {
                     property string style: "material"
 

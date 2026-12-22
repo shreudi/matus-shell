@@ -15,6 +15,7 @@ layout(std140, binding = 0) uniform buf {
     float fill;
     float phase;
     float amplitude;
+    float waves;
     vec4 colorWave;
     vec4 colorBackdrop;
 } ubuf;
@@ -34,7 +35,8 @@ void main() {
 
     float level = clamp(ubuf.fill, 0.0, 1.0);
     float yMid = (1.0 - level) * ubuf.itemHeight;
-    float waveY = yMid + ubuf.amplitude * sin((px / max(ubuf.itemWidth, 1.0)) * 6.2831853 + ubuf.phase);
+    float waveFreq = ubuf.waves > 0.0 ? ubuf.waves : 1.0;
+    float waveY = yMid + ubuf.amplitude * sin((px / max(ubuf.itemWidth, 1.0)) * 6.2831853 * waveFreq + ubuf.phase);
 
     float aa = max(fwidth(py), 0.001);
     float below = 1.0 - smoothstep(-aa, aa, waveY - py);

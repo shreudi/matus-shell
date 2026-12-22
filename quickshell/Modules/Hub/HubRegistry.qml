@@ -157,6 +157,11 @@ Singleton {
                     iconName: "memory"
                 },
                 {
+                    slug: "widgets/expressive-resources",
+                    title: "Expressive resources",
+                    iconName: "shapes"
+                },
+                {
                     slug: "widgets/media",
                     title: "Media player",
                     iconName: "music_note"
@@ -504,6 +509,7 @@ Singleton {
             "widgets/notes": compNotesSettings,
             "widgets/timers": compTimersSettings,
             "widgets/resources": compResourcesSettings,
+            "widgets/expressive-resources": compExpressiveResourcesSettings,
             "widgets/media": compMediaSettings,
             "widgets/visualiser": compVisualiserSettings,
             "widgets/images": compImagesSettings,
@@ -922,6 +928,12 @@ Singleton {
         id: compResourcesSettings
 
         ResourcesSettings {}
+    }
+
+    Component {
+        id: compExpressiveResourcesSettings
+
+        ExpressiveResourcesSettings {}
     }
 
     Component {

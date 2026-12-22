@@ -148,6 +148,13 @@ Item {
             widgetScale: 1.0
         }
     }
+    readonly property Component cExpressiveResources: Component {
+        SystemWidgets.ExpressiveResourcesWidget {
+            vertical: false
+            cardType: "cpu"
+            widgetScale: 1.0
+        }
+    }
     readonly property Component cAtAGlance: Component {
         CustomPersonalWidgets.AtAGlance {}
     }
@@ -397,6 +404,11 @@ Item {
         if (id === "resources")
             return {
                 comp: root.cResources,
+                props: ({})
+            }
+        if (id === "expressiveResources")
+            return {
+                comp: root.cExpressiveResources,
                 props: ({})
             }
         if (id === "atAGlance")

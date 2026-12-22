@@ -1027,6 +1027,93 @@ Variants {
                     }
                 }
 
+                // Expressive resources widget — Grouped / Inline mode
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.expressiveResources.enabled && !MatusConfig.backgroundWidgets.expressiveResources.freePositioning
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.expressiveResources
+                        settingsRoute: "widgets/expressive-resources"
+                        logTag: "Expressive resources"
+                        registryId: "expressiveResources"
+                        defaultX: Math.round((canvasWindow.width - 496) / 2)
+                        defaultY: 700
+
+                        SystemWidgets.ExpressiveResourcesWidget {
+                            vertical: MatusConfig.backgroundWidgets.expressiveResources.vertical
+                        }
+                    }
+                }
+
+                // Expressive resource shapes — Free mode
+                Repeater {
+                    model: [
+                        {
+                            cardType: "cpu",
+                            logTag: "Expressive CPU",
+                            showKey: "showCpu",
+                            posXKey: "cpuX",
+                            posYKey: "cpuY",
+                            offsetX: 0
+                        },
+                        {
+                            cardType: "ram",
+                            logTag: "Expressive RAM",
+                            showKey: "showRam",
+                            posXKey: "ramX",
+                            posYKey: "ramY",
+                            offsetX: 128
+                        },
+                        {
+                            cardType: "gpu",
+                            logTag: "Expressive GPU",
+                            showKey: "showGpu",
+                            posXKey: "gpuX",
+                            posYKey: "gpuY",
+                            offsetX: 256
+                        },
+                        {
+                            cardType: "disk",
+                            logTag: "Expressive Disk",
+                            showKey: "showDisk",
+                            posXKey: "diskX",
+                            posYKey: "diskY",
+                            offsetX: 384
+                        },
+                        {
+                            cardType: "battery",
+                            logTag: "Expressive Battery",
+                            showKey: "showBattery",
+                            posXKey: "batteryX",
+                            posYKey: "batteryY",
+                            offsetX: 512
+                        }
+                    ]
+
+                    Loader {
+                        id: expressiveFreeLoader
+
+                        required property var modelData
+
+                        active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.expressiveResources.enabled && MatusConfig.backgroundWidgets.expressiveResources.freePositioning && Boolean(MatusConfig.backgroundWidgets.expressiveResources[modelData.showKey])
+
+                        sourceComponent: BackgroundWidgetEntry {
+                            cfg: MatusConfig.backgroundWidgets.expressiveResources
+                            settingsRoute: "widgets/expressive-resources"
+                            logTag: expressiveFreeLoader.modelData.logTag
+                            posXKey: expressiveFreeLoader.modelData.posXKey
+                            registryId: "expressiveResources"
+                            posYKey: expressiveFreeLoader.modelData.posYKey
+                            defaultX: (cfg.x >= 0 ? cfg.x : Math.round((canvasWindow.width - 496) / 2)) + expressiveFreeLoader.modelData.offsetX
+                            defaultY: cfg.y >= 0 ? cfg.y : 700
+
+                            SystemWidgets.ExpressiveResourcesWidget {
+                                cardType: expressiveFreeLoader.modelData.cardType
+                            }
+                        }
+                    }
+                }
+
                 // User Card 1x2 widget (dragable)
                 Loader {
                     active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.usercard.v1x2.enabled
