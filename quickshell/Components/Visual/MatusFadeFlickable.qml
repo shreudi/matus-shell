@@ -12,6 +12,7 @@ Flickable {
     property bool fadeBottom: true
     property bool fadeLeft: true
     property bool fadeRight: true
+    property real trackpadScrollMultiplier: 3.2
 
     flickableDirection: Flickable.VerticalFlick
     clip: true
@@ -23,5 +24,11 @@ Flickable {
         fadeBottom: root.fadeBottom
         fadeLeft: root.fadeLeft
         fadeRight: root.fadeRight
+    }
+
+    MatusTrackpadWheel {
+        flickable: root
+        multiplier: root.trackpadScrollMultiplier
+        enabled: root.interactive && root.orientation === Qt.Vertical
     }
 }
