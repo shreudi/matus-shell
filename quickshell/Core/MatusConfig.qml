@@ -1094,6 +1094,33 @@ Item {
                         property string backgroundColor: "primaryContainer"
                         property string accentColor: "primary"
                     }
+
+                    property JsonObject sun: JsonObject {
+                        property string style: "material"
+                        property string backgroundColor: "tertiaryContainer"
+                        property string accentColor: "tertiary"
+
+                        property JsonObject compact: JsonObject {
+                            property bool enabled: false
+                            property real x: -1
+                            property real y: -1
+                            property real scale: 1.0
+                        }
+
+                        property JsonObject times: JsonObject {
+                            property bool enabled: false
+                            property real x: -1
+                            property real y: -1
+                            property real scale: 1.0
+                        }
+
+                        property JsonObject arc: JsonObject {
+                            property bool enabled: false
+                            property real x: -1
+                            property real y: -1
+                            property real scale: 1.0
+                        }
+                    }
                 }
 
                 property JsonObject customText: JsonObject {

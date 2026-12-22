@@ -461,6 +461,7 @@ Singleton {
             "widgets/smooth-clock": compSmoothClockSettings,
             "widgets/weather-pill": compWeatherPillSettings,
             "widgets/weather-card": compWeatherCardSettings,
+            "widgets/weather-sun": compWeatherSunSettings,
             "widgets/at-a-glance": compAtAGlanceSettings,
             "widgets/calendar": compCalendarSettings,
             "widgets/todo": compTodoSettings,
@@ -807,6 +808,12 @@ Singleton {
         id: compWeatherCardSettings
 
         WeatherCardSettings {}
+    }
+
+    Component {
+        id: compWeatherSunSettings
+
+        WeatherSunSettings {}
     }
 
     Component {
