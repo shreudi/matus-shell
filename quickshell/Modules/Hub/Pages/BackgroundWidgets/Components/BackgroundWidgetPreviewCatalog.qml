@@ -45,6 +45,15 @@ Item {
             widgetScale: 1.0
         }
     }
+    readonly property Component cWeatherSun: Component {
+        WeatherWidgets.SunWidget {
+            style: MatusConfig.backgroundWidgets.weather.sun.style
+            backgroundColorRole: MatusConfig.backgroundWidgets.weather.sun.backgroundColor
+            accentColorRole: MatusConfig.backgroundWidgets.weather.sun.accentColor
+            preview: true
+            widgetScale: 1.0
+        }
+    }
     readonly property Component cCalendar: Component {
         CalendarWidgets.CalendarWidget {
             style: "material"
@@ -266,6 +275,13 @@ Item {
                 comp: root.cWeatherCard,
                 props: {
                     "sizeMode": root._sizeMode(entry)
+                }
+            }
+        if (id.indexOf("weather.sun.") === 0)
+            return {
+                comp: root.cWeatherSun,
+                props: {
+                    "variant": id.split(".")[2] || "arc"
                 }
             }
         if (id.indexOf("calendar.") === 0)

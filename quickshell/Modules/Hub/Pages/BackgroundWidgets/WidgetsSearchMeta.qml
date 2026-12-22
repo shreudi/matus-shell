@@ -76,6 +76,14 @@ Singleton {
             iconName: "partly_cloudy_day"
         },
         {
+            route: "widgets/weather-sun",
+            section: "WIDGETS",
+            title: "Sun & Daylight",
+            keywords: "weather sun sunrise sunset daylight arc times compact",
+            controlType: "nav",
+            iconName: "wb_twilight"
+        },
+        {
             route: "widgets/at-a-glance",
             section: "WIDGETS",
             title: "At a Glance",
@@ -585,6 +593,69 @@ Singleton {
             controlType: "option",
             iconName: "palette",
             configKey: "backgroundWidgets.weather.card.accentColor",
+            optionsFrom: "singleRoles"
+        },
+        {
+            route: "widgets/weather-sun",
+            section: "SUN & DAYLIGHT",
+            title: "Sun Compact",
+            subtitle: "Show the next sunrise or sunset countdown pill",
+            keywords: "sun sunrise sunset compact enabled desktop widget weather",
+            controlType: "toggle",
+            iconName: "wb_twilight",
+            configKey: "backgroundWidgets.weather.sun.compact.enabled"
+        },
+        {
+            route: "widgets/weather-sun",
+            section: "SUN & DAYLIGHT",
+            title: "Sun Times",
+            subtitle: "Show sunrise and sunset stacked with a wavy divider",
+            keywords: "sun sunrise sunset times wavy divider enabled desktop widget weather",
+            controlType: "toggle",
+            iconName: "wb_sunny",
+            configKey: "backgroundWidgets.weather.sun.times.enabled"
+        },
+        {
+            route: "widgets/weather-sun",
+            section: "SUN & DAYLIGHT",
+            title: "Sun Arc",
+            subtitle: "Show the sun path arc, countdown, and daylight duration",
+            keywords: "sun sunrise sunset arc daylight path enabled desktop widget weather",
+            controlType: "toggle",
+            iconName: "routine",
+            configKey: "backgroundWidgets.weather.sun.arc.enabled"
+        },
+        {
+            route: "widgets/weather-sun",
+            section: "SUN & DAYLIGHT",
+            title: "Widget backdrop",
+            subtitle: "Glass, frosted Blur, or solid Material surface",
+            keywords: "sun widget backdrop style glass material blur weather",
+            controlType: "option",
+            iconName: "blur_on",
+            configKey: "backgroundWidgets.weather.sun.style",
+            options: ["glass", "material", "blur"]
+        },
+        {
+            route: "widgets/weather-sun",
+            section: "SUN & DAYLIGHT",
+            title: "Widget background",
+            subtitle: "Matugen role for the card surface",
+            keywords: "sun widget background color role palette weather",
+            controlType: "option",
+            iconName: "palette",
+            configKey: "backgroundWidgets.weather.sun.backgroundColor",
+            optionsFrom: "singleRoles"
+        },
+        {
+            route: "widgets/weather-sun",
+            section: "SUN & DAYLIGHT",
+            title: "Widget accent",
+            subtitle: "Matugen role for sun icons, arc progress, and highlights",
+            keywords: "sun widget accent color role highlights palette weather",
+            controlType: "option",
+            iconName: "palette",
+            configKey: "backgroundWidgets.weather.sun.accentColor",
             optionsFrom: "singleRoles"
         },
         {

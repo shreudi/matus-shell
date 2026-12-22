@@ -38,7 +38,7 @@ ColumnLayout {
 
     function _styledNodes() {
         var bw = MatusConfig.backgroundWidgets
-        return [bw.clock.cookie, bw.weather.card, bw.weather.pill, bw.calendar, bw.todo, bw.notes, bw.timers, bw.resources, bw.usercard, bw.media]
+        return [bw.clock.cookie, bw.weather.card, bw.weather.pill, bw.weather.sun, bw.calendar, bw.todo, bw.notes, bw.timers, bw.resources, bw.usercard, bw.media]
     }
 
     function _globalStyleIndex() {

@@ -158,6 +158,30 @@ Singleton {
             configPath: "weather.card.v2x3"
         },
         {
+            id: "weather.sun.compact",
+            name: "Sun Compact",
+            category: "Weather",
+            icon: "wb_twilight",
+            settingsRoute: "widgets/weather-sun",
+            configPath: "weather.sun.compact"
+        },
+        {
+            id: "weather.sun.times",
+            name: "Sun Times",
+            category: "Weather",
+            icon: "wb_sunny",
+            settingsRoute: "widgets/weather-sun",
+            configPath: "weather.sun.times"
+        },
+        {
+            id: "weather.sun.arc",
+            name: "Sun Arc",
+            category: "Weather",
+            icon: "routine",
+            settingsRoute: "widgets/weather-sun",
+            configPath: "weather.sun.arc"
+        },
+        {
             id: "calendar.1x1",
             name: "Calendar 1×1",
             category: "Calendar",

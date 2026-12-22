@@ -399,6 +399,72 @@ Variants {
                     }
                 }
 
+                // Sun Compact widget (draggable)
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.weather.sun.compact.enabled
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.weather.sun.compact
+                        settingsRoute: "widgets/weather-sun"
+                        logTag: "Sun Compact"
+                        registryId: "weather.sun.compact"
+                        defaultX: Math.round((canvasWindow.width - 276) / 2)
+                        defaultY: 144
+
+                        WeatherWidgets.SunWidget {
+                            variant: "compact"
+                            style: MatusConfig.backgroundWidgets.weather.sun.style
+                            backgroundColorRole: MatusConfig.backgroundWidgets.weather.sun.backgroundColor
+                            accentColorRole: MatusConfig.backgroundWidgets.weather.sun.accentColor
+                            widgetScale: MatusConfig.backgroundWidgets.weather.sun.compact.scale ?? 1.0
+                        }
+                    }
+                }
+
+                // Sun Times widget (draggable)
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.weather.sun.times.enabled
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.weather.sun.times
+                        settingsRoute: "widgets/weather-sun"
+                        logTag: "Sun Times"
+                        registryId: "weather.sun.times"
+                        defaultX: Math.round((canvasWindow.width - 276) / 2) + 36
+                        defaultY: 180
+
+                        WeatherWidgets.SunWidget {
+                            variant: "times"
+                            style: MatusConfig.backgroundWidgets.weather.sun.style
+                            backgroundColorRole: MatusConfig.backgroundWidgets.weather.sun.backgroundColor
+                            accentColorRole: MatusConfig.backgroundWidgets.weather.sun.accentColor
+                            widgetScale: MatusConfig.backgroundWidgets.weather.sun.times.scale ?? 1.0
+                        }
+                    }
+                }
+
+                // Sun Arc widget (draggable)
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.weather.sun.arc.enabled
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.weather.sun.arc
+                        settingsRoute: "widgets/weather-sun"
+                        logTag: "Sun Arc"
+                        registryId: "weather.sun.arc"
+                        defaultX: Math.round((canvasWindow.width - 276) / 2) + 72
+                        defaultY: 216
+
+                        WeatherWidgets.SunWidget {
+                            variant: "arc"
+                            style: MatusConfig.backgroundWidgets.weather.sun.style
+                            backgroundColorRole: MatusConfig.backgroundWidgets.weather.sun.backgroundColor
+                            accentColorRole: MatusConfig.backgroundWidgets.weather.sun.accentColor
+                            widgetScale: MatusConfig.backgroundWidgets.weather.sun.arc.scale ?? 1.0
+                        }
+                    }
+                }
+
                 // Custom free-text widget (draggable)
                 Loader {
                     active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.customText.enabled
