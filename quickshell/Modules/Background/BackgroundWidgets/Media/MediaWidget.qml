@@ -17,7 +17,7 @@ BackgroundWidgetRoot {
     property string sizeMode: "1x3"
     property string style: "material"
     property string backgroundMode: "art"
-    property string coverShape: MatusConfig.backgroundWidgets.media.shape.shape || "Cookie9Sided"
+    property string coverShape: "Cookie9Sided"
     // Catalog previews: hide real album art behind the music-note fallback
     property bool preview: false
     // Preview placeholder palette: secondary-container chip, containerless full-bleed (1x1)
@@ -54,7 +54,19 @@ BackgroundWidgetRoot {
     readonly property real oneByThreeHeight: 72
 
     readonly property real cornerRadius: 26
-    readonly property real cardRadius: (root.sizeMode === "1x3" || root.sizeMode === "capsule") ? Math.min(root._widgetWidth, root._widgetHeight) / 2 : (root.sizeMode === "2x2" ? 48 : (root.sizeMode === "card" ? 28 : root.cornerRadius))
+    readonly property real cardRadius: {
+        switch (root.sizeMode) {
+        case "1x3":
+        case "capsule":
+            return Math.min(root._widgetWidth, root._widgetHeight) / 2
+        case "2x2":
+            return 48
+        case "card":
+            return 28
+        default:
+            return root.cornerRadius
+        }
+    }
 
     readonly property color onSurface: root.isMaterial ? Theming.primaryContainerOn : Theming.surfaceOn
 
@@ -63,6 +75,7 @@ BackgroundWidgetRoot {
     // Hairline card chrome — glass only (material and blur have zero borders)
     readonly property real cardBorderWidth: root.isGlass ? 1 : 0
 
+    readonly property bool _seekPrimaryContainer: root.isBlur || root.isGlass
     property real _widgetWidth: cellWidth3
     property real _widgetHeight: oneByThreeHeight
 
@@ -390,7 +403,7 @@ BackgroundWidgetRoot {
                     player: root.player
                     preview: root.preview
                     previewPlaying: root.isPlaying
-                    usePrimaryContainer: root.isBlur || root.isGlass
+                    usePrimaryContainer: root._seekPrimaryContainer
                     scaleFactor: root.renderScale
                     pillWidth: 112
                     pillHeight: 32
@@ -465,7 +478,7 @@ BackgroundWidgetRoot {
                 visible: root.preview || root.hasPlayer
 
                 MediaSeekButton {
-                    usePrimaryContainer: root.isBlur || root.isGlass
+                    usePrimaryContainer: root._seekPrimaryContainer
                     player: root.player
                     preview: root.preview
                     direction: "previous"
@@ -483,7 +496,7 @@ BackgroundWidgetRoot {
                 }
 
                 MediaSeekButton {
-                    usePrimaryContainer: root.isBlur || root.isGlass
+                    usePrimaryContainer: root._seekPrimaryContainer
                     player: root.player
                     preview: root.preview
                     direction: "next"
@@ -623,7 +636,7 @@ BackgroundWidgetRoot {
                 visible: root.preview || root.hasPlayer
 
                 MediaSeekButton {
-                    usePrimaryContainer: root.isBlur || root.isGlass
+                    usePrimaryContainer: root._seekPrimaryContainer
                     player: root.player
                     preview: root.preview
                     direction: "previous"
@@ -641,7 +654,7 @@ BackgroundWidgetRoot {
                 }
 
                 MediaSeekButton {
-                    usePrimaryContainer: root.isBlur || root.isGlass
+                    usePrimaryContainer: root._seekPrimaryContainer
                     player: root.player
                     preview: root.preview
                     direction: "next"
@@ -748,7 +761,7 @@ BackgroundWidgetRoot {
                 player: root.player
                 preview: root.preview
                 previewPlaying: root.isPlaying
-                usePrimaryContainer: root.isBlur || root.isGlass
+                usePrimaryContainer: root._seekPrimaryContainer
             }
         }
     }
@@ -940,12 +953,12 @@ BackgroundWidgetRoot {
 
             // Rotated track metadata and wavy progress running vertically
             Item {
-                readonly property real spanFrom: capArt.y + capArt.height + 14
-                readonly property real spanTo: capNext.y - 14
+                readonly property real _spanFrom: capArt.y + capArt.height + 14
+                readonly property real _spanTo: capNext.y - 14
 
                 x: Math.round(capsuleRoot.width / 2 - width / 2)
-                y: Math.round((spanFrom + spanTo) / 2 - height / 2)
-                width: Math.max(0, spanTo - spanFrom)
+                y: Math.round((_spanFrom + _spanTo) / 2 - height / 2)
+                width: Math.max(0, _spanTo - _spanFrom)
                 height: 54
                 rotation: -90
 
@@ -999,7 +1012,7 @@ BackgroundWidgetRoot {
                 anchors.bottom: capPlay.top
                 anchors.bottomMargin: 8
                 visible: root.preview || root.hasPlayer
-                usePrimaryContainer: root.isBlur || root.isGlass
+                usePrimaryContainer: root._seekPrimaryContainer
                 player: root.player
                 preview: root.preview
                 direction: "next"
@@ -1145,7 +1158,7 @@ BackgroundWidgetRoot {
                 visible: root.preview || root.hasPlayer
 
                 MediaSeekButton {
-                    usePrimaryContainer: root.isBlur || root.isGlass
+                    usePrimaryContainer: root._seekPrimaryContainer
                     player: root.player
                     preview: root.preview
                     direction: "previous"
@@ -1164,7 +1177,7 @@ BackgroundWidgetRoot {
                 }
 
                 MediaSeekButton {
-                    usePrimaryContainer: root.isBlur || root.isGlass
+                    usePrimaryContainer: root._seekPrimaryContainer
                     player: root.player
                     preview: root.preview
                     direction: "next"

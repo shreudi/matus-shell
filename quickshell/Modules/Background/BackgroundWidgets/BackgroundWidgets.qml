@@ -1143,7 +1143,7 @@ Variants {
                         settingsRoute: "widgets/media"
                         logTag: "Media Player Card"
                         registryId: "media.card"
-                        defaultX: Math.round((canvasWindow.width - 248) / 2) + 36
+                        defaultX: Math.round((canvasWindow.width - 276) / 2)
                         defaultY: 420
 
                         MediaWidgets.MediaWidget {
