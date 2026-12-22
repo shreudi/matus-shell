@@ -126,13 +126,11 @@ Item {
 
     // Variable axis mappings for Google Sans Flex (driven by appearance.fontStyle).
     readonly property string fontStyle: MatusConfig.appearance?.fontStyle ?? "round"
-    readonly property var _opszStops: [9, 13, 18, 28, 48, 96]
-
-    readonly property var fontAxesLight: fontAxes(18, fontStyle === "thick" ? 400 : 300, 0)
-    readonly property var fontAxesRegular: fontAxes(18, fontStyle === "thick" ? 500 : (fontStyle === "round" ? 425 : 400), 0)
-    readonly property var fontAxesMedium: fontAxes(18, fontStyle === "thick" ? 600 : 500, 0)
-    readonly property var fontAxesDemiBold: fontAxes(18, fontStyle === "thick" ? 700 : 550, 0)
-    readonly property var fontAxesBold: fontAxes(18, fontStyle === "thick" ? 800 : (fontStyle === "normal" ? 600 : 650), 0)
+    readonly property var fontAxesLight: fontAxes(18, fontAxisWeight("light"), 0)
+    readonly property var fontAxesRegular: fontAxes(18, fontAxisWeight("regular"), 0)
+    readonly property var fontAxesMedium: fontAxes(18, fontAxisWeight("medium"), 0)
+    readonly property var fontAxesDemiBold: fontAxes(18, fontAxisWeight("demibold"), 0)
+    readonly property var fontAxesBold: fontAxes(18, fontAxisWeight("bold"), 0)
 
     // Darker-bg icons need lighter grade for equal visual weight.
     readonly property int fontIconGrad: currentTheme === "dark" ? -25 : 0
@@ -296,6 +294,7 @@ Item {
     property var previewPalette: null
     property bool _initialColorsLoaded: false
     property bool _revertingOled: false
+    readonly property var _opszStops: [9, 13, 18, 28, 48, 96]
 
     readonly property var paletteData: root.previewPalette !== null ? root.previewPalette : root.appliedPalette
     readonly property var darkColors: paletteData.colors ? paletteData.colors.dark : ({})
@@ -418,7 +417,6 @@ Item {
     signal themeModeChanged
     signal themeChangeBlocked(string reason)
 
-    // Re-derive currentTheme from palette output; preserve persisted "smart" preference.
     function _snapOpsz(px: real): int {
         const v = Math.max(6, Math.min(144, px))
         let best = _opszStops[0]
@@ -427,6 +425,24 @@ Item {
                 best = _opszStops[i]
         }
         return best
+    }
+
+    function fontAxisWeight(role: string): int {
+        const thick = fontStyle === "thick"
+        switch (role) {
+        case "light":
+            return thick ? 400 : 300
+        case "regular":
+            return thick ? 500 : (fontStyle === "round" ? 425 : 400)
+        case "medium":
+            return thick ? 600 : 500
+        case "demibold":
+            return thick ? 700 : 550
+        case "bold":
+            return thick ? 800 : (fontStyle === "normal" ? 600 : 650)
+        default:
+            return thick ? 500 : (fontStyle === "round" ? 425 : 400)
+        }
     }
 
     function fontRoundForSize(px: real): int {
@@ -467,6 +483,7 @@ Item {
             })
     }
 
+    // Re-derive currentTheme from palette output; preserve persisted "smart" preference.
     function updateAutoTheme(suppressPersist) {
         var detected = oledMode ? "dark" : (Qt.colorEqual(currentColor, lightColors.background) ? "light" : "dark")
         if (currentTheme !== detected) {

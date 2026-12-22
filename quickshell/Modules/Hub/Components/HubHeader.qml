@@ -148,8 +148,8 @@ RowLayout {
                     verticalAlignment: TextInput.AlignVCenter
                     background: null
                     font.family: Theming.fontFamily
-                    font.pixelSize: Math.round(16 * Theming.fontMultiplier)
-                    font.variableAxes: Theming.fontAxes(Math.round(16 * Theming.fontMultiplier), 425, 0)
+                    font.pixelSize: Theming.fontSizeNormal
+                    font.variableAxes: Theming.fontAxes(Theming.fontSizeNormal, Theming.fontAxisWeight("regular"), Theming.fontRoundForSize(Theming.fontSizeNormal))
                     color: Theming.surfaceOn
                     placeholderText: "Search settings and pages"
                     placeholderTextColor: Theming.surfaceVariantOn

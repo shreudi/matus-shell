@@ -65,7 +65,7 @@ Item {
 
         font.family: Theming.fontFamily
         font.pixelSize: Theming.fontSizeSmall
-        font.variableAxes: Theming.fontAxes(Theming.fontSizeSmall, 425, 0)
+        font.variableAxes: Theming.fontAxes(Theming.fontSizeSmall, Theming.fontAxisWeight("regular"), Theming.fontRoundForSize(Theming.fontSizeSmall))
         text: "Ag"
     }
 

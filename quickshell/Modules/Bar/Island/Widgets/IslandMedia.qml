@@ -295,7 +295,7 @@ RowLayout {
 
         font.family: Theming.fontFamily
         font.pixelSize: Theming.fontSizeSmall
-        font.variableAxes: Theming.fontAxes(Theming.fontSizeSmall, 500, 0)
+        font.variableAxes: Theming.fontAxes(Theming.fontSizeSmall, Theming.fontAxisWeight("medium"), Theming.fontRoundForSize(Theming.fontSizeSmall))
         font.weight: Theming.fontWeightMedium
     }
 
