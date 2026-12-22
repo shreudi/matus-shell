@@ -2,9 +2,9 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.Core
-import qs.Components.Buttons
 import qs.Components.Rows
 import qs.Modules.Hub.Components
+import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 
 HubPageBase {
     id: root
@@ -46,23 +46,11 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.weather.sun.arc.enabled
     }
 
-    MatusConnectedRow {
-        interactive: false
+    WidgetStyleRow {
         iconName: "blur_on"
         title: "Widget backdrop"
-        subtitle: "Wallpaper, frosted Blur, or solid Material surface"
-        active: true
-
-        rightChildren: [
-            MatusConnectedButton {
-                model: MatusWidgetRegistry.widgetStyleModel
-                currentIndex: MatusWidgetRegistry.widgetStyleIndex(MatusConfig.backgroundWidgets.weather.sun.style)
-                onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.weather.sun.style = MatusWidgetRegistry.widgetStyleModel[index].value
-                    MatusLogger.log("Set", "Sun widget backdrop: " + MatusWidgetRegistry.widgetStyleModel[index].value)
-                }
-            }
-        ]
+        configNode: MatusConfig.backgroundWidgets.weather.sun
+        logLabel: "Sun widget backdrop"
     }
 
     ColorPaletteGrid {

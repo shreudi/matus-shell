@@ -256,7 +256,7 @@ BackgroundWidgetRoot {
                         color: root.heroPanelFill
                     }
 
-                    // Glass-mode hairline separation
+                    // Hairline separation when widget borders are enabled
                     Rectangle {
                         visible: root.cardBorderWidth > 0
                         anchors.right: parent.right

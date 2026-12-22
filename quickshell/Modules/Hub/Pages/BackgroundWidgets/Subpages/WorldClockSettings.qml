@@ -2,11 +2,11 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.Core
-import qs.Components.Buttons
 import qs.Components.Rows
 import qs.Components.Visual
 import qs.Modules.Hub.Components
 import qs.Modules.Bar.Popout.Dashboard.Clock
+import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 
 HubPageBase {
     id: root
@@ -47,24 +47,12 @@ HubPageBase {
         ]
     }
 
-    MatusConnectedRow {
+    WidgetStyleRow {
         visible: MatusConfig.backgroundWidgets.clock.world.enabled
-        interactive: false
         iconName: "blur_on"
         title: "Widget backdrop"
-        subtitle: "Wallpaper, frosted Blur, or solid Material surface"
-        active: true
-
-        rightChildren: [
-            MatusConnectedButton {
-                model: MatusWidgetRegistry.widgetStyleModel
-                currentIndex: MatusWidgetRegistry.widgetStyleIndex(MatusConfig.backgroundWidgets.clock.world.style)
-                onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.clock.world.style = MatusWidgetRegistry.widgetStyleModel[index].value
-                    MatusLogger.log("Set", "World clock backdrop: " + MatusWidgetRegistry.widgetStyleModel[index].value)
-                }
-            }
-        ]
+        configNode: MatusConfig.backgroundWidgets.clock.world
+        logLabel: "World clock backdrop"
     }
 
     ColorPaletteGrid {

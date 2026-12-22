@@ -779,7 +779,7 @@ BackgroundWidgetRoot {
                         Layout.preferredHeight: 36
                         radius: 10
                         color: root.fieldFill
-                        // Focus ring is a functional affordance; idle hairline is glass-only
+                        // Focus ring is a functional affordance; idle hairline follows global border setting
                         border.color: titleInput.activeFocus ? Theming.primary : root.fieldBorderColor
                         border.width: titleInput.activeFocus ? 2 : root.cardBorderWidth
 

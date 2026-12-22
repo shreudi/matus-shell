@@ -207,7 +207,7 @@ Item {
         }
     }
 
-    // Single shared shape-mask wrapper for both glass and blur presets
+    // Single shared shape-mask wrapper for both wallpaper and blur presets
     Component {
         id: maskedBackdrop
 
@@ -238,7 +238,7 @@ Item {
 
                 Loader {
                     anchors.fill: parent
-                    sourceComponent: root._isBlur ? blurContent : glassContent
+                    sourceComponent: root._isBlur ? blurContent : wallpaperContent
                 }
 
                 Rectangle {
@@ -250,15 +250,15 @@ Item {
         }
     }
 
-    // Ambient glass preset content: blurred wallpaper
+    // Ambient wallpaper preset content: blurred wallpaper
     Component {
-        id: glassContent
+        id: wallpaperContent
 
         Item {
             anchors.fill: parent
 
             Image {
-                id: bgSourceGlass
+                id: bgSourceWallpaper
 
                 anchors.fill: parent
                 source: root._wallpaperSource
@@ -271,7 +271,7 @@ Item {
 
             MultiEffect {
                 anchors.fill: parent
-                source: bgSourceGlass
+                source: bgSourceWallpaper
                 blurEnabled: true
                 blur: 1.0
                 saturation: 0.25

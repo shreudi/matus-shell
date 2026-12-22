@@ -5,6 +5,7 @@ import qs.Core
 import qs.Components.Buttons
 import qs.Components.Rows
 import qs.Modules.Hub.Components
+import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 
 HubPageBase {
     id: root
@@ -184,24 +185,10 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.clock.cookie.enabled
     }
 
-    MatusConnectedRow {
+    WidgetStyleRow {
         visible: MatusConfig.backgroundWidgets.clock.cookie.enabled
-        interactive: false
-        iconName: "category"
-        title: "Preset"
-        subtitle: "Wallpaper, frosted Blur, or solid Material surface"
-        active: true
-
-        rightChildren: [
-            MatusConnectedButton {
-                model: MatusWidgetRegistry.widgetStyleModel
-                currentIndex: MatusWidgetRegistry.widgetStyleIndex(MatusConfig.backgroundWidgets.clock.cookie.style)
-                onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.clock.cookie.style = MatusWidgetRegistry.widgetStyleModel[index].value
-                    MatusLogger.log("Set", "Cookie clock preset: " + MatusWidgetRegistry.widgetStyleModel[index].value)
-                }
-            }
-        ]
+        configNode: MatusConfig.backgroundWidgets.clock.cookie
+        logLabel: "Cookie clock preset"
     }
 
     MatusConnectedRow {

@@ -180,7 +180,7 @@ BackgroundWidgetRoot {
         }
     }
 
-    // Multi-style Timer Card Frame: handles Glass, Material, and Blur backgrounds
+    // Multi-style Timer Card Frame: handles Wallpaper, Material, and Blur backgrounds
     component TimerCardFrame: Item {
         id: frame
 

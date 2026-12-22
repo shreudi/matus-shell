@@ -5,6 +5,7 @@ import qs.Core
 import qs.Components.Buttons
 import qs.Components.Rows
 import qs.Modules.Hub.Components
+import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 
 // Expressive resources settings — enable toggle, layout orientation, fill style, and per-shape toggles.
 HubPageBase {
@@ -89,24 +90,10 @@ HubPageBase {
         ]
     }
 
-    MatusConnectedRow {
+    WidgetStyleRow {
         visible: MatusConfig.backgroundWidgets.expressiveResources.enabled
-        interactive: false
-        iconName: "category"
-        title: "Preset"
-        subtitle: "Wallpaper, frosted Blur, or solid Material surface"
-        active: true
-
-        rightChildren: [
-            MatusConnectedButton {
-                model: MatusWidgetRegistry.widgetStyleModel
-                currentIndex: MatusWidgetRegistry.widgetStyleIndex(MatusConfig.backgroundWidgets.expressiveResources.style)
-                onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.expressiveResources.style = MatusWidgetRegistry.widgetStyleModel[index].value
-                    MatusLogger.log("Set", "Expressive resources preset: " + MatusWidgetRegistry.widgetStyleModel[index].value)
-                }
-            }
-        ]
+        configNode: MatusConfig.backgroundWidgets.expressiveResources
+        logLabel: "Expressive resources preset"
     }
 
     HubSectionHeader {

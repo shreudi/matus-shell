@@ -282,7 +282,7 @@ BackgroundWidgetRoot {
         }
     }
 
-    // Ambient Glass Preset: Wallpaper blur + surface tint masked to cookie shape
+    // Ambient Wallpaper Preset: Wallpaper blur + surface tint masked to cookie shape
     Component {
         id: wallpaperContainer
 
@@ -291,7 +291,7 @@ BackgroundWidgetRoot {
 
             // Offscreen cookie shape mask
             MaterialShape {
-                id: cookieGlassMask
+                id: cookieWallpaperMask
 
                 anchors.fill: parent
                 visible: false
@@ -311,19 +311,19 @@ BackgroundWidgetRoot {
                     shadowBlur: 0.6
                 }
 
-                // Glass stack masked to the cookie shape
+                // Wallpaper stack masked to the cookie shape
                 Item {
                     anchors.fill: parent
                     layer.enabled: !root.surfaceHidden && root.visible
                     layer.smooth: true
                     layer.effect: MultiEffect {
                         maskEnabled: true
-                        maskSource: cookieGlassMask
+                        maskSource: cookieWallpaperMask
                         maskSpreadAtMin: 1
                         maskThresholdMin: 0.5
                     }
 
-                    // Content wrapper counter-rotated so glass background stays upright
+                    // Content wrapper counter-rotated so wallpaper background stays upright
                     Item {
                         anchors.centerIn: parent
                         width: Math.ceil(parent.width * 1.5)
@@ -332,7 +332,7 @@ BackgroundWidgetRoot {
 
                         // Ambient blurred wallpaper image source
                         Image {
-                            id: bgSourceGlass
+                            id: bgSourceWallpaper
 
                             anchors.fill: parent
                             source: root.wallpaperSource
@@ -346,7 +346,7 @@ BackgroundWidgetRoot {
                         // MultiEffect GPU ambient blur layer
                         MultiEffect {
                             anchors.fill: parent
-                            source: bgSourceGlass
+                            source: bgSourceWallpaper
                             blurEnabled: true
                             blur: 1.0
                             saturation: 0.25
@@ -361,7 +361,7 @@ BackgroundWidgetRoot {
                             color: Theming.withAlpha(Theming.surfaceContainer, root.wallpaperSource !== "" ? 0.70 : 0.95)
                         }
 
-                        // Glass glare specular gradient overlay
+                        // Wallpaper glare specular gradient overlay
                         Rectangle {
                             anchors.fill: parent
                             gradient: Gradient {

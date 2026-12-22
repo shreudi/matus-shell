@@ -8,6 +8,7 @@ import qs.Components.Rows
 import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Hub.Components
+import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 
 // Media player settings — shared preset/background for every size variant.
 HubPageBase {
@@ -71,23 +72,9 @@ HubPageBase {
         text: "Media Player"
     }
 
-    MatusConnectedRow {
-        interactive: false
-        iconName: "category"
-        title: "Preset"
-        subtitle: "Wallpaper, frosted Blur, or solid Material surface"
-        active: true
-
-        rightChildren: [
-            MatusConnectedButton {
-                model: MatusWidgetRegistry.widgetStyleModel
-                currentIndex: MatusWidgetRegistry.widgetStyleIndex(MatusConfig.backgroundWidgets.media.style)
-                onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.media.style = MatusWidgetRegistry.widgetStyleModel[index].value
-                    MatusLogger.log("Set", "Media preset: " + MatusWidgetRegistry.widgetStyleModel[index].value)
-                }
-            }
-        ]
+    WidgetStyleRow {
+        configNode: MatusConfig.backgroundWidgets.media
+        logLabel: "Media preset"
     }
 
     MatusConnectedRow {

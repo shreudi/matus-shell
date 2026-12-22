@@ -20,14 +20,10 @@ Item {
     property real canvasOffsetX: 0
     property real canvasOffsetY: 0
 
-    readonly property bool _isMaterial: root.widgetRoot.isMaterial
-    readonly property bool _isBlur: root.widgetRoot.isBlur
-    readonly property bool _isWallpaper: root.widgetRoot.isWallpaper
-
     Loader {
         anchors.fill: parent
         active: root.visible
-        sourceComponent: root._isMaterial ? materialBackdrop : (root._isBlur ? blurBackdrop : (root._isWallpaper ? wallpaperBackdrop : null))
+        sourceComponent: root.widgetRoot.isMaterial ? materialBackdrop : (root.widgetRoot.isBlur ? blurBackdrop : (root.widgetRoot.isWallpaper ? wallpaperBackdrop : null))
     }
 
     // Material: flat M3 surface with zero blur/clipping FBOs

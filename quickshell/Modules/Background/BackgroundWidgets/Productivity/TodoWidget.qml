@@ -729,7 +729,7 @@ BackgroundWidgetRoot {
         onClicked: root.toggleQuickAdd()
     }
 
-    // Pill filter chip; hairline border only while inactive in glass mode
+    // Pill filter chip; hairline border when widget borders are enabled
     component TodoFilterChip: Rectangle {
         id: chip
 
@@ -972,7 +972,7 @@ BackgroundWidgetRoot {
         radius: 10
         color: taskCard.isDragging ? root.cardFillDragging : (taskCard.isDone ? root.cardFillDone : (delegateHover.hovered || cardMouse.containsMouse ? root.cardFillHover : root.cardFillIdle))
         opacity: root.dimDoneCard && taskCard.isDone ? 0.55 : 1.0
-        // Style chrome hairline (glass) plus a primary drag-affordance ring while reordering
+        // Optional card hairline plus a primary drag-affordance ring while reordering
         border.width: taskCard.isDragging ? 1.5 : root.cardBorderWidth
         border.color: taskCard.isDragging ? Theming.primary : root.cardBorderColor
         z: taskCard.isDragging ? 100 : 1
