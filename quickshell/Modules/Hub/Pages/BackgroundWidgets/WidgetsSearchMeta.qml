@@ -488,6 +488,99 @@ Singleton {
             configKey: "backgroundWidgets.clock.smooth.showDateAndWeather"
         },
         {
+            route: "widgets/poster-clock",
+            section: "POSTER CLOCK",
+            title: "Poster clock",
+            subtitle: "Tall stacked bold hour and minute digits",
+            keywords: "poster clock enabled tall bold condensed stacked",
+            controlType: "toggle",
+            iconName: "format_bold",
+            configKey: "backgroundWidgets.clock.poster.enabled"
+        },
+        {
+            route: "widgets/poster-clock",
+            section: "POSTER CLOCK",
+            title: "Translucent card",
+            subtitle: "Show a subtle rounded backdrop behind the digits",
+            keywords: "poster clock card backdrop translucent",
+            controlType: "toggle",
+            iconName: "rounded_corner",
+            configKey: "backgroundWidgets.clock.poster.showCard"
+        },
+        {
+            route: "widgets/shape-clock",
+            section: "SHAPE CLOCK",
+            title: "Shape clock",
+            subtitle: "Time and date inside an expressive wavy shape",
+            keywords: "shape clock enabled cookie wavy",
+            controlType: "toggle",
+            iconName: "cookie",
+            configKey: "backgroundWidgets.clock.shape.enabled"
+        },
+        {
+            route: "widgets/shape-clock",
+            section: "SHAPE CLOCK",
+            title: "Widget backdrop",
+            subtitle: "Glass, frosted Blur, or solid Material surface",
+            keywords: "shape clock backdrop style glass material blur",
+            controlType: "option",
+            iconName: "blur_on",
+            configKey: "backgroundWidgets.clock.shape.style",
+            options: ["glass", "material", "blur"]
+        },
+        {
+            route: "widgets/oval-clock",
+            section: "OVAL CLOCK",
+            title: "Oval clock",
+            subtitle: "Circular clock face with a pill time band",
+            keywords: "oval clock enabled circle pill band",
+            controlType: "toggle",
+            iconName: "radio_button_unchecked",
+            configKey: "backgroundWidgets.clock.oval.enabled"
+        },
+        {
+            route: "widgets/oval-clock",
+            section: "OVAL CLOCK",
+            title: "Widget backdrop",
+            subtitle: "Glass, frosted Blur, or solid Material surface",
+            keywords: "oval clock backdrop style glass material blur",
+            controlType: "option",
+            iconName: "blur_on",
+            configKey: "backgroundWidgets.clock.oval.style",
+            options: ["glass", "material", "blur"]
+        },
+        {
+            route: "widgets/stacked-card-clock",
+            section: "STACKED CARD CLOCK",
+            title: "Stacked card clock",
+            subtitle: "Rounded card with stacked hours over minutes and date",
+            keywords: "stacked card clock enabled rounded digits",
+            controlType: "toggle",
+            iconName: "splitscreen",
+            configKey: "backgroundWidgets.clock.stackedCard.enabled"
+        },
+        {
+            route: "widgets/stacked-card-clock",
+            section: "STACKED CARD CLOCK",
+            title: "Widget backdrop",
+            subtitle: "Glass, frosted Blur, or solid Material surface",
+            keywords: "stacked card clock backdrop style glass material blur",
+            controlType: "option",
+            iconName: "blur_on",
+            configKey: "backgroundWidgets.clock.stackedCard.style",
+            options: ["glass", "material", "blur"]
+        },
+        {
+            route: "widgets/world-clock",
+            section: "WORLD CLOCK",
+            title: "World clock",
+            subtitle: "Synced with the Dashboard world clock cities",
+            keywords: "world clock enabled cities timezone offset",
+            controlType: "toggle",
+            iconName: "public",
+            configKey: "backgroundWidgets.clock.world.enabled"
+        },
+        {
             route: "widgets/weather-pill",
             section: "WEATHER PILL",
             title: "Weather pill",

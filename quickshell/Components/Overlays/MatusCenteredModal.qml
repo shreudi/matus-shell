@@ -8,6 +8,7 @@ Item {
     id: root
 
     property var bar: null
+    property var targetScreen: null
     property bool isOpen: false
     property int modalWidth: 400
     property int modalHeight: 400
@@ -34,13 +35,13 @@ Item {
     signal closeFinished
 
     function open() {
-        if (!bar || isOpen)
+        if (isOpen)
+            return
+        const screen = root.bar ? root.bar.screen : (root.targetScreen || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null))
+        if (!screen)
             return
         isOpen = true
         Qt.callLater(function () {
-            const screen = bar.screen
-            if (!screen)
-                return
             panelWindow.screen = screen
             panelWindow.visible = true
             if (contentSlot.children.length > 0)

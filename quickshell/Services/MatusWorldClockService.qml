@@ -244,6 +244,52 @@ Item {
         return String(h).padStart(2, "0") + ":" + m
     }
 
+    function cityShortTimeString(tz: string): string {
+        const offset = root.offsets[tz]
+        if (offset === undefined || offset === null)
+            return "--:--"
+        const d = new Date(root.now.getTime() + offset * 60000)
+        const m = String(d.getUTCMinutes()).padStart(2, "0")
+        const h = d.getUTCHours()
+        if (root.use12hClock)
+            return String(h % 12 || 12) + ":" + m
+        return String(h).padStart(2, "0") + ":" + m
+    }
+
+    function cityDayText(tz: string): string {
+        const offset = root.offsets[tz]
+        if (offset === undefined || offset === null)
+            return ""
+        const there = new Date(root.now.getTime() + offset * 60000)
+        const localDay = Date.UTC(root.now.getFullYear(), root.now.getMonth(), root.now.getDate())
+        const remoteDay = Date.UTC(there.getUTCFullYear(), there.getUTCMonth(), there.getUTCDate())
+        const diffDays = Math.round((remoteDay - localDay) / 86400000)
+        if (diffDays === 0)
+            return "Today"
+        if (diffDays === 1)
+            return "Tomorrow"
+        if (diffDays === -1)
+            return "Yesterday"
+        return there.toLocaleDateString(Qt.locale(), "ddd")
+    }
+
+    function cityOffsetText(tz: string): string {
+        const offset = root.offsets[tz]
+        if (offset === undefined || offset === null)
+            return ""
+        const localOffset = -root.now.getTimezoneOffset()
+        const diffMin = Math.round(offset - localOffset)
+        if (diffMin === 0)
+            return ""
+        const sign = diffMin > 0 ? "+" : "\u2212"
+        const abs = Math.abs(diffMin)
+        const h = Math.floor(abs / 60)
+        const m = abs % 60
+        if (m === 0)
+            return sign + h + " h"
+        return sign + h + " h " + m + " m"
+    }
+
     onCitiesChanged: root.refreshOffsets()
 
     Component.onCompleted: {

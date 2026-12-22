@@ -14,6 +14,7 @@ Item {
     id: root
 
     property var bar: null
+    property var targetScreen: null
     property bool isOpen: false
 
     function open() {
@@ -33,6 +34,7 @@ Item {
             id: modal
 
             bar: root.bar
+            targetScreen: root.targetScreen
             windowNamespace: "matushell:cc:popup"
             modalWidth: Math.round(380 * Theming.paddingMultiplier)
             modalHeight: modalContent.implicitHeight + Theming.spacingXl * 2

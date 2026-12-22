@@ -34,6 +34,35 @@ Item {
     readonly property Component cSmoothClock: Component {
         ClockWidgets.SmoothClock {}
     }
+    readonly property Component cPosterClock: Component {
+        ClockWidgets.PosterClock {
+            widgetScale: 1.0
+        }
+    }
+    readonly property Component cShapeClock: Component {
+        ClockWidgets.ShapeClock {
+            style: MatusConfig.backgroundWidgets.clock.shape.style
+            widgetScale: 1.0
+        }
+    }
+    readonly property Component cOvalClock: Component {
+        ClockWidgets.OvalClock {
+            style: MatusConfig.backgroundWidgets.clock.oval.style
+            widgetScale: 1.0
+        }
+    }
+    readonly property Component cStackedCardClock: Component {
+        ClockWidgets.StackedCardClock {
+            style: MatusConfig.backgroundWidgets.clock.stackedCard.style
+            widgetScale: 1.0
+        }
+    }
+    readonly property Component cWorldClock: Component {
+        ClockWidgets.WorldClock {
+            style: MatusConfig.backgroundWidgets.clock.world.style
+            widgetScale: 1.0
+        }
+    }
     readonly property Component cWeatherPill: Component {
         WeatherWidgets.WeatherPill {
             widgetScale: 1.0
@@ -272,6 +301,31 @@ Item {
         if (id === "clock.smooth")
             return {
                 comp: root.cSmoothClock,
+                props: ({})
+            }
+        if (id === "clock.poster")
+            return {
+                comp: root.cPosterClock,
+                props: ({})
+            }
+        if (id === "clock.shape")
+            return {
+                comp: root.cShapeClock,
+                props: ({})
+            }
+        if (id === "clock.oval")
+            return {
+                comp: root.cOvalClock,
+                props: ({})
+            }
+        if (id === "clock.stackedCard")
+            return {
+                comp: root.cStackedCardClock,
+                props: ({})
+            }
+        if (id === "clock.world")
+            return {
+                comp: root.cWorldClock,
                 props: ({})
             }
         if (id === "weather.pill")

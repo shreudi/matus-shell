@@ -1030,6 +1030,63 @@ Item {
                         property real scale: 1.0
                         property bool showDateAndWeather: true
                     }
+
+                    property JsonObject poster: JsonObject {
+                        property bool enabled: false
+                        property real x: -1
+                        property real y: -1
+                        property real scale: 1.0
+                        property bool showCard: true
+                        property string backgroundColor: "surfaceContainerHigh"
+                        property string textColor: "surfaceOn"
+                    }
+
+                    property JsonObject shape: JsonObject {
+                        property bool enabled: false
+                        property real x: -1
+                        property real y: -1
+                        property real scale: 1.0
+                        property string style: "material"
+                        property string shape: "Cookie9Sided"
+                        property bool showDate: true
+                        property bool showSeconds: false
+                        property string backgroundColor: "primaryContainer"
+                        property string accentColor: "primary"
+                    }
+
+                    property JsonObject oval: JsonObject {
+                        property bool enabled: false
+                        property real x: -1
+                        property real y: -1
+                        property real scale: 1.0
+                        property string style: "material"
+                        property bool showDate: true
+                        property bool showSeconds: false
+                        property string backgroundColor: "primaryContainer"
+                        property string accentColor: "primary"
+                    }
+
+                    property JsonObject stackedCard: JsonObject {
+                        property bool enabled: false
+                        property real x: -1
+                        property real y: -1
+                        property real scale: 1.0
+                        property string style: "material"
+                        property bool showDate: true
+                        property bool showSeconds: false
+                        property string backgroundColor: "primaryContainer"
+                        property string accentColor: "primary"
+                    }
+
+                    property JsonObject world: JsonObject {
+                        property bool enabled: false
+                        property real x: -1
+                        property real y: -1
+                        property real scale: 1.0
+                        property string style: "material"
+                        property string backgroundColor: "primaryContainer"
+                        property string accentColor: "primary"
+                    }
                 }
 
                 property JsonObject atAGlance: JsonObject {

@@ -118,6 +118,46 @@ Singleton {
             configPath: "clock.smooth"
         },
         {
+            id: "clock.poster",
+            name: "Poster Clock",
+            category: "Clocks",
+            icon: "format_bold",
+            settingsRoute: "widgets/poster-clock",
+            configPath: "clock.poster"
+        },
+        {
+            id: "clock.shape",
+            name: "Shape Clock",
+            category: "Clocks",
+            icon: "cookie",
+            settingsRoute: "widgets/shape-clock",
+            configPath: "clock.shape"
+        },
+        {
+            id: "clock.oval",
+            name: "Oval Clock",
+            category: "Clocks",
+            icon: "radio_button_unchecked",
+            settingsRoute: "widgets/oval-clock",
+            configPath: "clock.oval"
+        },
+        {
+            id: "clock.stackedCard",
+            name: "Stacked Card Clock",
+            category: "Clocks",
+            icon: "splitscreen",
+            settingsRoute: "widgets/stacked-card-clock",
+            configPath: "clock.stackedCard"
+        },
+        {
+            id: "clock.world",
+            name: "World Clock",
+            category: "Clocks",
+            icon: "public",
+            settingsRoute: "widgets/world-clock",
+            configPath: "clock.world"
+        },
+        {
             id: "weather.pill",
             name: "Weather Pill",
             category: "Weather",
