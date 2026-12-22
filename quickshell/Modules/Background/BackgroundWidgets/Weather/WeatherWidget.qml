@@ -39,6 +39,8 @@ BackgroundWidgetRoot {
     readonly property color _inkColor: root.isMaterial ? root.bgColorOn : Theming.surfaceOn
     readonly property color _inkDim: Theming.withAlpha(root._inkColor, 0.72)
     readonly property color _inkFaint: Theming.withAlpha(root._inkColor, 0.52)
+    readonly property color _detailBadgeFill: Theming.withAlpha(root.accentColor, root.isMaterial ? 0.22 : 0.28)
+    readonly property color _detailDividerColor: root.isMaterial ? Theming.withAlpha(root._inkColor, 0.28) : Theming.withAlpha(root.accentColor, 0.65)
 
     readonly property bool _hasLiveData: MatusWeatherService.temperature !== "" && MatusWeatherService.temperature !== "--"
     readonly property bool _useSample: root.preview && !root._hasLiveData
@@ -116,7 +118,10 @@ BackgroundWidgetRoot {
     readonly property string _temp: root._useSample ? "19°" : root._bareTemp(MatusWeatherService.temperature)
     readonly property string _feelsLike: root._useSample ? "18°" : root._bareTemp(MatusWeatherService.feelsLike)
     readonly property string _condition: root._useSample ? "Partly cloudy" : (MatusWeatherService.condition || "")
+    readonly property string _description: root._useSample ? "partly cloudy" : ((MatusWeatherService.description || MatusWeatherService.condition || "").toLowerCase())
     readonly property bool _isDay: root._useSample ? true : MatusWeatherService.isDay
+    readonly property string _precipitation: root._useSample ? "0.2 mm" : (MatusWeatherService.precipitation !== "" ? MatusWeatherService.precipitation : "--")
+    readonly property string _cloudCover: root._useSample ? "42%" : (MatusWeatherService.cloudCover !== "" ? MatusWeatherService.cloudCover : "--")
     readonly property string _humidity: root._useSample ? "58%" : (MatusWeatherService.humidity || "--")
     readonly property string _windSpeed: root._useSample ? "11 km/h" : (MatusWeatherService.windSpeed || "--")
     readonly property var _daily: root._useSample ? root._sampleDaily : (MatusWeatherService.dailyForecast || [])
@@ -140,26 +145,30 @@ BackgroundWidgetRoot {
         return out
     }
 
-    readonly property var _facts: [
+    readonly property var _detailLines: [
         {
-            "label": "Feels like",
-            "value": root._feelsLike
+            "text": "Feels like " + root._feelsLike,
+            "alpha": 0.95
         },
         {
-            "label": "High · Low",
-            "value": root._high + " · " + root._low
+            "text": "Low: " + root._low + " | High: " + root._high,
+            "alpha": 0.85
         },
         {
-            "label": "Rain",
-            "value": root._precipProb
+            "text": "Precipitation: " + root._precipitation,
+            "alpha": 0.75
         },
         {
-            "label": "Humidity",
-            "value": root._humidity
+            "text": "Humidity: " + root._humidity,
+            "alpha": 0.75
         },
         {
-            "label": "Wind",
-            "value": root._windSpeed
+            "text": "Clouds: " + root._cloudCover,
+            "alpha": 0.75
+        },
+        {
+            "text": "Wind: " + root._windSpeed,
+            "alpha": 0.75
         }
     ]
 
@@ -241,7 +250,7 @@ BackgroundWidgetRoot {
         if (root.variant === "compact")
             return 196
         if (root.variant === "details")
-            return 340
+            return 420
         if (root.variant === "forecast")
             return 320
         if (root.variant === "hourly")
@@ -252,7 +261,7 @@ BackgroundWidgetRoot {
         if (root.variant === "compact")
             return 96
         if (root.variant === "details")
-            return 204
+            return 224
         if (root.variant === "forecast")
             return 232
         if (root.variant === "hourly")
@@ -555,39 +564,51 @@ BackgroundWidgetRoot {
         }
     }
 
-    // Details: current reading beside 5 metric rows separated by a wavy divider
+    // Details: dashboard-style summary beside wavy divider and stacked detail lines
     Component {
         id: detailsContent
 
         Item {
             id: detail
 
-            readonly property real split: 140
+            readonly property real split: 164
 
             anchors.fill: parent
 
-            // Left column summary
+            // Left column: location, expressive badge, and hero temperature
             Column {
-                x: 20
-                width: detail.split - 34
+                x: 24
+                width: detail.split - 64
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 0
+                spacing: 4
 
                 MatusText {
                     width: parent.width
                     elide: Text.ElideRight
                     text: root._place
                     size: 14
-                    weight: MatusText.Weight.Medium
-                    color: root._inkDim
+                    weight: MatusText.Weight.DemiBold
+                    color: Theming.withAlpha(root._inkColor, 0.85)
                 }
 
-                WeatherIcon {
-                    size: 54
-                    kind: root._currentKind
-                    tint: root.accentColor
-                    cloudColor: root._inkColor
-                    animate: !root.preview
+                Item {
+                    width: 68
+                    height: 68
+
+                    MaterialShape {
+                        anchors.fill: parent
+                        shape: MaterialShape.Shape.Cookie9Sided
+                        color: root._detailBadgeFill
+                    }
+
+                    WeatherIcon {
+                        anchors.centerIn: parent
+                        size: 46
+                        kind: root._currentKind
+                        tint: root.accentColor
+                        cloudColor: root._inkColor
+                        animate: !root.preview
+                    }
                 }
 
                 MatusText {
@@ -599,18 +620,9 @@ BackgroundWidgetRoot {
                             "tnum": 1
                         })
                 }
-
-                MatusText {
-                    width: parent.width
-                    elide: Text.ElideRight
-                    text: root._condition
-                    size: 14
-                    weight: MatusText.Weight.Medium
-                    color: root._inkColor
-                }
             }
 
-            // Static vertical wavy divider
+            // Static vertical wavy divider matching DashboardWeather hero
             MatusWavyDivider {
                 x: detail.split - width / 2
                 anchors.verticalCenter: parent.verticalCenter
@@ -620,48 +632,40 @@ BackgroundWidgetRoot {
                 running: false
                 thickness: 2
                 amplitude: 3
-                frequency: Math.max(1, height / 18)
-                lineColor: Theming.withAlpha(root._inkColor, 0.22)
+                frequency: 6.0
+                lineColor: root._detailDividerColor
             }
 
-            // Right column metric rows
+            // Right column: stacked editorial detail lines mirroring WeatherHeroDetails
             Column {
-                x: detail.split + 18
-                width: detail.width - x - 20
+                x: detail.split + 40
+                width: detail.width - x - 24
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 5
+                spacing: 4
+
+                MatusText {
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: root._description
+                    size: 18
+                    weight: MatusText.Weight.Medium
+                    color: root._inkColor
+                }
 
                 Repeater {
-                    model: root._facts
+                    model: root._detailLines
 
-                    Item {
-                        id: fact
+                    MatusText {
+                        id: detailLine
 
                         required property var modelData
 
                         width: parent.width
-                        height: factValue.implicitHeight
-
-                        MatusText {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: fact.modelData.label
-                            size: 13
-                            weight: MatusText.Weight.Normal
-                            color: root._inkDim
-                        }
-
-                        MatusText {
-                            id: factValue
-
-                            anchors.right: parent.right
-                            text: fact.modelData.value
-                            size: 14
-                            weight: MatusText.Weight.Medium
-                            color: root._inkColor
-                            font.features: ({
-                                    "tnum": 1
-                                })
-                        }
+                        elide: Text.ElideRight
+                        text: detailLine.modelData.text
+                        size: 14
+                        weight: MatusText.Weight.Medium
+                        color: Theming.withAlpha(root._inkColor, detailLine.modelData.alpha)
                     }
                 }
             }
