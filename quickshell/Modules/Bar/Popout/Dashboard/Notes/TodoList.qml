@@ -248,6 +248,10 @@ Rectangle {
                     ScrollBar.vertical: MatusScrollBar {
                         flickable: activeList
                     }
+
+                    MatusTrackpadWheel {
+                        flickable: activeList
+                    }
                 }
             }
 
@@ -310,6 +314,10 @@ Rectangle {
                         task: modelData
                         onRestoreRequested: id => MatusTodoService.restoreTask(id)
                         onDeleteRequested: id => MatusTodoService.permanentlyDeleteTask(id)
+                    }
+
+                    MatusTrackpadWheel {
+                        flickable: trashList
                     }
 
                     ScrollBar.vertical: MatusScrollBar {

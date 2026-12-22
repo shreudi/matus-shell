@@ -66,5 +66,9 @@ Item {
         ScrollBar.vertical: MatusScrollBar {
             flickable: listViewRef
         }
+
+        MatusTrackpadWheel {
+            flickable: listViewRef
+        }
     }
 }

@@ -174,6 +174,10 @@ Item {
         contentWidth: width
         contentHeight: blockColumn.implicitHeight
 
+        MatusTrackpadWheel {
+            flickable: markdownFlickable
+        }
+
         MouseArea {
             anchors.fill: parent
             z: -1

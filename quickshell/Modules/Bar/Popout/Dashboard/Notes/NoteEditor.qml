@@ -332,6 +332,10 @@ Item {
                 contentWidth: width
                 contentHeight: bodyArea.height
 
+                MatusTrackpadWheel {
+                    flickable: bodyScroll
+                }
+
                 Behavior on opacity {
                     MatusAnim {
                         type: MatusAnim.FastEffects

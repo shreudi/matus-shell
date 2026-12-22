@@ -524,6 +524,10 @@ FocusScope {
                 ScrollBar.vertical: MatusScrollBar {
                     flickable: notifListView
                 }
+
+                MatusTrackpadWheel {
+                    flickable: notifListView
+                }
             }
         }
 

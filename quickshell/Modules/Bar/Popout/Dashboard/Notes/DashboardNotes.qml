@@ -370,6 +370,10 @@ Item {
                             ScrollBar.vertical: MatusScrollBar {
                                 flickable: noteFlickable
                             }
+
+                            MatusTrackpadWheel {
+                                flickable: noteFlickable
+                            }
                         }
                     }
 
