@@ -127,7 +127,6 @@ ColumnLayout {
     // Global widget border override
     MatusToggleRow {
         Layout.fillWidth: true
-        last: true
         tone: root.tone
         configKey: "backgroundWidgets.showBorders"
         iconName: "border_outer"
