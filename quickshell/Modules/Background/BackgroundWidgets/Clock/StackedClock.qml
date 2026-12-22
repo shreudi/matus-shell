@@ -11,6 +11,9 @@ import qs.Modules.Background.BackgroundWidgets.Components
 BackgroundWidgetRoot {
     id: root
 
+    property string timeColorRole: root.cfg.timeColor
+    property string labelColorRole: root.cfg.labelColor
+
     readonly property var cfg: MatusConfig.backgroundWidgets.clock.stacked
 
     readonly property bool is12Hour: MatusConfig.services.clock.format.toLowerCase().indexOf("ap") !== -1
@@ -34,9 +37,9 @@ BackgroundWidgetRoot {
 
     readonly property string dayNumber: root.ordinal(now.getDate())
 
-    readonly property color timeColor: Theming.roleColor(root.cfg.timeColor)
+    readonly property color timeColor: Theming.roleColor(root.timeColorRole)
 
-    readonly property color labelColor: Theming.roleColor(root.cfg.labelColor)
+    readonly property color labelColor: Theming.roleColor(root.labelColorRole)
 
     readonly property real contentWidth: dummyContent.implicitWidth
 

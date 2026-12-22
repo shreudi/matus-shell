@@ -9,8 +9,10 @@ import qs.Modules.Background.BackgroundWidgets.Components
 BackgroundWidgetRoot {
     id: root
 
+    property string textColorRole: root.cfg.color
+
     readonly property var cfg: MatusConfig.backgroundWidgets.customText
-    readonly property color textColor: root.cfg.color === "" ? Theming.surfaceOn : Theming.roleColor(root.cfg.color)
+    readonly property color textColor: root.textColorRole === "" ? Theming.surfaceOn : Theming.roleColor(root.textColorRole)
     readonly property string fontStyle: root.cfg.fontStyle || "regular"
 
     widgetScale: MatusConfig.backgroundWidgets.customText.scale ?? 1.0

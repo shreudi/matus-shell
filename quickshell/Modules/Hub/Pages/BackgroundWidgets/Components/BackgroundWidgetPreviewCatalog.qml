@@ -11,7 +11,7 @@ import qs.Modules.Background.BackgroundWidgets.Productivity as ProductivityWidge
 import qs.Modules.Background.BackgroundWidgets.System as SystemWidgets
 import qs.Modules.Background.BackgroundWidgets.Weather as WeatherWidgets
 
-// Live-preview factory for the shared catalog; forces Material backdrop for Hub/drawer legibility while inheriting each widget's live config.
+// Live-preview factory for the shared catalog; pins Material backdrop and default color roles for Hub/drawer consistency while inheriting non-color widget config.
 Item {
     id: root
 
@@ -23,11 +23,15 @@ Item {
     }
     readonly property Component cPixelClock: Component {
         ClockWidgets.PixelClock {
+            softColorRole: "primary"
+            boldColorRole: "inverseSurface"
             widgetScale: 1.0
         }
     }
     readonly property Component cStackedClock: Component {
         ClockWidgets.StackedClock {
+            timeColorRole: "primary"
+            labelColorRole: "inverseSurface"
             widgetScale: 1.0
         }
     }
@@ -36,48 +40,64 @@ Item {
     }
     readonly property Component cPosterClock: Component {
         ClockWidgets.PosterClock {
+            backgroundColorRole: "surface"
+            textColorRole: "inverseSurface"
             widgetScale: 1.0
         }
     }
     readonly property Component cShapeClock: Component {
         ClockWidgets.ShapeClock {
             style: "material"
+            backgroundColorRole: "primaryContainer"
+            accentColorRole: "primary"
             widgetScale: 1.0
         }
     }
     readonly property Component cOvalClock: Component {
         ClockWidgets.OvalClock {
             style: "material"
+            backgroundColorRole: "primaryContainer"
+            accentColorRole: "primary"
             widgetScale: 1.0
         }
     }
     readonly property Component cStackedCardClock: Component {
         ClockWidgets.StackedCardClock {
             style: "material"
+            backgroundColorRole: "primaryContainer"
+            accentColorRole: "primary"
             widgetScale: 1.0
         }
     }
     readonly property Component cWorldClock: Component {
         ClockWidgets.WorldClock {
             style: "material"
+            backgroundColorRole: "primaryContainer"
+            accentColorRole: "primary"
             widgetScale: 1.0
         }
     }
     readonly property Component cWeatherPill: Component {
         WeatherWidgets.WeatherPill {
             style: "material"
+            backgroundColorRole: "primaryContainer"
+            accentColorRole: "primary"
             widgetScale: 1.0
         }
     }
     readonly property Component cWeatherCard: Component {
         WeatherWidgets.WeatherCard {
             style: "material"
+            backgroundColorRole: "primaryContainer"
+            accentColorRole: "primary"
             widgetScale: 1.0
         }
     }
     readonly property Component cWeatherSun: Component {
         WeatherWidgets.SunWidget {
             style: "material"
+            backgroundColorRole: "primaryContainer"
+            accentColorRole: "primary"
             preview: true
             widgetScale: 1.0
         }
@@ -85,8 +105,10 @@ Item {
     readonly property Component cWeatherWidget: Component {
         WeatherWidgets.WeatherWidget {
             style: "material"
-            preview: true
+            backgroundColorRole: "primaryContainer"
+            accentColorRole: "primary"
             widgetScale: 1.0
+            preview: true
         }
     }
     readonly property Component cCalendar: Component {
@@ -105,6 +127,7 @@ Item {
     readonly property Component cVisualiser: Component {
         MediaWidgets.BackgroundVisualiser {
             preview: true
+            colorRole: "inverse"
         }
     }
     readonly property Component cLyrics: Component {
@@ -115,6 +138,7 @@ Item {
             showBackground: true
             backgroundType: "default"
             alignment: "center"
+            invertColors: false
         }
     }
     readonly property Component cTodo: Component {
@@ -153,10 +177,15 @@ Item {
         }
     }
     readonly property Component cAtAGlance: Component {
-        CustomPersonalWidgets.AtAGlance {}
+        CustomPersonalWidgets.AtAGlance {
+            greetingColorRole: "primary"
+            dateColorRole: "inverseSurface"
+            contentColorRole: "inverseSurface"
+        }
     }
     readonly property Component cCustomText: Component {
         CustomPersonalWidgets.CustomTextWidget {
+            textColorRole: ""
             widgetScale: 1.0
         }
     }

@@ -11,6 +11,9 @@ import qs.Modules.Background.BackgroundWidgets.Components
 BackgroundWidgetRoot {
     id: root
 
+    property string softColorRole: MatusConfig.backgroundWidgets.clock.pixel.softColor
+    property string boldColorRole: MatusConfig.backgroundWidgets.clock.pixel.boldColor
+
     readonly property bool isVertical: MatusConfig.backgroundWidgets.clock.pixel.orientation === "vertical"
 
     readonly property bool is12Hour: MatusConfig.services.clock.format.toLowerCase().indexOf("ap") !== -1
@@ -43,9 +46,9 @@ BackgroundWidgetRoot {
 
     readonly property string glyphBottomRight: root.minuteStr.charAt(1)
 
-    readonly property color tintSoft: Theming.roleColor(MatusConfig.backgroundWidgets.clock.pixel.softColor)
+    readonly property color tintSoft: Theming.roleColor(root.softColorRole)
 
-    readonly property color tintBold: Theming.roleColor(MatusConfig.backgroundWidgets.clock.pixel.boldColor)
+    readonly property color tintBold: Theming.roleColor(root.boldColorRole)
 
     readonly property bool useTitan: MatusConfig.backgroundWidgets.clock.pixel.font === "titan"
 
