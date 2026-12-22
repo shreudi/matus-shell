@@ -252,6 +252,9 @@ BackgroundWidgetRoot {
             return 188
         return 168
     }
+    style: MatusConfig.backgroundWidgets.weather.widget.style || "material"
+    backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
+    accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
     width: implicitWidth
     height: implicitHeight
 

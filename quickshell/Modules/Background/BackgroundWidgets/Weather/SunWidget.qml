@@ -76,8 +76,9 @@ BackgroundWidgetRoot {
         return m === 0 ? h + " h" : h + " h " + m + " min"
     }
 
-    backgroundColorRole: "tertiaryContainer"
-    accentColorRole: "tertiary"
+    style: MatusConfig.backgroundWidgets.weather.sun.style || "material"
+    backgroundColorRole: MatusConfig.backgroundWidgets.weather.sun.backgroundColor
+    accentColorRole: MatusConfig.backgroundWidgets.weather.sun.accentColor
     implicitWidth: root.variant === "arc" ? 320 : root.cellWidth2
     implicitHeight: root.variant === "compact" ? 88 : (root.variant === "arc" ? 196 : 176)
     width: implicitWidth

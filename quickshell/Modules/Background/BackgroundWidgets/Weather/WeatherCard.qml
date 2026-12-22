@@ -53,6 +53,9 @@ BackgroundWidgetRoot {
 
     readonly property bool isExpanded: root.sizeMode === "2x3"
 
+    style: MatusConfig.backgroundWidgets.weather.card.style || "material"
+    backgroundColorRole: MatusConfig.backgroundWidgets.weather.card.backgroundColor
+    accentColorRole: MatusConfig.backgroundWidgets.weather.card.accentColor
     implicitWidth: root.snapWidth3
     implicitHeight: root.cardHeight
     width: implicitWidth

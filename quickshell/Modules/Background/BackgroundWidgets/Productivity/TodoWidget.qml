@@ -208,6 +208,7 @@ BackgroundWidgetRoot {
         return true
     }
 
+    style: MatusConfig.backgroundWidgets.todo.style || "material"
     implicitWidth: widgetWidth
     implicitHeight: widgetHeight
     width: implicitWidth

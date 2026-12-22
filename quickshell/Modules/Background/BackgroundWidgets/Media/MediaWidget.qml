@@ -15,7 +15,7 @@ BackgroundWidgetRoot {
     id: root
 
     property string sizeMode: "1x3"
-    property string backgroundMode: "art"
+    property string backgroundMode: MatusConfig.backgroundWidgets.media.backgroundMode || "art"
     property string coverShape: "Cookie9Sided"
     // Catalog previews: hide real album art behind the music-note fallback
     property bool preview: false
@@ -77,6 +77,7 @@ BackgroundWidgetRoot {
             root.player.position = seconds
     }
 
+    style: MatusConfig.backgroundWidgets.media.style || "material"
     implicitWidth: _widgetWidth
     implicitHeight: _widgetHeight
     width: implicitWidth

@@ -158,6 +158,7 @@ BackgroundWidgetRoot {
         Hyprland.dispatch("hl.dsp.global('matushell:lock')")
     }
 
+    style: MatusConfig.backgroundWidgets.usercard.style || "material"
     implicitWidth: widgetWidth
     implicitHeight: widgetHeight
     width: implicitWidth

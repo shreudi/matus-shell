@@ -198,6 +198,7 @@ BackgroundWidgetRoot {
         return "Untitled note"
     }
 
+    style: MatusConfig.backgroundWidgets.notes.style || "material"
     implicitWidth: widgetWidth
     implicitHeight: widgetHeight
     width: implicitWidth

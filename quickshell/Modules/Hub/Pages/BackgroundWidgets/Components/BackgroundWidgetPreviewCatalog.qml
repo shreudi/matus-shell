@@ -11,13 +11,12 @@ import qs.Modules.Background.BackgroundWidgets.Productivity as ProductivityWidge
 import qs.Modules.Background.BackgroundWidgets.System as SystemWidgets
 import qs.Modules.Background.BackgroundWidgets.Weather as WeatherWidgets
 
-// Live-preview factory for the shared catalog; shortcut: previews force only exposed props.
+// Live-preview factory for the shared catalog; widgets inherit their own live MatusConfig style/colors.
 Item {
     id: root
 
     readonly property Component cCookieClock: Component {
         ClockWidgets.CookieClock {
-            style: "material"
             widgetScale: 1.0
         }
     }
@@ -41,25 +40,21 @@ Item {
     }
     readonly property Component cShapeClock: Component {
         ClockWidgets.ShapeClock {
-            style: MatusConfig.backgroundWidgets.clock.shape.style
             widgetScale: 1.0
         }
     }
     readonly property Component cOvalClock: Component {
         ClockWidgets.OvalClock {
-            style: MatusConfig.backgroundWidgets.clock.oval.style
             widgetScale: 1.0
         }
     }
     readonly property Component cStackedCardClock: Component {
         ClockWidgets.StackedCardClock {
-            style: MatusConfig.backgroundWidgets.clock.stackedCard.style
             widgetScale: 1.0
         }
     }
     readonly property Component cWorldClock: Component {
         ClockWidgets.WorldClock {
-            style: MatusConfig.backgroundWidgets.clock.world.style
             widgetScale: 1.0
         }
     }
@@ -70,38 +65,28 @@ Item {
     }
     readonly property Component cWeatherCard: Component {
         WeatherWidgets.WeatherCard {
-            style: "material"
             widgetScale: 1.0
         }
     }
     readonly property Component cWeatherSun: Component {
         WeatherWidgets.SunWidget {
-            style: MatusConfig.backgroundWidgets.weather.sun.style
-            backgroundColorRole: MatusConfig.backgroundWidgets.weather.sun.backgroundColor
-            accentColorRole: MatusConfig.backgroundWidgets.weather.sun.accentColor
             preview: true
             widgetScale: 1.0
         }
     }
     readonly property Component cWeatherWidget: Component {
         WeatherWidgets.WeatherWidget {
-            style: MatusConfig.backgroundWidgets.weather.widget.style
-            backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
-            accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
             preview: true
             widgetScale: 1.0
         }
     }
     readonly property Component cCalendar: Component {
         CalendarWidgets.CalendarWidget {
-            style: "material"
             widgetScale: 1.0
         }
     }
     readonly property Component cMedia: Component {
         MediaWidgets.MediaWidget {
-            style: "material"
-            backgroundMode: "art"
             preview: true
             widgetScale: 1.0
         }
@@ -123,26 +108,22 @@ Item {
     }
     readonly property Component cTodo: Component {
         ProductivityWidgets.TodoWidget {
-            style: "material"
             widgetScale: 1.0
         }
     }
     readonly property Component cNotes: Component {
         ProductivityWidgets.NotesWidget {
-            style: "material"
             widgetScale: 1.0
         }
     }
     readonly property Component cTimers: Component {
         ProductivityWidgets.TimersWidget {
-            style: "material"
             vertical: false
             widgetScale: 1.0
         }
     }
     readonly property Component cResources: Component {
         SystemWidgets.ResourcesWidget {
-            style: "material"
             vertical: false
             cardType: "cpu"
             widgetScale: 1.0
@@ -165,7 +146,6 @@ Item {
     }
     readonly property Component cUserCard: Component {
         CustomPersonalWidgets.UserCardWidget {
-            style: "material"
             preview: true
             widgetScale: 1.0
         }

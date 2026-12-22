@@ -186,6 +186,7 @@ BackgroundWidgetRoot {
         return matrix[0] || []
     }
 
+    style: MatusConfig.backgroundWidgets.calendar.style || "material"
     implicitWidth: widgetWidth
     implicitHeight: widgetHeight
     width: implicitWidth
