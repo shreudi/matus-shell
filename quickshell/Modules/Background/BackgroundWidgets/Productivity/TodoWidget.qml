@@ -1014,6 +1014,10 @@ BackgroundWidgetRoot {
                 flickable: listView
             }
 
+            MatusTrackpadWheel {
+                flickable: listView
+            }
+
             Connections {
                 function onFilterChanged() {
                     listView.contentY = 0

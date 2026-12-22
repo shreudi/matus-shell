@@ -156,6 +156,7 @@ Rectangle {
             clip: true
             section.property: "savedSection"
             section.criteria: ViewSection.FullString
+
             section.delegate: Item {
                 id: sectionHeader
 
@@ -183,6 +184,7 @@ Rectangle {
             }
 
             layer.enabled: visible && contentHeight > height
+
             layer.effect: MatusFadeEffect {
                 view: networkList
                 fadeTop: false
@@ -290,6 +292,10 @@ Rectangle {
                         }
                     }
                 }
+            }
+
+            MatusTrackpadWheel {
+                flickable: networkList
             }
         }
 

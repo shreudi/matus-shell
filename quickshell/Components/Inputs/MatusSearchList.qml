@@ -183,6 +183,10 @@ Item {
                     onClicked: root.entrySelected(optionRow.modelData)
                 }
             }
+
+            MatusTrackpadWheel {
+                flickable: optionList
+            }
         }
     }
 

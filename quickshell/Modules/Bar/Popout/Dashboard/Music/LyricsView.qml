@@ -451,6 +451,10 @@ Item {
             blocking: false
             onWheel: root.browse()
         }
+
+        MatusTrackpadWheel {
+            flickable: transcript
+        }
     }
 
     // Unsynced lyrics header hint

@@ -24,4 +24,9 @@ Flickable {
         fadeLeft: root.fadeLeft
         fadeRight: root.fadeRight
     }
+
+    MatusTrackpadWheel {
+        flickable: root
+        enabled: root.interactive && root.orientation === Qt.Vertical
+    }
 }

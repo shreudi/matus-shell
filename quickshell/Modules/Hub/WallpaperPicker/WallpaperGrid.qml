@@ -70,4 +70,8 @@ GridView {
         z: 10
         flickable: root
     }
+
+    MatusTrackpadWheel {
+        flickable: root
+    }
 }

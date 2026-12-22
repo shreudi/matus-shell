@@ -768,6 +768,10 @@ BackgroundWidgetRoot {
                         ScrollBar.vertical: MatusScrollBar {
                             flickable: notesListView
                         }
+
+                        MatusTrackpadWheel {
+                            flickable: notesListView
+                        }
                     }
 
                     // Empty State
@@ -1005,6 +1009,10 @@ BackgroundWidgetRoot {
                             }
 
                             ScrollBar.vertical: MatusScrollBar {
+                                flickable: bodyScroll
+                            }
+
+                            MatusTrackpadWheel {
                                 flickable: bodyScroll
                             }
                         }
