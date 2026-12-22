@@ -26,22 +26,7 @@ HubPageBase {
         }
     ]
 
-    readonly property var _styleModel: [
-        {
-            "text": "Wallpaper",
-            "value": "wallpaper"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        }
-    ]
-
-    readonly property bool _isWallpaper: (MatusConfig.backgroundWidgets.media.style || "material") === "wallpaper"
+    readonly property bool _isWallpaper: MatusWidgetRegistry.normalizeWidgetStyle(MatusConfig.backgroundWidgets.media.style) === "wallpaper"
     readonly property string _currentShape: MatusConfig.backgroundWidgets.media.shape.shape || "Cookie9Sided"
     readonly property var _shapeModel: MatusWidgetRegistry.imageShapes.filter(s => s.value !== "Rounded")
 
@@ -67,15 +52,6 @@ HubPageBase {
                 return model[i].text
         }
         return model.length > 0 ? model[0].text : s
-    }
-
-    function _styleIndex() {
-        var s = MatusConfig.backgroundWidgets.media.style || "material"
-        for (let i = 0; i < _styleModel.length; i++) {
-            if (_styleModel[i].value === s)
-                return i
-        }
-        return 1
     }
 
     function _backgroundIndex() {
@@ -104,11 +80,11 @@ HubPageBase {
 
         rightChildren: [
             MatusConnectedButton {
-                model: root._styleModel
-                currentIndex: root._styleIndex()
+                model: MatusWidgetRegistry.widgetStyleModel
+                currentIndex: MatusWidgetRegistry.widgetStyleIndex(MatusConfig.backgroundWidgets.media.style)
                 onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.media.style = root._styleModel[index].value
-                    MatusLogger.log("Set", "Media preset: " + root._styleModel[index].value)
+                    MatusConfig.backgroundWidgets.media.style = MatusWidgetRegistry.widgetStyleModel[index].value
+                    MatusLogger.log("Set", "Media preset: " + MatusWidgetRegistry.widgetStyleModel[index].value)
                 }
             }
         ]

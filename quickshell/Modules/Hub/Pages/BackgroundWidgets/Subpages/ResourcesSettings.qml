@@ -28,21 +28,6 @@ HubPageBase {
         }
     ]
 
-    readonly property var _styleModel: [
-        {
-            "text": "Wallpaper",
-            "value": "wallpaper"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        }
-    ]
-
     function _fillModeIndex() {
         var mode = MatusConfig.backgroundWidgets.resources.fillMode || "wave"
         for (let i = 0; i < _fillModeModel.length; i++) {
@@ -50,15 +35,6 @@ HubPageBase {
                 return i
         }
         return 0
-    }
-
-    function _styleIndex() {
-        var s = MatusConfig.backgroundWidgets.resources.style || "material"
-        for (let i = 0; i < _styleModel.length; i++) {
-            if (_styleModel[i].value === s)
-                return i
-        }
-        return 1
     }
 
     title: "System Resources Settings"
@@ -128,11 +104,11 @@ HubPageBase {
 
         rightChildren: [
             MatusConnectedButton {
-                model: root._styleModel
-                currentIndex: root._styleIndex()
+                model: MatusWidgetRegistry.widgetStyleModel
+                currentIndex: MatusWidgetRegistry.widgetStyleIndex(MatusConfig.backgroundWidgets.resources.style)
                 onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.resources.style = root._styleModel[index].value
-                    MatusLogger.log("Set", "Resources preset: " + root._styleModel[index].value)
+                    MatusConfig.backgroundWidgets.resources.style = MatusWidgetRegistry.widgetStyleModel[index].value
+                    MatusLogger.log("Set", "Resources preset: " + MatusWidgetRegistry.widgetStyleModel[index].value)
                 }
             }
         ]

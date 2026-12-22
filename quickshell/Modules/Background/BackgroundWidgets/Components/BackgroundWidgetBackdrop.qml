@@ -10,21 +10,23 @@ import qs.Components.Visual
 Item {
     id: root
 
-    required property var widgetRoot
+    required property BackgroundWidgetRoot widgetRoot
     property real radius: 26
-    property color materialColor: root.widgetRoot ? root.widgetRoot.bgColor : Theming.primaryContainer
-    property string wallpaperSource: root.widgetRoot ? root.widgetRoot.wallpaperSource : ""
-    property real borderWidth: root.widgetRoot ? root.widgetRoot.cardBorderWidth : 0
-    property color borderColor: root.widgetRoot ? root.widgetRoot.cardBorderColor : "transparent"
+    property color materialColor: root.widgetRoot.bgColor
+    property string wallpaperSource: root.widgetRoot.wallpaperSource
+    property bool cacheWallpaper: true
+    property real borderWidth: root.widgetRoot.cardBorderWidth
+    property color borderColor: root.widgetRoot.cardBorderColor
     property real canvasOffsetX: 0
     property real canvasOffsetY: 0
 
-    readonly property bool _isMaterial: root.widgetRoot ? root.widgetRoot.isMaterial : true
-    readonly property bool _isBlur: root.widgetRoot ? root.widgetRoot.isBlur : false
-    readonly property bool _isWallpaper: root.widgetRoot ? root.widgetRoot.isWallpaper : false
+    readonly property bool _isMaterial: root.widgetRoot.isMaterial
+    readonly property bool _isBlur: root.widgetRoot.isBlur
+    readonly property bool _isWallpaper: root.widgetRoot.isWallpaper
 
     Loader {
         anchors.fill: parent
+        active: root.visible
         sourceComponent: root._isMaterial ? materialBackdrop : (root._isBlur ? blurBackdrop : (root._isWallpaper ? wallpaperBackdrop : null))
     }
 
@@ -51,11 +53,11 @@ Item {
             MatusDitherBlur {
                 anchors.fill: parent
                 cornerRadius: root.radius
-                canvasX: root.widgetRoot ? (root.widgetRoot.visualCanvasX + root.canvasOffsetX * root.widgetRoot.effectiveScale) : 0
-                canvasY: root.widgetRoot ? (root.widgetRoot.visualCanvasY + root.canvasOffsetY * root.widgetRoot.effectiveScale) : 0
-                screenWidth: root.widgetRoot ? root.widgetRoot.screenWidth : 1920
-                screenHeight: root.widgetRoot ? root.widgetRoot.screenHeight : 1080
-                visualScale: root.widgetRoot ? root.widgetRoot.effectiveScale : 1.0
+                canvasX: root.widgetRoot.visualCanvasX + root.canvasOffsetX * root.widgetRoot.effectiveScale
+                canvasY: root.widgetRoot.visualCanvasY + root.canvasOffsetY * root.widgetRoot.effectiveScale
+                screenWidth: root.widgetRoot.screenWidth
+                screenHeight: root.widgetRoot.screenHeight
+                visualScale: root.widgetRoot.effectiveScale
             }
 
             Rectangle {
@@ -86,7 +88,7 @@ Item {
                 sourceSize: Qt.size(480, 240)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
-                cache: true
+                cache: root.cacheWallpaper
                 visible: false
             }
 

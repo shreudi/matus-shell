@@ -9,31 +9,7 @@ import qs.Modules.Hub.Components
 HubPageBase {
     id: root
 
-    readonly property var _backdropModel: [
-        {
-            "text": "Wallpaper",
-            "value": "wallpaper"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        }
-    ]
-
     readonly property bool _cardMaterialMode: MatusConfig.backgroundWidgets.weather.card.style === "material"
-
-    function _cardBackdropIndex() {
-        var s = MatusConfig.backgroundWidgets.weather.card.style || "material"
-        for (let i = 0; i < root._backdropModel.length; i++) {
-            if (root._backdropModel[i].value === s)
-                return i
-        }
-        return 1
-    }
 
     title: "Weather Card Settings"
     isSubPage: true
@@ -52,11 +28,11 @@ HubPageBase {
 
         rightChildren: [
             MatusConnectedButton {
-                model: root._backdropModel
-                currentIndex: root._cardBackdropIndex()
+                model: MatusWidgetRegistry.widgetStyleModel
+                currentIndex: MatusWidgetRegistry.widgetStyleIndex(MatusConfig.backgroundWidgets.weather.card.style)
                 onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.weather.card.style = root._backdropModel[index].value
-                    MatusLogger.log("Set", "Weather card backdrop: " + root._backdropModel[index].value)
+                    MatusConfig.backgroundWidgets.weather.card.style = MatusWidgetRegistry.widgetStyleModel[index].value
+                    MatusLogger.log("Set", "Weather card backdrop: " + MatusWidgetRegistry.widgetStyleModel[index].value)
                 }
             }
         ]

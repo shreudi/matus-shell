@@ -9,31 +9,7 @@ import qs.Modules.Hub.Components
 HubPageBase {
     id: root
 
-    readonly property var _backdropModel: [
-        {
-            "text": "Wallpaper",
-            "value": "wallpaper"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        }
-    ]
-
     readonly property bool _materialMode: MatusConfig.backgroundWidgets.clock.shape.style === "material"
-
-    function _backdropIndex(): int {
-        const s = MatusConfig.backgroundWidgets.clock.shape.style || "material"
-        for (let i = 0; i < root._backdropModel.length; i++) {
-            if (root._backdropModel[i].value === s)
-                return i
-        }
-        return 1
-    }
 
     title: "Shape Clock Settings"
     isSubPage: true
@@ -82,11 +58,11 @@ HubPageBase {
 
         rightChildren: [
             MatusConnectedButton {
-                model: root._backdropModel
-                currentIndex: root._backdropIndex()
+                model: MatusWidgetRegistry.widgetStyleModel
+                currentIndex: MatusWidgetRegistry.widgetStyleIndex(MatusConfig.backgroundWidgets.clock.shape.style)
                 onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.clock.shape.style = root._backdropModel[index].value
-                    MatusLogger.log("Set", "Shape clock backdrop: " + root._backdropModel[index].value)
+                    MatusConfig.backgroundWidgets.clock.shape.style = MatusWidgetRegistry.widgetStyleModel[index].value
+                    MatusLogger.log("Set", "Shape clock backdrop: " + MatusWidgetRegistry.widgetStyleModel[index].value)
                 }
             }
         ]

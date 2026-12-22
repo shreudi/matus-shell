@@ -208,6 +208,7 @@ BackgroundWidgetRoot {
         widgetRoot: root
         radius: root.cardRadius
         wallpaperSource: root.effectiveBgSource
+        cacheWallpaper: root.backgroundMode === "wallpaper"
     }
 
     // Shared size-mode content loader, driven by root.state

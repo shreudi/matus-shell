@@ -138,7 +138,9 @@ BackgroundWidgetRoot {
                         return materialContainer
                     if (root.isBlur)
                         return blurContainer
-                    return wallpaperContainer
+                    if (root.isWallpaper)
+                        return wallpaperContainer
+                    return null
                 }
             }
         }

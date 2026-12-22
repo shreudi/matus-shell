@@ -33,7 +33,7 @@ Item {
     property color accentColor: Theming.primary
     property color valueColor: Theming.primaryContainerOn
 
-    readonly property string _normalizedStyle: root.style === "glass" ? "wallpaper" : root.style
+    readonly property string _normalizedStyle: MatusWidgetRegistry.normalizeWidgetStyle(root.style)
     readonly property bool _isMaterial: root._normalizedStyle === "material"
     readonly property bool _isWallpaper: root._normalizedStyle === "wallpaper"
     readonly property bool _isBlur: root._normalizedStyle === "blur"

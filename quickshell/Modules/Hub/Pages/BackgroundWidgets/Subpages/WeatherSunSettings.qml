@@ -9,31 +9,7 @@ import qs.Modules.Hub.Components
 HubPageBase {
     id: root
 
-    readonly property var _backdropModel: [
-        {
-            "text": "Wallpaper",
-            "value": "wallpaper"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        }
-    ]
-
     readonly property bool _sunMaterialMode: MatusConfig.backgroundWidgets.weather.sun.style === "material"
-
-    function _sunBackdropIndex(): int {
-        var s = MatusConfig.backgroundWidgets.weather.sun.style || "material"
-        for (let i = 0; i < root._backdropModel.length; i++) {
-            if (root._backdropModel[i].value === s)
-                return i
-        }
-        return 1
-    }
 
     title: "Sun & Daylight Settings"
     isSubPage: true
@@ -79,11 +55,11 @@ HubPageBase {
 
         rightChildren: [
             MatusConnectedButton {
-                model: root._backdropModel
-                currentIndex: root._sunBackdropIndex()
+                model: MatusWidgetRegistry.widgetStyleModel
+                currentIndex: MatusWidgetRegistry.widgetStyleIndex(MatusConfig.backgroundWidgets.weather.sun.style)
                 onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.weather.sun.style = root._backdropModel[index].value
-                    MatusLogger.log("Set", "Sun widget backdrop: " + root._backdropModel[index].value)
+                    MatusConfig.backgroundWidgets.weather.sun.style = MatusWidgetRegistry.widgetStyleModel[index].value
+                    MatusLogger.log("Set", "Sun widget backdrop: " + MatusWidgetRegistry.widgetStyleModel[index].value)
                 }
             }
         ]

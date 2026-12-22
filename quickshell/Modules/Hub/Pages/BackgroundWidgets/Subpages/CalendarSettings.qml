@@ -10,30 +10,6 @@ import qs.Modules.Hub.Components
 HubPageBase {
     id: root
 
-    readonly property var _styleModel: [
-        {
-            "text": "Wallpaper",
-            "value": "wallpaper"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        }
-    ]
-
-    function _styleIndex() {
-        var s = MatusConfig.backgroundWidgets.calendar.style || "material"
-        for (let i = 0; i < _styleModel.length; i++) {
-            if (_styleModel[i].value === s)
-                return i
-        }
-        return 1
-    }
-
     title: "Calendar Settings"
     isSubPage: true
 
@@ -51,11 +27,11 @@ HubPageBase {
 
         rightChildren: [
             MatusConnectedButton {
-                model: root._styleModel
-                currentIndex: root._styleIndex()
+                model: MatusWidgetRegistry.widgetStyleModel
+                currentIndex: MatusWidgetRegistry.widgetStyleIndex(MatusConfig.backgroundWidgets.calendar.style)
                 onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.calendar.style = root._styleModel[index].value
-                    MatusLogger.log("Set", "Calendar preset: " + root._styleModel[index].value)
+                    MatusConfig.backgroundWidgets.calendar.style = MatusWidgetRegistry.widgetStyleModel[index].value
+                    MatusLogger.log("Set", "Calendar preset: " + MatusWidgetRegistry.widgetStyleModel[index].value)
                 }
             }
         ]

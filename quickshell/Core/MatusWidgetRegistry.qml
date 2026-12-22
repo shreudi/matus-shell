@@ -8,6 +8,22 @@ import qs.Core
 Singleton {
     id: root
 
+    // Shared preset style options for styleable background widgets
+    readonly property var widgetStyleModel: [
+        {
+            "text": "Wallpaper",
+            "value": "wallpaper"
+        },
+        {
+            "text": "Material",
+            "value": "material"
+        },
+        {
+            "text": "Blur",
+            "value": "blur"
+        }
+    ]
+
     // Curated material shapes offered as custom-image widgets (Images category)
     readonly property var imageShapes: [
         {
@@ -664,6 +680,20 @@ Singleton {
         node.images = (node.images || []).concat([seed])
         node.enabled = true
         MatusLogger.log("Set", "Custom image added (" + shape + ")")
+    }
+
+    function normalizeWidgetStyle(style) {
+        var s = style || "material"
+        return s === "glass" ? "wallpaper" : s
+    }
+
+    function widgetStyleIndex(style) {
+        var s = root.normalizeWidgetStyle(style)
+        for (var i = 0; i < root.widgetStyleModel.length; i++) {
+            if (root.widgetStyleModel[i].value === s)
+                return i
+        }
+        return 1
     }
 
     function removeAll() {

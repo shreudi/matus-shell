@@ -9,31 +9,7 @@ import qs.Modules.Hub.Components
 HubPageBase {
     id: root
 
-    readonly property var _backdropModel: [
-        {
-            "text": "Wallpaper",
-            "value": "wallpaper"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        }
-    ]
-
     readonly property bool _materialMode: MatusConfig.backgroundWidgets.clock.oval.style === "material"
-
-    function _backdropIndex(): int {
-        const s = MatusConfig.backgroundWidgets.clock.oval.style || "material"
-        for (let i = 0; i < root._backdropModel.length; i++) {
-            if (root._backdropModel[i].value === s)
-                return i
-        }
-        return 1
-    }
 
     title: "Oval Clock Settings"
     isSubPage: true
@@ -82,11 +58,11 @@ HubPageBase {
 
         rightChildren: [
             MatusConnectedButton {
-                model: root._backdropModel
-                currentIndex: root._backdropIndex()
+                model: MatusWidgetRegistry.widgetStyleModel
+                currentIndex: MatusWidgetRegistry.widgetStyleIndex(MatusConfig.backgroundWidgets.clock.oval.style)
                 onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.clock.oval.style = root._backdropModel[index].value
-                    MatusLogger.log("Set", "Oval clock backdrop: " + root._backdropModel[index].value)
+                    MatusConfig.backgroundWidgets.clock.oval.style = MatusWidgetRegistry.widgetStyleModel[index].value
+                    MatusLogger.log("Set", "Oval clock backdrop: " + MatusWidgetRegistry.widgetStyleModel[index].value)
                 }
             }
         ]

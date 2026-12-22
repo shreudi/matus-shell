@@ -10,30 +10,6 @@ import qs.Modules.Hub.Components
 HubPageBase {
     id: root
 
-    readonly property var _presetModel: [
-        {
-            "text": "Wallpaper",
-            "value": "wallpaper"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        }
-    ]
-
-    function _presetIndex() {
-        var s = MatusConfig.backgroundWidgets.timers.style || "material"
-        for (let i = 0; i < _presetModel.length; i++) {
-            if (_presetModel[i].value === s)
-                return i
-        }
-        return 1
-    }
-
     title: "Productivity Timers Settings"
     isSubPage: true
 
@@ -61,11 +37,11 @@ HubPageBase {
 
         rightChildren: [
             MatusConnectedButton {
-                model: root._presetModel
-                currentIndex: root._presetIndex()
+                model: MatusWidgetRegistry.widgetStyleModel
+                currentIndex: MatusWidgetRegistry.widgetStyleIndex(MatusConfig.backgroundWidgets.timers.style)
                 onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.timers.style = root._presetModel[index].value
-                    MatusLogger.log("Set", "Timers preset: " + root._presetModel[index].value)
+                    MatusConfig.backgroundWidgets.timers.style = MatusWidgetRegistry.widgetStyleModel[index].value
+                    MatusLogger.log("Set", "Timers preset: " + MatusWidgetRegistry.widgetStyleModel[index].value)
                 }
             }
         ]

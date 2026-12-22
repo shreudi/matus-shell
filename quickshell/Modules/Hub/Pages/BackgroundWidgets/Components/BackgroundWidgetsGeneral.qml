@@ -12,24 +12,12 @@ ColumnLayout {
 
     property var tone: null
 
-    readonly property var _globalStyleModel: [
-        {
-            "text": "Wallpaper",
-            "value": "wallpaper"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        },
+    readonly property var _globalStyleModel: MatusWidgetRegistry.widgetStyleModel.concat([
         {
             "text": "Custom",
             "value": "custom"
         }
-    ]
+    ])
 
     // Holds the selector on the target preset while batch config writes land,
     // so the highlight does not flap through "Custom" after intermediate writes.
@@ -41,17 +29,13 @@ ColumnLayout {
         return [bw.clock.cookie, bw.clock.shape, bw.clock.oval, bw.clock.stackedCard, bw.clock.world, bw.weather.card, bw.weather.pill, bw.weather.sun, bw.weather.widget, bw.calendar, bw.todo, bw.notes, bw.timers, bw.resources, bw.usercard, bw.media]
     }
 
-    function _normalizeStyle(s) {
-        return s === "glass" ? "wallpaper" : s
-    }
-
     function _globalStyleIndex() {
         if (root._applyingGlobalStyle)
             return root._pendingGlobalStyleIndex
         var nodes = root._styledNodes()
-        var first = root._normalizeStyle(nodes[0].style)
+        var first = MatusWidgetRegistry.normalizeWidgetStyle(nodes[0].style)
         for (var i = 1; i < nodes.length; i++) {
-            if (root._normalizeStyle(nodes[i].style) !== first)
+            if (MatusWidgetRegistry.normalizeWidgetStyle(nodes[i].style) !== first)
                 return root._globalStyleModel.length - 1
         }
         for (var j = 0; j < root._globalStyleModel.length; j++) {

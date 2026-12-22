@@ -23,21 +23,6 @@ HubPageBase {
         }
     ]
 
-    readonly property var _styleModel: [
-        {
-            "text": "Wallpaper",
-            "value": "wallpaper"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        }
-    ]
-
     function _fillModeIndex(): int {
         var mode = MatusConfig.backgroundWidgets.expressiveResources.fillMode || "wave"
         for (let i = 0; i < _fillModeModel.length; i++) {
@@ -45,15 +30,6 @@ HubPageBase {
                 return i
         }
         return 0
-    }
-
-    function _styleIndex(): int {
-        var s = MatusConfig.backgroundWidgets.expressiveResources.style || "material"
-        for (let i = 0; i < _styleModel.length; i++) {
-            if (_styleModel[i].value === s)
-                return i
-        }
-        return 1
     }
 
     title: "Expressive Resources Settings"
@@ -123,11 +99,11 @@ HubPageBase {
 
         rightChildren: [
             MatusConnectedButton {
-                model: root._styleModel
-                currentIndex: root._styleIndex()
+                model: MatusWidgetRegistry.widgetStyleModel
+                currentIndex: MatusWidgetRegistry.widgetStyleIndex(MatusConfig.backgroundWidgets.expressiveResources.style)
                 onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.expressiveResources.style = root._styleModel[index].value
-                    MatusLogger.log("Set", "Expressive resources preset: " + root._styleModel[index].value)
+                    MatusConfig.backgroundWidgets.expressiveResources.style = MatusWidgetRegistry.widgetStyleModel[index].value
+                    MatusLogger.log("Set", "Expressive resources preset: " + MatusWidgetRegistry.widgetStyleModel[index].value)
                 }
             }
         ]

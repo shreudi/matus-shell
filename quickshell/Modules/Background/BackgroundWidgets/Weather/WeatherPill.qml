@@ -27,7 +27,7 @@ BackgroundWidgetRoot {
     // Lazy-loaded style backdrops so Material allocates zero mask/blur FBOs
     Loader {
         anchors.fill: parent
-        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : wallpaperBackdrop)
+        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : (root.isWallpaper ? wallpaperBackdrop : null))
     }
 
     // 1. Solid Material Pill

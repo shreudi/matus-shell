@@ -9,21 +9,6 @@ import qs.Modules.Hub.Components
 HubPageBase {
     id: root
 
-    readonly property var _presetModel: [
-        {
-            "text": "Wallpaper",
-            "value": "wallpaper"
-        },
-        {
-            "text": "Material",
-            "value": "material"
-        },
-        {
-            "text": "Blur",
-            "value": "blur"
-        }
-    ]
-
     readonly property var _shapeModel: [
         {
             "text": "3 Sides",
@@ -209,11 +194,11 @@ HubPageBase {
 
         rightChildren: [
             MatusConnectedButton {
-                model: root._presetModel
-                currentIndex: root._keyIndex(root._presetModel, MatusConfig.backgroundWidgets.clock.cookie.style || "material", 1)
+                model: MatusWidgetRegistry.widgetStyleModel
+                currentIndex: MatusWidgetRegistry.widgetStyleIndex(MatusConfig.backgroundWidgets.clock.cookie.style)
                 onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.clock.cookie.style = root._presetModel[index].value
-                    MatusLogger.log("Set", "Cookie clock preset: " + root._presetModel[index].value)
+                    MatusConfig.backgroundWidgets.clock.cookie.style = MatusWidgetRegistry.widgetStyleModel[index].value
+                    MatusLogger.log("Set", "Cookie clock preset: " + MatusWidgetRegistry.widgetStyleModel[index].value)
                 }
             }
         ]

@@ -28,7 +28,7 @@ Item {
     property string accentColorRole: "primary"
 
     // Normalize legacy "glass" config values to "wallpaper"
-    readonly property string normalizedStyle: root.style === "glass" ? "wallpaper" : root.style
+    readonly property string normalizedStyle: MatusWidgetRegistry.normalizeWidgetStyle(root.style)
     readonly property bool isMaterial: root.normalizedStyle === "material"
     readonly property bool isBlur: root.normalizedStyle === "blur"
     readonly property bool isWallpaper: root.normalizedStyle === "wallpaper"
