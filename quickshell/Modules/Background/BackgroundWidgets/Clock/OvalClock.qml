@@ -21,6 +21,7 @@ BackgroundWidgetRoot {
     property string accentColorRole: MatusConfig.backgroundWidgets.clock.oval.accentColor
 
     readonly property real baseSize: 220
+    readonly property bool isGlass: root.style === "glass"
     readonly property bool isMaterial: root.style === "material"
     readonly property bool isBlur: root.style === "blur"
     readonly property bool is12Hour: MatusConfig.services.clock.format.toLowerCase().indexOf("ap") !== -1
@@ -58,7 +59,7 @@ BackgroundWidgetRoot {
     // Circular backdrop matched to Weather/Sun widget styles
     Loader {
         anchors.fill: parent
-        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : glassBackdrop)
+        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : (root.isGlass ? glassBackdrop : null))
     }
 
     // Supersampled pill band and labels
@@ -175,7 +176,7 @@ BackgroundWidgetRoot {
 
                 anchors.fill: parent
                 source: root.wallpaperSource
-                sourceSize: Qt.size(440, 440)
+                sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true

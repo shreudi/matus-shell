@@ -24,6 +24,7 @@ BackgroundWidgetRoot {
     readonly property real baseWidth: root.cellWidth2
     readonly property real baseHeight: 24 + Math.max(1, root.cities.length) * 60 + Math.max(0, root.cities.length - 1) * 3
     readonly property real cornerRadius: 28
+    readonly property bool isGlass: root.style === "glass"
     readonly property bool isMaterial: root.style === "material"
     readonly property bool isBlur: root.style === "blur"
     readonly property var cities: MatusWorldClockService.cities
@@ -56,7 +57,7 @@ BackgroundWidgetRoot {
     // Card backdrop matched to Weather/Sun widget styles
     Loader {
         anchors.fill: parent
-        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : glassBackdrop)
+        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : (root.isGlass ? glassBackdrop : null))
     }
 
     // Supersampled connected city rows
@@ -161,7 +162,12 @@ BackgroundWidgetRoot {
         enabled: root._showEditButton
         opacity: root._showEditButton ? 1.0 : 0.0
         scale: root._showEditButton ? 1.0 : 0.85
-        onClicked: worldClockEditor.open()
+        onClicked: {
+            if (worldClockEditorLoader.active && worldClockEditorLoader.item)
+                worldClockEditorLoader.item.open()
+            else
+                worldClockEditorLoader.active = true
+        }
 
         Behavior on opacity {
             MatusAnim {
@@ -176,12 +182,17 @@ BackgroundWidgetRoot {
         }
     }
 
-    // World clock editor modal
-    WorldClockModal {
-        id: worldClockEditor
+    // Lazy-loaded world clock editor modal (internal LazyLoader destroys popup on closeFinished)
+    Loader {
+        id: worldClockEditorLoader
 
-        visible: false
-        targetScreen: root.Window.window ? root.Window.window.screen : null
+        active: false
+
+        sourceComponent: WorldClockModal {
+            targetScreen: root.Window.window ? root.Window.window.screen : null
+        }
+
+        onLoaded: worldClockEditorLoader.item.open()
     }
 
     Component {
@@ -221,7 +232,7 @@ BackgroundWidgetRoot {
 
                 anchors.fill: parent
                 source: root.wallpaperSource
-                sourceSize: Qt.size(552, 440)
+                sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true

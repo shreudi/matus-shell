@@ -631,6 +631,7 @@ func checkFonts(section string) []doctorCheck {
 	checkFont("Google Sans Flex", true, "Install matus-shell-git (bundles font in /usr/share/fonts/matus/) or copy quickshell/assets/fonts/GoogleSansFlex.ttf to ~/.local/share/fonts/ and run fc-cache -f")
 	checkFont("Material Symbols Rounded", true, "Install AUR package ttf-material-symbols-variable and run fc-cache -f")
 	checkFont("Titan One", false, "Optional clock font — copy quickshell/assets/fonts/TitanOne-Regular.ttf to ~/.local/share/fonts/ and run fc-cache -f")
+	checkFont("Lucid Poster", false, "Optional clock font — copy quickshell/assets/fonts/LucidPoster.ttf to ~/.local/share/fonts/ and run fc-cache -f")
 	return checks
 }
 
