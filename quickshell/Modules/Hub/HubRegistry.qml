@@ -97,6 +97,11 @@ Singleton {
                     iconName: "partly_cloudy_day"
                 },
                 {
+                    slug: "widgets/weather-widget",
+                    title: "Weather widgets",
+                    iconName: "partly_cloudy_day"
+                },
+                {
                     slug: "widgets/at-a-glance",
                     title: "At a glance",
                     iconName: "dashboard"
@@ -462,6 +467,7 @@ Singleton {
             "widgets/weather-pill": compWeatherPillSettings,
             "widgets/weather-card": compWeatherCardSettings,
             "widgets/weather-sun": compWeatherSunSettings,
+            "widgets/weather-widget": compWeatherWidgetSettings,
             "widgets/at-a-glance": compAtAGlanceSettings,
             "widgets/calendar": compCalendarSettings,
             "widgets/todo": compTodoSettings,
@@ -814,6 +820,12 @@ Singleton {
         id: compWeatherSunSettings
 
         WeatherSunSettings {}
+    }
+
+    Component {
+        id: compWeatherWidgetSettings
+
+        WeatherWidgetSettings {}
     }
 
     Component {

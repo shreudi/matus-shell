@@ -84,6 +84,14 @@ Singleton {
             iconName: "wb_twilight"
         },
         {
+            route: "widgets/weather-widget",
+            section: "WIDGETS",
+            title: "Weather Widgets",
+            keywords: "weather widget compact current details forecast hourly",
+            controlType: "nav",
+            iconName: "partly_cloudy_day"
+        },
+        {
             route: "widgets/at-a-glance",
             section: "WIDGETS",
             title: "At a Glance",
@@ -656,6 +664,89 @@ Singleton {
             controlType: "option",
             iconName: "palette",
             configKey: "backgroundWidgets.weather.sun.accentColor",
+            optionsFrom: "singleRoles"
+        },
+        {
+            route: "widgets/weather-widget",
+            section: "WEATHER WIDGETS",
+            title: "Compact",
+            subtitle: "Show the compact weather temperature and condition pill",
+            keywords: "weather compact temperature condition pill enabled desktop widget",
+            controlType: "toggle",
+            iconName: "thermostat",
+            configKey: "backgroundWidgets.weather.widget.compact.enabled"
+        },
+        {
+            route: "widgets/weather-widget",
+            section: "WEATHER WIDGETS",
+            title: "Current",
+            subtitle: "Show current temperature, condition, and high/low summary",
+            keywords: "weather current temperature condition summary enabled desktop widget",
+            controlType: "toggle",
+            iconName: "partly_cloudy_day",
+            configKey: "backgroundWidgets.weather.widget.current.enabled"
+        },
+        {
+            route: "widgets/weather-widget",
+            section: "WEATHER WIDGETS",
+            title: "Details",
+            subtitle: "Show detailed weather metrics including humidity and wind",
+            keywords: "weather details humidity wind metrics enabled desktop widget",
+            controlType: "toggle",
+            iconName: "water_drop",
+            configKey: "backgroundWidgets.weather.widget.details.enabled"
+        },
+        {
+            route: "widgets/weather-widget",
+            section: "WEATHER WIDGETS",
+            title: "Forecast",
+            subtitle: "Show the multi-day weather forecast overview",
+            keywords: "weather forecast multi-day daily enabled desktop widget",
+            controlType: "toggle",
+            iconName: "calendar_month",
+            configKey: "backgroundWidgets.weather.widget.forecast.enabled"
+        },
+        {
+            route: "widgets/weather-widget",
+            section: "WEATHER WIDGETS",
+            title: "Hourly",
+            subtitle: "Show the hourly temperature and condition timeline",
+            keywords: "weather hourly timeline temperature enabled desktop widget",
+            controlType: "toggle",
+            iconName: "schedule",
+            configKey: "backgroundWidgets.weather.widget.hourly.enabled"
+        },
+        {
+            route: "widgets/weather-widget",
+            section: "WEATHER WIDGETS",
+            title: "Widget backdrop",
+            subtitle: "Glass, frosted Blur, or solid Material surface",
+            keywords: "weather widget backdrop style glass material blur",
+            controlType: "option",
+            iconName: "blur_on",
+            configKey: "backgroundWidgets.weather.widget.style",
+            options: ["glass", "material", "blur"]
+        },
+        {
+            route: "widgets/weather-widget",
+            section: "WEATHER WIDGETS",
+            title: "Widget background",
+            subtitle: "Matugen role for the card surface",
+            keywords: "weather widget background color role palette",
+            controlType: "option",
+            iconName: "palette",
+            configKey: "backgroundWidgets.weather.widget.backgroundColor",
+            optionsFrom: "singleRoles"
+        },
+        {
+            route: "widgets/weather-widget",
+            section: "WEATHER WIDGETS",
+            title: "Widget accent",
+            subtitle: "Matugen role for weather icons, metrics, and highlights",
+            keywords: "weather widget accent color role highlights palette",
+            controlType: "option",
+            iconName: "palette",
+            configKey: "backgroundWidgets.weather.widget.accentColor",
             optionsFrom: "singleRoles"
         },
         {

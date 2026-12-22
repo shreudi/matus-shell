@@ -465,6 +465,111 @@ Variants {
                     }
                 }
 
+                // Weather Compact widget (draggable)
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.weather.widget.compact.enabled
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.weather.widget.compact
+                        settingsRoute: "widgets/weather-widget"
+                        logTag: "Weather Compact"
+                        registryId: "weather-compact"
+                        defaultX: Math.round((canvasWindow.width - 276) / 2)
+                        defaultY: 252
+
+                        WeatherWidgets.WeatherWidget {
+                            variant: "compact"
+                            style: MatusConfig.backgroundWidgets.weather.widget.style
+                            backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
+                            accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
+                        }
+                    }
+                }
+
+                // Weather Current widget (draggable)
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.weather.widget.current.enabled
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.weather.widget.current
+                        settingsRoute: "widgets/weather-widget"
+                        logTag: "Weather Current"
+                        registryId: "weather-current"
+                        defaultX: Math.round((canvasWindow.width - 276) / 2) + 36
+                        defaultY: 288
+
+                        WeatherWidgets.WeatherWidget {
+                            variant: "current"
+                            style: MatusConfig.backgroundWidgets.weather.widget.style
+                            backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
+                            accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
+                        }
+                    }
+                }
+
+                // Weather Details widget (draggable)
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.weather.widget.details.enabled
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.weather.widget.details
+                        settingsRoute: "widgets/weather-widget"
+                        logTag: "Weather Details"
+                        registryId: "weather-details"
+                        defaultX: Math.round((canvasWindow.width - 276) / 2) + 72
+                        defaultY: 324
+
+                        WeatherWidgets.WeatherWidget {
+                            variant: "details"
+                            style: MatusConfig.backgroundWidgets.weather.widget.style
+                            backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
+                            accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
+                        }
+                    }
+                }
+
+                // Weather Forecast widget (draggable)
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.weather.widget.forecast.enabled
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.weather.widget.forecast
+                        settingsRoute: "widgets/weather-widget"
+                        logTag: "Weather Forecast"
+                        registryId: "weather-forecast"
+                        defaultX: Math.round((canvasWindow.width - 276) / 2) + 108
+                        defaultY: 360
+
+                        WeatherWidgets.WeatherWidget {
+                            variant: "forecast"
+                            style: MatusConfig.backgroundWidgets.weather.widget.style
+                            backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
+                            accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
+                        }
+                    }
+                }
+
+                // Weather Hourly widget (draggable)
+                Loader {
+                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.weather.widget.hourly.enabled
+
+                    sourceComponent: BackgroundWidgetEntry {
+                        cfg: MatusConfig.backgroundWidgets.weather.widget.hourly
+                        settingsRoute: "widgets/weather-widget"
+                        logTag: "Weather Hourly"
+                        registryId: "weather-hourly"
+                        defaultX: Math.round((canvasWindow.width - 276) / 2) + 144
+                        defaultY: 396
+
+                        WeatherWidgets.WeatherWidget {
+                            variant: "hourly"
+                            style: MatusConfig.backgroundWidgets.weather.widget.style
+                            backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
+                            accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
+                        }
+                    }
+                }
+
                 // Custom free-text widget (draggable)
                 Loader {
                     active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.customText.enabled
