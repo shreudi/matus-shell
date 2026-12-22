@@ -33,8 +33,10 @@ ColumnLayout {
     property bool _destroyed: false
     property bool _edgesPending: false
     property bool _scrollPending: false
-    property var _edgeHooked: new WeakMap()
-    property var _scrollStates: new WeakMap()
+    // Use Map (pruned on children change / cleared on destruction) rather than WeakMap —
+    // Qt 6 QV4 WeakMap has a GC bug with QObjectWrapper keys that returns dangling values.
+    property var _edgeHooked: new Map()
+    property var _scrollStates: new Map()
     readonly property real _restOffset: Math.round(20 * Theming.paddingMultiplier)
     readonly property real _topBuffer: Math.round(60 * Theming.paddingMultiplier)
     readonly property real _bottomBuffer: Math.round(100 * Theming.paddingMultiplier)
@@ -91,14 +93,29 @@ ColumnLayout {
         if (!col)
             return
         const kids = col.children
+        const live = new Set()
         for (let i = 0; i < kids.length; i++) {
             const c = kids[i]
-            if (!root._edgeHooked.get(c)) {
+            if (!c)
+                continue
+            live.add(c)
+            if (!root._edgeHooked.has(c)) {
                 root._edgeHooked.set(c, true)
                 c.visibleChanged.connect(root._scheduleEdgesUpdate)
                 c.visibleChanged.connect(root._scheduleScrollReveal)
             }
         }
+        root._edgeHooked.forEach((_, key) => {
+            if (!live.has(key))
+                root._edgeHooked.delete(key)
+        })
+        root._scrollStates.forEach((state, key) => {
+            if (!live.has(key)) {
+                if (state && state.anim)
+                    root._detachScrollAnim(state)
+                root._scrollStates.delete(key)
+            }
+        })
     }
 
     function _scheduleScrollReveal(): void {
@@ -125,18 +142,10 @@ ColumnLayout {
     }
 
     function _stopAllScrollAnims(): void {
-        const col = contentCol
-        if (!col)
-            return
-        const kids = col.children
-        for (let i = 0; i < kids.length; i++) {
-            const c = kids[i]
-            if (!c)
-                continue
-            const state = root._scrollStates.get(c)
+        root._scrollStates.forEach(state => {
             if (state && state.anim)
                 root._detachScrollAnim(state)
-        }
+        })
     }
 
     function _updateScrollReveal(): void {
@@ -224,6 +233,8 @@ ColumnLayout {
     Component.onDestruction: {
         root._destroyed = true
         root._stopAllScrollAnims()
+        root._scrollStates.clear()
+        root._edgeHooked.clear()
     }
 
     // Subpage title header (hidden in embedded hosts without hubState or compact drawer)
