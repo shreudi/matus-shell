@@ -31,11 +31,10 @@ BackgroundWidgetRoot {
     readonly property string wallpaperSource: MatusWallpaperService.stillImageUrl
 
     readonly property color bgColor: Theming.roleColor(root.backgroundColorRole)
-    readonly property color bgColorOn: Theming.roleOnColor(root.backgroundColorRole)
-    readonly property color onSurface: root.isMaterial ? root.bgColorOn : Theming.surfaceOn
+    readonly property color accentColor: Theming.roleColor(root.accentColorRole)
+    readonly property color onSurface: root.accentColor
     readonly property color inkDim: Theming.withAlpha(root.onSurface, 0.72)
     readonly property color inkFaint: Theming.withAlpha(root.onSurface, 0.52)
-    readonly property color accentColor: root.isMaterial ? Theming.roleColor(root.accentColorRole) : Theming.tertiary
     readonly property real cornerRadius: 26
 
     readonly property int _parsedRise: root._parseMinutes(MatusWeatherService.sunrise)
@@ -302,7 +301,7 @@ BackgroundWidgetRoot {
                             text: (sunRow.isRise ? "Sunrise" : "Sunset") + (sunRow.isNext && root._hasData ? " · in " + root._formatSpan(root._nextIn) : "")
                             size: 13
                             weight: MatusText.Weight.Medium
-                            color: sunRow.isNext ? root.accentColor : root.inkDim
+                            color: root.inkDim
                         }
 
                         MatusText {

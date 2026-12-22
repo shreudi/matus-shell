@@ -103,7 +103,6 @@ HubPageBase {
     }
 
     ColorPaletteGrid {
-        visible: root._sunMaterialMode
         iconName: "palette"
         title: "Widget accent"
         subtitle: "Matugen role for sun icons, arc progress, and highlights"

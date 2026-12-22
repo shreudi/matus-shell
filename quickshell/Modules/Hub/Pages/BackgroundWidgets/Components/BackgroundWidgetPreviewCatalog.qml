@@ -47,7 +47,9 @@ Item {
     }
     readonly property Component cWeatherSun: Component {
         WeatherWidgets.SunWidget {
-            style: "material"
+            style: MatusConfig.backgroundWidgets.weather.sun.style
+            backgroundColorRole: MatusConfig.backgroundWidgets.weather.sun.backgroundColor
+            accentColorRole: MatusConfig.backgroundWidgets.weather.sun.accentColor
             preview: true
             widgetScale: 1.0
         }
