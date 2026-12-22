@@ -124,26 +124,33 @@ Item {
     readonly property int fontWeightDemiBold: Font.DemiBold
     readonly property int fontWeightBold: Font.Bold
 
-    // Variable axis mappings for Google Sans Flex (Qt 6.7+).
+    // Variable axis mappings for Google Sans Flex (snapped to collapse Qt font engines).
+    readonly property var _opszStops: [9, 13, 18, 28, 48, 96]
+
     readonly property var fontAxesLight: ({
             "wght": 300,
-            "wdth": 100
+            "opsz": 18,
+            "ROND": 0
         })
     readonly property var fontAxesRegular: ({
-            "wght": 400,
-            "wdth": 100
+            "wght": 425,
+            "opsz": 18,
+            "ROND": 0
         })
     readonly property var fontAxesMedium: ({
             "wght": 500,
-            "wdth": 100
+            "opsz": 18,
+            "ROND": 0
         })
     readonly property var fontAxesDemiBold: ({
             "wght": 550,
-            "wdth": 100
+            "opsz": 18,
+            "ROND": 0
         })
     readonly property var fontAxesBold: ({
-            "wght": 600,
-            "wdth": 100
+            "wght": 650,
+            "opsz": 18,
+            "ROND": 0
         })
 
     // Darker-bg icons need lighter grade for equal visual weight.
@@ -431,6 +438,39 @@ Item {
     signal themeChangeBlocked(string reason)
 
     // Re-derive currentTheme from palette output; preserve persisted "smart" preference.
+    function _snapOpsz(px: real): int {
+        const v = Math.max(6, Math.min(144, px))
+        let best = _opszStops[0]
+        for (let i = 1; i < _opszStops.length; i++) {
+            if (Math.abs(_opszStops[i] - v) < Math.abs(best - v))
+                best = _opszStops[i]
+        }
+        return best
+    }
+
+    function fontRoundForSize(px: real): int {
+        const base = px / Math.max(0.1, fontMultiplier)
+        if (base >= 42)
+            return 100
+        if (base >= 32)
+            return 60
+        if (base >= 30)
+            return 40
+        if (base >= 26)
+            return 30
+        if (base >= 22)
+            return 20
+        return 0
+    }
+
+    function fontAxes(px: real, wght: real, rond: real): var {
+        return ({
+                "wght": Math.round((wght || 400) / 25) * 25,
+                "opsz": _snapOpsz(px),
+                "ROND": Math.round((rond || 0) / 10) * 10
+            })
+    }
+
     function updateAutoTheme(suppressPersist) {
         var detected = oledMode ? "dark" : (Qt.colorEqual(currentColor, lightColors.background) ? "light" : "dark")
         if (currentTheme !== detected) {

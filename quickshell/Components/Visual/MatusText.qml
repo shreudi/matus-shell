@@ -32,6 +32,23 @@ Text {
         return false
     }
 
+    function _resolvedAxisWeight() {
+        switch (weight) {
+        case MatusText.Weight.Light:
+            return 300
+        case MatusText.Weight.Regular:
+            return 425
+        case MatusText.Weight.Medium:
+            return 500
+        case MatusText.Weight.DemiBold:
+            return 550
+        case MatusText.Weight.Bold:
+            return 650
+        default:
+            return 425
+        }
+    }
+
     function _resolvedAxes() {
         if (axes !== null)
             return axes
@@ -40,20 +57,7 @@ Text {
         if (family !== Theming.fontFamily)
             return ({})
 
-        switch (weight) {
-        case MatusText.Weight.Light:
-            return Theming.fontAxesLight
-        case MatusText.Weight.Regular:
-            return Theming.fontAxesRegular
-        case MatusText.Weight.Medium:
-            return Theming.fontAxesMedium
-        case MatusText.Weight.DemiBold:
-            return Theming.fontAxesDemiBold
-        case MatusText.Weight.Bold:
-            return Theming.fontAxesBold
-        default:
-            return Theming.fontAxesRegular
-        }
+        return Theming.fontAxes(root.size, _resolvedAxisWeight(), Theming.fontRoundForSize(root.size))
     }
 
     function _resolvedWeight() {

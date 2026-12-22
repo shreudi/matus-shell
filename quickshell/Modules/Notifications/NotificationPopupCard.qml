@@ -111,6 +111,7 @@ Item {
 
         font.family: Theming.fontFamily
         font.pixelSize: Theming.fontSizeSmall
+        font.variableAxes: Theming.fontAxes(Theming.fontSizeSmall, 425, 0)
         text: "Ag"
     }
 
