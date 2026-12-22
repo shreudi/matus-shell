@@ -11,8 +11,8 @@ HubPageBase {
 
     readonly property var _backdropModel: [
         {
-            "text": "Glass",
-            "value": "glass"
+            "text": "Wallpaper",
+            "value": "wallpaper"
         },
         {
             "text": "Material",
@@ -57,7 +57,7 @@ HubPageBase {
         interactive: false
         iconName: "blur_on"
         title: "Pill backdrop"
-        subtitle: "Ambient glass reflection, frosted blur or solid Material surface"
+        subtitle: "Wallpaper, frosted Blur, or solid Material surface"
         active: true
 
         rightChildren: [

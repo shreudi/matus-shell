@@ -8,26 +8,15 @@ import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Background.BackgroundWidgets.Components
 
-// M3 Expressive weather pill widget (Material, Glass, Blur)
+// M3 Expressive weather pill widget (Material, Wallpaper, Blur)
 BackgroundWidgetRoot {
     id: root
 
     readonly property var cfg: MatusConfig.backgroundWidgets.weather.pill
-    readonly property string style: root.cfg.style || "material"
-    readonly property bool isMaterial: root.style === "material"
-    readonly property bool isBlur: root.style === "blur"
-    readonly property bool isGlass: root.style === "glass"
 
-    // Colors (matugen roles picked by config; on-colors follow the M3 pairing)
-    readonly property color bgColor: Theming.roleColor(root.cfg.backgroundColor)
-    readonly property color accentColor: Theming.roleColor(root.cfg.accentColor)
-    readonly property color accentColorOn: Theming.roleOnColor(root.cfg.accentColor)
-
-    readonly property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
-    readonly property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
-
-    readonly property string wallpaperSource: MatusWallpaperService.stillImageUrl
-
+    style: root.cfg.style || "material"
+    backgroundColorRole: root.cfg.backgroundColor
+    accentColorRole: root.cfg.accentColor
     widgetScale: MatusConfig.backgroundWidgets.weather.pill.scale ?? 1.0
 
     implicitWidth: 240
@@ -38,7 +27,7 @@ BackgroundWidgetRoot {
     // Lazy-loaded style backdrops so Material allocates zero mask/blur FBOs
     Loader {
         anchors.fill: parent
-        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : glassBackdrop)
+        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : wallpaperBackdrop)
     }
 
     // 1. Solid Material Pill
@@ -76,9 +65,9 @@ BackgroundWidgetRoot {
         }
     }
 
-    // 3. Ambient Glass Backdrop Container (masked to Material Pill shape)
+    // 3. Ambient Wallpaper Backdrop Container (masked to Material Pill shape)
     Component {
-        id: glassBackdrop
+        id: wallpaperBackdrop
 
         Item {
             PillShapeMask {
@@ -119,19 +108,17 @@ BackgroundWidgetRoot {
                     color: Theming.withAlpha(Theming.surfaceContainer, root.wallpaperSource !== "" ? 0.70 : 0.95)
                 }
 
-                // Glass glare specular gradient overlay
+                // Subtle glare specular gradient overlay
                 Rectangle {
                     anchors.fill: parent
-                    border.width: 1
-                    border.color: Theming.withAlpha(Theming.primary, 0.18)
                     gradient: Gradient {
                         GradientStop {
                             position: 0.0
-                            color: Theming.withAlpha("#ffffff", Theming.isDark ? 0.14 : 0.30)
+                            color: Theming.withAlpha(Theming.surfaceOn, Theming.isDark ? 0.10 : 0.20)
                         }
                         GradientStop {
                             position: 0.40
-                            color: Theming.withAlpha("#ffffff", Theming.isDark ? 0.03 : 0.08)
+                            color: Theming.withAlpha(Theming.surfaceOn, Theming.isDark ? 0.02 : 0.06)
                         }
                         GradientStop {
                             position: 1.0

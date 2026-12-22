@@ -979,6 +979,7 @@ Item {
             property JsonObject backgroundWidgets: JsonObject {
                 property bool enabled: true
                 property bool alwaysShowGrid: true
+                property bool showBorders: false
 
                 property JsonObject clock: JsonObject {
                     property JsonObject cookie: JsonObject {

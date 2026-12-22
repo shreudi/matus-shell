@@ -14,22 +14,13 @@ import qs.Modules.Background.BackgroundWidgets.Components
 BackgroundWidgetRoot {
     id: root
 
-    property string style: MatusConfig.backgroundWidgets.clock.cookie.style || "material"
     readonly property real implicitSize: 230
-    readonly property bool isMaterial: root.style === "material"
-    readonly property bool isBlur: root.style === "blur"
-    readonly property bool isGlass: !root.isMaterial && !root.isBlur
 
     readonly property bool surfaceHidden: QsWindow.window ? !QsWindow.window.visible : false
 
-    readonly property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
-    readonly property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
-
-    readonly property string wallpaperSource: MatusWallpaperService.stillImageUrl
-
     readonly property color colBackground: Theming.withAlpha(Theming.primaryContainer, 0.95)
 
-    readonly property color colOnBackground: root.isMaterial ? Theming.primaryContainerOn : Theming.surfaceOn
+    readonly property color colOnBackground: root.onSurface
 
     readonly property color colHourHand: Theming.primary
 
@@ -37,7 +28,7 @@ BackgroundWidgetRoot {
 
     readonly property color colSecondHand: Theming.secondary
 
-    readonly property color colDateContainer: root.isMaterial ? Theming.secondaryContainer : (root.isBlur ? Theming.withAlpha("#ffffff", 0.20) : Theming.surfaceContainerHigh)
+    readonly property color colDateContainer: root.isMaterial ? Theming.secondaryContainer : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.20) : Theming.surfaceContainerHigh)
 
     readonly property color colOnDateContainer: root.isMaterial ? Theming.secondaryContainerOn : Theming.surfaceOn
 
@@ -47,6 +38,7 @@ BackgroundWidgetRoot {
 
     readonly property int clockSecond: clock.date.getSeconds()
 
+    style: MatusConfig.backgroundWidgets.clock.cookie.style || "material"
     widgetScale: MatusConfig.backgroundWidgets.clock.cookie.scale ?? 1.0
     marginBaseX: root.implicitSize
 
@@ -146,7 +138,7 @@ BackgroundWidgetRoot {
                         return materialContainer
                     if (root.isBlur)
                         return blurContainer
-                    return glassContainer
+                    return wallpaperContainer
                 }
             }
         }
@@ -290,7 +282,7 @@ BackgroundWidgetRoot {
 
     // Ambient Glass Preset: Wallpaper blur + surface tint masked to cookie shape
     Component {
-        id: glassContainer
+        id: wallpaperContainer
 
         Item {
             anchors.fill: parent

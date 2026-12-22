@@ -13,24 +13,14 @@ import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Background.BackgroundWidgets.Components
 
-// Productivity timers widget: pomodoro, stopwatch, and countdown (Material/Glass/Blur)
+// Productivity timers widget: pomodoro, stopwatch, and countdown (Material/Wallpaper/Blur)
 BackgroundWidgetRoot {
     id: root
 
-    property string style: MatusConfig.backgroundWidgets.timers.style || "material"
     property bool vertical: MatusConfig.backgroundWidgets.timers.vertical || false
-
-    readonly property bool isMaterial: root.style === "material"
-    readonly property bool isBlur: root.style === "blur"
-    readonly property bool isGlass: root.style === "glass"
 
     // High-precision stopwatch/timer tick only while visible, unlocked, and screen-on
     readonly property bool _refsActive: root.visible && !MatusLockService.locked && !MatusIdleService.screenIsOff
-
-    readonly property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
-    readonly property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
-
-    readonly property string wallpaperSource: MatusWallpaperService.stillImageUrl
 
     readonly property real cardSpacing: root.cellSpacing
 
@@ -39,11 +29,6 @@ BackgroundWidgetRoot {
     readonly property real cardHeight: root.cellHeight
 
     readonly property real cornerRadius: 26
-
-    // Content ink & secondary strength
-    readonly property color onSurface: root.isMaterial ? Theming.primaryContainerOn : Theming.surfaceOn
-
-    readonly property real dimOpacity: 0.65
 
     readonly property real subtitleDimOpacity: root.isMaterial ? 0.6 : 1.0
 
@@ -58,13 +43,8 @@ BackgroundWidgetRoot {
 
     readonly property color timerSubtitleColor: root.isMaterial ? root.timerContentOn : Theming.withAlpha(Theming.surfaceOn, Theming.opacitySecondary)
 
-    // Hairline card chrome — glass only (material and blur have zero borders)
-    readonly property real cardBorderWidth: root.isGlass ? 1 : 0
-
-    readonly property color cardBorderColor: Theming.withAlpha(Theming.primary, 0.18)
-
     // Shared chip tokens
-    readonly property color chipFill: root.isMaterial ? Theming.withAlpha(Theming.primaryContainerOn, 0.15) : (root.isBlur ? Theming.withAlpha("#ffffff", 0.16) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.60))
+    readonly property color chipFill: root.isMaterial ? Theming.withAlpha(Theming.primaryContainerOn, 0.15) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.16) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.60))
 
     readonly property color chipOn: root.isMaterial ? Theming.primaryContainerOn : Theming.surfaceOn
 
@@ -76,6 +56,7 @@ BackgroundWidgetRoot {
 
     property real widgetHeight: targetHeight
 
+    style: MatusConfig.backgroundWidgets.timers.style || "material"
     widgetScale: MatusConfig.backgroundWidgets.timers.scale ?? 1.0
 
     implicitWidth: widgetWidth
@@ -215,107 +196,13 @@ BackgroundWidgetRoot {
         width: implicitWidth
         height: implicitHeight
 
-        Component {
-            id: materialBackdrop
-
-            Rectangle {
-                anchors.fill: parent
-                radius: root.cornerRadius
-                color: frame.cardColor
-            }
-        }
-
-        Component {
-            id: blurBackdrop
-
-            Item {
-                anchors.fill: parent
-
-                MatusDitherBlur {
-                    anchors.fill: parent
-                    cornerRadius: root.cornerRadius
-                    canvasX: root.visualCanvasX + frame.cardX * root.effectiveScale
-                    canvasY: root.visualCanvasY + frame.cardY * root.effectiveScale
-                    screenWidth: root.screenWidth
-                    screenHeight: root.screenHeight
-                    visualScale: root.effectiveScale
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: root.cornerRadius
-                    color: Theming.withAlpha("#ffffff", 0.12)
-                }
-            }
-        }
-
-        Component {
-            id: glassBackdrop
-
-            ClippingRectangle {
-                anchors.fill: parent
-                radius: root.cornerRadius
-                color: Theming.surfaceContainer
-
-                Image {
-                    id: bgSource
-
-                    anchors.fill: parent
-                    source: root.wallpaperSource
-                    sourceSize: Qt.size(480, 240)
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                    cache: true
-                    visible: false
-                }
-
-                MultiEffect {
-                    anchors.fill: parent
-                    source: bgSource
-                    blurEnabled: true
-                    blur: 1.0
-                    saturation: 0.25
-                    brightness: -0.20
-                    visible: root.wallpaperSource !== ""
-                    opacity: 0.65
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: Theming.withAlpha(Theming.surfaceContainer, root.wallpaperSource !== "" ? 0.70 : 0.95)
-                    radius: root.cornerRadius
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: root.cornerRadius
-                    border.width: root.cardBorderWidth
-                    border.color: Theming.withAlpha(Theming.primary, 0.18)
-                    gradient: Gradient {
-                        orientation: Gradient.Vertical
-
-                        GradientStop {
-                            position: 0.0
-                            color: Theming.withAlpha("#ffffff", 0.14)
-                        }
-
-                        GradientStop {
-                            position: 0.4
-                            color: Theming.withAlpha("#ffffff", 0.02)
-                        }
-
-                        GradientStop {
-                            position: 1.0
-                            color: Theming.withAlpha("#000000", 0.35)
-                        }
-                    }
-                }
-            }
-        }
-
-        Loader {
+        BackgroundWidgetBackdrop {
             anchors.fill: parent
-            sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : glassBackdrop)
+            widgetRoot: root
+            radius: root.cornerRadius
+            materialColor: frame.cardColor
+            canvasOffsetX: frame.cardX
+            canvasOffsetY: frame.cardY
         }
 
         // Frame content host

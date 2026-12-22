@@ -12,8 +12,8 @@ HubPageBase {
 
     readonly property var _styleModel: [
         {
-            "text": "Glass",
-            "value": "glass"
+            "text": "Wallpaper",
+            "value": "wallpaper"
         },
         {
             "text": "Material",
@@ -46,7 +46,7 @@ HubPageBase {
         interactive: false
         iconName: "category"
         title: "Preset"
-        subtitle: "Glass, frosted Blur, or solid Material surface"
+        subtitle: "Wallpaper, frosted Blur, or solid Material surface"
         active: true
 
         rightChildren: [

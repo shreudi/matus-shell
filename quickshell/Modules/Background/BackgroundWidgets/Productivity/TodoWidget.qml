@@ -15,21 +15,11 @@ import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Background.BackgroundWidgets.Components
 
-// To-do and task widget (1x1, 1x2, 2x2, 2x3; Material/Glass/Blur)
+// To-do and task widget (1x1, 1x2, 2x2, 2x3; Material/Wallpaper/Blur)
 BackgroundWidgetRoot {
     id: root
 
     property string sizeMode: "2x2"
-    property string style: "material"
-
-    readonly property bool isMaterial: root.style === "material"
-    readonly property bool isBlur: root.style === "blur"
-    readonly property bool isGlass: root.style === "glass"
-
-    readonly property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
-    readonly property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
-
-    readonly property string wallpaperSource: MatusWallpaperService.stillImageUrl
 
     property string filter: "all" // "all" | "pending" | "done"
 
@@ -75,48 +65,37 @@ BackgroundWidgetRoot {
         return allTasks.length > 0 ? allTasks[0] : null
     }
 
-    // Single resolution point for every per-style visual difference.
-    // Content views and parts below read only these tokens — never branch on style themselves.
-    readonly property color onSurface: root.isMaterial ? Theming.primaryContainerOn : Theming.surfaceOn
-
-    readonly property real dimOpacity: 0.65 // unified secondary text/icon strength (material value)
-
-    // Hairline card chrome — glass only
-    readonly property real cardBorderWidth: root.isGlass ? 1 : 0
-
-    readonly property color cardBorderColor: Theming.withAlpha(root.onSurface, 0.12)
-
     // Task card fills per interaction state
-    readonly property color cardFillIdle: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha("#ffffff", 0.12) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.60))
+    readonly property color cardFillIdle: root.surfaceCardFill
 
-    readonly property color cardFillHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.12) : (root.isBlur ? Theming.withAlpha("#ffffff", 0.20) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.85))
+    readonly property color cardFillHover: root.surfaceCardHover
 
-    readonly property color cardFillDone: root.isMaterial ? root.cardFillIdle : (root.isBlur ? Theming.withAlpha("#ffffff", 0.05) : Theming.withAlpha(Theming.surfaceContainer, 0.35))
+    readonly property color cardFillDone: root.isMaterial ? root.cardFillIdle : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.05) : Theming.withAlpha(Theming.surfaceContainer, 0.35))
 
-    readonly property color cardFillDragging: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.20) : (root.isBlur ? Theming.withAlpha("#ffffff", 0.28) : Theming.withAlpha(Theming.primaryContainer, 0.90))
+    readonly property color cardFillDragging: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.20) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.28) : Theming.withAlpha(Theming.primaryContainer, 0.90))
 
     readonly property bool dimDoneCard: root.isMaterial // material dims done tasks via opacity instead of a fill swap
 
     // Control washes
-    readonly property color washHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha("#ffffff", 0.18) : Theming.withAlpha(root.onSurface, 0.12))
+    readonly property color washHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.18) : Theming.withAlpha(root.onSurface, 0.12))
 
-    readonly property color chipIdle: root.isBlur ? Theming.withAlpha("#ffffff", 0.10) : Theming.withAlpha(root.onSurface, 0.08)
+    readonly property color chipIdle: root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.10) : Theming.withAlpha(root.onSurface, 0.08)
 
-    readonly property color chipHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.16) : (root.isBlur ? Theming.withAlpha("#ffffff", 0.20) : Theming.withAlpha(root.onSurface, 0.14))
+    readonly property color chipHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.16) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.20) : Theming.withAlpha(root.onSurface, 0.14))
 
-    readonly property color catHover: root.isBlur ? Theming.withAlpha("#ffffff", 0.16) : Theming.withAlpha(root.onSurface, 0.12)
+    readonly property color catHover: root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.16) : Theming.withAlpha(root.onSurface, 0.12)
 
     // Tracks & hero fills
-    readonly property color trackColor: root.isBlur ? Theming.withAlpha("#ffffff", 0.15) : Theming.withAlpha(root.onSurface, 0.12)
+    readonly property color trackColor: root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.15) : Theming.withAlpha(root.onSurface, 0.12)
 
-    readonly property color heroPanelFill: root.isGlass ? Theming.withAlpha(Theming.surfaceContainerHigh, 0.45) : Theming.withAlpha(root.onSurface, root.isBlur ? 0.08 : 0.06)
+    readonly property color heroPanelFill: root.isWallpaper ? Theming.withAlpha(Theming.surfaceContainerHigh, 0.45) : Theming.withAlpha(root.onSurface, root.isBlur ? 0.08 : 0.06)
 
-    readonly property color innerCardFill: root.isGlass ? Theming.withAlpha(Theming.surfaceContainerHigh, 0.60) : Theming.withAlpha(root.onSurface, root.isBlur ? 0.10 : 0.08)
+    readonly property color innerCardFill: root.surfaceCardFill
 
     // Small pills & interaction accents
-    readonly property color pillIdle: root.isBlur ? Theming.withAlpha("#ffffff", 0.14) : Theming.withAlpha(root.onSurface, 0.12)
+    readonly property color pillIdle: root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.14) : Theming.withAlpha(root.onSurface, 0.12)
 
-    readonly property color pillActive: root.isMaterial ? Theming.primaryOn : Theming.withAlpha("#000000", root.isBlur ? 0.30 : 0.25)
+    readonly property color pillActive: root.isMaterial ? Theming.primaryOn : Theming.withAlpha(Theming.shadow, root.isBlur ? 0.30 : 0.25)
 
     readonly property color pillActiveText: root.isMaterial ? Theming.primary : Theming.primaryOn
 
@@ -254,10 +233,11 @@ BackgroundWidgetRoot {
         }
     }
 
-    // Style backdrop: ambient wallpaper (glass), flat M3 surface (material) or live dither blur (blur)
-    Loader {
+    // Shared backdrop (material, wallpaper, or blur)
+    BackgroundWidgetBackdrop {
         anchors.fill: parent
-        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : glassBackdrop)
+        widgetRoot: root
+        radius: root.cornerRadius
     }
 
     // Shared size-mode content, tinted by the style state machine above
@@ -271,101 +251,6 @@ BackgroundWidgetRoot {
             if (root.sizeMode === "2x3")
                 return twoByThreeContent
             return twoByTwoContent
-        }
-    }
-
-    // Glass: ambient blurred wallpaper + tint + glare specular
-    Component {
-        id: glassBackdrop
-
-        ClippingRectangle {
-            anchors.fill: parent
-            radius: root.cornerRadius
-            color: Theming.surfaceContainer
-
-            // Ambient blurred wallpaper image source (sampled by MultiEffect)
-            Image {
-                id: bgSource
-
-                anchors.fill: parent
-                source: root.wallpaperSource
-                sourceSize: Qt.size(480, 240)
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: true
-                visible: false
-            }
-
-            // MultiEffect GPU ambient blur layer
-            MultiEffect {
-                anchors.fill: parent
-                source: bgSource
-                blurEnabled: true
-                blur: 1.0
-                saturation: 0.25
-                brightness: -0.20
-                visible: root.wallpaperSource !== ""
-                opacity: 0.65
-            }
-
-            // Dark ambient surface tint
-            Rectangle {
-                anchors.fill: parent
-                color: Theming.withAlpha(Theming.surfaceContainer, root.wallpaperSource !== "" ? 0.70 : 0.95)
-                radius: root.cornerRadius
-            }
-
-            // Glass glare specular gradient overlay
-            Rectangle {
-                anchors.fill: parent
-                radius: root.cornerRadius
-                border.width: 1
-                border.color: Theming.withAlpha(Theming.primary, 0.18)
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-
-                    GradientStop {
-                        position: 0.0
-                        color: Theming.withAlpha("#ffffff", 0.14)
-                    }
-
-                    GradientStop {
-                        position: 0.4
-                        color: Theming.withAlpha("#ffffff", 0.02)
-                    }
-
-                    GradientStop {
-                        position: 1.0
-                        color: Theming.withAlpha("#000000", 0.35)
-                    }
-                }
-            }
-        }
-    }
-
-    // Material: pure flat M3 surface, zero borders/glare
-    Component {
-        id: materialBackdrop
-
-        ClippingRectangle {
-            anchors.fill: parent
-            radius: root.cornerRadius
-            color: Theming.primaryContainer
-        }
-    }
-
-    // Blur: real-time bokeh dither blur aligned to the wallpaper under the widget
-    Component {
-        id: blurBackdrop
-
-        MatusDitherBlur {
-            anchors.fill: parent
-            cornerRadius: root.cornerRadius
-            canvasX: root.visualCanvasX
-            canvasY: root.visualCanvasY
-            screenWidth: root.screenWidth
-            screenHeight: root.screenHeight
-            visualScale: root.effectiveScale
         }
     }
 

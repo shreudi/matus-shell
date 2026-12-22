@@ -15,7 +15,6 @@ BackgroundWidgetRoot {
     id: root
 
     property string sizeMode: "1x3"
-    property string style: "material"
     property string backgroundMode: "art"
     property string coverShape: "Cookie9Sided"
     // Catalog previews: hide real album art behind the music-note fallback
@@ -25,9 +24,6 @@ BackgroundWidgetRoot {
     readonly property color artPlaceholderBgFull: root.preview ? "transparent" : Theming.surfaceContainerHigh
     readonly property color artPlaceholderIcon: root.preview ? Theming.secondaryContainerOn : Theming.withAlpha(root.onSurface, 0.45)
 
-    readonly property bool isMaterial: root.style === "material"
-    readonly property bool isBlur: root.style === "blur"
-    readonly property bool isGlass: root.style === "glass"
     readonly property bool isBare: root.sizeMode === "shape"
 
     readonly property var player: MatusMprisService.activePlayer
@@ -45,10 +41,6 @@ BackgroundWidgetRoot {
     readonly property string playerIdentity: root.preview ? "Spotify" : (root.player && root.player.identity ? root.player.identity : "")
     readonly property real trackPos: root.preview ? 64 : (root.player && root.player.position ? root.player.position : 0)
     readonly property real trackLen: root.preview ? 195 : (root.player && root.player.length ? root.player.length : 0)
-
-    readonly property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
-
-    readonly property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
 
     // 1x3 is a thin strip, not a full grid cell tall
     readonly property real oneByThreeHeight: 72
@@ -68,14 +60,7 @@ BackgroundWidgetRoot {
         }
     }
 
-    readonly property color onSurface: root.isMaterial ? Theming.primaryContainerOn : Theming.surfaceOn
-
-    readonly property real dimOpacity: 0.65
-
-    // Hairline card chrome — glass only (material and blur have zero borders)
-    readonly property real cardBorderWidth: root.isGlass ? 1 : 0
-
-    readonly property bool _seekPrimaryContainer: root.isBlur || root.isGlass
+    readonly property bool _seekPrimaryContainer: root.isBlur || root.isWallpaper
     property real _widgetWidth: cellWidth3
     property real _widgetHeight: oneByThreeHeight
 
@@ -215,11 +200,13 @@ BackgroundWidgetRoot {
         }
     }
 
-    // Style backdrop: ambient wallpaper/art (glass), flat M3 surface (material) or live dither blur (blur)
-    Loader {
+    // Shared backdrop (material, wallpaper/art, or blur)
+    BackgroundWidgetBackdrop {
         anchors.fill: parent
-        active: !root.isBare
-        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : glassBackdrop)
+        visible: !root.isBare
+        widgetRoot: root
+        radius: root.cardRadius
+        wallpaperSource: root.effectiveBgSource
     }
 
     // Shared size-mode content loader, driven by root.state
@@ -228,107 +215,6 @@ BackgroundWidgetRoot {
 
         anchors.fill: parent
         sourceComponent: oneByThreeContent
-    }
-
-    // Glass: ambient blurred album art or wallpaper (configurable via backgroundMode) + specular glare
-    Component {
-        id: glassBackdrop
-
-        ClippingRectangle {
-            anchors.fill: parent
-            radius: root.cardRadius
-            color: Theming.surfaceContainer
-
-            Image {
-                id: bgArtSource
-
-                anchors.fill: parent
-                source: root.effectiveBgSource
-                sourceSize: Qt.size(480, 480)
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: root.backgroundMode === "wallpaper"
-                visible: false
-            }
-
-            MultiEffect {
-                anchors.fill: parent
-                source: bgArtSource
-                blurEnabled: true
-                blur: 1.0
-                saturation: root.backgroundMode === "wallpaper" ? 0.20 : 0.35
-                brightness: root.backgroundMode === "wallpaper" ? -0.20 : -0.25
-                visible: root.effectiveBgSource !== ""
-                opacity: 0.70
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                color: Theming.withAlpha(Theming.surfaceContainer, root.effectiveBgSource !== "" ? 0.65 : 0.95)
-                radius: root.cardRadius
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: root.cardRadius
-                border.width: root.cardBorderWidth
-                border.color: Theming.withAlpha(Theming.primary, 0.18)
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-
-                    GradientStop {
-                        position: 0.0
-                        color: Theming.withAlpha("#ffffff", 0.14)
-                    }
-
-                    GradientStop {
-                        position: 0.4
-                        color: Theming.withAlpha("#ffffff", 0.02)
-                    }
-
-                    GradientStop {
-                        position: 1.0
-                        color: Theming.withAlpha("#000000", 0.35)
-                    }
-                }
-            }
-        }
-    }
-
-    // Material: flat M3 surface, zero borders/glare
-    Component {
-        id: materialBackdrop
-
-        Rectangle {
-            anchors.fill: parent
-            radius: root.cardRadius
-            color: Theming.primaryContainer
-        }
-    }
-
-    // Blur: real-time bokeh dither blur aligned to the wallpaper under the widget
-    Component {
-        id: blurBackdrop
-
-        Item {
-            anchors.fill: parent
-
-            MatusDitherBlur {
-                anchors.fill: parent
-                cornerRadius: root.cardRadius
-                canvasX: root.visualCanvasX
-                canvasY: root.visualCanvasY
-                screenWidth: root.screenWidth
-                screenHeight: root.screenHeight
-                visualScale: root.effectiveScale
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: root.cardRadius
-                color: Theming.withAlpha("#ffffff", 0.12)
-            }
-        }
     }
 
     // 1x1 compact art tile

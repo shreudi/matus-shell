@@ -28,8 +28,8 @@ HubPageBase {
 
     readonly property var _styleModel: [
         {
-            "text": "Glass",
-            "value": "glass"
+            "text": "Wallpaper",
+            "value": "wallpaper"
         },
         {
             "text": "Material",
@@ -41,7 +41,7 @@ HubPageBase {
         }
     ]
 
-    readonly property bool _isGlass: (MatusConfig.backgroundWidgets.media.style || "material") === "glass"
+    readonly property bool _isWallpaper: (MatusConfig.backgroundWidgets.media.style || "material") === "wallpaper"
     readonly property string _currentShape: MatusConfig.backgroundWidgets.media.shape.shape || "Cookie9Sided"
     readonly property var _shapeModel: MatusWidgetRegistry.imageShapes.filter(s => s.value !== "Rounded")
 
@@ -99,7 +99,7 @@ HubPageBase {
         interactive: false
         iconName: "category"
         title: "Preset"
-        subtitle: "Glass, frosted Blur, or solid Material surface"
+        subtitle: "Wallpaper, frosted Blur, or solid Material surface"
         active: true
 
         rightChildren: [
@@ -115,7 +115,7 @@ HubPageBase {
     }
 
     MatusConnectedRow {
-        visible: root._isGlass
+        visible: root._isWallpaper
         interactive: false
         iconName: "wallpaper"
         title: "Background"

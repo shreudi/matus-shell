@@ -14,8 +14,8 @@ ColumnLayout {
 
     readonly property var _globalStyleModel: [
         {
-            "text": "Glass",
-            "value": "glass"
+            "text": "Wallpaper",
+            "value": "wallpaper"
         },
         {
             "text": "Material",
@@ -41,13 +41,17 @@ ColumnLayout {
         return [bw.clock.cookie, bw.clock.shape, bw.clock.oval, bw.clock.stackedCard, bw.clock.world, bw.weather.card, bw.weather.pill, bw.weather.sun, bw.weather.widget, bw.calendar, bw.todo, bw.notes, bw.timers, bw.resources, bw.usercard, bw.media]
     }
 
+    function _normalizeStyle(s) {
+        return s === "glass" ? "wallpaper" : s
+    }
+
     function _globalStyleIndex() {
         if (root._applyingGlobalStyle)
             return root._pendingGlobalStyleIndex
         var nodes = root._styledNodes()
-        var first = nodes[0].style
+        var first = root._normalizeStyle(nodes[0].style)
         for (var i = 1; i < nodes.length; i++) {
-            if (nodes[i].style !== first)
+            if (root._normalizeStyle(nodes[i].style) !== first)
                 return root._globalStyleModel.length - 1
         }
         for (var j = 0; j < root._globalStyleModel.length; j++) {
@@ -118,5 +122,18 @@ ColumnLayout {
                 onSelected: index => root._applyGlobalStyle(index)
             }
         ]
+    }
+
+    // Global widget border override
+    MatusToggleRow {
+        Layout.fillWidth: true
+        last: true
+        tone: root.tone
+        configKey: "backgroundWidgets.showBorders"
+        iconName: "border_outer"
+        title: "Show widget borders"
+        subtitle: "Outline widget cards with preset-matched border colors (Material, Wallpaper, or Blur)"
+        active: MatusConfig.backgroundWidgets.showBorders
+        checked: MatusConfig.backgroundWidgets.showBorders
     }
 }

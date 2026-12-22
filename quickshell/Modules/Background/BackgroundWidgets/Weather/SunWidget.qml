@@ -1,10 +1,8 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
-import Quickshell.Widgets
 import qs.Core
 import qs.Services
 import qs.Components.Shapes
@@ -16,24 +14,9 @@ BackgroundWidgetRoot {
     id: root
 
     property string variant: "arc"
-    property string style: "material"
-    property string backgroundColorRole: "tertiaryContainer"
-    property string accentColorRole: "tertiary"
     property bool use24h: false
     property bool preview: false
 
-    readonly property bool isMaterial: root.style === "material"
-    readonly property bool isBlur: root.style === "blur"
-    readonly property bool isGlass: root.style === "glass"
-
-    readonly property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
-    readonly property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
-    readonly property string wallpaperSource: MatusWallpaperService.stillImageUrl
-
-    readonly property color bgColor: Theming.roleColor(root.backgroundColorRole)
-    readonly property color bgColorOn: Theming.roleOnColor(root.backgroundColorRole)
-    readonly property color accentColor: Theming.roleColor(root.accentColorRole)
-    readonly property color onSurface: root.isMaterial ? root.bgColorOn : Theming.surfaceOn
     readonly property color inkDim: Theming.withAlpha(root.onSurface, 0.72)
     readonly property color inkFaint: Theming.withAlpha(root.onSurface, 0.52)
     readonly property real cornerRadius: 26
@@ -93,6 +76,8 @@ BackgroundWidgetRoot {
         return m === 0 ? h + " h" : h + " h " + m + " min"
     }
 
+    backgroundColorRole: "tertiaryContainer"
+    accentColorRole: "tertiary"
     implicitWidth: root.variant === "arc" ? 320 : root.cellWidth2
     implicitHeight: root.variant === "compact" ? 88 : (root.variant === "arc" ? 196 : 176)
     width: implicitWidth
@@ -104,107 +89,17 @@ BackgroundWidgetRoot {
         precision: SystemClock.Minutes
     }
 
-    // Backdrop matched to WeatherCard styles
-    Loader {
+    // Shared backdrop (material, wallpaper, or blur)
+    BackgroundWidgetBackdrop {
         anchors.fill: parent
-        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : glassBackdrop)
+        widgetRoot: root
+        radius: root.cornerRadius
     }
 
     // Variant content loader
     Loader {
         anchors.fill: parent
         sourceComponent: root.variant === "compact" ? compactContent : (root.variant === "times" ? timesContent : arcContent)
-    }
-
-    // Material: flat M3 tonal surface
-    Component {
-        id: materialBackdrop
-
-        Rectangle {
-            anchors.fill: parent
-            radius: root.cornerRadius
-            color: root.bgColor
-        }
-    }
-
-    // Blur: real-time bokeh dither blur aligned to the wallpaper
-    Component {
-        id: blurBackdrop
-
-        Item {
-            anchors.fill: parent
-
-            MatusDitherBlur {
-                anchors.fill: parent
-                cornerRadius: root.cornerRadius
-                canvasX: root.visualCanvasX
-                canvasY: root.visualCanvasY
-                screenWidth: root.screenWidth
-                screenHeight: root.screenHeight
-                visualScale: root.effectiveScale
-            }
-        }
-    }
-
-    // Glass: ambient blurred wallpaper with subtle specular gradient
-    Component {
-        id: glassBackdrop
-
-        ClippingRectangle {
-            anchors.fill: parent
-            radius: root.cornerRadius
-            color: Theming.surfaceContainer
-
-            Image {
-                id: bgSource
-
-                anchors.fill: parent
-                source: root.wallpaperSource
-                sourceSize: Qt.size(480, 240)
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: true
-                visible: false
-            }
-
-            MultiEffect {
-                anchors.fill: parent
-                source: bgSource
-                blurEnabled: true
-                blur: 1.0
-                saturation: 0.25
-                brightness: -0.20
-                visible: root.wallpaperSource !== ""
-                opacity: 0.65
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: root.cornerRadius
-                color: Theming.withAlpha(Theming.surfaceContainer, root.wallpaperSource !== "" ? 0.70 : 0.95)
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: root.cornerRadius
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-
-                    GradientStop {
-                        position: 0.0
-                        color: Theming.withAlpha(Theming.surfaceOn, 0.10)
-                    }
-                    GradientStop {
-                        position: 0.4
-                        color: Theming.withAlpha(Theming.surfaceOn, 0.02)
-                    }
-                    GradientStop {
-                        position: 1.0
-                        color: Theming.withAlpha(Theming.scrim, 0.30)
-                    }
-                }
-            }
-        }
     }
 
     // Compact: next sunrise or sunset event

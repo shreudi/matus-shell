@@ -1,9 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import Quickshell
-import Quickshell.Widgets
 import qs.Core
 import qs.Services
 import qs.Components.Visual
@@ -13,17 +11,11 @@ import qs.Modules.Background.BackgroundWidgets.Components
 BackgroundWidgetRoot {
     id: root
 
-    property string style: MatusConfig.backgroundWidgets.clock.stackedCard.style || "material"
     property bool showDate: MatusConfig.backgroundWidgets.clock.stackedCard.showDate
     property bool showSeconds: MatusConfig.backgroundWidgets.clock.stackedCard.showSeconds
-    property string backgroundColorRole: MatusConfig.backgroundWidgets.clock.stackedCard.backgroundColor
-    property string accentColorRole: MatusConfig.backgroundWidgets.clock.stackedCard.accentColor
 
     readonly property real baseSize: 220
     readonly property real cornerRadius: 28
-    readonly property bool isGlass: root.style === "glass"
-    readonly property bool isMaterial: root.style === "material"
-    readonly property bool isBlur: root.style === "blur"
     readonly property bool is12Hour: MatusConfig.services.clock.format.toLowerCase().indexOf("ap") !== -1
     readonly property date now: clock.date
     readonly property string hourText: {
@@ -33,13 +25,10 @@ BackgroundWidgetRoot {
     readonly property string minuteText: String(root.now.getMinutes()).padStart(2, "0")
     readonly property string secondText: String(root.now.getSeconds()).padStart(2, "0")
     readonly property string dateText: root.now.toLocaleDateString(Qt.locale(), "ddd d MMM") + (root.showSeconds ? "  ·  " + root.secondText : "")
-    readonly property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
-    readonly property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
-    readonly property string wallpaperSource: MatusWallpaperService.stillImageUrl
-    readonly property color bgColor: Theming.roleColor(root.backgroundColorRole)
-    readonly property color onSurface: root.isMaterial ? Theming.roleOnColor(root.backgroundColorRole) : Theming.surfaceOn
-    readonly property color accentColor: Theming.roleColor(root.accentColorRole)
 
+    style: MatusConfig.backgroundWidgets.clock.stackedCard.style || "material"
+    backgroundColorRole: MatusConfig.backgroundWidgets.clock.stackedCard.backgroundColor
+    accentColorRole: MatusConfig.backgroundWidgets.clock.stackedCard.accentColor
     widgetScale: MatusConfig.backgroundWidgets.clock.stackedCard.scale ?? 1.0
     marginBaseX: root.baseSize
     marginBaseY: root.baseSize
@@ -55,10 +44,11 @@ BackgroundWidgetRoot {
         precision: root.showSeconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 
-    // Card backdrop matched to Weather/Sun widget styles
-    Loader {
+    // Card backdrop matched to shared widget styles
+    BackgroundWidgetBackdrop {
         anchors.fill: parent
-        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : (root.isGlass ? glassBackdrop : null))
+        widgetRoot: root
+        radius: root.cornerRadius
     }
 
     // Supersampled stacked digits and date
@@ -139,69 +129,6 @@ BackgroundWidgetRoot {
                     color: root.onSurface
                     text: root.dateText
                 }
-            }
-        }
-    }
-
-    Component {
-        id: materialBackdrop
-
-        Rectangle {
-            anchors.fill: parent
-            radius: root.cornerRadius
-            color: root.bgColor
-        }
-    }
-
-    Component {
-        id: blurBackdrop
-
-        MatusDitherBlur {
-            anchors.fill: parent
-            cornerRadius: root.cornerRadius
-            canvasX: root.visualCanvasX
-            canvasY: root.visualCanvasY
-            screenWidth: root.screenWidth
-            screenHeight: root.screenHeight
-            visualScale: root.effectiveScale
-        }
-    }
-
-    Component {
-        id: glassBackdrop
-
-        ClippingRectangle {
-            anchors.fill: parent
-            radius: root.cornerRadius
-            color: Theming.surfaceContainer
-
-            Image {
-                id: bgSource
-
-                anchors.fill: parent
-                source: root.wallpaperSource
-                sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: true
-                visible: false
-            }
-
-            MultiEffect {
-                anchors.fill: parent
-                source: bgSource
-                blurEnabled: true
-                blur: 1.0
-                saturation: 0.25
-                brightness: -0.20
-                visible: root.wallpaperSource !== ""
-                opacity: 0.65
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: root.cornerRadius
-                color: Theming.withAlpha(Theming.surfaceContainer, root.wallpaperSource !== "" ? 0.70 : 0.95)
             }
         }
     }

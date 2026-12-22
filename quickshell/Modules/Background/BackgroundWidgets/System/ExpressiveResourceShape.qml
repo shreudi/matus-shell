@@ -33,9 +33,10 @@ Item {
     property color accentColor: Theming.primary
     property color valueColor: Theming.primaryContainerOn
 
-    readonly property bool _isMaterial: root.style === "material"
-    readonly property bool _isGlass: root.style === "glass"
-    readonly property bool _isBlur: root.style === "blur"
+    readonly property string _normalizedStyle: root.style === "glass" ? "wallpaper" : root.style
+    readonly property bool _isMaterial: root._normalizedStyle === "material"
+    readonly property bool _isWallpaper: root._normalizedStyle === "wallpaper"
+    readonly property bool _isBlur: root._normalizedStyle === "blur"
     readonly property real _effectiveScale: Math.max(1.0, Math.min(3.0, root.renderScale))
     readonly property real _targetFill: Math.max(0.03, Math.min(0.97, root.valuePercent / 100))
     readonly property real _targetAmplitude: root.waveEnabled ? 3.5 : 0
@@ -44,11 +45,11 @@ Item {
     readonly property color _activeAccent: root.isWarning ? Theming.error : root.accentColor
     readonly property color _activeValueColor: root.isWarning ? Theming.errorContainerOn : (root._isMaterial ? root.valueColor : Theming.surfaceOn)
     readonly property color _activeWaveColor: root._isMaterial ? root._blendOpaque(root._activeContainer, root._activeAccent, 0.36) : Theming.withAlpha(root._activeAccent, 0.42)
-    readonly property color _activeBadgeColor: root.badgeWarning ? Theming.errorContainer : (root._isMaterial ? Theming.surfaceContainerHighest : Theming.withAlpha(Theming.surfaceContainer, root._isGlass ? 0.85 : 0.82))
+    readonly property color _activeBadgeColor: root.badgeWarning ? Theming.errorContainer : (root._isMaterial ? Theming.surfaceContainerHighest : Theming.withAlpha(Theming.surfaceContainer, root._isWallpaper ? 0.85 : 0.82))
     readonly property color _activeBadgeOnColor: root.badgeWarning ? Theming.errorContainerOn : Theming.surfaceOn
-    readonly property color _glassTintColor: root.isWarning ? Theming.withAlpha(Theming.errorContainer, 0.45) : Theming.withAlpha(Theming.surfaceContainer, root._wallpaperSource !== "" ? 0.70 : 0.85)
+    readonly property color _wallpaperTintColor: root.isWarning ? Theming.withAlpha(Theming.errorContainer, 0.45) : Theming.withAlpha(Theming.surfaceContainer, root._wallpaperSource !== "" ? 0.70 : 0.85)
     readonly property color _blurTintColor: root.isWarning ? Theming.withAlpha(Theming.errorContainer, 0.35) : "transparent"
-    readonly property color _activeBackdropTint: root._isGlass ? root._glassTintColor : root._blurTintColor
+    readonly property color _activeBackdropTint: root._isWallpaper ? root._wallpaperTintColor : root._blurTintColor
 
     property real _fillLevel: _targetFill
     property real _amplitude: _targetAmplitude
@@ -89,10 +90,10 @@ Item {
             width: _scaledSize
             height: _scaledSize
 
-            // Shape-masked backdrop shared by glass and blur presets
+            // Shape-masked backdrop shared by wallpaper and blur presets
             Loader {
                 anchors.fill: parent
-                active: root._isGlass || root._isBlur
+                active: root._isWallpaper || root._isBlur
                 sourceComponent: maskedBackdrop
             }
 

@@ -1,9 +1,11 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.Core
+import qs.Services
 import qs.Components.Animations
 
-// Shared root for grid canvas background widgets with clamped supersampled renderScale
+// Shared root for grid canvas background widgets with clamped supersampled renderScale and unified style tokens
 Item {
     id: root
 
@@ -19,6 +21,40 @@ Item {
     readonly property real cellWidth2: root.cellWidth * 2 + root.cellSpacing
     readonly property real cellWidth3: root.cellWidth * 3 + root.cellSpacing * 2
     readonly property real cellHeight2: root.cellHeight * 2 + root.cellSpacing
+
+    // Unified preset style & M3 color roles (override per widget as needed)
+    property string style: "material"
+    property string backgroundColorRole: "primaryContainer"
+    property string accentColorRole: "primary"
+
+    // Normalize legacy "glass" config values to "wallpaper"
+    readonly property string normalizedStyle: root.style === "glass" ? "wallpaper" : root.style
+    readonly property bool isMaterial: root.normalizedStyle === "material"
+    readonly property bool isBlur: root.normalizedStyle === "blur"
+    readonly property bool isWallpaper: root.normalizedStyle === "wallpaper"
+
+    readonly property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
+    readonly property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
+    readonly property string wallpaperSource: MatusWallpaperService.stillImageUrl
+
+    // Consistent M3 background, ink, and accent tokens
+    readonly property color bgColor: Theming.roleColor(root.backgroundColorRole)
+    readonly property color bgColorOn: Theming.roleOnColor(root.backgroundColorRole)
+    readonly property color accentColor: Theming.roleColor(root.accentColorRole)
+    readonly property color accentColorOn: Theming.roleOnColor(root.accentColorRole)
+    readonly property color onSurface: root.isMaterial ? root.bgColorOn : Theming.surfaceOn
+    readonly property real dimOpacity: 0.65
+
+    // Global border override with preset-specific border colors
+    readonly property bool showBorders: MatusConfig.backgroundWidgets.showBorders
+    readonly property real cardBorderWidth: root.showBorders ? 1 : 0
+    readonly property color cardBorderColor: root.isMaterial ? Theming.withAlpha(Theming.outline, 0.45) : (root.isBlur ? Theming.withAlpha(Theming.primary, 0.32) : Theming.withAlpha(Theming.surfaceOn, 0.14))
+
+    // Shared inner surface, chip, and divider tokens across presets
+    readonly property color surfaceCardFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.12) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.60))
+    readonly property color surfaceCardHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.12) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.20) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.85))
+    readonly property color surfaceChipFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.12) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.70))
+    readonly property color surfaceDivider: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.15) : Theming.withAlpha(root.onSurface, 0.12)
 
     property real widgetScale: 1.0
     // False on array-backed widgets: every commit recreates them, so the entrance would replay on each move
