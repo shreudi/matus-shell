@@ -46,6 +46,9 @@ Item {
     readonly property color _activeWaveColor: root._isMaterial ? root._blendOpaque(root._activeContainer, root._activeAccent, 0.36) : Theming.withAlpha(root._activeAccent, 0.42)
     readonly property color _activeBadgeColor: root.badgeWarning ? Theming.errorContainer : (root._isMaterial ? Theming.surfaceContainerHighest : Theming.withAlpha(Theming.surfaceContainer, root._isGlass ? 0.85 : 0.82))
     readonly property color _activeBadgeOnColor: root.badgeWarning ? Theming.errorContainerOn : Theming.surfaceOn
+    readonly property color _glassTintColor: root.isWarning ? Theming.withAlpha(Theming.errorContainer, 0.45) : Theming.withAlpha(Theming.surfaceContainer, root._wallpaperSource !== "" ? 0.70 : 0.85)
+    readonly property color _blurTintColor: root.isWarning ? Theming.withAlpha(Theming.errorContainer, 0.35) : "transparent"
+    readonly property color _activeBackdropTint: root._isGlass ? root._glassTintColor : root._blurTintColor
 
     property real _fillLevel: _targetFill
     property real _amplitude: _targetAmplitude
@@ -86,11 +89,11 @@ Item {
             width: _scaledSize
             height: _scaledSize
 
-            // Shape-masked backdrop for glass and blur presets
+            // Shape-masked backdrop shared by glass and blur presets
             Loader {
                 anchors.fill: parent
                 active: root._isGlass || root._isBlur
-                sourceComponent: root._isBlur ? blurBackdrop : glassBackdrop
+                sourceComponent: maskedBackdrop
             }
 
             // Shape silhouette with GPU wavy liquid fill
@@ -203,15 +206,15 @@ Item {
         }
     }
 
-    // Ambient glass preset: blurred wallpaper + surface tint masked to shape
+    // Single shared shape-mask wrapper for both glass and blur presets
     Component {
-        id: glassBackdrop
+        id: maskedBackdrop
 
         Item {
             anchors.fill: parent
 
             MaterialShape {
-                id: glassMask
+                id: backdropMask
 
                 anchors.fill: parent
                 visible: false
@@ -227,89 +230,71 @@ Item {
                 layer.smooth: true
                 layer.effect: MultiEffect {
                     maskEnabled: true
-                    maskSource: glassMask
+                    maskSource: backdropMask
                     maskSpreadAtMin: 1
                     maskThresholdMin: 0.5
                 }
 
-                Image {
-                    id: bgSourceGlass
-
+                Loader {
                     anchors.fill: parent
-                    source: root._wallpaperSource
-                    sourceSize: Qt.size(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)))
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                    cache: true
-                    visible: false
-                }
-
-                MultiEffect {
-                    anchors.fill: parent
-                    source: bgSourceGlass
-                    blurEnabled: true
-                    blur: 1.0
-                    saturation: 0.25
-                    brightness: -0.20
-                    visible: root._wallpaperSource !== ""
-                    opacity: 0.65
+                    sourceComponent: root._isBlur ? blurContent : glassContent
                 }
 
                 Rectangle {
                     anchors.fill: parent
-                    color: root.isWarning ? Theming.withAlpha(Theming.errorContainer, 0.45) : Theming.withAlpha(Theming.surfaceContainer, root._wallpaperSource !== "" ? 0.70 : 0.85)
+                    visible: root._activeBackdropTint.a > 0
+                    color: root._activeBackdropTint
                 }
             }
         }
     }
 
-    // Frosted blur preset: live bokeh dither blur masked to shape
+    // Ambient glass preset content: blurred wallpaper
     Component {
-        id: blurBackdrop
+        id: glassContent
 
         Item {
             anchors.fill: parent
 
-            MaterialShape {
-                id: blurMask
+            Image {
+                id: bgSourceGlass
 
                 anchors.fill: parent
+                source: root._wallpaperSource
+                sourceSize: Qt.size(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)))
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: true
                 visible: false
-                layer.enabled: root.visible
-                layer.smooth: true
-                shape: root.shape
-                color: "black"
             }
 
-            Item {
+            MultiEffect {
                 anchors.fill: parent
-                layer.enabled: root.visible
-                layer.smooth: true
-                layer.effect: MultiEffect {
-                    maskEnabled: true
-                    maskSource: blurMask
-                    maskSpreadAtMin: 1
-                    maskThresholdMin: 0.5
-                }
-
-                // Inside the supersampled holder layout is already ×renderScale, so the
-                // shader's layout→screen factor is effectiveScale/_effectiveScale.
-                MatusDitherBlur {
-                    anchors.fill: parent
-                    cornerRadius: 0
-                    canvasX: root.canvasX
-                    canvasY: root.canvasY
-                    screenWidth: root.screenWidth
-                    screenHeight: root.screenHeight
-                    visualScale: root.effectiveScale / root._effectiveScale
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    visible: root.isWarning
-                    color: Theming.withAlpha(Theming.errorContainer, 0.35)
-                }
+                source: bgSourceGlass
+                blurEnabled: true
+                blur: 1.0
+                saturation: 0.25
+                brightness: -0.20
+                visible: root._wallpaperSource !== ""
+                opacity: 0.65
             }
+        }
+    }
+
+    // Frosted blur preset content: live bokeh dither blur
+    Component {
+        id: blurContent
+
+        // Inside the supersampled holder layout is already ×renderScale, so the
+        // shader's layout→screen factor is effectiveScale/_effectiveScale.
+        MatusDitherBlur {
+            anchors.fill: parent
+            cornerRadius: 0
+            canvasX: root.canvasX
+            canvasY: root.canvasY
+            screenWidth: root.screenWidth
+            screenHeight: root.screenHeight
+            visualScale: root.effectiveScale / root._effectiveScale
         }
     }
 }

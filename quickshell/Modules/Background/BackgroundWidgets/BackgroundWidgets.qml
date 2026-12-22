@@ -1051,6 +1051,7 @@ Variants {
                         {
                             cardType: "cpu",
                             logTag: "Expressive CPU",
+                            showKey: "showCpu",
                             posXKey: "cpuX",
                             posYKey: "cpuY",
                             offsetX: 0
@@ -1058,6 +1059,7 @@ Variants {
                         {
                             cardType: "ram",
                             logTag: "Expressive RAM",
+                            showKey: "showRam",
                             posXKey: "ramX",
                             posYKey: "ramY",
                             offsetX: 128
@@ -1065,6 +1067,7 @@ Variants {
                         {
                             cardType: "gpu",
                             logTag: "Expressive GPU",
+                            showKey: "showGpu",
                             posXKey: "gpuX",
                             posYKey: "gpuY",
                             offsetX: 256
@@ -1072,6 +1075,7 @@ Variants {
                         {
                             cardType: "disk",
                             logTag: "Expressive Disk",
+                            showKey: "showDisk",
                             posXKey: "diskX",
                             posYKey: "diskY",
                             offsetX: 384
@@ -1079,6 +1083,7 @@ Variants {
                         {
                             cardType: "battery",
                             logTag: "Expressive Battery",
+                            showKey: "showBattery",
                             posXKey: "batteryX",
                             posYKey: "batteryY",
                             offsetX: 512
@@ -1089,25 +1094,8 @@ Variants {
                         id: expressiveFreeLoader
 
                         required property var modelData
-                        readonly property bool _cardEnabled: {
-                            const cfg = MatusConfig.backgroundWidgets.expressiveResources
-                            switch (modelData.cardType) {
-                            case "cpu":
-                                return cfg.showCpu
-                            case "ram":
-                                return cfg.showRam
-                            case "gpu":
-                                return cfg.showGpu
-                            case "disk":
-                                return cfg.showDisk
-                            case "battery":
-                                return cfg.showBattery
-                            default:
-                                return false
-                            }
-                        }
 
-                        active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.expressiveResources.enabled && MatusConfig.backgroundWidgets.expressiveResources.freePositioning && _cardEnabled
+                        active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.expressiveResources.enabled && MatusConfig.backgroundWidgets.expressiveResources.freePositioning && Boolean(MatusConfig.backgroundWidgets.expressiveResources[modelData.showKey])
 
                         sourceComponent: BackgroundWidgetEntry {
                             cfg: MatusConfig.backgroundWidgets.expressiveResources

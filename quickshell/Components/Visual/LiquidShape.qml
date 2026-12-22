@@ -30,10 +30,6 @@ Item {
     readonly property real _currentAmplitude: root.customAmplitude >= 0 ? root.customAmplitude : (_baseAmplitude + _splashAmplitude)
     readonly property real _effectivePhase: root.customPhase >= 0 ? root.customPhase : root._phase
 
-    function pointAtAngle(angleDegrees: real): point {
-        return shapeMask.pointAtAngle(angleDegrees)
-    }
-
     width: implicitSize
     height: implicitSize
 
