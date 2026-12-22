@@ -124,34 +124,15 @@ Item {
     readonly property int fontWeightDemiBold: Font.DemiBold
     readonly property int fontWeightBold: Font.Bold
 
-    // Variable axis mappings for Google Sans Flex (snapped to collapse Qt font engines).
+    // Variable axis mappings for Google Sans Flex (driven by appearance.fontStyle).
+    readonly property string fontStyle: MatusConfig.appearance?.fontStyle ?? "round"
     readonly property var _opszStops: [9, 13, 18, 28, 48, 96]
 
-    readonly property var fontAxesLight: ({
-            "wght": 300,
-            "opsz": 18,
-            "ROND": 0
-        })
-    readonly property var fontAxesRegular: ({
-            "wght": 425,
-            "opsz": 18,
-            "ROND": 0
-        })
-    readonly property var fontAxesMedium: ({
-            "wght": 500,
-            "opsz": 18,
-            "ROND": 0
-        })
-    readonly property var fontAxesDemiBold: ({
-            "wght": 550,
-            "opsz": 18,
-            "ROND": 0
-        })
-    readonly property var fontAxesBold: ({
-            "wght": 650,
-            "opsz": 18,
-            "ROND": 0
-        })
+    readonly property var fontAxesLight: fontAxes(18, fontStyle === "thick" ? 400 : 300, 0)
+    readonly property var fontAxesRegular: fontAxes(18, fontStyle === "thick" ? 500 : (fontStyle === "round" ? 425 : 400), 0)
+    readonly property var fontAxesMedium: fontAxes(18, fontStyle === "thick" ? 600 : 500, 0)
+    readonly property var fontAxesDemiBold: fontAxes(18, fontStyle === "thick" ? 700 : 550, 0)
+    readonly property var fontAxesBold: fontAxes(18, fontStyle === "thick" ? 800 : (fontStyle === "normal" ? 600 : 650), 0)
 
     // Darker-bg icons need lighter grade for equal visual weight.
     readonly property int fontIconGrad: currentTheme === "dark" ? -25 : 0
@@ -449,6 +430,8 @@ Item {
     }
 
     function fontRoundForSize(px: real): int {
+        if (fontStyle !== "round")
+            return 0
         const base = px / Math.max(0.1, fontMultiplier)
         if (base >= 42)
             return 100
@@ -464,6 +447,19 @@ Item {
     }
 
     function fontAxes(px: real, wght: real, rond: real): var {
+        if (fontStyle === "normal") {
+            return ({
+                    "wght": wght || 400,
+                    "wdth": 100
+                })
+        }
+        if (fontStyle === "thick") {
+            return ({
+                    "wght": Math.round((wght || 500) / 25) * 25,
+                    "opsz": _snapOpsz(px),
+                    "ROND": 0
+                })
+        }
         return ({
                 "wght": Math.round((wght || 400) / 25) * 25,
                 "opsz": _snapOpsz(px),

@@ -880,6 +880,7 @@ Item {
 
             property JsonObject appearance: JsonObject {
                 property int fontScale: 5
+                property string fontStyle: "round"
                 property int paddingScale: 5
                 property int spacingScale: 5
                 property int radiusScale: 5

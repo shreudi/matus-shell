@@ -442,6 +442,38 @@ HubPageBase {
         stepSize: 1
     }
 
+    MatusConnectedRow {
+        Layout.fillWidth: true
+        interactive: false
+        active: true
+        iconName: "font_download"
+        title: "Font style"
+        subtitle: {
+            switch (MatusConfig.appearance.fontStyle) {
+            case "normal":
+                return "Classic clean proportions across all sizes"
+            case "thick":
+                return "Heavier, bolder letterforms across all sizes"
+            default:
+                return "Soft rounded headings with crisp body text"
+            }
+        }
+
+        rightChildren: [
+            MatusConnectedButton {
+                readonly property var _styles: ["round", "normal", "thick"]
+
+                mode: MatusConnectedButton.Mode.TextOnly
+                model: ["Round", "Normal", "Thick"]
+                currentIndex: Math.max(0, _styles.indexOf(MatusConfig.appearance.fontStyle))
+                onSelected: function (index) {
+                    MatusConfig.appearance.fontStyle = _styles[index]
+                    MatusLogger.log("Set", "Font style: " + MatusConfig.appearance.fontStyle)
+                }
+            }
+        ]
+    }
+
     MatusStepperRow {
         title: "Padding"
         subtitle: "Scale component sizes and heights"

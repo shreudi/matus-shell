@@ -33,19 +33,36 @@ Text {
     }
 
     function _resolvedAxisWeight() {
+        const style = Theming.fontStyle
+        if (style === "thick") {
+            switch (weight) {
+            case MatusText.Weight.Light:
+                return 400
+            case MatusText.Weight.Regular:
+                return 500
+            case MatusText.Weight.Medium:
+                return 600
+            case MatusText.Weight.DemiBold:
+                return 700
+            case MatusText.Weight.Bold:
+                return 800
+            default:
+                return 500
+            }
+        }
         switch (weight) {
         case MatusText.Weight.Light:
             return 300
         case MatusText.Weight.Regular:
-            return 425
+            return style === "round" ? 425 : 400
         case MatusText.Weight.Medium:
             return 500
         case MatusText.Weight.DemiBold:
             return 550
         case MatusText.Weight.Bold:
-            return 650
+            return style === "normal" ? 600 : 650
         default:
-            return 425
+            return style === "round" ? 425 : 400
         }
     }
 
