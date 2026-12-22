@@ -11,12 +11,13 @@ import qs.Modules.Background.BackgroundWidgets.Productivity as ProductivityWidge
 import qs.Modules.Background.BackgroundWidgets.System as SystemWidgets
 import qs.Modules.Background.BackgroundWidgets.Weather as WeatherWidgets
 
-// Live-preview factory for the shared catalog; widgets inherit their own live MatusConfig style/colors.
+// Live-preview factory for the shared catalog; forces Material backdrop for Hub/drawer legibility while inheriting each widget's live config.
 Item {
     id: root
 
     readonly property Component cCookieClock: Component {
         ClockWidgets.CookieClock {
+            style: "material"
             widgetScale: 1.0
         }
     }
@@ -40,53 +41,63 @@ Item {
     }
     readonly property Component cShapeClock: Component {
         ClockWidgets.ShapeClock {
+            style: "material"
             widgetScale: 1.0
         }
     }
     readonly property Component cOvalClock: Component {
         ClockWidgets.OvalClock {
+            style: "material"
             widgetScale: 1.0
         }
     }
     readonly property Component cStackedCardClock: Component {
         ClockWidgets.StackedCardClock {
+            style: "material"
             widgetScale: 1.0
         }
     }
     readonly property Component cWorldClock: Component {
         ClockWidgets.WorldClock {
+            style: "material"
             widgetScale: 1.0
         }
     }
     readonly property Component cWeatherPill: Component {
         WeatherWidgets.WeatherPill {
+            style: "material"
             widgetScale: 1.0
         }
     }
     readonly property Component cWeatherCard: Component {
         WeatherWidgets.WeatherCard {
+            style: "material"
             widgetScale: 1.0
         }
     }
     readonly property Component cWeatherSun: Component {
         WeatherWidgets.SunWidget {
+            style: "material"
             preview: true
             widgetScale: 1.0
         }
     }
     readonly property Component cWeatherWidget: Component {
         WeatherWidgets.WeatherWidget {
+            style: "material"
             preview: true
             widgetScale: 1.0
         }
     }
     readonly property Component cCalendar: Component {
         CalendarWidgets.CalendarWidget {
+            style: "material"
             widgetScale: 1.0
         }
     }
     readonly property Component cMedia: Component {
         MediaWidgets.MediaWidget {
+            style: "material"
             preview: true
             widgetScale: 1.0
         }
@@ -108,22 +119,26 @@ Item {
     }
     readonly property Component cTodo: Component {
         ProductivityWidgets.TodoWidget {
+            style: "material"
             widgetScale: 1.0
         }
     }
     readonly property Component cNotes: Component {
         ProductivityWidgets.NotesWidget {
+            style: "material"
             widgetScale: 1.0
         }
     }
     readonly property Component cTimers: Component {
         ProductivityWidgets.TimersWidget {
+            style: "material"
             vertical: false
             widgetScale: 1.0
         }
     }
     readonly property Component cResources: Component {
         SystemWidgets.ResourcesWidget {
+            style: "material"
             vertical: false
             cardType: "cpu"
             widgetScale: 1.0
@@ -131,6 +146,7 @@ Item {
     }
     readonly property Component cExpressiveResources: Component {
         SystemWidgets.ExpressiveResourcesWidget {
+            style: "material"
             vertical: false
             cardType: "cpu"
             widgetScale: 1.0
@@ -146,6 +162,7 @@ Item {
     }
     readonly property Component cUserCard: Component {
         CustomPersonalWidgets.UserCardWidget {
+            style: "material"
             preview: true
             widgetScale: 1.0
         }
