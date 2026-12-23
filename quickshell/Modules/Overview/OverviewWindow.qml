@@ -15,6 +15,7 @@ PanelWindow {
 
     required property ShellScreen overviewScreen
     property real progress: 0
+    property string _hoveredAddress: ""
     property real surfaceOpacity: 1.0
     property bool isFading: false
     property bool isClosing: false
@@ -328,6 +329,13 @@ PanelWindow {
                 delegate: OverviewThumbnail {
                     required property var modelData
 
+                    hoveredAddress: root._hoveredAddress
+                    onHoverChanged: function (address, hovered) {
+                        if (hovered)
+                            root._hoveredAddress = address
+                        else if (root._hoveredAddress === address)
+                            root._hoveredAddress = ""
+                    }
                     win: modelData.win
                     clientInfo: modelData.lastIpcObject
                     thumbW: modelData.width

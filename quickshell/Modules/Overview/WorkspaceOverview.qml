@@ -69,7 +69,7 @@ Item {
             progressAnim.stop()
             progressAnim.duration = duration
             progressAnim.to = target
-            progressAnim.easing.bezierCurve = isClosing ? MatusMotion.curveStandardDecel : MatusMotion.curveDefaultSpatial
+            progressAnim.easing.bezierCurve = isClosing ? MatusMotion.curveEmphasizedDecel : MatusMotion.curveEmphasized
             progressAnim.start()
         } else {
             progressAnim.stop()
@@ -140,7 +140,7 @@ Item {
         property: "progress"
         duration: MatusMotion.durationDefaultSpatial
         easing.type: Easing.BezierSpline
-        easing.bezierCurve: MatusMotion.curveDefaultSpatial
+        easing.bezierCurve: MatusMotion.curveEmphasized
 
         onFinished: {
             if (root.progress <= 0.001 && !root._gestureActive) {

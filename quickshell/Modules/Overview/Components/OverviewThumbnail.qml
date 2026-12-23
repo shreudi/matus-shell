@@ -9,6 +9,7 @@ import Quickshell.Widgets
 import qs.Core
 import qs.Components.Animations
 import qs.Components.Buttons
+import qs.Components.Shapes
 import qs.Components.Visual
 
 Item {
@@ -39,18 +40,24 @@ Item {
     property string specialWorkspaceName: ""
     property string activatedAddress: ""
     property int windowRounding: 20
+    property string hoveredAddress: ""
 
     property bool _windowClosing: false
     readonly property var _wHandle: root.win ? root.win.wayland : null
-    readonly property bool _nudgeOnHover: true
-    readonly property real _hoverScale: 1.025
-    readonly property real _pressScale: 0.98
-    readonly property real _nudgeY: Math.round(-3 * Theming.paddingMultiplier)
 
     readonly property bool _isSelected: root.activatedAddress.length > 0 && root.win && root.win.address === root.activatedAddress
     readonly property bool _isAnySelected: root.activatedAddress.length > 0
-    readonly property bool _isHovered: root._nudgeOnHover && cardHoverHandler.hovered && root.progress > 0.9 && !root._isAnySelected && !root.isClosing
-    readonly property bool _isPressed: root._nudgeOnHover && cardMouseArea.containsPress && root.progress > 0.9 && !root._isAnySelected && !root.isClosing
+    readonly property bool _isHovered: cardHoverHandler.hovered && root.progress > 0.9 && !root._isAnySelected && !root.isClosing
+    readonly property bool _dimmed: root.hoveredAddress.length > 0 && !!root.win && root.win.address !== root.hoveredAddress && !root._isAnySelected && !root.isClosing
+    readonly property bool _showChrome: root.progress > 0.9 && !root._isAnySelected && !root._isReturningHome
+    readonly property real _nameH: (root._isSelected || root._isAnySelected || root._isReturningHome) ? 0 : Math.round(30 * Theming.paddingMultiplier) * Math.max(0.0, (root.progress - 0.2) / 0.8)
+    readonly property real _riseT: root.progress
+    readonly property real _riseSeed: 0.14
+    readonly property real _nestX: root.screenWidth / 2
+    readonly property real _nestY: root.screenHeight
+    readonly property real _aspect: (root.clientInfo && root.clientInfo.size && root.clientInfo.size[0] > 0 && root.clientInfo.size[1] > 0) ? root.clientInfo.size[0] / root.clientInfo.size[1] : Math.max(root.thumbW, 1) / Math.max(root.thumbH, 1)
+    readonly property real _fitScale: Math.min(root.width / root._aspect, Math.max(root.height - root._nameH, 1))
+    readonly property bool _isRising: !root._hasWorkspaceRect
     readonly property int _effectiveTargetWs: root.targetWorkspaceId > 0 ? root.targetWorkspaceId : root.activeWorkspaceId
     readonly property int _myWsId: root.workspaceId > 0 ? root.workspaceId : ((root.clientInfo && root.clientInfo.workspace && root.clientInfo.workspace.id !== undefined) ? root.clientInfo.workspace.id : (root.win && root.win.workspace ? root.win.workspace.id : -1))
     readonly property bool _isOnTargetWorkspace: {
@@ -102,6 +109,7 @@ Item {
 
     signal activated(string address, int targetWs, bool isSpecial, string specialWsName)
     signal closeRequested
+    signal hoverChanged(string address, bool hovered)
 
     function _mix(from: real, to: real, t: real): real {
         return from + (to - from) * t
@@ -130,11 +138,13 @@ Item {
         Hyprland.dispatch("hl.dsp.window.alter_zorder({ mode = 'top' })")
     }
 
-    x: root._hasWorkspaceRect ? root._mix(root._wsX, root.targetX, root.progress) : root.targetX
-    y: root._hasWorkspaceRect ? root._mix(root._wsY, root.targetY, root.progress) : root.targetY
+    x: root._hasWorkspaceRect ? root._mix(root._wsX, root.targetX, root.progress) : root._mix(root._nestX - root.thumbW / 2, root.targetX, root._riseT)
+    y: root._hasWorkspaceRect ? root._mix(root._wsY, root.targetY, root.progress) : root._mix(root._nestY - root.thumbH / 2, root.targetY, root._riseT)
+    scale: root._isRising ? root._mix(root._riseSeed, 1.0, root._riseT) : 1.0
+    transformOrigin: Item.Center
     width: root._hasWorkspaceRect ? root._mix(root._wsW, root.thumbW, root.progress) : root.thumbW
     height: root._hasWorkspaceRect ? root._mix(root._wsH, root.thumbH, root.progress) : root.thumbH
-    opacity: (root._isOnTargetWorkspace || root._isSelected) ? 1.0 : root._mix(0.0, 1.0, root.progress)
+    opacity: (root._isOnTargetWorkspace || root._isSelected) ? 1.0 : Math.max(0.0, Math.min(1.0, root._riseT * 3.0 - 0.15))
     z: root._isSelected ? 10 : (root._isHovered ? 5 : 1)
     visible: (!!root._wHandle || !!root.win) && opacity > 0.001
 
@@ -143,11 +153,11 @@ Item {
         id: cardWrapper
 
         anchors.fill: parent
-        scale: root._isPressed ? root._pressScale : (root._isHovered ? root._hoverScale : 1.0)
+        scale: cardMouseArea.containsPress ? 0.97 : (root._isHovered ? 1.02 : 1.0)
         transformOrigin: Item.Center
 
         transform: Translate {
-            y: root._isPressed ? Math.round(1 * Theming.paddingMultiplier) : (root._isHovered ? root._nudgeY : 0)
+            y: cardMouseArea.containsPress ? Math.round(1 * Theming.paddingMultiplier) : (root._isHovered ? Math.round(-3 * Theming.paddingMultiplier) : 0)
 
             Behavior on y {
                 MatusAnim {
@@ -166,156 +176,71 @@ Item {
             id: cardHoverHandler
 
             enabled: root.progress > 0.9 && !root._isAnySelected && !root.isClosing
+            onHoveredChanged: root.hoverChanged(root.win ? root.win.address : "", hovered)
         }
 
-        RectangularShadow {
+        Rectangle {
             anchors.fill: cardContainer
-            radius: Math.round(root._cardRadius)
-            color: Theming.withAlpha(Theming.shadow, (root._isHovered ? 0.6 : 0.45) * root.progress)
-            blur: Math.round((root._isHovered ? 24 : 18) * root.progress)
-            spread: 0
-            visible: root.isActive && root.progress > 0.1 && !root._isAnySelected
+            radius: cardContainer.radius
+            color: "transparent"
 
-            Behavior on color {
-                MatusColorAnim {
-                    type: MatusAnim.FastEffects
-                }
+            MatusShellShadow {
+                active: !root._isSelected && !root._isAnySelected && !root._isReturningHome
             }
         }
 
         ClippingRectangle {
             id: cardContainer
 
-            anchors.fill: parent
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.max(0, (parent.height - root._nameH - height) / 2)
+            width: Math.round(root._fitScale * root._aspect)
+            height: Math.round(root._fitScale)
             radius: Math.round(root._cardRadius)
             color: Theming.surfaceContainer
-            border.width: (root._isSelected || root._isAnySelected || root._isReturningHome) ? 0 : (root._isHovered ? 2 : (root.progress > 0.08 ? 1 : 0))
-            border.color: (root._isSelected || root._isAnySelected || root._isReturningHome) ? "transparent" : (root._isHovered ? Theming.primary : Theming.withAlpha(Theming.outlineVariant, 0.4 * root.progress))
 
-            Behavior on border.color {
-                MatusColorAnim {
-                    type: MatusAnim.FastEffects
-                }
-            }
-
-            // Live window capture (freezes during close flight)
+            // Live window capture (stays live through the close flight)
             ScreencopyView {
                 id: screencopy
 
                 anchors.fill: parent
-                anchors.topMargin: (root._isSelected || root._isAnySelected || root._isReturningHome) ? 0 : Math.round(headerBar.height * root.progress)
-                anchors.margins: (root._isSelected || root._isAnySelected || root._isReturningHome) ? 0 : (root.progress > 0.08 ? 1 : 0)
                 captureSource: root._canCapture ? root._wHandle : null
-                live: root._canCapture && (!root.isClosing || !screencopy.hasContent)
+                live: root._canCapture && (!root.isClosing || root._isReturningHome || !screencopy.hasContent)
                 paintCursor: false
             }
 
             // Fallback when screencopy is unmapped
             Item {
                 anchors.fill: parent
-                anchors.topMargin: (root._isSelected || root._isAnySelected || root._isReturningHome) ? 0 : Math.round(headerBar.height * root.progress)
                 visible: !root._canCapture || !screencopy.hasContent
 
-                Column {
+                AppIconBadge {
                     anchors.centerIn: parent
-                    spacing: Theming.spacingSm
-
-                    AppIconBadge {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        iconSize: Math.round(48 * Theming.fontMultiplier)
-                    }
-
-                    MatusText {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: root._clientClass.length > 0 ? root._clientClass : root._windowTitle
-                        size: Theming.fontSizeSmall
-                        color: Theming.surfaceVariantOn
-                    }
+                    iconSize: Math.round(48 * Theming.fontMultiplier)
+                    opacity: 0.4
                 }
             }
 
-            // Header bar
+            // Dim everything that is not the hovered card
             Rectangle {
-                id: headerBar
+                anchors.fill: parent
+                color: Theming.shadow
+                opacity: root._dimmed ? 0.45 * root.progress : 0.0
+                visible: opacity > 0.01
 
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                height: Math.round(30 * Theming.paddingMultiplier)
-                color: root._isHovered ? Theming.withAlpha(Theming.surfaceContainerHigh, 0.95) : Theming.withAlpha(Theming.surfaceContainer, 0.9)
-                opacity: (root._isSelected || root._isAnySelected || root._isReturningHome) ? 0.0 : Math.max(0.0, (root.progress - 0.2) / 0.8)
-                visible: opacity > 0.001
-
-                Behavior on color {
-                    MatusColorAnim {
-                        type: MatusAnim.FastEffects
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: MatusMotion.durationExtraLong1
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: MatusMotion.curveEmphasized
                     }
                 }
-
-                Row {
-                    anchors.left: parent.left
-                    anchors.leftMargin: Theming.spacingSm
-                    anchors.right: closeBtn.left
-                    anchors.rightMargin: Theming.spacingSm
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: Theming.spacingSm
-
-                    AppIconBadge {
-                        anchors.verticalCenter: parent.verticalCenter
-                        iconSize: Theming.iconSizeSm
-                    }
-
-                    MatusText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - Theming.iconSizeSm - Theming.spacingSm
-                        text: root._windowTitle
-                        elide: Text.ElideRight
-                        size: Theming.fontSizeSmall
-                        color: Theming.surfaceOn
-                    }
-                }
-
-                // Close button
-                MatusIconButton {
-                    id: closeBtn
-
-                    anchors.right: parent.right
-                    anchors.rightMargin: Theming.spacingXs
-                    anchors.verticalCenter: parent.verticalCenter
-                    buttonSize: Math.round(22 * Theming.paddingMultiplier)
-                    iconSize: Theming.iconSizeSm
-                    iconName: "close"
-                    flat: true
-                    hoverColor: Theming.withAlpha(Theming.error, 0.2)
-                    iconColor: Theming.surfaceVariantOn
-                    hoverIconColor: Theming.error
-                    enabled: root.progress > 0.5 && root.activatedAddress.length === 0
-
-                    onClicked: {
-                        if (!root.win || root._windowClosing)
-                            return
-                        root._windowClosing = true
-                        windowCloseTimer.address = root.win.address
-                        windowCloseTimer.start()
-                    }
-                }
-            }
-
-            // Delay window close so screencopy tears down cleanly first
-            Timer {
-                id: windowCloseTimer
-
-                property string address: ""
-
-                interval: MatusMotion.durationShort2
-                onTriggered: Hyprland.dispatch("hl.dsp.window.close({ window = \"address:0x" + address + "\" })")
             }
 
             MouseArea {
                 id: cardMouseArea
 
                 anchors.fill: parent
-                anchors.topMargin: Math.round(headerBar.height * root.progress)
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 acceptedButtons: Qt.LeftButton
@@ -323,6 +248,90 @@ Item {
 
                 onClicked: root._activateWindow()
             }
+        }
+
+        // Close button overlaying the window
+        MatusIconButton {
+            id: closeBtn
+
+            anchors.top: cardContainer.top
+            anchors.right: cardContainer.right
+            anchors.margins: Math.round(8 * Theming.paddingMultiplier)
+            buttonSize: Math.round(26 * Theming.paddingMultiplier)
+            iconSize: Theming.iconSizeSm
+            iconName: "close"
+            engage: MatusIconButton.Engage.Morph
+            morphShape: MaterialShape.Shape.Circle
+            bgColor: Theming.primaryContainer
+            hoverColor: Theming.primaryContainer
+            iconColor: Theming.primaryContainerOn
+            hoverIconColor: Theming.primaryContainerOn
+            enabled: root._showChrome && root._isHovered
+            opacity: enabled ? 1.0 : 0.0
+            scale: enabled ? 1.0 : 0.7
+            visible: opacity > 0.01
+
+            onClicked: {
+                if (!root.win || root._windowClosing)
+                    return
+                root._windowClosing = true
+                windowCloseTimer.address = root.win.address
+                windowCloseTimer.start()
+            }
+
+            Behavior on opacity {
+                MatusAnim {
+                    type: MatusAnim.FastEffects
+                }
+            }
+
+            Behavior on scale {
+                MatusAnim {
+                    type: MatusAnim.FastSpatial
+                }
+            }
+        }
+
+        // Icon and title below the window
+        Row {
+            anchors.top: cardContainer.bottom
+            anchors.topMargin: Math.round(6 * Theming.paddingMultiplier)
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: Theming.spacingSm
+            opacity: root._showChrome ? (root._dimmed ? 0.6 : 1.0) : 0.0
+            visible: opacity > 0.01
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: MatusMotion.durationExtraLong1
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: MatusMotion.curveEmphasized
+                }
+            }
+
+            AppIconBadge {
+                anchors.verticalCenter: parent.verticalCenter
+                iconSize: Theming.iconSizeSm
+            }
+
+            MatusText {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, root.width - Theming.iconSizeSm - Theming.spacingSm)
+                text: root._windowTitle
+                elide: Text.ElideRight
+                size: Theming.fontSizeSmall
+                color: Theming.surfaceOn
+            }
+        }
+
+        // Delay window close so screencopy tears down cleanly first
+        Timer {
+            id: windowCloseTimer
+
+            property string address: ""
+
+            interval: MatusMotion.durationShort2
+            onTriggered: Hyprland.dispatch("hl.dsp.window.close({ window = \"address:0x" + address + "\" })")
         }
     }
 
