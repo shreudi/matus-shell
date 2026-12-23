@@ -27,6 +27,8 @@ Item {
             widgetSnap: "widget-snap",
             panelOpen: "panel-open",
             panelClose: "panel-close",
+            overviewOpen: "overview-open",
+            overviewClose: "overview-close",
             lockscreen: "lockscreen",
             unlockscreen: "unlockscreen",
             chargingStarted: "charging-started",
@@ -70,6 +72,8 @@ Item {
             "widget-snap": "ui",
             "panel-open": "panel",
             "panel-close": "panel",
+            "overview-open": "overview",
+            "overview-close": "overview",
             "lockscreen": "lock",
             "unlockscreen": "lock",
             "charging-started": "power",
@@ -110,6 +114,8 @@ Item {
             return snd.uiInteractions
         case "panel":
             return snd.panels
+        case "overview":
+            return snd.overview
         case "lock":
             return snd.lockUnlock
         case "power":
@@ -245,6 +251,8 @@ Item {
                     "widget-snap": widgetSnapEffect,
                     "panel-open": panelOpenEffect,
                     "panel-close": panelCloseEffect,
+                    "overview-open": overviewOpenEffect,
+                    "overview-close": overviewCloseEffect,
                     "lockscreen": lockscreenEffect,
                     "unlockscreen": unlockscreenEffect,
                     "charging-started": chargingStartedEffect,
@@ -392,6 +400,20 @@ Item {
 
                 audioDevice: mediaDevices.defaultAudioOutput
                 source: Qt.resolvedUrl("../assets/sounds/panel_close.wav")
+            }
+
+            SoundEffect {
+                id: overviewOpenEffect
+
+                audioDevice: mediaDevices.defaultAudioOutput
+                source: Qt.resolvedUrl("../assets/sounds/overview_open.wav")
+            }
+
+            SoundEffect {
+                id: overviewCloseEffect
+
+                audioDevice: mediaDevices.defaultAudioOutput
+                source: Qt.resolvedUrl("../assets/sounds/overview_close.wav")
             }
 
             SoundEffect {

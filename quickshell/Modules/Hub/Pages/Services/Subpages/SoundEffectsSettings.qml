@@ -87,6 +87,16 @@ HubPageBase {
     }
 
     MatusToggleRow {
+        configKey: "services.sound.overview"
+        iconName: "dashboard"
+        title: "Workspace Overview"
+        subtitle: checked ? "Play sounds when opening or closing workspace overview" : "Disabled"
+        active: checked
+        checked: MatusConfig.services.sound.overview
+        enabled: MatusConfig.services.sound.enabled
+    }
+
+    MatusToggleRow {
         configKey: "services.sound.lockUnlock"
         iconName: "lock"
         title: "Lock & Unlock"

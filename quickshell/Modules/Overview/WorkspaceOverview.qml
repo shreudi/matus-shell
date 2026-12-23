@@ -44,12 +44,14 @@ Item {
         Hyprland.refreshToplevels()
         root._windowsActive = true
         root._setProgress(1.0, MatusMotion.durationDefaultSpatial, false)
+        MatusSoundService.play(MatusSoundService.keys.overviewOpen)
     }
 
     function _close(needsSettle): void {
         root._needsWorkspaceSettle = !!needsSettle
         root.isClosing = true
         root._setProgress(0.0, MatusMotion.durationNormal, true)
+        MatusSoundService.play(MatusSoundService.keys.overviewClose)
     }
 
     function _setProgress(value: real, duration: real, isClosing: bool): void {
@@ -125,6 +127,7 @@ Item {
         const distance = Math.abs(target - root.progress)
         const animDuration = Math.max(140, Math.min(360, speed > 0 ? (distance / speed * 1000) : (isClosing ? MatusMotion.durationNormal : 250)))
         root._setProgress(target, animDuration, isClosing)
+        isClosing ? MatusSoundService.play(MatusSoundService.keys.overviewClose) : MatusSoundService.play(MatusSoundService.keys.overviewOpen)
     }
 
     function _requestHyprRounding(): void {
