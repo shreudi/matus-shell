@@ -45,7 +45,7 @@ PanelWindow {
     property real _parallaxFractionY: root._targetFractionY
 
     signal closeRequested
-    signal windowActivated(bool switchedWorkspace)
+    signal windowActivated(bool switchedWorkspace, bool scrolls)
 
     function _resetSession(): void {
         root._activatedAddress = ""
@@ -58,6 +58,11 @@ PanelWindow {
         Hyprland.refreshToplevels()
         staleSizesTimer.restart()
         windowLayoutModel.requestRefresh()
+    }
+
+    function _scheduleGeometryRefresh(): void {
+        Hyprland.refreshToplevels()
+        staleSizesTimer.restart()
     }
 
     function _updateSpecialState(): void {
@@ -121,7 +126,7 @@ PanelWindow {
         }
     }
 
-    // Re-reads window geometry once the toplevel refresh has landed.
+    // Coalesces bursts of Hyprland events into one toplevel refresh over the socket
     Timer {
         id: staleSizesTimer
 
@@ -307,6 +312,14 @@ PanelWindow {
                         })
                     }
 
+                    const scrollingWs = {}
+                    const wsList = Hyprland.workspaces ? Hyprland.workspaces.values : []
+                    for (let j = 0; j < wsList.length; j++) {
+                        const wo = wsList[j].lastIpcObject
+                        if (wo && wo.tiledLayout === "scrolling")
+                            scrollingWs[wsList[j].id] = true
+                    }
+
                     windowList.sort(function (a, b) {
                         if (a.isOnScreen !== b.isOnScreen)
                             return a.isOnScreen ? -1 : 1
@@ -314,6 +327,12 @@ PanelWindow {
                             return a.isSpecial ? 1 : -1
                         if (a.workspaceId !== b.workspaceId)
                             return a.workspaceId - b.workspaceId
+                        // Scrolling strips read left to right, like the columns on screen
+                        if (scrollingWs[a.workspaceId] && !a.lastIpcObject.floating && !b.lastIpcObject.floating) {
+                            if (a.lastIpcObject.at[0] !== b.lastIpcObject.at[0])
+                                return a.lastIpcObject.at[0] - b.lastIpcObject.at[0]
+                            return a.lastIpcObject.at[1] - b.lastIpcObject.at[1]
+                        }
                         return 0
                     })
 
@@ -338,7 +357,11 @@ PanelWindow {
                     case "closewindow":
                     case "changefloatingmode":
                     case "movewindow":
-                        windowLayoutModel.requestRefresh()
+                    case "movewindowv2":
+                    case "fullscreen":
+                    case "activewindowv2":
+                    case "workspacev2":
+                        root._scheduleGeometryRefresh()
                         break
                     default:
                         break
@@ -389,14 +412,14 @@ PanelWindow {
                     activatedAddress: root._activatedAddress
                     windowRounding: root.windowRounding
 
-                    onActivated: function (address, targetWs, isSpecial, specialWsName) {
+                    onActivated: function (address, targetWs, isSpecial, specialWsName, scrolls) {
                         root._activatedAddress = address
                         root._targetIsSpecial = isSpecial
                         root._targetSpecialWsName = isSpecial ? specialWsName : ""
                         if (targetWs !== undefined && targetWs !== -1)
                             root._targetWorkspaceId = targetWs
                         const switchedWorkspace = isSpecial !== root._specialActive || (targetWs > 0 && targetWs !== root._activeWorkspaceId)
-                        root.windowActivated(switchedWorkspace)
+                        root.windowActivated(switchedWorkspace || scrolls, scrolls)
                     }
                     onCloseRequested: root.closeRequested()
                 }

@@ -22,6 +22,7 @@ Item {
     property bool _gestureActive: false
     property bool _gesturePrimed: false
     property bool _needsWorkspaceSettle: false
+    property bool _scrollSettle: false
     property real _gestureBase: 0
 
     function _toggle(): void {
@@ -34,6 +35,7 @@ Item {
     function _open(): void {
         root.isClosing = false
         root._needsWorkspaceSettle = false
+        root._scrollSettle = false
         root._windowsLoaded = true
         settleTimer.stop()
         fadeAnim.stop()
@@ -162,7 +164,8 @@ Item {
     Timer {
         id: settleTimer
 
-        interval: MatusMotion.durationMedium1
+        // Scrolling layouts animate longer than a workspace switch
+        interval: root._scrollSettle ? MatusMotion.durationMedium2 : MatusMotion.durationMedium1
         repeat: false
         onTriggered: {
             if (root.progress <= 0.001 && !root._gestureActive)
@@ -293,7 +296,8 @@ Item {
                     windowRounding: root.hyprRounding
 
                     onCloseRequested: root._close(false)
-                    onWindowActivated: function (switchedWorkspace) {
+                    onWindowActivated: function (switchedWorkspace, scrolls) {
+                        root._scrollSettle = scrolls
                         root._close(switchedWorkspace)
                     }
                 }

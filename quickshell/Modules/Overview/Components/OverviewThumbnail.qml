@@ -43,6 +43,10 @@ Item {
     property string hoveredAddress: ""
 
     property bool _windowClosing: false
+    // Where the picked window will rest once the compositor finishes scrolling to it
+    property real _landX: NaN
+    property real _landY: NaN
+    property bool _scrollLanding: false
     readonly property var _wHandle: root.win ? root.win.wayland : null
 
     readonly property bool _isSelected: root.activatedAddress.length > 0 && root.win && root.win.address === root.activatedAddress
@@ -79,24 +83,15 @@ Item {
     readonly property bool _canCapture: root.isActive && !!root._wHandle && !root._windowClosing
     readonly property real _rawWsX: (root.clientInfo && root.clientInfo.at) ? (root.clientInfo.at[0] - root.originX) : root.targetX
     readonly property real _rawWsY: (root.clientInfo && root.clientInfo.at) ? (root.clientInfo.at[1] - root.originY) : root.targetY
-    readonly property real _normWsX: {
-        if (root._rawWsX >= 0 && root._rawWsX < root.screenWidth)
-            return root._rawWsX
-        if (root.screenWidth > 0)
-            return Math.max(0, Math.min(root.screenWidth - (root.clientInfo.size ? root.clientInfo.size[0] : root.thumbW), ((root._rawWsX % root.screenWidth) + root.screenWidth) % root.screenWidth))
-        return root.targetX
-    }
-    readonly property real _normWsY: {
-        if (root._rawWsY >= 0 && root._rawWsY < root.screenHeight)
-            return root._rawWsY
-        if (root.screenHeight > 0)
-            return Math.max(0, Math.min(root.screenHeight - (root.clientInfo.size ? root.clientInfo.size[1] : root.thumbH), ((root._rawWsY % root.screenHeight) + root.screenHeight) % root.screenHeight))
-        return root.targetY
-    }
+    readonly property real _clientW: root.clientInfo && root.clientInfo.size ? root.clientInfo.size[0] : root.thumbW
+    readonly property real _clientH: root.clientInfo && root.clientInfo.size ? root.clientInfo.size[1] : root.thumbH
+    // Scrolling columns live outside the monitor: keep partially visible ones in place, park the rest just past the nearest edge
+    readonly property real _normWsX: root._edgeClamp(root._rawWsX, root._clientW, root.screenWidth, root.targetX)
+    readonly property real _normWsY: root._edgeClamp(root._rawWsY, root._clientH, root.screenHeight, root.targetY)
     readonly property bool _hasWorkspaceRect: (root._isOnTargetWorkspace || root._isSelected) && root.clientInfo && root.clientInfo.size && root.clientInfo.size[0] > 0
     readonly property bool _isReturningHome: root.isClosing && (root._isOnTargetWorkspace || root._isSelected)
-    readonly property real _wsX: root._hasWorkspaceRect ? (root._normWsX >= 0 ? root._normWsX : Math.max(0, (root.screenWidth - (root.clientInfo.size ? root.clientInfo.size[0] : root.thumbW)) / 2)) : root.targetX
-    readonly property real _wsY: root._hasWorkspaceRect ? (root._normWsY >= 0 ? root._normWsY : Math.max(0, (root.screenHeight - (root.clientInfo.size ? root.clientInfo.size[1] : root.thumbH)) / 2)) : root.targetY
+    readonly property real _wsX: root._hasWorkspaceRect ? (root._isSelected && !isNaN(root._landX) ? root._landX : root._normWsX) : root.targetX
+    readonly property real _wsY: root._hasWorkspaceRect ? (root._isSelected && !isNaN(root._landY) ? root._landY : root._normWsY) : root.targetY
     readonly property real _wsW: root._hasWorkspaceRect ? Math.max(root.clientInfo.size[0], 50) : root.thumbW
     readonly property real _wsH: root._hasWorkspaceRect ? Math.max(root.clientInfo.size[1], 50) : root.thumbH
     readonly property string _clientClass: root.clientInfo && root.clientInfo.class ? root.clientInfo.class : (root.win && root.win.class ? root.win.class : "")
@@ -110,19 +105,36 @@ Item {
         return Quickshell.iconPath(root._clientClass.toLowerCase())
     }
 
-    signal activated(string address, int targetWs, bool isSpecial, string specialWsName)
+    signal activated(string address, int targetWs, bool isSpecial, string specialWsName, bool scrolls)
     signal closeRequested
     signal hoverChanged(string address, bool hovered)
+
+    function _edgeClamp(raw: real, size: real, extent: real, fallback: real): real {
+        if (extent <= 0)
+            return fallback
+        if (raw + size > 0 && raw < extent)
+            return raw
+        return raw < 0 ? -size : extent
+    }
 
     function _mix(from: real, to: real, t: real): real {
         return from + (to - from) * t
     }
 
+    function _landing(raw: real, size: real, extent: real): real {
+        if (extent <= 0 || (raw >= 0 && raw + size <= extent))
+            return raw
+        return (extent - size) / 2
+    }
+
     function _activateWindow(): void {
         if (!root.win)
             return
+        root._landX = root._landing(root._rawWsX, root._clientW, root.screenWidth)
+        root._landY = root._landing(root._rawWsY, root._clientH, root.screenHeight)
+        root._scrollLanding = root._landX !== root._rawWsX || root._landY !== root._rawWsY
         const targetWs = root._myWsId > 0 ? root._myWsId : ((root.clientInfo && root.clientInfo.workspace && root.clientInfo.workspace.id !== undefined) ? root.clientInfo.workspace.id : (root.win.workspace ? root.win.workspace.id : -1))
-        root.activated(root.win.address, targetWs, root.isSpecial, root.workspaceName)
+        root.activated(root.win.address, targetWs, root.isSpecial, root.workspaceName, root._scrollLanding)
         if (root.isSpecial) {
             const cleanName = root.workspaceName.replace(/^special:/, "")
             if (!root.specialActive || root.specialWorkspaceName !== root.workspaceName)
@@ -139,6 +151,14 @@ Item {
             root.win.activate()
         Hyprland.dispatch("hl.dsp.focus({ window = \"address:0x" + root.win.address + "\" })")
         Hyprland.dispatch("hl.dsp.window.alter_zorder({ mode = 'top' })")
+    }
+
+    onActivatedAddressChanged: {
+        if (root.activatedAddress.length === 0) {
+            root._landX = NaN
+            root._landY = NaN
+            root._scrollLanding = false
+        }
     }
 
     Component.onDestruction: {
@@ -216,7 +236,7 @@ Item {
 
                 anchors.fill: parent
                 captureSource: root._canCapture ? root._wHandle : null
-                live: root._canCapture && (!root.isClosing || root._isReturningHome || !screencopy.hasContent)
+                live: root._canCapture && (!root.isClosing || (root._isReturningHome && !root._scrollLanding) || !screencopy.hasContent)
                 paintCursor: false
             }
 
