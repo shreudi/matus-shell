@@ -49,6 +49,7 @@ PanelWindow {
 
     function _resetSession(): void {
         root._activatedAddress = ""
+        root._hoveredAddress = ""
         root._targetWorkspaceId = -1
         root._targetIsSpecial = false
         root._targetSpecialWsName = ""

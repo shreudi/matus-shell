@@ -51,8 +51,11 @@ Item {
     readonly property bool _dimmed: root.hoveredAddress.length > 0 && !!root.win && root.win.address !== root.hoveredAddress && !root._isAnySelected && !root.isClosing
     readonly property bool _showChrome: root.progress > 0.9 && !root._isAnySelected && !root._isReturningHome
     readonly property real _nameH: (root._isSelected || root._isAnySelected || root._isReturningHome) ? 0 : Math.round(30 * Theming.paddingMultiplier) * Math.max(0.0, (root.progress - 0.2) / 0.8)
-    readonly property real _riseT: root.progress
     readonly property real _riseSeed: 0.14
+    readonly property real _hoverScale: 1.02
+    readonly property real _pressScale: 0.97
+    readonly property real _nudgeY: Math.round(-3 * Theming.paddingMultiplier)
+    readonly property real _dimOpacity: 0.45
     readonly property real _nestX: root.screenWidth / 2
     readonly property real _nestY: root.screenHeight
     readonly property real _aspect: (root.clientInfo && root.clientInfo.size && root.clientInfo.size[0] > 0 && root.clientInfo.size[1] > 0) ? root.clientInfo.size[0] / root.clientInfo.size[1] : Math.max(root.thumbW, 1) / Math.max(root.thumbH, 1)
@@ -138,13 +141,18 @@ Item {
         Hyprland.dispatch("hl.dsp.window.alter_zorder({ mode = 'top' })")
     }
 
-    x: root._hasWorkspaceRect ? root._mix(root._wsX, root.targetX, root.progress) : root._mix(root._nestX - root.thumbW / 2, root.targetX, root._riseT)
-    y: root._hasWorkspaceRect ? root._mix(root._wsY, root.targetY, root.progress) : root._mix(root._nestY - root.thumbH / 2, root.targetY, root._riseT)
-    scale: root._isRising ? root._mix(root._riseSeed, 1.0, root._riseT) : 1.0
+    Component.onDestruction: {
+        if (root.win)
+            root.hoverChanged(root.win.address, false)
+    }
+
+    x: root._hasWorkspaceRect ? root._mix(root._wsX, root.targetX, root.progress) : root._mix(root._nestX - root.thumbW / 2, root.targetX, root.progress)
+    y: root._hasWorkspaceRect ? root._mix(root._wsY, root.targetY, root.progress) : root._mix(root._nestY - root.thumbH / 2, root.targetY, root.progress)
+    scale: root._isRising ? root._mix(root._riseSeed, 1.0, root.progress) : 1.0
     transformOrigin: Item.Center
     width: root._hasWorkspaceRect ? root._mix(root._wsW, root.thumbW, root.progress) : root.thumbW
     height: root._hasWorkspaceRect ? root._mix(root._wsH, root.thumbH, root.progress) : root.thumbH
-    opacity: (root._isOnTargetWorkspace || root._isSelected) ? 1.0 : Math.max(0.0, Math.min(1.0, root._riseT * 3.0 - 0.15))
+    opacity: (root._isOnTargetWorkspace || root._isSelected) ? 1.0 : Math.max(0.0, Math.min(1.0, root.progress * 3.0 - 0.15))
     z: root._isSelected ? 10 : (root._isHovered ? 5 : 1)
     visible: (!!root._wHandle || !!root.win) && opacity > 0.001
 
@@ -153,11 +161,11 @@ Item {
         id: cardWrapper
 
         anchors.fill: parent
-        scale: cardMouseArea.containsPress ? 0.97 : (root._isHovered ? 1.02 : 1.0)
+        scale: cardMouseArea.containsPress ? root._pressScale : (root._isHovered ? root._hoverScale : 1.0)
         transformOrigin: Item.Center
 
         transform: Translate {
-            y: cardMouseArea.containsPress ? Math.round(1 * Theming.paddingMultiplier) : (root._isHovered ? Math.round(-3 * Theming.paddingMultiplier) : 0)
+            y: cardMouseArea.containsPress ? Math.round(1 * Theming.paddingMultiplier) : (root._isHovered ? root._nudgeY : 0)
 
             Behavior on y {
                 MatusAnim {
@@ -176,7 +184,10 @@ Item {
             id: cardHoverHandler
 
             enabled: root.progress > 0.9 && !root._isAnySelected && !root.isClosing
-            onHoveredChanged: root.hoverChanged(root.win ? root.win.address : "", hovered)
+            onHoveredChanged: {
+                if (root.win)
+                    root.hoverChanged(root.win.address, hovered)
+            }
         }
 
         Rectangle {
@@ -225,14 +236,12 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 color: Theming.shadow
-                opacity: root._dimmed ? 0.45 * root.progress : 0.0
+                opacity: root._dimmed ? root._dimOpacity * root.progress : 0.0
                 visible: opacity > 0.01
 
                 Behavior on opacity {
-                    NumberAnimation {
-                        duration: MatusMotion.durationExtraLong1
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: MatusMotion.curveEmphasized
+                    MatusAnim {
+                        type: MatusAnim.SlowEffects
                     }
                 }
             }
@@ -302,10 +311,8 @@ Item {
             visible: opacity > 0.01
 
             Behavior on opacity {
-                NumberAnimation {
-                    duration: MatusMotion.durationExtraLong1
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: MatusMotion.curveEmphasized
+                MatusAnim {
+                    type: MatusAnim.SlowEffects
                 }
             }
 
