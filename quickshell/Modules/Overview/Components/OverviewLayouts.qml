@@ -3,9 +3,37 @@ pragma ComponentBehavior: Bound
 
 import Quickshell
 
-// Centered aspect-preserving grid layout helper for overview thumbnails.
+// Shared geometry helpers and motion/visual constants for overview thumbnails.
 Singleton {
     id: root
+
+    readonly property real riseSeed: 0.14
+    readonly property real hoverScale: 1.02
+    readonly property real pressScale: 0.97
+    readonly property real badgeOpacity: 0.4
+    readonly property real dimmedChromeOpacity: 0.6
+    readonly property real dimOpacity: 0.45
+    readonly property real settleThreshold: 0.9
+    readonly property real gestureVelocityWeight: 0.18
+
+    function mix(from: real, to: real, t: real): real {
+        return from + (to - from) * t
+    }
+
+    // Scrolling columns live outside the monitor: keep partially visible ones in place, park the rest just past the nearest edge
+    function edgeClamp(raw: real, size: real, extent: real, fallback: real): real {
+        if (extent <= 0)
+            return fallback
+        if (raw + size > 0 && raw < extent)
+            return raw
+        return raw < 0 ? -size : extent
+    }
+
+    function landing(raw: real, size: real, extent: real): real {
+        if (extent <= 0 || (raw >= 0 && raw + size <= extent))
+            return raw
+        return (extent - size) / 2
+    }
 
     function doLayout(windowList, outerWidth: real, outerHeight: real, gap: real, offsetX: real, offsetY: real) {
         const count = windowList.length
