@@ -46,6 +46,16 @@ PanelWindow {
     signal closeRequested
     signal windowActivated(bool switchedWorkspace)
 
+    function _resetSession(): void {
+        root._activatedAddress = ""
+        root._targetWorkspaceId = -1
+        root._targetIsSpecial = false
+        root._targetSpecialWsName = ""
+        windowLayoutModel._frozenValues = []
+        root._updateSpecialState()
+        windowLayoutModel.requestRefresh()
+    }
+
     function _updateSpecialState(): void {
         if (root._monitor && root._monitor.lastIpcObject && root._monitor.lastIpcObject.specialWorkspace) {
             const name = root._monitor.lastIpcObject.specialWorkspace.name || ""
@@ -76,15 +86,15 @@ PanelWindow {
     }
 
     onIsActiveChanged: {
-        if (root.isActive) {
-            root._activatedAddress = ""
-            root._targetWorkspaceId = -1
-            root._targetIsSpecial = false
-            root._targetSpecialWsName = ""
-            windowLayoutModel._frozenValues = []
-            root._updateSpecialState()
-            windowLayoutModel.requestRefresh()
-        }
+        if (root.isActive)
+            root._resetSession()
+    }
+
+    // Reopening mid-close never deactivates the window, so a stale pick would
+    // leave every thumbnail looking selected and unclickable.
+    onIsClosingChanged: {
+        if (!root.isClosing && root.isActive && root._activatedAddress.length > 0)
+            root._resetSession()
     }
 
     Behavior on _parallaxFractionX {
