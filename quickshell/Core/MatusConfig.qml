@@ -1542,6 +1542,7 @@ Item {
                     property int alertsVolume: 75
                     property bool uiInteractions: true
                     property bool panels: true
+                    property bool overview: true
                     property bool lockUnlock: true
                     property bool powerBattery: true
                     property bool captureRecording: true

@@ -22,6 +22,7 @@ Item {
     property bool _gestureActive: false
     property bool _gesturePrimed: false
     property bool _needsWorkspaceSettle: false
+    property bool _scrollSettle: false
     property real _gestureBase: 0
 
     function _toggle(): void {
@@ -34,19 +35,23 @@ Item {
     function _open(): void {
         root.isClosing = false
         root._needsWorkspaceSettle = false
+        root._scrollSettle = false
         root._windowsLoaded = true
         settleTimer.stop()
         fadeAnim.stop()
         root.surfaceOpacity = 1.0
         MatusOverlays.flushOverlays()
+        Hyprland.refreshToplevels()
         root._windowsActive = true
         root._setProgress(1.0, MatusMotion.durationDefaultSpatial, false)
+        MatusSoundService.play(MatusSoundService.keys.overviewOpen)
     }
 
     function _close(needsSettle): void {
         root._needsWorkspaceSettle = !!needsSettle
         root.isClosing = true
         root._setProgress(0.0, MatusMotion.durationNormal, true)
+        MatusSoundService.play(MatusSoundService.keys.overviewClose)
     }
 
     function _setProgress(value: real, duration: real, isClosing: bool): void {
@@ -69,7 +74,7 @@ Item {
             progressAnim.stop()
             progressAnim.duration = duration
             progressAnim.to = target
-            progressAnim.easing.bezierCurve = isClosing ? MatusMotion.curveStandardDecel : MatusMotion.curveDefaultSpatial
+            progressAnim.easing.bezierCurve = isClosing ? MatusMotion.curveEmphasizedDecel : MatusMotion.curveEmphasized
             progressAnim.start()
         } else {
             progressAnim.stop()
@@ -80,13 +85,15 @@ Item {
     }
 
     function _applyGestureSample(text: string): void {
-        const parts = String(text).trim().split(/\s+/)
-        if (parts.length < 2)
+        const s = String(text).trim()
+        const sep = s.indexOf(" ")
+        if (sep < 0)
             return
-        const value = parseFloat(parts[1])
+        const phase = s.slice(0, sep)
+        const value = parseFloat(s.slice(sep + 1))
         if (isNaN(value))
             return
-        if (parts[0] !== "1") {
+        if (phase !== "1") {
             root._finishGesture(value)
             return
         }
@@ -120,6 +127,7 @@ Item {
         const distance = Math.abs(target - root.progress)
         const animDuration = Math.max(140, Math.min(360, speed > 0 ? (distance / speed * 1000) : (isClosing ? MatusMotion.durationNormal : 250)))
         root._setProgress(target, animDuration, isClosing)
+        isClosing ? MatusSoundService.play(MatusSoundService.keys.overviewClose) : MatusSoundService.play(MatusSoundService.keys.overviewOpen)
     }
 
     function _requestHyprRounding(): void {
@@ -140,7 +148,7 @@ Item {
         property: "progress"
         duration: MatusMotion.durationDefaultSpatial
         easing.type: Easing.BezierSpline
-        easing.bezierCurve: MatusMotion.curveDefaultSpatial
+        easing.bezierCurve: MatusMotion.curveEmphasized
 
         onFinished: {
             if (root.progress <= 0.001 && !root._gestureActive) {
@@ -161,7 +169,8 @@ Item {
     Timer {
         id: settleTimer
 
-        interval: MatusMotion.durationMedium1
+        // Scrolling layouts animate longer than a workspace switch
+        interval: root._scrollSettle ? MatusMotion.durationMedium2 : MatusMotion.durationMedium1
         repeat: false
         onTriggered: {
             if (root.progress <= 0.001 && !root._gestureActive)
@@ -292,7 +301,8 @@ Item {
                     windowRounding: root.hyprRounding
 
                     onCloseRequested: root._close(false)
-                    onWindowActivated: function (switchedWorkspace) {
+                    onWindowActivated: function (switchedWorkspace, isScrollingLayout) {
+                        root._scrollSettle = isScrollingLayout
                         root._close(switchedWorkspace)
                     }
                 }

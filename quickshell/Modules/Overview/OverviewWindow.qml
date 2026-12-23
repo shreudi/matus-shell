@@ -15,6 +15,7 @@ PanelWindow {
 
     required property ShellScreen overviewScreen
     property real progress: 0
+    property string _hoveredAddress: ""
     property real surfaceOpacity: 1.0
     property bool isFading: false
     property bool isClosing: false
@@ -22,6 +23,7 @@ PanelWindow {
     property bool isActive: false
     property int windowRounding: 20
 
+    readonly property real _screenCornerRadius: MatusConfig.appearance.screenCornerMode > 0 ? MatusConfig.appearance.screenCornerRadius : 0
     property string _activatedAddress: ""
     property int _targetWorkspaceId: -1
     property bool _targetIsSpecial: false
@@ -43,7 +45,24 @@ PanelWindow {
     property real _parallaxFractionY: root._targetFractionY
 
     signal closeRequested
-    signal windowActivated(bool switchedWorkspace)
+    signal windowActivated(bool switchedWorkspace, bool isScrollingLayout)
+
+    function _resetSession(): void {
+        root._activatedAddress = ""
+        root._hoveredAddress = ""
+        root._targetWorkspaceId = -1
+        root._targetIsSpecial = false
+        root._targetSpecialWsName = ""
+        windowLayoutModel._frozenValues = []
+        root._updateSpecialState()
+        staleSizesTimer.restart()
+        windowLayoutModel.requestRefresh()
+    }
+
+    function _scheduleGeometryRefresh(): void {
+        Hyprland.refreshToplevels()
+        staleSizesTimer.restart()
+    }
 
     function _updateSpecialState(): void {
         if (root._monitor && root._monitor.lastIpcObject && root._monitor.lastIpcObject.specialWorkspace) {
@@ -75,15 +94,15 @@ PanelWindow {
     }
 
     onIsActiveChanged: {
-        if (root.isActive) {
-            root._activatedAddress = ""
-            root._targetWorkspaceId = -1
-            root._targetIsSpecial = false
-            root._targetSpecialWsName = ""
-            windowLayoutModel._frozenValues = []
-            root._updateSpecialState()
-            windowLayoutModel.requestRefresh()
-        }
+        if (root.isActive)
+            root._resetSession()
+    }
+
+    // Reopening mid-close never deactivates the window, so a stale pick would
+    // leave every thumbnail looking selected and unclickable.
+    onIsClosingChanged: {
+        if (!root.isClosing && root.isActive && root._activatedAddress.length > 0)
+            root._resetSession()
     }
 
     Behavior on _parallaxFractionX {
@@ -106,6 +125,17 @@ PanelWindow {
         }
     }
 
+    // Coalesces bursts of Hyprland events into one toplevel refresh over the socket
+    Timer {
+        id: staleSizesTimer
+
+        interval: MatusMotion.durationShort2
+        onTriggered: {
+            if (root.isActive && !root.isClosing)
+                windowLayoutModel.requestRefresh()
+        }
+    }
+
     Item {
         focus: root.isActive
         Keys.onEscapePressed: root.closeRequested()
@@ -121,24 +151,43 @@ PanelWindow {
         layer.enabled: root.isFading
 
         // Wallpaper backing
-        Item {
+        Loader {
             anchors.fill: parent
-            clip: true
             z: 0
+            sourceComponent: root._screenCornerRadius > 0 ? _roundedBacking : _plainBacking
+        }
 
-            ParallaxWallpaper {}
+        Component {
+            id: _roundedBacking
+
+            ClippingRectangle {
+                radius: root._screenCornerRadius
+                color: "transparent"
+
+                ParallaxWallpaper {}
+            }
+        }
+
+        Component {
+            id: _plainBacking
+
+            Item {
+                clip: true
+
+                ParallaxWallpaper {}
+            }
         }
 
         // Outer dark backdrop
         Rectangle {
             anchors.fill: parent
+            radius: root._screenCornerRadius
             color: Theming.surfaceContainerLowest
             opacity: 0.85 * root.progress
             z: 1
 
             MouseArea {
                 anchors.fill: parent
-                hoverEnabled: true
                 acceptedButtons: Qt.LeftButton
                 enabled: root.progress > 0.05
                 onClicked: root.closeRequested()
@@ -193,7 +242,6 @@ PanelWindow {
 
                 MouseArea {
                     anchors.fill: parent
-                    hoverEnabled: true
                     acceptedButtons: Qt.LeftButton
                     enabled: root.progress > 0.05
                     onClicked: root.closeRequested()
@@ -217,27 +265,21 @@ PanelWindow {
                 readonly property int gridOffsetY: canvasMargin + canvasPadding
                 readonly property int gridAreaW: Math.max(100, root.width - (gridOffsetX * 2))
                 readonly property int gridAreaH: Math.max(100, root.height - (gridOffsetY * 2))
-                property int topRev: 0
                 property var _frozenValues: []
+                property var _computedValues: []
 
                 function requestRefresh(): void {
-                    topRev += 1
-                }
-
-                objectProp: "address"
-
-                values: {
-                    topRev
-                    if (!root.isActive || gridAreaW <= 0 || gridAreaH <= 0)
-                        return []
-
-                    // Freeze model while closing so Hyprland events don't churn delegates
+                    if (!root.isActive || gridAreaW <= 0 || gridAreaH <= 0) {
+                        _computedValues = []
+                        return
+                    }
                     if (root.isClosing && _frozenValues.length > 0)
-                        return _frozenValues
-
+                        return
                     const toplevels = Hyprland.toplevels
-                    if (!toplevels)
-                        return []
+                    if (!toplevels) {
+                        _computedValues = []
+                        return
+                    }
 
                     const all = (typeof toplevels.values === "function") ? Array.from(toplevels.values()) : (toplevels.values ? Array.from(toplevels.values) : [])
                     const mon = root._monitor
@@ -279,6 +321,14 @@ PanelWindow {
                         })
                     }
 
+                    const scrollingWs = {}
+                    const wsList = Hyprland.workspaces ? Hyprland.workspaces.values : []
+                    for (let j = 0; j < wsList.length; j++) {
+                        const wo = wsList[j].lastIpcObject
+                        if (wo && wo.tiledLayout === "scrolling")
+                            scrollingWs[wsList[j].id] = true
+                    }
+
                     windowList.sort(function (a, b) {
                         if (a.isOnScreen !== b.isOnScreen)
                             return a.isOnScreen ? -1 : 1
@@ -286,13 +336,29 @@ PanelWindow {
                             return a.isSpecial ? 1 : -1
                         if (a.workspaceId !== b.workspaceId)
                             return a.workspaceId - b.workspaceId
+                        // Scrolling strips read left to right, like the columns on screen
+                        if (scrollingWs[a.workspaceId] && !a.lastIpcObject.floating && !b.lastIpcObject.floating) {
+                            if (a.lastIpcObject.at[0] !== b.lastIpcObject.at[0])
+                                return a.lastIpcObject.at[0] - b.lastIpcObject.at[0]
+                            return a.lastIpcObject.at[1] - b.lastIpcObject.at[1]
+                        }
                         return 0
                     })
 
                     const gap = Math.round(24 * Theming.spacingMultiplier)
                     const result = OverviewLayouts.doLayout(windowList, gridAreaW, gridAreaH, gap, gridOffsetX, gridOffsetY)
-                    windowLayoutModel._frozenValues = result
-                    return result
+                    _frozenValues = result
+                    _computedValues = result
+                }
+
+                objectProp: "address"
+
+                values: {
+                    if (!root.isActive || gridAreaW <= 0 || gridAreaH <= 0)
+                        return []
+                    if (root.isClosing && _frozenValues.length > 0)
+                        return _frozenValues
+                    return _computedValues
                 }
             }
 
@@ -310,7 +376,9 @@ PanelWindow {
                     case "closewindow":
                     case "changefloatingmode":
                     case "movewindow":
-                        windowLayoutModel.requestRefresh()
+                    case "movewindowv2":
+                    case "fullscreen":
+                        root._scheduleGeometryRefresh()
                         break
                     default:
                         break
@@ -328,6 +396,13 @@ PanelWindow {
                 delegate: OverviewThumbnail {
                     required property var modelData
 
+                    hoveredAddress: root._hoveredAddress
+                    onHoverChanged: function (address, hovered) {
+                        if (hovered)
+                            root._hoveredAddress = address
+                        else if (root._hoveredAddress === address)
+                            root._hoveredAddress = ""
+                    }
                     win: modelData.win
                     clientInfo: modelData.lastIpcObject
                     thumbW: modelData.width
@@ -354,14 +429,14 @@ PanelWindow {
                     activatedAddress: root._activatedAddress
                     windowRounding: root.windowRounding
 
-                    onActivated: function (address, targetWs, isSpecial, specialWsName) {
+                    onActivated: function (address, targetWs, isSpecial, specialWsName, isScrollingLayout) {
                         root._activatedAddress = address
                         root._targetIsSpecial = isSpecial
                         root._targetSpecialWsName = isSpecial ? specialWsName : ""
                         if (targetWs !== undefined && targetWs !== -1)
                             root._targetWorkspaceId = targetWs
                         const switchedWorkspace = isSpecial !== root._specialActive || (targetWs > 0 && targetWs !== root._activeWorkspaceId)
-                        root.windowActivated(switchedWorkspace)
+                        root.windowActivated(switchedWorkspace || isScrollingLayout, isScrollingLayout)
                     }
                     onCloseRequested: root.closeRequested()
                 }
