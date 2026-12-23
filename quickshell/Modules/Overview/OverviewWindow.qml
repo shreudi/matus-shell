@@ -277,6 +277,7 @@ PanelWindow {
                         return
                     const toplevels = Hyprland.toplevels
                     if (!toplevels) {
+                        MatusLogger.warn("overview", "Hyprland.toplevels unavailable during layout refresh")
                         _computedValues = []
                         return
                     }
@@ -475,10 +476,13 @@ PanelWindow {
         }
 
         onStatusChanged: {
-            if (status === Image.Error)
+            if (status === Image.Error) {
+                if (!wallImg._loadFailed)
+                    MatusLogger.warn("overview", "Failed to load wallpaper image: " + wallImg.source)
                 wallImg._loadFailed = true
-            else if (status === Image.Ready)
+            } else if (status === Image.Ready) {
                 wallImg._loadFailed = false
+            }
         }
 
         Connections {
