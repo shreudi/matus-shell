@@ -55,7 +55,6 @@ PanelWindow {
         root._targetSpecialWsName = ""
         windowLayoutModel._frozenValues = []
         root._updateSpecialState()
-        Hyprland.refreshToplevels()
         staleSizesTimer.restart()
         windowLayoutModel.requestRefresh()
     }
@@ -189,7 +188,6 @@ PanelWindow {
 
             MouseArea {
                 anchors.fill: parent
-                hoverEnabled: true
                 acceptedButtons: Qt.LeftButton
                 enabled: root.progress > 0.05
                 onClicked: root.closeRequested()
@@ -244,7 +242,6 @@ PanelWindow {
 
                 MouseArea {
                     anchors.fill: parent
-                    hoverEnabled: true
                     acceptedButtons: Qt.LeftButton
                     enabled: root.progress > 0.05
                     onClicked: root.closeRequested()
@@ -268,27 +265,21 @@ PanelWindow {
                 readonly property int gridOffsetY: canvasMargin + canvasPadding
                 readonly property int gridAreaW: Math.max(100, root.width - (gridOffsetX * 2))
                 readonly property int gridAreaH: Math.max(100, root.height - (gridOffsetY * 2))
-                property int topRev: 0
                 property var _frozenValues: []
+                property var _computedValues: []
 
                 function requestRefresh(): void {
-                    topRev += 1
-                }
-
-                objectProp: "address"
-
-                values: {
-                    topRev
-                    if (!root.isActive || gridAreaW <= 0 || gridAreaH <= 0)
-                        return []
-
-                    // Freeze model while closing so Hyprland events don't churn delegates
+                    if (!root.isActive || gridAreaW <= 0 || gridAreaH <= 0) {
+                        _computedValues = []
+                        return
+                    }
                     if (root.isClosing && _frozenValues.length > 0)
-                        return _frozenValues
-
+                        return
                     const toplevels = Hyprland.toplevels
-                    if (!toplevels)
-                        return []
+                    if (!toplevels) {
+                        _computedValues = []
+                        return
+                    }
 
                     const all = (typeof toplevels.values === "function") ? Array.from(toplevels.values()) : (toplevels.values ? Array.from(toplevels.values) : [])
                     const mon = root._monitor
@@ -356,8 +347,18 @@ PanelWindow {
 
                     const gap = Math.round(24 * Theming.spacingMultiplier)
                     const result = OverviewLayouts.doLayout(windowList, gridAreaW, gridAreaH, gap, gridOffsetX, gridOffsetY)
-                    windowLayoutModel._frozenValues = result
-                    return result
+                    _frozenValues = result
+                    _computedValues = result
+                }
+
+                objectProp: "address"
+
+                values: {
+                    if (!root.isActive || gridAreaW <= 0 || gridAreaH <= 0)
+                        return []
+                    if (root.isClosing && _frozenValues.length > 0)
+                        return _frozenValues
+                    return _computedValues
                 }
             }
 
@@ -377,8 +378,6 @@ PanelWindow {
                     case "movewindow":
                     case "movewindowv2":
                     case "fullscreen":
-                    case "activewindowv2":
-                    case "workspacev2":
                         root._scheduleGeometryRefresh()
                         break
                     default:

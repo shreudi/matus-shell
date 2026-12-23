@@ -83,13 +83,15 @@ Item {
     }
 
     function _applyGestureSample(text: string): void {
-        const parts = String(text).trim().split(/\s+/)
-        if (parts.length < 2)
+        const s = String(text).trim()
+        const sep = s.indexOf(" ")
+        if (sep < 0)
             return
-        const value = parseFloat(parts[1])
+        const phase = s.slice(0, sep)
+        const value = parseFloat(s.slice(sep + 1))
         if (isNaN(value))
             return
-        if (parts[0] !== "1") {
+        if (phase !== "1") {
             root._finishGesture(value)
             return
         }
