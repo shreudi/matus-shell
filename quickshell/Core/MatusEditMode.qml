@@ -267,6 +267,7 @@ Singleton {
         else
             stageAnimTimer.restart()
         MatusSoundService.playUi("edit-enter")
+        MatusSoundService.playUi("grid-sweep-enter")
         MatusLogger.log("Edit", "Edit mode entered on " + root.monitor)
     }
 
@@ -352,6 +353,7 @@ Singleton {
         if (!root.active)
             return
         MatusSoundService.playUi("edit-exit")
+        MatusSoundService.playUi("grid-sweep-exit")
         // Anchor the empty workspace 50ms before dropping OnDemand focus and before unmap (gotchas §12).
         root._anchorWorkspace(root.monitor)
         root._focusHeld = true
@@ -369,7 +371,6 @@ Singleton {
     function openCatalogue(section) {
         if (!root.active)
             return
-        MatusSoundService.playUi("edit-exit")
         if (root.widgetMenuOpen)
             root.closeWidgetMenu()
         root.drawerSection = section !== "" ? section : "widgets"
@@ -853,8 +854,6 @@ Singleton {
             duration: root._stageAnimated ? MatusMotion.durationEditRevealIn : MatusMotion.durationEditRevealOut
             easing.type: Easing.BezierSpline
             easing.bezierCurve: MatusMotion.curveStandard
-            onRunningChanged: if (running && root._stageAnimated)
-                MatusSoundService.playUi("grid-sweep")
         }
     }
 

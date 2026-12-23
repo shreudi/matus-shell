@@ -22,7 +22,8 @@ Item {
             keyDelete: "key-delete",
             editEnter: "edit-enter",
             editExit: "edit-exit",
-            gridSweep: "grid-sweep",
+            gridSweepEnter: "grid-sweep-enter",
+            gridSweepExit: "grid-sweep-exit",
             widgetSelect: "widget-select",
             widgetSnap: "widget-snap",
             panelOpen: "panel-open",
@@ -67,7 +68,8 @@ Item {
             "key-delete": "ui",
             "edit-enter": "ui",
             "edit-exit": "ui",
-            "grid-sweep": "ui",
+            "grid-sweep-enter": "ui",
+            "grid-sweep-exit": "ui",
             "widget-select": "ui",
             "widget-snap": "ui",
             "panel-open": "panel",
@@ -182,7 +184,7 @@ Item {
         const category = root._categoryMap[nameOrPath] || "other"
         if (!root._isCategoryAllowed(category))
             return
-        if (category === "ui" && nameOrPath !== "edit-enter" && nameOrPath !== "edit-exit" && nameOrPath !== "grid-sweep") {
+        if (category === "ui" && nameOrPath !== "edit-enter" && nameOrPath !== "edit-exit" && nameOrPath !== "grid-sweep-enter" && nameOrPath !== "grid-sweep-exit") {
             const now = Date.now()
             const cooldown = (nameOrPath === "key-type" || nameOrPath === "key-delete") ? 20 : 40
             if (now - root._lastUiSoundMs < cooldown)
@@ -246,7 +248,8 @@ Item {
                     "key-delete": keyDeleteEffect,
                     "edit-enter": editEnterEffect,
                     "edit-exit": editExitEffect,
-                    "grid-sweep": gridSweepEffect,
+                    "grid-sweep-enter": gridSweepEnterEffect,
+                    "grid-sweep-exit": gridSweepExitEffect,
                     "widget-select": widgetSelectEffect,
                     "widget-snap": widgetSnapEffect,
                     "panel-open": panelOpenEffect,
@@ -340,10 +343,17 @@ Item {
             }
 
             SoundEffect {
-                id: gridSweepEffect
+                id: gridSweepEnterEffect
 
                 audioDevice: mediaDevices.defaultAudioOutput
-                source: Qt.resolvedUrl("../assets/sounds/grid_sweep.wav")
+                source: Qt.resolvedUrl("../assets/sounds/grid_sweep_enter.wav")
+            }
+
+            SoundEffect {
+                id: gridSweepExitEffect
+
+                audioDevice: mediaDevices.defaultAudioOutput
+                source: Qt.resolvedUrl("../assets/sounds/grid_sweep_exit.wav")
             }
 
             SoundEffect {
