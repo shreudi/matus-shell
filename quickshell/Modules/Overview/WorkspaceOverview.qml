@@ -21,7 +21,6 @@ Item {
     property bool _windowsLoaded: false
     property bool _windowsActive: false
     property bool _gestureActive: false
-    property bool _gesturePrimed: false
     property bool _needsWorkspaceSettle: false
     property bool _scrollSettle: false
     property real _gestureBase: 0
@@ -220,10 +219,6 @@ Item {
         watchChanges: true
 
         onTextChanged: {
-            if (!root._gesturePrimed) {
-                root._gesturePrimed = true
-                return
-            }
             root._applyGestureSample(gestureFile.text())
         }
     }
