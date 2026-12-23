@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import qs.Core
 import qs.Services
+import qs.Modules.Overview.Components
 
 Item {
     id: root
@@ -86,17 +87,25 @@ Item {
 
     function _applyGestureSample(text: string): void {
         const s = String(text).trim()
-        const sep = s.indexOf(" ")
-        if (sep < 0)
+        if (s.length === 0)
             return
-        const phase = s.slice(0, sep)
-        const value = parseFloat(s.slice(sep + 1))
-        if (isNaN(value))
-            return
-        if (phase !== "1") {
-            root._finishGesture(value)
+        // Matches fixed-width ASCII format from dots/hypr/hyprland/gestures.lua ("0|1 <float>")
+        const match = /^([01])\s+(-?\d+(?:\.\d+)?)$/.exec(s)
+        if (!match) {
+            MatusLogger.warn("overview", "Ignoring malformed gesture sample: " + s)
             return
         }
+        const phase = match[1]
+        const value = parseFloat(match[2])
+        if (!isFinite(value)) {
+            MatusLogger.warn("overview", "Ignoring non-finite gesture sample: " + s)
+            return
+        }
+        if (phase !== "1") {
+            root._finishGesture(Math.max(-50, Math.min(50, value)))
+            return
+        }
+        const clampedTravel = Math.max(-10, Math.min(10, value))
 
         if (!root._gestureActive) {
             root._gestureActive = true
@@ -111,7 +120,7 @@ Item {
             if (root.progress <= 0)
                 root.progress = 0.0001
         }
-        root._setProgress(root._gestureBase + value, 0, false)
+        root._setProgress(root._gestureBase + clampedTravel, 0, false)
     }
 
     function _finishGesture(velocity: real): void {
@@ -119,7 +128,7 @@ Item {
             return
         root._gestureActive = false
 
-        const projected = root.progress + velocity * 0.18
+        const projected = root.progress + velocity * OverviewLayouts.gestureVelocityWeight
         const target = projected >= 0.5 ? 1.0 : 0.0
         const isClosing = target <= 0.0
         root.isClosing = isClosing
