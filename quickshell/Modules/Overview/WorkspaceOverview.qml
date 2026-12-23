@@ -296,8 +296,8 @@ Item {
                     windowRounding: root.hyprRounding
 
                     onCloseRequested: root._close(false)
-                    onWindowActivated: function (switchedWorkspace, scrolls) {
-                        root._scrollSettle = scrolls
+                    onWindowActivated: function (switchedWorkspace, isScrollingLayout) {
+                        root._scrollSettle = isScrollingLayout
                         root._close(switchedWorkspace)
                     }
                 }

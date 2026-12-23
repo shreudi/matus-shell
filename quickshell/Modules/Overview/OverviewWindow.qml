@@ -45,7 +45,7 @@ PanelWindow {
     property real _parallaxFractionY: root._targetFractionY
 
     signal closeRequested
-    signal windowActivated(bool switchedWorkspace, bool scrolls)
+    signal windowActivated(bool switchedWorkspace, bool isScrollingLayout)
 
     function _resetSession(): void {
         root._activatedAddress = ""
@@ -152,13 +152,31 @@ PanelWindow {
         layer.enabled: root.isFading
 
         // Wallpaper backing
-        ClippingRectangle {
+        Loader {
             anchors.fill: parent
-            radius: root._screenCornerRadius
-            color: "transparent"
             z: 0
+            sourceComponent: root._screenCornerRadius > 0 ? _roundedBacking : _plainBacking
+        }
 
-            ParallaxWallpaper {}
+        Component {
+            id: _roundedBacking
+
+            ClippingRectangle {
+                radius: root._screenCornerRadius
+                color: "transparent"
+
+                ParallaxWallpaper {}
+            }
+        }
+
+        Component {
+            id: _plainBacking
+
+            Item {
+                clip: true
+
+                ParallaxWallpaper {}
+            }
         }
 
         // Outer dark backdrop
@@ -412,14 +430,14 @@ PanelWindow {
                     activatedAddress: root._activatedAddress
                     windowRounding: root.windowRounding
 
-                    onActivated: function (address, targetWs, isSpecial, specialWsName, scrolls) {
+                    onActivated: function (address, targetWs, isSpecial, specialWsName, isScrollingLayout) {
                         root._activatedAddress = address
                         root._targetIsSpecial = isSpecial
                         root._targetSpecialWsName = isSpecial ? specialWsName : ""
                         if (targetWs !== undefined && targetWs !== -1)
                             root._targetWorkspaceId = targetWs
                         const switchedWorkspace = isSpecial !== root._specialActive || (targetWs > 0 && targetWs !== root._activeWorkspaceId)
-                        root.windowActivated(switchedWorkspace || scrolls, scrolls)
+                        root.windowActivated(switchedWorkspace || isScrollingLayout, isScrollingLayout)
                     }
                     onCloseRequested: root.closeRequested()
                 }
