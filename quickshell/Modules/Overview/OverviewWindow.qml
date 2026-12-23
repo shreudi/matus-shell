@@ -23,6 +23,7 @@ PanelWindow {
     property bool isActive: false
     property int windowRounding: 20
 
+    readonly property real _screenCornerRadius: MatusConfig.appearance.screenCornerMode > 0 ? MatusConfig.appearance.screenCornerRadius : 0
     property string _activatedAddress: ""
     property int _targetWorkspaceId: -1
     property bool _targetIsSpecial: false
@@ -132,9 +133,10 @@ PanelWindow {
         layer.enabled: root.isFading
 
         // Wallpaper backing
-        Item {
+        ClippingRectangle {
             anchors.fill: parent
-            clip: true
+            radius: root._screenCornerRadius
+            color: "transparent"
             z: 0
 
             ParallaxWallpaper {}
@@ -143,6 +145,7 @@ PanelWindow {
         // Outer dark backdrop
         Rectangle {
             anchors.fill: parent
+            radius: root._screenCornerRadius
             color: Theming.surfaceContainerLowest
             opacity: 0.85 * root.progress
             z: 1
