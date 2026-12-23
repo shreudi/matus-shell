@@ -54,6 +54,8 @@ PanelWindow {
         root._targetSpecialWsName = ""
         windowLayoutModel._frozenValues = []
         root._updateSpecialState()
+        Hyprland.refreshToplevels()
+        staleSizesTimer.restart()
         windowLayoutModel.requestRefresh()
     }
 
@@ -115,6 +117,17 @@ PanelWindow {
             duration: MatusMotion.durationLong4
             easing.type: Easing.BezierSpline
             easing.bezierCurve: MatusMotion.curveStandardDecel
+        }
+    }
+
+    // Re-reads window geometry once the toplevel refresh has landed.
+    Timer {
+        id: staleSizesTimer
+
+        interval: MatusMotion.durationShort2
+        onTriggered: {
+            if (root.isActive && !root.isClosing)
+                windowLayoutModel.requestRefresh()
         }
     }
 

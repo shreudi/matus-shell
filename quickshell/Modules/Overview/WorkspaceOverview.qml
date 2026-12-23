@@ -39,6 +39,7 @@ Item {
         fadeAnim.stop()
         root.surfaceOpacity = 1.0
         MatusOverlays.flushOverlays()
+        Hyprland.refreshToplevels()
         root._windowsActive = true
         root._setProgress(1.0, MatusMotion.durationDefaultSpatial, false)
     }
