@@ -27,7 +27,7 @@ build:
 run: build
 	$(BINARY) run -v -- -p $(CURDIR)/quickshell/shell.qml
 
-install: build
+install: build install-m3shapes
 	@if [ -e "$(USER_QS_DIR)" ] && [ ! -L "$(USER_QS_DIR)" ]; then \
 		echo "Error: $(USER_QS_DIR) exists and is not a symlink. Remove or back it up first." >&2; \
 		exit 1; \

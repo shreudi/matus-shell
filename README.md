@@ -56,8 +56,7 @@ Optional:
 ```bash
 git clone --recurse-submodules https://github.com/shreudi/matus-shell.git
 cd matus-shell
-make install-m3shapes   # builds and installs M3Shapes into ~/.local/lib/qt6/qml/M3Shapes
-make install            # builds shaders + matus binary and creates user-local symlinks
+make install            # builds shaders, matus, and M3Shapes, then creates user-local symlinks
 matus doctor            # verify dependencies, fonts, shaders, and runtime health
 ```
 
