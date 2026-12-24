@@ -72,7 +72,6 @@ Installs:
 ```bash
 git clone --recurse-submodules https://github.com/shreudi/matus-shell.git
 cd matus-shell
-make build
 make install
 ```
 
