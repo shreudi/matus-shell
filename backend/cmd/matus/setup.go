@@ -180,6 +180,17 @@ func handleSetup(args []string) {
 	applyAndReport(resolvedDir, chosen, dryRun)
 }
 
+// buildUpdatePlan builds the non-interactive update plan.
+// On non-Arch systems without pacman, package upgrades are auto-skipped,
+// but a running daemon is still restarted unless the user passed --skip-pkg.
+func buildUpdatePlan(hasPacman, skipPkg, daemonRunning bool, helper, wantDots string) dots.UpdatePlan {
+	return dots.UpdatePlan{
+		UpgradePackage: hasPacman && !skipPkg && helper != "",
+		UpdateDots:     wantDots != "no",
+		RestartDaemon:  !skipPkg && daemonRunning,
+	}
+}
+
 func handleUpdate(args []string) {
 	var (
 		helper   string
@@ -221,19 +232,27 @@ func handleUpdate(args []string) {
 		}
 	}
 
-	if helper == "" {
+	_, pacmanErr := exec.LookPath("pacman")
+	hasPacman := pacmanErr == nil
+	if !hasPacman && !skipPkg {
+		fmt.Printf("%s %s\n",
+			ansiPaint("\033[36m", "◆"),
+			"Non-Arch system detected: skipping package update (run 'git pull && make build' in your clone to update matus-shell).",
+		)
+	}
+
+	if helper == "" && hasPacman {
 		helper = detectAURHelper()
 	}
-	pkgName := detectMatusPackage()
+	pkgName := ""
+	if hasPacman {
+		pkgName = detectMatusPackage()
+	}
 	daemonRunning := supervisor.NewManager().Status().Running
 
 	var plan dots.UpdatePlan
-	if skipPkg || wantDots != "" {
-		plan = dots.UpdatePlan{
-			UpgradePackage: !skipPkg && helper != "",
-			UpdateDots:     wantDots != "no",
-			RestartDaemon:  !skipPkg && daemonRunning,
-		}
+	if !hasPacman || skipPkg || wantDots != "" {
+		plan = buildUpdatePlan(hasPacman, skipPkg, daemonRunning, helper, wantDots)
 	} else {
 		var confirmed bool
 		var err error

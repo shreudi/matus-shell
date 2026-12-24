@@ -1,6 +1,8 @@
 package supervisor
 
 import (
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"testing"
@@ -70,5 +72,76 @@ func TestChildEnvWithout(t *testing.T) {
 	got := childEnvWithout(in, "MATUS_DETACHED")
 	if len(got) != 2 || got[0] != "PATH=/usr/bin" || got[1] != "HOME=/home/marv" {
 		t.Fatalf("childEnvWithout() = %v; want [PATH=/usr/bin HOME=/home/marv]", got)
+	}
+}
+
+func TestChildEnvWithQMLImportPath(t *testing.T) {
+	existingDir := t.TempDir()
+	missingDir := filepath.Join(t.TempDir(), "does-not-exist")
+	notADir := filepath.Join(t.TempDir(), "plain-file")
+	if err := os.WriteFile(notADir, []byte("x"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name string
+		env  []string
+		dir  string
+		want string
+	}{
+		{
+			name: "missing dir leaves env untouched",
+			env:  []string{"PATH=/usr/bin"},
+			dir:  missingDir,
+			want: "",
+		},
+		{
+			name: "regular file leaves env untouched",
+			env:  []string{"PATH=/usr/bin"},
+			dir:  notADir,
+			want: "",
+		},
+		{
+			name: "existing dir appends when unset",
+			env:  []string{"PATH=/usr/bin"},
+			dir:  existingDir,
+			want: "QML_IMPORT_PATH=" + existingDir,
+		},
+		{
+			name: "existing dir prepends to existing value",
+			env:  []string{"PATH=/usr/bin", "QML_IMPORT_PATH=/usr/lib/qt6/qml"},
+			dir:  existingDir,
+			want: "QML_IMPORT_PATH=" + existingDir + ":/usr/lib/qt6/qml",
+		},
+		{
+			name: "existing dir not duplicated when already present",
+			env:  []string{"PATH=/usr/bin", "QML_IMPORT_PATH=/opt/qml:" + existingDir + ":/usr/lib/qt6/qml"},
+			dir:  existingDir,
+			want: "QML_IMPORT_PATH=/opt/qml:" + existingDir + ":/usr/lib/qt6/qml",
+		},
+		{
+			name: "empty existing QML_IMPORT_PATH is replaced cleanly",
+			env:  []string{"PATH=/usr/bin", "QML_IMPORT_PATH="},
+			dir:  existingDir,
+			want: "QML_IMPORT_PATH=" + existingDir,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			env := childEnvWithQMLImportPath(append([]string(nil), tt.env...), tt.dir)
+			var got string
+			for _, entry := range env {
+				if strings.HasPrefix(entry, "QML_IMPORT_PATH=") {
+					if got != "" {
+						t.Fatalf("multiple QML_IMPORT_PATH entries in env: %v", env)
+					}
+					got = entry
+				}
+			}
+			if got != tt.want {
+				t.Fatalf("got %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
