@@ -32,6 +32,71 @@ Installs:
 </details>
 
 <h4>
+  <sub><img src="https://cdn.simpleicons.org/nixos/white" height="20" width="20"></sub>
+  NixOS (Flakes)
+</h4>
+
+<details>
+<summary>Click to expand</summary>
+
+<p>
+
+### Try it directly
+
+```bash
+nix run github:shreudi/matus-shell
+```
+
+### Add as a flake input
+
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    matus-shell.url = "github:shreudi/matus-shell";
+    # Optional: share your nixpkgs pin
+    # matus-shell.inputs.nixpkgs.follows = "nixpkgs";
+  };
+}
+```
+
+### Home Manager module
+
+```nix
+{
+  imports = [ inputs.matus-shell.homeManagerModules.default ];
+
+  programs.matus-shell = {
+    enable = true;
+    fonts.enable = true;   # bundled fonts (GoogleSansFlex, TitanOne, LucidPoster)
+    themes.enable = true;  # icon/cursor/GTK themes
+    systemd.enable = true; # run matus as a user systemd service
+  };
+}
+```
+
+### NixOS module
+
+```nix
+{
+  imports = [ inputs.matus-shell.nixosModules.default ];
+
+  programs.matus-shell.enable = true;
+}
+```
+
+> [!NOTE]
+> **System prerequisites:** Ensure Hyprland, PipeWire, NetworkManager, Polkit, and XDG desktop portals (`xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`) are enabled, and add your user to the `input` group so keyboard/input features work:
+>
+> ```nix
+> users.users.<name>.extraGroups = [ "input" ];
+> ```
+
+</p>
+
+</details>
+
+<h4>
   <sub><img src="https://cdn.simpleicons.org/linux/white" height="20" width="20"></sub>
   Manual (other distros)
 </h4>

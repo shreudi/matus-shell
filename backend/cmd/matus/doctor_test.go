@@ -60,6 +60,114 @@ func TestParseOSReleaseAndIsArchDistro(t *testing.T) {
 	}
 }
 
+func TestIsNixOSDistro(t *testing.T) {
+	tests := []struct {
+		name    string
+		content string
+		want    bool
+	}{
+		{
+			name:    "NixOS lowercase ID",
+			content: "PRETTY_NAME=\"NixOS 25.05 (Warbler)\"\nID=nixos\n",
+			want:    true,
+		},
+		{
+			name:    "NixOS uppercase ID",
+			content: "ID=NixOS\n",
+			want:    true,
+		},
+		{
+			name:    "Arch Linux is not NixOS",
+			content: "PRETTY_NAME=\"Arch Linux\"\nID=arch\n",
+			want:    false,
+		},
+		{
+			name:    "Fedora is not NixOS",
+			content: "PRETTY_NAME=\"Fedora Linux 42\"\nID=fedora\n",
+			want:    false,
+		},
+		{
+			name:    "empty os-release is not NixOS",
+			content: "",
+			want:    false,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rel := parseOSRelease(tc.content)
+			if got := isNixOSDistro(rel); got != tc.want {
+				t.Errorf("isNixOSDistro() = %v; want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestResolveShellQMLPath(t *testing.T) {
+	envDir := t.TempDir()
+	envShell := filepath.Join(envDir, "shell.qml")
+	if err := os.WriteFile(envShell, []byte("import QtQuick\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	envCustom := filepath.Join(envDir, "custom.qml")
+	if err := os.WriteFile(envCustom, []byte("import QtQuick\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	targetDir := t.TempDir()
+	targetShell := filepath.Join(targetDir, "shell.qml")
+	if err := os.WriteFile(targetShell, []byte("import QtQuick\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name   string
+		envVal string
+		target []string
+		want   string
+	}{
+		{
+			name:   "MATUS_SHELL_DIR directory takes precedence over target",
+			envVal: envDir,
+			target: []string{"-p", targetShell},
+			want:   envShell,
+		},
+		{
+			name:   "MATUS_SHELL_DIR explicit qml file takes precedence",
+			envVal: envCustom,
+			target: []string{"-c", "matus"},
+			want:   envCustom,
+		},
+		{
+			name:   "falls back to -p target when MATUS_SHELL_DIR unset",
+			envVal: "",
+			target: []string{"-p", targetShell},
+			want:   targetShell,
+		},
+		{
+			name:   "falls back to -p target when MATUS_SHELL_DIR nonexistent",
+			envVal: filepath.Join(envDir, "does-not-exist"),
+			target: []string{"-p", targetShell},
+			want:   targetShell,
+		},
+		{
+			name:   "returns empty for invalid target when MATUS_SHELL_DIR unset",
+			envVal: "",
+			target: []string{"-p", filepath.Join(targetDir, "missing.qml")},
+			want:   "",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("MATUS_SHELL_DIR", tc.envVal)
+			if got := resolveShellQMLPath(tc.target); got != tc.want {
+				t.Errorf("resolveShellQMLPath(%v) = %q; want %q", tc.target, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestParsePacmanQAndMatchArchPackage(t *testing.T) {
 	installed := parsePacmanQ("quickshell-git 0.2.0.r10-1\nhyprland 0.49.0-1\nmatugen-bin 3.0.0-1\n")
 
@@ -351,6 +459,16 @@ func TestFormatDoctorDistroLabel(t *testing.T) {
 			name:   "non-Arch without distro name",
 			report: doctorReport{IsArch: false, HasPacman: false},
 			want:   "non-Arch",
+		},
+		{
+			name:   "NixOS without distro name falls back to NixOS",
+			report: doctorReport{IsNixOS: true, HasPacman: false},
+			want:   "NixOS",
+		},
+		{
+			name:   "NixOS with distro name",
+			report: doctorReport{Distro: "NixOS 25.05 (Warbler)", IsNixOS: true, HasPacman: false},
+			want:   "NixOS 25.05 (Warbler)",
 		},
 	}
 

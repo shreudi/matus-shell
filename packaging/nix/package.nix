@@ -1,0 +1,130 @@
+{
+  lib,
+  buildGoModule,
+  makeWrapper,
+  qt6,
+  quickshell-wrapped,
+  m3shapes,
+  matugen,
+  wl-clipboard,
+  libnotify,
+  jq,
+  git,
+  xdg-utils,
+  fontconfig,
+  cava,
+  cliphist,
+  wl-clip-persist,
+  slurp,
+  swappy,
+  hyprsunset,
+  brightnessctl,
+  ddcutil,
+  ffmpeg,
+  libqalculate,
+  yad,
+  trash-cli,
+  pciutils,
+  src ? ../..,
+  version ? "unstable",
+  withFeatures ? true,
+}: let
+  qmlPaths = lib.makeSearchPath "lib/qt-6/qml" [
+    m3shapes
+    qt6.qtmultimedia
+  ];
+
+  coreRuntimeDeps = [
+    quickshell-wrapped
+    matugen
+    wl-clipboard
+    libnotify
+    jq
+    git
+    xdg-utils
+    fontconfig
+  ];
+
+  # Optional feature CLI dependencies.
+  # Note: skwd-deck and skwd-paper do not provide upstream flakes and require
+  # private FFmpeg/model assets, so they are intentionally omitted here; add
+  # them via extraPackages or systemPackages if needed.
+  # System daemons (hyprland, pipewire, networkmanager, bluez, polkit,
+  # gnome-keyring, cpupower, gpu-screen-recorder) are also left to the host.
+  featureRuntimeDeps = [
+    cava
+    cliphist
+    wl-clip-persist
+    slurp
+    swappy
+    hyprsunset
+    brightnessctl
+    ddcutil
+    ffmpeg
+    libqalculate
+    yad
+    trash-cli
+    pciutils
+  ];
+
+  runtimePath = lib.makeBinPath (
+    coreRuntimeDeps ++ lib.optionals withFeatures featureRuntimeDeps
+  );
+in
+  buildGoModule {
+    pname = "matus-shell";
+    inherit version src;
+
+    modRoot = "backend";
+    subPackages = ["cmd/matus"];
+
+    # Replace lib.fakeHash with the real vendor hash printed by `nix build`.
+    vendorHash = lib.fakeHash;
+
+    env.CGO_ENABLED = "0";
+    ldflags = [
+      "-s"
+      "-w"
+      "-X main.version=${version}"
+    ];
+
+    nativeBuildInputs = [
+      makeWrapper
+    ];
+
+    postInstall = ''
+      mkdir -p "$out/share/quickshell/matus"
+      cp -a "$src/quickshell/." "$out/share/quickshell/matus/"
+      chmod -R u+w "$out/share/quickshell/matus"
+      rm -f \
+        "$out/share/quickshell/matus/.gitignore" \
+        "$out/share/quickshell/matus/.qmllint.ini" \
+        "$out/share/quickshell/matus/.qmlls.ini"
+
+      mkdir -p "$out/share/quickshell/matus/Shaders/qsb"
+      for frag in "$out/share/quickshell/matus/Shaders/frag"/*.frag; do
+        [ -f "$frag" ] || continue
+        base="$(basename "$frag" .frag)"
+        echo "Compiling $base.frag -> $base.frag.qsb"
+        ${lib.getExe' qt6.qtshadertools "qsb"} --glsl "100 es,120,150" --hlsl 100 --msl 12 \
+          -o "$out/share/quickshell/matus/Shaders/qsb/$base.frag.qsb" "$frag"
+      done
+
+      wrapProgram "$out/bin/matus" \
+        --set-default MATUS_SHELL_DIR "$out/share/quickshell/matus" \
+        --prefix QML_IMPORT_PATH : "${qmlPaths}" \
+        --prefix QML2_IMPORT_PATH : "${qmlPaths}" \
+        --prefix PATH : "${runtimePath}"
+    '';
+
+    meta = {
+      description = "Material 3 Expressive Quickshell desktop shell for Hyprland";
+      homepage = "https://github.com/shreudi/matus-shell";
+      license = lib.licenses.gpl3Plus;
+      mainProgram = "matus";
+      platforms = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
+    };
+  }

@@ -37,6 +37,7 @@ type doctorCheck struct {
 type doctorReport struct {
 	Distro          string        `json:"distro"`
 	IsArch          bool          `json:"is_arch"`
+	IsNixOS         bool          `json:"is_nixos,omitempty"`
 	HasPacman       bool          `json:"-"`
 	AURHelper       string        `json:"aur_helper,omitempty"`
 	Checks          []doctorCheck `json:"checks"`
@@ -241,6 +242,10 @@ func isArchDistro(osRel map[string]string) bool {
 		}
 	}
 	return false
+}
+
+func isNixOSDistro(osRel map[string]string) bool {
+	return strings.ToLower(osRel["ID"]) == "nixos"
 }
 
 // parsePacmanQ parses `pacman -Q` output ("<name> <version>") into a map.
@@ -569,6 +574,7 @@ func checkEnvironment(report *doctorReport) bool {
 			report.Distro = osRel["ID"]
 		}
 		report.IsArch = isArchDistro(osRel)
+		report.IsNixOS = isNixOSDistro(osRel)
 	}
 
 	_, pacmanErr := exec.LookPath("pacman")
@@ -588,6 +594,17 @@ func checkEnvironment(report *doctorReport) bool {
 			Name:    "distro",
 			Status:  statusWarn,
 			Detail:  fmt.Sprintf("%s (pacman found; Arch-targeted checks active)", report.Distro),
+		})
+	} else if report.IsNixOS {
+		distroName := report.Distro
+		if distroName == "" {
+			distroName = "NixOS"
+		}
+		report.Checks = append(report.Checks, doctorCheck{
+			Section: secEnv,
+			Name:    "distro",
+			Status:  statusOK,
+			Detail:  fmt.Sprintf("%s (NixOS — checking PATH, QML modules, fonts, and shaders)", distroName),
 		})
 	} else {
 		distroName := report.Distro
@@ -816,6 +833,15 @@ func checkRuntime(section string) []doctorCheck {
 }
 
 func resolveShellQMLPath(target []string) string {
+	if envDir := strings.TrimSpace(os.Getenv("MATUS_SHELL_DIR")); envDir != "" {
+		shellPath := envDir
+		if !strings.HasSuffix(shellPath, ".qml") {
+			shellPath = filepath.Join(shellPath, "shell.qml")
+		}
+		if _, err := os.Stat(shellPath); err == nil {
+			return shellPath
+		}
+	}
 	if len(target) != 2 {
 		return ""
 	}
@@ -892,6 +918,9 @@ func formatDoctorDistroLabel(report doctorReport) string {
 	}
 	if report.Distro != "" {
 		return report.Distro
+	}
+	if report.IsNixOS {
+		return "NixOS"
 	}
 	return "non-Arch"
 }
