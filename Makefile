@@ -1,8 +1,14 @@
-.PHONY: all build run generate fmt vet lint test clean qml-fmt qml-check qml-all
+.PHONY: all build run install uninstall install-m3shapes generate fmt vet lint test clean qml-fmt qml-check qml-all
 
 BIN_DIR := backend/bin
 BINARY := $(BIN_DIR)/matus
 GO := go -C backend
+
+USER_BIN_DIR := $(HOME)/.local/bin
+USER_QS_DIR := $(HOME)/.config/quickshell/matus
+USER_FONTS_DIR := $(HOME)/.local/share/fonts/matus
+USER_M3SHAPES_DIR := $(HOME)/.local/lib/qt6/qml/M3Shapes
+BUNDLED_FONTS := GoogleSansFlex.ttf TitanOne-Regular.ttf LucidPoster.ttf
 
 all: build
 
@@ -20,6 +26,57 @@ build:
 
 run: build
 	$(BINARY) run -v -- -p $(CURDIR)/quickshell/shell.qml
+
+install: build
+	@if [ -e "$(USER_QS_DIR)" ] && [ ! -L "$(USER_QS_DIR)" ]; then \
+		echo "Error: $(USER_QS_DIR) exists and is not a symlink. Remove or back it up first." >&2; \
+		exit 1; \
+	fi
+	@mkdir -p "$(USER_BIN_DIR)" "$(dir $(USER_QS_DIR))" "$(USER_FONTS_DIR)"
+	@ln -sfn "$(CURDIR)/$(BINARY)" "$(USER_BIN_DIR)/matus"
+	@ln -sfn "$(CURDIR)/quickshell" "$(USER_QS_DIR)"
+	@for font in $(BUNDLED_FONTS); do \
+		ln -sfn "$(CURDIR)/quickshell/assets/fonts/$$font" "$(USER_FONTS_DIR)/$$font"; \
+	done
+	@if command -v fc-cache >/dev/null 2>&1; then \
+		echo "Refreshing font cache..."; \
+		fc-cache -f; \
+	fi
+	@echo "Installed user-local symlinks:"
+	@echo "  $(USER_BIN_DIR)/matus -> $(CURDIR)/$(BINARY)"
+	@echo "  $(USER_QS_DIR) -> $(CURDIR)/quickshell"
+	@for font in $(BUNDLED_FONTS); do \
+		echo "  $(USER_FONTS_DIR)/$$font -> $(CURDIR)/quickshell/assets/fonts/$$font"; \
+	done
+	@echo "Ensure $(USER_BIN_DIR) is on your PATH."
+
+uninstall:
+	@if [ -L "$(USER_BIN_DIR)/matus" ] || [ -e "$(USER_BIN_DIR)/matus" ]; then \
+		rm -f "$(USER_BIN_DIR)/matus"; \
+	fi
+	@if [ -L "$(USER_QS_DIR)" ]; then \
+		rm -f "$(USER_QS_DIR)"; \
+	elif [ -e "$(USER_QS_DIR)" ]; then \
+		echo "Skipping $(USER_QS_DIR) (not a symlink)."; \
+	fi
+	@for font in $(BUNDLED_FONTS); do \
+		if [ -L "$(USER_FONTS_DIR)/$$font" ] || [ -e "$(USER_FONTS_DIR)/$$font" ]; then \
+			rm -f "$(USER_FONTS_DIR)/$$font"; \
+		fi; \
+	done
+	@if [ -d "$(USER_FONTS_DIR)" ]; then \
+		rmdir "$(USER_FONTS_DIR)" 2>/dev/null || true; \
+	fi
+	@if [ -d "$(USER_M3SHAPES_DIR)" ]; then \
+		rm -rf "$(USER_M3SHAPES_DIR)"; \
+	fi
+	@if command -v fc-cache >/dev/null 2>&1; then \
+		fc-cache -f; \
+	fi
+	@echo "Uninstalled user-local matus-shell symlinks and M3Shapes."
+
+install-m3shapes:
+	@./scripts/internal/install-m3shapes.sh
 
 fmt:
 	$(GO) fmt ./...
