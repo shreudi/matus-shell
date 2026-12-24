@@ -4,10 +4,14 @@ BIN_DIR := backend/bin
 BINARY := $(BIN_DIR)/matus
 GO := go -C backend
 
-USER_BIN_DIR := $(HOME)/.local/bin
+USER_LOCAL_DIR := $(HOME)/.local
+USER_BIN_DIR := $(USER_LOCAL_DIR)/bin
 USER_QS_DIR := $(HOME)/.config/quickshell/matus
-USER_FONTS_DIR := $(HOME)/.local/share/fonts/matus
-USER_M3SHAPES_DIR := $(HOME)/.local/lib/qt6/qml/M3Shapes
+USER_FONTS_DIR := $(USER_LOCAL_DIR)/share/fonts/matus
+USER_M3SHAPES_DIR := $(USER_LOCAL_DIR)/lib/qt6/qml/M3Shapes
+USER_M3SHAPES_LIB := $(USER_LOCAL_DIR)/lib/libm3shapes.so
+USER_M3SHAPES_CMAKE_DIR := $(USER_LOCAL_DIR)/lib/cmake/M3Shapes
+USER_M3SHAPES_INCLUDE_DIR := $(USER_LOCAL_DIR)/include/m3shapes
 BUNDLED_FONTS := GoogleSansFlex.ttf TitanOne-Regular.ttf LucidPoster.ttf
 
 all: build
@@ -70,6 +74,16 @@ uninstall:
 	@if [ -d "$(USER_M3SHAPES_DIR)" ]; then \
 		rm -rf "$(USER_M3SHAPES_DIR)"; \
 	fi
+	@rm -f "$(USER_M3SHAPES_LIB)" "$(USER_M3SHAPES_LIB)".*
+	@if [ -d "$(USER_M3SHAPES_CMAKE_DIR)" ]; then \
+		rm -rf "$(USER_M3SHAPES_CMAKE_DIR)"; \
+	fi
+	@if [ -d "$(USER_M3SHAPES_INCLUDE_DIR)" ]; then \
+		rm -rf "$(USER_M3SHAPES_INCLUDE_DIR)"; \
+	fi
+	@for dir in "$(USER_LOCAL_DIR)/lib/cmake" "$(USER_LOCAL_DIR)/include" "$(USER_LOCAL_DIR)/lib/qt6/qml" "$(USER_LOCAL_DIR)/lib/qt6" "$(USER_LOCAL_DIR)/lib"; do \
+		if [ -d "$$dir" ]; then rmdir "$$dir" 2>/dev/null || true; fi; \
+	done
 	@if command -v fc-cache >/dev/null 2>&1; then \
 		fc-cache -f; \
 	fi
