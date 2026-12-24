@@ -10,7 +10,7 @@
   <a href="https://aur.archlinux.org/packages/matus-shell-git"><img alt="AUR Version" src="https://img.shields.io/aur/version/matus-shell-git?color=brightgreen&label=" align="right"></a>
 </h4>
 
-<details open>
+<details>
 <summary>Click to expand</summary>
 
 <p>
@@ -70,7 +70,6 @@ nix run github:shreudi/matus-shell
     enable = true;
     fonts.enable = true;   # bundled fonts (GoogleSansFlex, TitanOne, LucidPoster)
     themes.enable = true;  # icon/cursor/GTK themes
-    systemd.enable = true; # run matus as a user systemd service
   };
 }
 ```
@@ -85,8 +84,7 @@ nix run github:shreudi/matus-shell
 }
 ```
 
-> [!NOTE]
-> **System prerequisites:** Ensure Hyprland, PipeWire, NetworkManager, Polkit, and XDG desktop portals (`xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`) are enabled, and add your user to the `input` group so keyboard/input features work:
+> **System prerequisites:** Make Hyprland, PipeWire, NetworkManager, Polkit, and XDG desktop portals (`xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`) are enabled, and add your user to the `input` group so keyboard/input features work:
 >
 > ```nix
 > users.users.<name>.extraGroups = [ "input" ];
