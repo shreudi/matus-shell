@@ -78,8 +78,7 @@ in
     modRoot = "backend";
     subPackages = ["cmd/matus"];
 
-    # Replace lib.fakeHash with the real vendor hash printed by `nix build`.
-    vendorHash = lib.fakeHash;
+    vendorHash = "sha256-q5/CYZ7Lai7fd7/YyK2MfOiYKVsUPvZUiN8IP66CCSg=";
 
     env.CGO_ENABLED = "0";
     ldflags = [
