@@ -14,10 +14,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Note: github:liixini/skwd-deck and github:liixini/skwd-paper are Rust
-    # workspaces without an upstream flake.nix (and require private FFmpeg /
-    # model assets). Provide them via programs.matus-shell.extraPackages or
-    # system packages if you use wallpaper delegation.
+    skwd-wall.url = "github:liixini/skwd-wall";
   };
 
   outputs = {
@@ -25,6 +22,7 @@
     nixpkgs,
     quickshell,
     m3shapes,
+    skwd-wall,
   }: let
     systems = [
       "x86_64-linux"
@@ -75,11 +73,14 @@
       m3shapesPkg = mkM3Shapes system;
       quickshellWrapped = mkQuickshellWrapped system;
       fontsPkg = mkFonts system;
+      skwdPkgs = skwd-wall.packages.${system} or {};
       matusShellPkg = pkgs.callPackage ./packaging/nix/package.nix {
         src = ./.;
         version = self.shortRev or self.dirtyShortRev or "unstable";
         quickshell-wrapped = quickshellWrapped;
         m3shapes = m3shapesPkg;
+        skwd-deck = skwdPkgs.skwd-deck or null;
+        skwd-paper = skwdPkgs.skwd-paper or null;
       };
     in {
       default = matusShellPkg;

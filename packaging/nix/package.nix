@@ -5,6 +5,8 @@
   qt6,
   quickshell-wrapped,
   m3shapes,
+  skwd-deck ? null,
+  skwd-paper ? null,
   matugen,
   wl-clipboard,
   libnotify,
@@ -34,23 +36,24 @@
     qt6.qtmultimedia
   ];
 
-  coreRuntimeDeps = [
-    quickshell-wrapped
-    matugen
-    wl-clipboard
-    libnotify
-    jq
-    git
-    xdg-utils
-    fontconfig
-  ];
+  coreRuntimeDeps =
+    [
+      quickshell-wrapped
+      matugen
+      wl-clipboard
+      libnotify
+      jq
+      git
+      xdg-utils
+      fontconfig
+    ]
+    ++ lib.optional (skwd-deck != null) skwd-deck
+    ++ lib.optional (skwd-paper != null) skwd-paper;
 
   # Optional feature CLI dependencies.
-  # Note: skwd-deck and skwd-paper do not provide upstream flakes and require
-  # private FFmpeg/model assets, so they are intentionally omitted here; add
-  # them via extraPackages or systemPackages if needed.
   # System daemons (hyprland, pipewire, networkmanager, bluez, polkit,
-  # gnome-keyring, cpupower, gpu-screen-recorder) are also left to the host.
+  # gnome-keyring, cpupower, gpu-screen-recorder) are left to the host NixOS
+  # configuration.
   featureRuntimeDeps = [
     cava
     cliphist
