@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"matus/internal/dots"
 )
 
 func TestIsHelpFlag(t *testing.T) {
@@ -241,6 +243,106 @@ func TestFormatDotsStatusLine(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := formatDotsStatusLine(tc.local, tc.remote); got != tc.want {
 				t.Errorf("formatDotsStatusLine(%q, %q) = %q, want %q", tc.local, tc.remote, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestBuildUpdatePlan(t *testing.T) {
+	tests := []struct {
+		name          string
+		hasPacman     bool
+		skipPkg       bool
+		daemonRunning bool
+		helper        string
+		wantDots      string
+		want          dots.UpdatePlan
+	}{
+		{
+			name:          "non-Arch auto-skips pkg but still restarts running daemon",
+			hasPacman:     false,
+			skipPkg:       false,
+			daemonRunning: true,
+			helper:        "paru",
+			wantDots:      "",
+			want: dots.UpdatePlan{
+				UpgradePackage: false,
+				UpdateDots:     true,
+				RestartDaemon:  true,
+			},
+		},
+		{
+			name:          "non-Arch with explicit --skip-pkg skips daemon restart",
+			hasPacman:     false,
+			skipPkg:       true,
+			daemonRunning: true,
+			helper:        "",
+			wantDots:      "",
+			want: dots.UpdatePlan{
+				UpgradePackage: false,
+				UpdateDots:     true,
+				RestartDaemon:  false,
+			},
+		},
+		{
+			name:          "non-Arch with --no-dots disables dots update",
+			hasPacman:     false,
+			skipPkg:       false,
+			daemonRunning: false,
+			helper:        "",
+			wantDots:      "no",
+			want: dots.UpdatePlan{
+				UpgradePackage: false,
+				UpdateDots:     false,
+				RestartDaemon:  false,
+			},
+		},
+		{
+			name:          "Arch with --dots upgrades pkg and restarts daemon",
+			hasPacman:     true,
+			skipPkg:       false,
+			daemonRunning: true,
+			helper:        "paru",
+			wantDots:      "yes",
+			want: dots.UpdatePlan{
+				UpgradePackage: true,
+				UpdateDots:     true,
+				RestartDaemon:  true,
+			},
+		},
+		{
+			name:          "Arch with --skip-pkg skips pkg and daemon restart",
+			hasPacman:     true,
+			skipPkg:       true,
+			daemonRunning: true,
+			helper:        "paru",
+			wantDots:      "yes",
+			want: dots.UpdatePlan{
+				UpgradePackage: false,
+				UpdateDots:     true,
+				RestartDaemon:  false,
+			},
+		},
+		{
+			name:          "Arch without AUR helper skips pkg upgrade",
+			hasPacman:     true,
+			skipPkg:       false,
+			daemonRunning: true,
+			helper:        "",
+			wantDots:      "yes",
+			want: dots.UpdatePlan{
+				UpgradePackage: false,
+				UpdateDots:     true,
+				RestartDaemon:  true,
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := buildUpdatePlan(tc.hasPacman, tc.skipPkg, tc.daemonRunning, tc.helper, tc.wantDots)
+			if got != tc.want {
+				t.Errorf("buildUpdatePlan() = %+v; want %+v", got, tc.want)
 			}
 		})
 	}

@@ -301,21 +301,63 @@ func TestCheckArchDepNonArchAndM3Shapes(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			chk, missing, skipped := checkArchDep("Core Packages", tc.dep, tc.installed, tc.hasPacman, tc.qmlPaths)
-			if skipped != tc.wantSkipped {
-				t.Fatalf("skipped = %v; want %v (chk=%+v)", skipped, tc.wantSkipped, chk)
+			res := checkArchDep("Core Packages", tc.dep, tc.installed, tc.hasPacman, tc.qmlPaths)
+			if res.skipped != tc.wantSkipped {
+				t.Fatalf("skipped = %v; want %v (chk=%+v)", res.skipped, tc.wantSkipped, res.check)
 			}
-			if skipped {
+			if res.skipped {
 				return
 			}
-			if missing != tc.wantMissing {
-				t.Fatalf("missing = %v; want %v (chk=%+v)", missing, tc.wantMissing, chk)
+			if res.missing != tc.wantMissing {
+				t.Fatalf("missing = %v; want %v (chk=%+v)", res.missing, tc.wantMissing, res.check)
 			}
-			if chk.Status != tc.wantStatus {
-				t.Fatalf("status = %q; want %q (chk=%+v)", chk.Status, tc.wantStatus, chk)
+			if res.check.Status != tc.wantStatus {
+				t.Fatalf("status = %q; want %q (chk=%+v)", res.check.Status, tc.wantStatus, res.check)
 			}
-			if tc.wantHintSub != "" && !strings.Contains(chk.Hint, tc.wantHintSub) {
-				t.Fatalf("hint = %q; want substring %q", chk.Hint, tc.wantHintSub)
+			if tc.wantHintSub != "" && !strings.Contains(res.check.Hint, tc.wantHintSub) {
+				t.Fatalf("hint = %q; want substring %q", res.check.Hint, tc.wantHintSub)
+			}
+		})
+	}
+}
+
+func TestFormatDoctorDistroLabel(t *testing.T) {
+	tests := []struct {
+		name   string
+		report doctorReport
+		want   string
+	}{
+		{
+			name:   "Arch with pacman",
+			report: doctorReport{Distro: "Arch Linux", IsArch: true, HasPacman: true},
+			want:   "Arch Linux",
+		},
+		{
+			name:   "Arch without pacman falls back to distro name",
+			report: doctorReport{Distro: "Arch-like Custom", IsArch: true, HasPacman: false},
+			want:   "Arch-like Custom",
+		},
+		{
+			name:   "Arch without pacman or distro falls back to non-Arch",
+			report: doctorReport{IsArch: true, HasPacman: false},
+			want:   "non-Arch",
+		},
+		{
+			name:   "non-Arch with distro name",
+			report: doctorReport{Distro: "Fedora Linux 42", IsArch: false, HasPacman: false},
+			want:   "Fedora Linux 42",
+		},
+		{
+			name:   "non-Arch without distro name",
+			report: doctorReport{IsArch: false, HasPacman: false},
+			want:   "non-Arch",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := formatDoctorDistroLabel(tc.report); got != tc.want {
+				t.Fatalf("formatDoctorDistroLabel() = %q; want %q", got, tc.want)
 			}
 		})
 	}

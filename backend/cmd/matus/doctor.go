@@ -37,6 +37,7 @@ type doctorCheck struct {
 type doctorReport struct {
 	Distro          string        `json:"distro"`
 	IsArch          bool          `json:"is_arch"`
+	HasPacman       bool          `json:"-"`
 	AURHelper       string        `json:"aur_helper,omitempty"`
 	Checks          []doctorCheck `json:"checks"`
 	Passed          int           `json:"passed"`
@@ -45,6 +46,12 @@ type doctorReport struct {
 	MissingPacman   []string      `json:"missing_pacman,omitempty"`
 	MissingAUR      []string      `json:"missing_aur,omitempty"`
 	InstallCommands []string      `json:"install_commands,omitempty"`
+}
+
+type archDepResult struct {
+	check   doctorCheck
+	missing bool
+	skipped bool
 }
 
 type archDep struct {
@@ -367,7 +374,7 @@ func findQMLModule(module string, searchPaths []string) (string, bool) {
 	return "", false
 }
 
-func checkArchDep(section string, dep archDep, installed map[string]string, hasPacman bool, qmlPaths []string) (doctorCheck, bool, bool) {
+func checkArchDep(section string, dep archDep, installed map[string]string, hasPacman bool, qmlPaths []string) archDepResult {
 	if hasPacman {
 		if matched, ver, ok := matchArchPackage(installed, dep); ok {
 			detail := ver
@@ -376,72 +383,80 @@ func checkArchDep(section string, dep archDep, installed map[string]string, hasP
 			}
 			if dep.bin != "" {
 				if _, err := exec.LookPath(dep.bin); err != nil {
-					return doctorCheck{
-						Section: section,
-						Name:    dep.pkg,
-						Status:  statusWarn,
-						Detail:  fmt.Sprintf("%s installed, but %q not in PATH", detail, dep.bin),
-						Pkg:     dep.pkg,
-						AUR:     dep.aur,
-					}, false, false
+					return archDepResult{
+						check: doctorCheck{
+							Section: section,
+							Name:    dep.pkg,
+							Status:  statusWarn,
+							Detail:  fmt.Sprintf("%s installed, but %q not in PATH", detail, dep.bin),
+							Pkg:     dep.pkg,
+							AUR:     dep.aur,
+						},
+					}
 				}
 			}
-			return doctorCheck{
-				Section: section,
-				Name:    dep.pkg,
-				Status:  statusOK,
-				Detail:  detail,
-				Pkg:     dep.pkg,
-				AUR:     dep.aur,
-			}, false, false
-		}
-		if dep.pkg == "qt6-m3shapes-git" {
-			if qmldir, ok := findQMLModule("M3Shapes", qmlPaths); ok {
-				return doctorCheck{
+			return archDepResult{
+				check: doctorCheck{
 					Section: section,
 					Name:    dep.pkg,
 					Status:  statusOK,
-					Detail:  fmt.Sprintf("%s (manual QML module)", qmldir),
+					Detail:  detail,
 					Pkg:     dep.pkg,
 					AUR:     dep.aur,
-				}, false, false
+				},
 			}
 		}
-	} else {
-		if dep.pkg == "qt6-m3shapes-git" {
-			if qmldir, ok := findQMLModule("M3Shapes", qmlPaths); ok {
-				return doctorCheck{
+	}
+
+	if dep.pkg == "qt6-m3shapes-git" {
+		if qmldir, ok := findQMLModule("M3Shapes", qmlPaths); ok {
+			detail := qmldir
+			if hasPacman {
+				detail = fmt.Sprintf("%s (manual QML module)", qmldir)
+			}
+			return archDepResult{
+				check: doctorCheck{
 					Section: section,
 					Name:    dep.pkg,
 					Status:  statusOK,
-					Detail:  qmldir,
+					Detail:  detail,
 					Pkg:     dep.pkg,
 					AUR:     dep.aur,
-				}, false, false
+				},
 			}
-			return doctorCheck{
-				Section: section,
-				Name:    dep.pkg,
-				Status:  missingStatus(dep.required),
-				Detail:  "missing (Material 3 Expressive shapes)",
-				Hint:    "Build and install from source with 'make install-m3shapes'",
-				Pkg:     dep.pkg,
-				AUR:     dep.aur,
-			}, true, false
 		}
+		if !hasPacman {
+			return archDepResult{
+				check: doctorCheck{
+					Section: section,
+					Name:    dep.pkg,
+					Status:  missingStatus(dep.required),
+					Detail:  "missing (Material 3 Expressive shapes)",
+					Hint:    "Build and install from source with 'make install-m3shapes'",
+					Pkg:     dep.pkg,
+					AUR:     dep.aur,
+				},
+				missing: true,
+			}
+		}
+	}
+
+	if !hasPacman {
 		if dep.bin == "" {
 			// Arch-only library/meta package without a binary check; skip cleanly on non-Arch.
-			return doctorCheck{}, false, true
+			return archDepResult{skipped: true}
 		}
 		if path, err := exec.LookPath(dep.bin); err == nil {
-			return doctorCheck{
-				Section: section,
-				Name:    dep.pkg,
-				Status:  statusOK,
-				Detail:  path,
-				Pkg:     dep.pkg,
-				AUR:     dep.aur,
-			}, false, false
+			return archDepResult{
+				check: doctorCheck{
+					Section: section,
+					Name:    dep.pkg,
+					Status:  statusOK,
+					Detail:  path,
+					Pkg:     dep.pkg,
+					AUR:     dep.aur,
+				},
+			}
 		}
 	}
 
@@ -452,14 +467,17 @@ func checkArchDep(section string, dep archDep, installed map[string]string, hasP
 	if hasPacman && dep.aur {
 		detail += " [AUR]"
 	}
-	return doctorCheck{
-		Section: section,
-		Name:    dep.pkg,
-		Status:  missingStatus(dep.required),
-		Detail:  detail,
-		Pkg:     dep.pkg,
-		AUR:     dep.aur,
-	}, true, false
+	return archDepResult{
+		check: doctorCheck{
+			Section: section,
+			Name:    dep.pkg,
+			Status:  missingStatus(dep.required),
+			Detail:  detail,
+			Pkg:     dep.pkg,
+			AUR:     dep.aur,
+		},
+		missing: true,
+	}
 }
 
 func missingStatus(required bool) checkStatus {
@@ -488,12 +506,12 @@ func runDoctor() doctorReport {
 	missingAURSet := map[string]bool{}
 	recordDep := func(section string, deps []archDep) {
 		for _, dep := range deps {
-			chk, missing, skipped := checkArchDep(section, dep, installedPkgs, hasPacman, qmlPaths)
-			if skipped {
+			res := checkArchDep(section, dep, installedPkgs, hasPacman, qmlPaths)
+			if res.skipped {
 				continue
 			}
-			report.Checks = append(report.Checks, chk)
-			if missing && hasPacman {
+			report.Checks = append(report.Checks, res.check)
+			if res.missing && hasPacman {
 				if dep.aur {
 					missingAURSet[dep.pkg] = true
 				} else {
@@ -555,6 +573,7 @@ func checkEnvironment(report *doctorReport) bool {
 
 	_, pacmanErr := exec.LookPath("pacman")
 	hasPacman := pacmanErr == nil
+	report.HasPacman = hasPacman
 
 	if report.IsArch && hasPacman {
 		report.Checks = append(report.Checks, doctorCheck{
@@ -867,6 +886,16 @@ func checkCompiledShaders(section, shellDir string) doctorCheck {
 	}
 }
 
+func formatDoctorDistroLabel(report doctorReport) string {
+	if report.IsArch && report.HasPacman {
+		return "Arch Linux"
+	}
+	if report.Distro != "" {
+		return report.Distro
+	}
+	return "non-Arch"
+}
+
 func printDoctorReport(report doctorReport, useColor bool) {
 	const (
 		ansiReset  = "\033[0m"
@@ -884,14 +913,7 @@ func printDoctorReport(report doctorReport, useColor bool) {
 		return code + s + ansiReset
 	}
 
-	distroLabel := "Arch Linux"
-	if !report.IsArch {
-		if report.Distro != "" {
-			distroLabel = report.Distro
-		} else {
-			distroLabel = "non-Arch"
-		}
-	}
+	distroLabel := formatDoctorDistroLabel(report)
 	fmt.Printf("%s\n", paint(ansiBold, fmt.Sprintf("matus doctor (v%s — %s)", version, distroLabel)))
 
 	currentSection := ""

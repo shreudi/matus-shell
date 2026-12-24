@@ -58,8 +58,8 @@ Installs:
 **Build**
 
 - Go backend - `go`
-- Shaders - `qt6-shadertools` / `qt6-shadertools-dev`
-- QML plugin (m3shapes) - `git`, `cmake`, `ninja`, `g++` / `gcc-c++`, `qt6-base-dev`, `qt6-declarative-dev`
+- Shaders - `qt6-shadertools`
+- QML plugin (m3shapes) - `git`, `cmake`, `ninja`, `g++` / `gcc-c++`, `qt6-base-dev`, `qt6-declarative-dev`, `qt6-shadertools-dev`
 
 **Optional**
 
