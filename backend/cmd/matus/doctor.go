@@ -316,7 +316,58 @@ func formatInstallHints(missingPacman, missingAUR []string, aurHelper string) []
 	return cmds
 }
 
-func checkArchDep(section string, dep archDep, installed map[string]string, hasPacman bool) (doctorCheck, bool) {
+func qmlModuleSearchPaths(qmlImportPathEnv, home, qtpathsOut string) []string {
+	var raw []string
+	if qmlImportPathEnv != "" {
+		raw = append(raw, strings.Split(qmlImportPathEnv, ":")...)
+	}
+	if home != "" {
+		raw = append(raw, filepath.Join(home, ".local", "lib", "qt6", "qml"))
+	}
+	if p := strings.TrimSpace(qtpathsOut); p != "" {
+		raw = append(raw, p)
+	}
+	raw = append(raw, "/usr/lib/qt6/qml", "/usr/lib64/qt6/qml")
+
+	seen := make(map[string]bool, len(raw))
+	out := make([]string, 0, len(raw))
+	for _, p := range raw {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			continue
+		}
+		clean := filepath.Clean(p)
+		if seen[clean] {
+			continue
+		}
+		seen[clean] = true
+		out = append(out, clean)
+	}
+	return out
+}
+
+func defaultQMLModuleSearchPaths() []string {
+	home, _ := os.UserHomeDir()
+	var qtpathsOut string
+	if qtpaths, err := exec.LookPath("qtpaths6"); err == nil {
+		if out, err := exec.Command(qtpaths, "--query", "QT_INSTALL_QML").Output(); err == nil {
+			qtpathsOut = string(out)
+		}
+	}
+	return qmlModuleSearchPaths(os.Getenv("QML_IMPORT_PATH"), home, qtpathsOut)
+}
+
+func findQMLModule(module string, searchPaths []string) (string, bool) {
+	for _, dir := range searchPaths {
+		qmldir := filepath.Join(dir, module, "qmldir")
+		if info, err := os.Stat(qmldir); err == nil && !info.IsDir() {
+			return qmldir, true
+		}
+	}
+	return "", false
+}
+
+func checkArchDep(section string, dep archDep, installed map[string]string, hasPacman bool, qmlPaths []string) (doctorCheck, bool, bool) {
 	if hasPacman {
 		if matched, ver, ok := matchArchPackage(installed, dep); ok {
 			detail := ver
@@ -332,7 +383,7 @@ func checkArchDep(section string, dep archDep, installed map[string]string, hasP
 						Detail:  fmt.Sprintf("%s installed, but %q not in PATH", detail, dep.bin),
 						Pkg:     dep.pkg,
 						AUR:     dep.aur,
-					}, false
+					}, false, false
 				}
 			}
 			return doctorCheck{
@@ -342,9 +393,46 @@ func checkArchDep(section string, dep archDep, installed map[string]string, hasP
 				Detail:  detail,
 				Pkg:     dep.pkg,
 				AUR:     dep.aur,
-			}, false
+			}, false, false
 		}
-	} else if dep.bin != "" {
+		if dep.pkg == "qt6-m3shapes-git" {
+			if qmldir, ok := findQMLModule("M3Shapes", qmlPaths); ok {
+				return doctorCheck{
+					Section: section,
+					Name:    dep.pkg,
+					Status:  statusOK,
+					Detail:  fmt.Sprintf("%s (manual QML module)", qmldir),
+					Pkg:     dep.pkg,
+					AUR:     dep.aur,
+				}, false, false
+			}
+		}
+	} else {
+		if dep.pkg == "qt6-m3shapes-git" {
+			if qmldir, ok := findQMLModule("M3Shapes", qmlPaths); ok {
+				return doctorCheck{
+					Section: section,
+					Name:    dep.pkg,
+					Status:  statusOK,
+					Detail:  qmldir,
+					Pkg:     dep.pkg,
+					AUR:     dep.aur,
+				}, false, false
+			}
+			return doctorCheck{
+				Section: section,
+				Name:    dep.pkg,
+				Status:  missingStatus(dep.required),
+				Detail:  "missing (Material 3 Expressive shapes)",
+				Hint:    "Build and install from source with 'make install-m3shapes'",
+				Pkg:     dep.pkg,
+				AUR:     dep.aur,
+			}, true, false
+		}
+		if dep.bin == "" {
+			// Arch-only library/meta package without a binary check; skip cleanly on non-Arch.
+			return doctorCheck{}, false, true
+		}
 		if path, err := exec.LookPath(dep.bin); err == nil {
 			return doctorCheck{
 				Section: section,
@@ -353,7 +441,7 @@ func checkArchDep(section string, dep archDep, installed map[string]string, hasP
 				Detail:  path,
 				Pkg:     dep.pkg,
 				AUR:     dep.aur,
-			}, false
+			}, false, false
 		}
 	}
 
@@ -361,7 +449,7 @@ func checkArchDep(section string, dep archDep, installed map[string]string, hasP
 	if dep.purpose != "" {
 		detail = "missing (" + dep.purpose + ")"
 	}
-	if dep.aur {
+	if hasPacman && dep.aur {
 		detail += " [AUR]"
 	}
 	return doctorCheck{
@@ -371,7 +459,7 @@ func checkArchDep(section string, dep archDep, installed map[string]string, hasP
 		Detail:  detail,
 		Pkg:     dep.pkg,
 		AUR:     dep.aur,
-	}, true
+	}, true, false
 }
 
 func missingStatus(required bool) checkStatus {
@@ -395,11 +483,15 @@ func runDoctor() doctorReport {
 		}
 	}
 
+	qmlPaths := defaultQMLModuleSearchPaths()
 	missingPacmanSet := map[string]bool{}
 	missingAURSet := map[string]bool{}
 	recordDep := func(section string, deps []archDep) {
 		for _, dep := range deps {
-			chk, missing := checkArchDep(section, dep, installedPkgs, hasPacman)
+			chk, missing, skipped := checkArchDep(section, dep, installedPkgs, hasPacman, qmlPaths)
+			if skipped {
+				continue
+			}
 			report.Checks = append(report.Checks, chk)
 			if missing && hasPacman {
 				if dep.aur {
@@ -486,27 +578,29 @@ func checkEnvironment(report *doctorReport) bool {
 		report.Checks = append(report.Checks, doctorCheck{
 			Section: secEnv,
 			Name:    "distro",
-			Status:  statusFail,
-			Detail:  fmt.Sprintf("%s — pacman not found (matus doctor currently targets Arch Linux)", distroName),
+			Status:  statusOK,
+			Detail:  fmt.Sprintf("%s (non-Arch / manual install mode — pacman not found)", distroName),
 		})
 	}
 
-	report.AURHelper = detectAURHelper()
-	if report.AURHelper != "" {
-		report.Checks = append(report.Checks, doctorCheck{
-			Section: secEnv,
-			Name:    "aur-helper",
-			Status:  statusOK,
-			Detail:  report.AURHelper,
-		})
-	} else {
-		report.Checks = append(report.Checks, doctorCheck{
-			Section: secEnv,
-			Name:    "aur-helper",
-			Status:  statusWarn,
-			Detail:  "neither paru nor yay found in PATH",
-			Hint:    "Install paru or yay to manage AUR packages",
-		})
+	if hasPacman {
+		report.AURHelper = detectAURHelper()
+		if report.AURHelper != "" {
+			report.Checks = append(report.Checks, doctorCheck{
+				Section: secEnv,
+				Name:    "aur-helper",
+				Status:  statusOK,
+				Detail:  report.AURHelper,
+			})
+		} else {
+			report.Checks = append(report.Checks, doctorCheck{
+				Section: secEnv,
+				Name:    "aur-helper",
+				Status:  statusWarn,
+				Detail:  "neither paru nor yay found in PATH",
+				Hint:    "Install paru or yay to manage AUR packages",
+			})
+		}
 	}
 
 	if wd := os.Getenv("WAYLAND_DISPLAY"); wd != "" {
@@ -790,7 +884,15 @@ func printDoctorReport(report doctorReport, useColor bool) {
 		return code + s + ansiReset
 	}
 
-	fmt.Printf("%s\n", paint(ansiBold, fmt.Sprintf("matus doctor (v%s — Arch Linux)", version)))
+	distroLabel := "Arch Linux"
+	if !report.IsArch {
+		if report.Distro != "" {
+			distroLabel = report.Distro
+		} else {
+			distroLabel = "non-Arch"
+		}
+	}
+	fmt.Printf("%s\n", paint(ansiBold, fmt.Sprintf("matus doctor (v%s — %s)", version, distroLabel)))
 
 	currentSection := ""
 	for _, c := range report.Checks {

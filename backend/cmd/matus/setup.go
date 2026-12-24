@@ -221,7 +221,19 @@ func handleUpdate(args []string) {
 		}
 	}
 
-	if helper == "" {
+	_, pacmanErr := exec.LookPath("pacman")
+	hasPacman := pacmanErr == nil
+	autoSkippedNonArch := false
+	if !hasPacman && !skipPkg {
+		fmt.Printf("%s %s\n",
+			ansiPaint("\033[36m", "◆"),
+			"Non-Arch system detected: skipping package update (run 'git pull && make build' in your clone to update matus-shell).",
+		)
+		skipPkg = true
+		autoSkippedNonArch = true
+	}
+
+	if helper == "" && hasPacman {
 		helper = detectAURHelper()
 	}
 	pkgName := detectMatusPackage()
@@ -232,7 +244,7 @@ func handleUpdate(args []string) {
 		plan = dots.UpdatePlan{
 			UpgradePackage: !skipPkg && helper != "",
 			UpdateDots:     wantDots != "no",
-			RestartDaemon:  !skipPkg && daemonRunning,
+			RestartDaemon:  (!skipPkg || autoSkippedNonArch) && daemonRunning,
 		}
 	} else {
 		var confirmed bool

@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -50,6 +51,38 @@ func childEnvWithLoggingRule(base []string, rule string) []string {
 	return append(base, "QT_LOGGING_RULES="+rule)
 }
 
+// childEnvWithQMLImportPath prepends dir to QML_IMPORT_PATH when dir exists as
+// a directory, preserving any existing entries without duplicating dir.
+func childEnvWithQMLImportPath(base []string, dir string) []string {
+	if dir == "" {
+		return base
+	}
+	info, err := os.Stat(dir)
+	if err != nil || !info.IsDir() {
+		return base
+	}
+
+	cleanDir := filepath.Clean(dir)
+	for i, entry := range base {
+		if !strings.HasPrefix(entry, "QML_IMPORT_PATH=") {
+			continue
+		}
+		existing := strings.TrimPrefix(entry, "QML_IMPORT_PATH=")
+		if existing == "" {
+			base[i] = "QML_IMPORT_PATH=" + dir
+			return base
+		}
+		for _, part := range strings.Split(existing, ":") {
+			if part != "" && filepath.Clean(part) == cleanDir {
+				return base
+			}
+		}
+		base[i] = "QML_IMPORT_PATH=" + dir + ":" + existing
+		return base
+	}
+	return append(base, "QML_IMPORT_PATH="+dir)
+}
+
 // Run executes the quickshell process with optimal environment flags and supervises its lifecycle.
 func (s *Supervisor) Run() error {
 	qsBin, err := exec.LookPath("qs")
@@ -67,6 +100,9 @@ func (s *Supervisor) Run() error {
 	// added qCWarnings on redundant text-input enable/disable calls.
 	env := childEnvWithout(os.Environ(), "MATUS_DETACHED")
 	env = childEnvWithLoggingRule(env, "qt.qpa.wayland.textinput.warning=false")
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		env = childEnvWithQMLImportPath(env, filepath.Join(home, ".local", "lib", "qt6", "qml"))
+	}
 
 	cmd.Env = env
 

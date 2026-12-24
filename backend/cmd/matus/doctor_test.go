@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -186,5 +187,136 @@ func TestCheckCompiledShaders(t *testing.T) {
 	chk = checkCompiledShaders("Shell & Runtime", tmp)
 	if chk.Status != statusOK {
 		t.Fatalf("expected ok when all shaders compiled; got %+v", chk)
+	}
+}
+
+func TestQMLModuleSearchPathsAndFindQMLModule(t *testing.T) {
+	paths := qmlModuleSearchPaths("/opt/qml:/usr/lib/qt6/qml:", "/home/alice", "/custom/qml\n")
+	want := []string{
+		"/opt/qml",
+		"/usr/lib/qt6/qml",
+		"/home/alice/.local/lib/qt6/qml",
+		"/custom/qml",
+		"/usr/lib64/qt6/qml",
+	}
+	if !slices.Equal(paths, want) {
+		t.Fatalf("qmlModuleSearchPaths() = %v; want %v", paths, want)
+	}
+
+	tmp := t.TempDir()
+	modDir := filepath.Join(tmp, "M3Shapes")
+	if err := os.MkdirAll(modDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	qmldir := filepath.Join(modDir, "qmldir")
+	if err := os.WriteFile(qmldir, []byte("module M3Shapes\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	got, ok := findQMLModule("M3Shapes", []string{filepath.Join(tmp, "missing"), tmp})
+	if !ok || got != qmldir {
+		t.Fatalf("findQMLModule() = (%q, %v); want (%q, true)", got, ok, qmldir)
+	}
+
+	if _, ok := findQMLModule("M3Shapes", []string{filepath.Join(tmp, "missing")}); ok {
+		t.Fatalf("expected findQMLModule to return false when module is missing")
+	}
+}
+
+func TestCheckArchDepNonArchAndM3Shapes(t *testing.T) {
+	tmpWithMod := t.TempDir()
+	qmldir := filepath.Join(tmpWithMod, "M3Shapes", "qmldir")
+	if err := os.MkdirAll(filepath.Dir(qmldir), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(qmldir, []byte("module M3Shapes\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	tmpEmpty := t.TempDir()
+
+	m3Dep := archDep{pkg: "qt6-m3shapes-git", aliases: []string{"qt6-m3shapes"}, aur: true, required: true, purpose: "Material 3 Expressive shapes"}
+	libDep := archDep{pkg: "qt6-base", required: true, purpose: "Qt6 core libraries"}
+
+	tests := []struct {
+		name        string
+		dep         archDep
+		installed   map[string]string
+		hasPacman   bool
+		qmlPaths    []string
+		wantStatus  checkStatus
+		wantMissing bool
+		wantSkipped bool
+		wantHintSub string
+	}{
+		{
+			name:        "non-Arch library package without bin is skipped",
+			dep:         libDep,
+			hasPacman:   false,
+			wantSkipped: true,
+		},
+		{
+			name:        "Arch library package without pacman record fails",
+			dep:         libDep,
+			installed:   map[string]string{},
+			hasPacman:   true,
+			wantStatus:  statusFail,
+			wantMissing: true,
+		},
+		{
+			name:        "non-Arch M3Shapes found in QML path passes",
+			dep:         m3Dep,
+			hasPacman:   false,
+			qmlPaths:    []string{tmpWithMod},
+			wantStatus:  statusOK,
+			wantMissing: false,
+		},
+		{
+			name:        "non-Arch M3Shapes missing fails with make install-m3shapes hint",
+			dep:         m3Dep,
+			hasPacman:   false,
+			qmlPaths:    []string{tmpEmpty},
+			wantStatus:  statusFail,
+			wantMissing: true,
+			wantHintSub: "make install-m3shapes",
+		},
+		{
+			name:        "Arch M3Shapes missing in pacman falls back to manual QML path",
+			dep:         m3Dep,
+			installed:   map[string]string{},
+			hasPacman:   true,
+			qmlPaths:    []string{tmpWithMod},
+			wantStatus:  statusOK,
+			wantMissing: false,
+		},
+		{
+			name:        "Arch M3Shapes installed in pacman passes",
+			dep:         m3Dep,
+			installed:   map[string]string{"qt6-m3shapes-git": "0.1.0-1"},
+			hasPacman:   true,
+			qmlPaths:    []string{tmpEmpty},
+			wantStatus:  statusOK,
+			wantMissing: false,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			chk, missing, skipped := checkArchDep("Core Packages", tc.dep, tc.installed, tc.hasPacman, tc.qmlPaths)
+			if skipped != tc.wantSkipped {
+				t.Fatalf("skipped = %v; want %v (chk=%+v)", skipped, tc.wantSkipped, chk)
+			}
+			if skipped {
+				return
+			}
+			if missing != tc.wantMissing {
+				t.Fatalf("missing = %v; want %v (chk=%+v)", missing, tc.wantMissing, chk)
+			}
+			if chk.Status != tc.wantStatus {
+				t.Fatalf("status = %q; want %q (chk=%+v)", chk.Status, tc.wantStatus, chk)
+			}
+			if tc.wantHintSub != "" && !strings.Contains(chk.Hint, tc.wantHintSub) {
+				t.Fatalf("hint = %q; want substring %q", chk.Hint, tc.wantHintSub)
+			}
+		})
 	}
 }
