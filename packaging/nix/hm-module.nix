@@ -50,7 +50,7 @@ in {
     extraPackages = lib.mkOption {
       type = lib.types.listOf lib.types.package;
       default = [];
-      description = "Extra packages to install alongside matus-shell (e.g., skwd-deck, skwd-paper).";
+      description = "Extra packages to install alongside matus-shell (e.g., skwd-deck-steamworks or optional theming tools).";
     };
   };
 
