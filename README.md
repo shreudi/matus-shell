@@ -11,7 +11,7 @@
 - `google-sans-flex` font
 - `material-symbols-rounded` icon font
 
-## Installation
+## Installation (Arch Linux)
 
 Install `matus-shell-git` from the AUR:
 
@@ -26,6 +26,64 @@ This installs:
 - `/usr/bin/matus`: Go backend daemon and CLI
 - `/etc/xdg/quickshell/matus/`: Quickshell QML shell and compiled shaders (`qs -c matus`)
 - `/usr/share/fonts/matus/`: bundled `GoogleSansFlex` and `TitanOne` fonts
+
+### Manual Installation (other distros)
+
+On non-Arch distributions, install the dependencies below using your distro's package manager (package names vary by distro), then build and symlink `matus-shell` into your home directory.
+
+#### Dependencies
+
+Core:
+- Shell & compositor - `quickshell`, `hyprland`, `matugen`, `m3shapes` (built below)
+- Qt6 - `qt6-base`, `qt6-declarative`, `qt6-multimedia`, `qt6-svg`, `qt6-wayland`
+- System & portals - `pipewire`, `wireplumber`, `libpulse`, `networkmanager`, `bluez`, `polkit`, `fontconfig`, `libnotify`, `gnome-keyring`, `xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`, `xdg-utils`, `gsettings-desktop-schemas`
+- Utilities - `wl-clipboard`, `wl-clip-persist`, `cliphist`, `slurp`, `swappy`, `gpu-screen-recorder`, `ffmpeg`, `brightnessctl`, `ddcutil`, `cpupower`, `cava`, `hyprsunset`, `jq`, `libqalculate`, `pciutils`, `yad`, `trash-cli`, `git`, `fish`, `foot`, `thunar`
+- Fonts & icons - `ttf-material-symbols-variable`, `ttf-jetbrains-mono-nerd`, `noto-fonts-emoji`, `papirus-icon-theme`, `yamis-icon-theme`, `bibata-cursor-theme`
+- Wallpapers - `skwd-deck`, `skwd-paper`
+
+Build:
+- Go backend - `go`
+- Shaders - `qt6-shadertools`
+- `m3shapes` plugin - `git`, `cmake`, `ninja`, C++20 compiler, Qt6 dev headers (`Core`, `Quick`, `Qml`, `ShaderTools`)
+
+Optional:
+- Theming - `adw-gtk-theme`, `darkly`, `papirus-folders`, `python-materialyoucolor`, `qtengine`
+- `matus-dots` tools - `kitty`, `yazi`, `fastfetch`, `eza`, `fzf`, `zoxide`, `lazygit`, `figlet`
+- Wallpaper Engine - `skwd-deck-steamworks`
+
+#### Steps
+
+```bash
+git clone --recurse-submodules https://github.com/shreudi/matus-shell.git
+cd matus-shell
+make install-m3shapes   # builds and installs M3Shapes into ~/.local/lib/qt6/qml/M3Shapes
+make install            # builds shaders + matus binary and creates user-local symlinks
+matus doctor            # verify dependencies, fonts, shaders, and runtime health
+```
+
+Make sure `~/.local/bin` is on your `$PATH`. `make install` creates symlinks without `sudo`:
+
+- `~/.local/bin/matus` -> `<repo>/backend/bin/matus`
+- `~/.config/quickshell/matus` -> `<repo>/quickshell`
+- `~/.local/share/fonts/matus/{GoogleSansFlex.ttf,TitanOne-Regular.ttf,LucidPoster.ttf}` -> `<repo>/quickshell/assets/fonts/...`
+
+> **Note:** `matus run` wires `QML_IMPORT_PATH` automatically. If you invoke `qs -c matus` directly instead of `matus run`, set:
+>
+> ```bash
+> export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+> ```
+
+To update a manual install later:
+
+```bash
+git pull && make build
+```
+
+To remove the user-local symlinks and `~/.local/lib/qt6/qml/M3Shapes`:
+
+```bash
+make uninstall
+```
 
 ## Running the shell
 
