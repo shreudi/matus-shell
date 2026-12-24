@@ -2,18 +2,18 @@
 
 **matus-shell**: an endlessly customisable [Hyprland](https://hyprland.org/) desktop shell built with [Quickshell](https://quickshell.outfoxxed.me/) and QML. Designed to stay true to Material Design 3 Expressive, with fluid motion and colors pulled straight from your wallpaper through [Matugen](https://github.com/InioX/matugen).
 
-## Requirements
+## Installation
 
-- [Quickshell](https://quickshell.outfoxxed.me/) (QML shell framework)
-- [Hyprland](https://hyprland.org/) (Wayland compositor)
-- [Matugen](https://github.com/InioX/matugen) (Material You color generator)
-- `qt6-m3shapes-git` (M3 shapes)
-- `google-sans-flex` font
-- `material-symbols-rounded` icon font
+<h4>
+  <sub><img src="https://cdn.simpleicons.org/archlinux/white" height="20" width="20"></sub>
+  Arch Linux (AUR)
+  <a href="https://aur.archlinux.org/packages/matus-shell-git"><img alt="AUR Version" src="https://img.shields.io/aur/version/matus-shell-git?color=brightgreen&label=" align="right"></a>
+</h4>
 
-## Installation (Arch Linux)
+<details open>
+<summary>Click to expand</summary>
 
-Install `matus-shell-git` from the AUR:
+<p>
 
 ```bash
 paru -S matus-shell-git
@@ -21,68 +21,84 @@ paru -S matus-shell-git
 yay -S matus-shell-git
 ```
 
-This installs:
+Installs:
 
 - `/usr/bin/matus`: Go backend daemon and CLI
 - `/etc/xdg/quickshell/matus/`: Quickshell QML shell and compiled shaders (`qs -c matus`)
-- `/usr/share/fonts/matus/`: bundled `GoogleSansFlex` and `TitanOne` fonts
+- `/usr/share/fonts/matus/`: bundled `GoogleSansFlex`, `TitanOne`, and `LucidPoster` fonts
 
-### Manual Installation (other distros)
+</p>
 
-On non-Arch distributions, install the dependencies below using your distro's package manager (package names vary by distro), then build and symlink `matus-shell` into your home directory.
+</details>
 
-#### Dependencies
+<h4>
+  <sub><img src="https://cdn.simpleicons.org/linux/white" height="20" width="20"></sub>
+  Manual (other distros)
+</h4>
 
-Core:
-- Shell & compositor - `quickshell`, `hyprland`, `matugen`, `m3shapes` (built below)
+> [!IMPORTANT]
+> Make sure `~/.local/bin` is on your `$PATH` if you install manually.
+
+<details>
+<summary>Click to expand</summary>
+
+<p>
+
+### Install the dependencies via your distro's package manager (package names vary):
+
+**Core**
+
+- Shell & compositor - `quickshell`, `hyprland`, `matugen`
 - Qt6 - `qt6-base`, `qt6-declarative`, `qt6-multimedia`, `qt6-svg`, `qt6-wayland`
 - System & portals - `pipewire`, `wireplumber`, `libpulse`, `networkmanager`, `bluez`, `polkit`, `fontconfig`, `libnotify`, `gnome-keyring`, `xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`, `xdg-utils`, `gsettings-desktop-schemas`
 - Utilities - `wl-clipboard`, `wl-clip-persist`, `cliphist`, `slurp`, `swappy`, `gpu-screen-recorder`, `ffmpeg`, `brightnessctl`, `ddcutil`, `cpupower`, `cava`, `hyprsunset`, `jq`, `libqalculate`, `pciutils`, `yad`, `trash-cli`, `git`, `fish`, `foot`, `thunar`
 - Fonts & icons - `ttf-material-symbols-variable`, `ttf-jetbrains-mono-nerd`, `noto-fonts-emoji`, `papirus-icon-theme`, `yamis-icon-theme`, `bibata-cursor-theme`
 - Wallpapers - `skwd-deck`, `skwd-paper`
 
-Build:
-- Go backend - `go`
-- Shaders - `qt6-shadertools`
-- `m3shapes` plugin - `git`, `cmake`, `ninja`, C++20 compiler, Qt6 dev headers (`Core`, `Quick`, `Qml`, `ShaderTools`)
+**Build**
 
-Optional:
+- Go backend - `go`
+- Shaders - `qt6-shadertools` / `qt6-shadertools-dev`
+- QML plugin (m3shapes) - `git`, `cmake`, `ninja`, `g++` / `gcc-c++`, `qt6-base-dev`, `qt6-declarative-dev`
+
+**Optional**
+
 - Theming - `adw-gtk-theme`, `darkly`, `papirus-folders`, `python-materialyoucolor`, `qtengine`
 - `matus-dots` tools - `kitty`, `yazi`, `fastfetch`, `eza`, `fzf`, `zoxide`, `lazygit`, `figlet`
 - Wallpaper Engine - `skwd-deck-steamworks`
 
-#### Steps
+### Once all dependencies are installed, clone the repo and install the shell:
 
 ```bash
 git clone --recurse-submodules https://github.com/shreudi/matus-shell.git
 cd matus-shell
-make install            # builds shaders, matus, and M3Shapes, then creates user-local symlinks
-matus doctor            # verify dependencies, fonts, shaders, and runtime health
+make build
+make install
 ```
 
-Make sure `~/.local/bin` is on your `$PATH`. `make install` creates symlinks without `sudo`:
+`make install` symlinks:
 
 - `~/.local/bin/matus` -> `<repo>/backend/bin/matus`
 - `~/.config/quickshell/matus` -> `<repo>/quickshell`
 - `~/.local/share/fonts/matus/{GoogleSansFlex.ttf,TitanOne-Regular.ttf,LucidPoster.ttf}` -> `<repo>/quickshell/assets/fonts/...`
 
-> **Note:** `matus run` wires `QML_IMPORT_PATH` automatically. If you invoke `qs -c matus` directly instead of `matus run`, set:
->
-> ```bash
-> export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
-> ```
+### Update and uninstall (manual)
 
-To update a manual install later:
+Update with
 
 ```bash
 git pull && make build
 ```
 
-To remove the user-local symlinks and `~/.local/lib/qt6/qml/M3Shapes`:
+Uninstall with
 
 ```bash
 make uninstall
 ```
+
+</p>
+
+</details>
 
 ## Running the shell
 
@@ -103,16 +119,15 @@ matus works on its own, so the [extra dotfiles](https://github.com/shreudi/matus
 
 ```bash
 matus setup                    # interactive TUI
-matus setup --all              # install everything
-matus setup --only hypr,matugen,kitty
-matus setup --with-tapes       # include tapes config (if installed on $PATH)
-matus setup --dry-run          # preview changes without writing
+matus setup --with-tapes       # using tapes (if tapes on $PATH)
 ```
 
 If you prefer to skip `matus setup` and keep your own Hyprland config, add the layer rules and binds below manually.
 
 <details>
 <summary>Manual Hyprland layer rules and binds (Lua)</summary>
+
+<p>
 
 Adapted from [`dots/hypr/shell/matus.lua`](dots/hypr/shell/matus.lua) with the default keybinds from [`dots/hypr/variables.lua`](dots/hypr/variables.lua). Adjust the keys to fit your setup.
 
@@ -179,16 +194,18 @@ hl.bind("SUPER + ALT + up", hl.dsp.global("matushell:volumeUp"), locked_repeatin
 hl.bind("SUPER + ALT + down", hl.dsp.global("matushell:volumeDown"), locked_repeating)
 ```
 
+</p>
+
 </details>
 
 ## Updating
 
-`matus update` upgrades the package with `paru`/`yay`, optionally pulls the latest `matus-dots`, and restarts the daemon.
+`matus update` does system update **(Arch only)**, optionally pulls the latest `matus-dots`, and restarts the shell.
 
 ```bash
 matus update                 # interactive TUI
 matus update --no-dots       # package only
-matus update --skip-pkg --dots
+matus update --skip-pkg      # dots only
 ```
 
 ## Development
@@ -196,8 +213,8 @@ matus update --skip-pkg --dots
 ```bash
 git clone --recurse-submodules https://github.com/shreudi/matus-shell
 cd matus-shell
-make run          # builds Go backend + shaders and runs ./quickshell/shell.qml
-matus run --dev   # alternative: run detatched from a local checkout directly
+make run          # builds and runs the shell
+matus run --dev   # alternative: run detatched from local build
 ```
 
 ## License
