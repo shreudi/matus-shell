@@ -22,6 +22,7 @@ Options:
       --all               Install all default dotfile components non-interactively
       --only <ids>        Install specific comma-separated component IDs (e.g. hypr,matugen)
       --with-tapes        Install all dots using 'tapes' (must already be on $PATH)
+      --no-install-deps   Do not auto-install missing optional dotfile packages
 `
 
 const updateHelp = `Usage:
@@ -35,6 +36,7 @@ Options:
       --skip-pkg          Skip AUR package upgrade
       --dots              Update dots without prompting
       --no-dots           Skip dots update
+      --no-install-deps   Do not auto-install missing optional dotfile packages
 `
 
 func ansiPaint(code, s string) string {
@@ -61,11 +63,12 @@ func resolveDotsWithUI(override string, syncOnline bool) (string, string, error)
 
 func handleSetup(args []string) {
 	var (
-		all       bool
-		onlyCSV   string
-		withTapes bool
-		dryRun    bool
-		dotsDir   string
+		all           bool
+		onlyCSV       string
+		withTapes     bool
+		dryRun        bool
+		noInstallDeps bool
+		dotsDir       string
 	)
 
 	for i := 0; i < len(args); i++ {
@@ -77,6 +80,8 @@ func handleSetup(args []string) {
 			withTapes = true
 		case arg == "--dry-run":
 			dryRun = true
+		case arg == "--no-install-deps":
+			noInstallDeps = true
 		case arg == "--only":
 			if i+1 >= len(args) {
 				usageError("setup", "--only requires comma-separated component IDs")
@@ -177,7 +182,7 @@ func handleSetup(args []string) {
 		}
 	}
 
-	applyAndReport(resolvedDir, chosen, dryRun)
+	applyAndReport(resolvedDir, chosen, dryRun, noInstallDeps)
 }
 
 // buildUpdatePlan builds the non-interactive update plan.
@@ -193,11 +198,12 @@ func buildUpdatePlan(hasPacman, skipPkg, daemonRunning bool, helper, wantDots st
 
 func handleUpdate(args []string) {
 	var (
-		helper   string
-		skipPkg  bool
-		wantDots string // "", "yes", "no"
-		dryRun   bool
-		dotsDir  string
+		helper        string
+		skipPkg       bool
+		wantDots      string // "", "yes", "no"
+		dryRun        bool
+		noInstallDeps bool
+		dotsDir       string
 	)
 
 	for i := 0; i < len(args); i++ {
@@ -211,6 +217,8 @@ func handleUpdate(args []string) {
 			wantDots = "no"
 		case arg == "--dry-run":
 			dryRun = true
+		case arg == "--no-install-deps":
+			noInstallDeps = true
 		case arg == "--helper":
 			if i+1 >= len(args) {
 				usageError("update", "--helper requires a binary name")
@@ -333,7 +341,7 @@ func handleUpdate(args []string) {
 			os.Exit(1)
 		}
 		if confirmed && len(chosen) > 0 {
-			applyAndReport(resolvedDir, chosen, dryRun)
+			applyAndReport(resolvedDir, chosen, dryRun, noInstallDeps)
 		}
 	}
 
@@ -343,7 +351,131 @@ func handleUpdate(args []string) {
 	}
 }
 
-func applyAndReport(dotsDir string, chosen []dots.Component, dryRun bool) {
+func formatNixOSComponentsSnippet(componentIDs []string) string {
+	if len(componentIDs) == 0 {
+		return ""
+	}
+	quoted := make([]string, len(componentIDs))
+	for i, id := range componentIDs {
+		quoted[i] = fmt.Sprintf(`"%s"`, id)
+	}
+	return fmt.Sprintf("programs.matus-shell.dots.components = [ %s ];", strings.Join(quoted, " "))
+}
+
+func componentIDsFromMissingDeps(missing []dots.MissingDepInfo) []string {
+	seen := make(map[string]bool)
+	var ids []string
+	for _, m := range missing {
+		for _, id := range m.ComponentIDs {
+			if id != "" && !seen[id] {
+				seen[id] = true
+				ids = append(ids, id)
+			}
+		}
+	}
+	return ids
+}
+
+func detectIsNixOS() bool {
+	data, err := os.ReadFile("/etc/os-release")
+	if err != nil {
+		return false
+	}
+	return isNixOSDistro(parseOSRelease(string(data)))
+}
+
+func handleMissingOptionalDeps(chosen []dots.Component, dryRun, noInstallDeps bool) {
+	missing := dots.MissingOptionalDepOwners(chosen)
+	if len(missing) == 0 {
+		return
+	}
+	pkgs := make([]string, 0, len(missing))
+	for _, m := range missing {
+		pkgs = append(pkgs, m.Package)
+	}
+	compIDs := componentIDsFromMissingDeps(missing)
+	_, pacmanErr := exec.LookPath("pacman")
+	hasPacman := pacmanErr == nil
+	isNixOS := detectIsNixOS()
+
+	if dryRun {
+		if hasPacman {
+			helper := detectAURHelper()
+			if helper == "" {
+				helper = "<paru|yay>"
+			}
+			fmt.Printf("\n%s Would run: %s -S --needed %s\n",
+				ansiPaint("\033[36m", "[dry-run]"),
+				helper,
+				strings.Join(pkgs, " "),
+			)
+		} else if isNixOS {
+			fmt.Printf("\n%s\n", ansiPaint("\033[1;33m", "Optional packages for selected dotfiles:"))
+			fmt.Printf("  %s %s\n", ansiPaint("\033[33m", "•"), strings.Join(pkgs, ", "))
+			fmt.Printf("  %s %s\n", ansiPaint("\033[2m", "nixos:"), formatNixOSComponentsSnippet(compIDs))
+		} else {
+			fmt.Printf("\n%s\n", ansiPaint("\033[1;33m", "Optional packages for selected dotfiles:"))
+			fmt.Printf("  %s %s\n", ansiPaint("\033[33m", "•"), strings.Join(pkgs, ", "))
+			fmt.Printf("  %s Install these packages using your distribution's package manager.\n", ansiPaint("\033[2m", "hint:"))
+		}
+		return
+	}
+
+	if hasPacman {
+		helper := detectAURHelper()
+		if noInstallDeps {
+			if helper == "" {
+				helper = "<paru|yay>"
+			}
+			fmt.Printf("\n%s\n", ansiPaint("\033[1;33m", "Optional packages for selected dotfiles:"))
+			fmt.Printf("  %s %s\n", ansiPaint("\033[33m", "•"), strings.Join(pkgs, ", "))
+			fmt.Printf("  %s %s -S --needed %s\n",
+				ansiPaint("\033[2m", "install:"),
+				helper,
+				strings.Join(pkgs, " "),
+			)
+			return
+		}
+		if helper == "" {
+			fmt.Fprintf(os.Stderr, "\n%s No AUR helper (paru/yay) found on $PATH; install optional dotfile packages manually:\n",
+				ansiPaintErr("\033[33m", "⚠"))
+			fmt.Fprintf(os.Stderr, "  <paru|yay> -S --needed %s\n", strings.Join(pkgs, " "))
+			return
+		}
+		cmdArgs := append([]string{"-S", "--needed"}, pkgs...)
+		fmt.Printf("\n%s %s\n",
+			ansiPaint("\033[36m", "◆"),
+			ansiPaint("\033[1m", fmt.Sprintf("Installing optional dotfile packages via %s…", helper)),
+		)
+		cmd := exec.Command(helper, cmdArgs...)
+		cmd.Stdin = os.Stdin
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		if err := cmd.Run(); err != nil {
+			fmt.Fprintf(os.Stderr, "%s %s -S --needed failed: %v\n",
+				ansiPaintErr("\033[33m", "⚠"),
+				helper,
+				err,
+			)
+			fmt.Fprintf(os.Stderr, "  %s %s -S --needed %s\n",
+				ansiPaintErr("\033[2m", "retry:"),
+				helper,
+				strings.Join(pkgs, " "),
+			)
+		}
+		return
+	}
+
+	fmt.Printf("\n%s\n", ansiPaint("\033[1;33m", "Optional packages for selected dotfiles:"))
+	fmt.Printf("  %s %s\n", ansiPaint("\033[33m", "•"), strings.Join(pkgs, ", "))
+	if isNixOS {
+		fmt.Printf("  %s %s\n", ansiPaint("\033[2m", "nixos:"), formatNixOSComponentsSnippet(compIDs))
+	} else {
+		fmt.Printf("  %s Install these packages using your distribution's package manager.\n", ansiPaint("\033[2m", "hint:"))
+	}
+}
+
+func applyAndReport(dotsDir string, chosen []dots.Component, dryRun, noInstallDeps bool) {
 	opts := dots.ApplyOptions{
 		DryRun:     dryRun,
 		BackupRoot: dots.DefaultBackupRoot(),
@@ -380,9 +512,10 @@ func applyAndReport(dotsDir string, chosen []dots.Component, dryRun bool) {
 	}
 
 	if !dryRun && len(summary.InstalledIDs) > 0 {
+		prev := dots.LoadState()
 		_ = dots.SaveState(dots.State{
 			LastRev:      dots.GitHeadRev(dotsDir),
-			InstalledIDs: summary.InstalledIDs,
+			InstalledIDs: dots.MergeStateIDs(prev.InstalledIDs, summary.InstalledIDs),
 		})
 	}
 
@@ -393,23 +526,11 @@ func applyAndReport(dotsDir string, chosen []dots.Component, dryRun bool) {
 		}
 	}
 
-	if missingOpt := dots.MissingOptionalDeps(chosen); len(missingOpt) > 0 {
-		helper := detectAURHelper()
-		if helper == "" {
-			helper = "<paru|yay>"
-		}
-		fmt.Printf("\n%s\n", ansiPaint("\033[1;33m", "Optional packages for selected dotfiles:"))
-		fmt.Printf("  %s %s\n", ansiPaint("\033[33m", "•"), strings.Join(missingOpt, ", "))
-		fmt.Printf("  %s %s -S --needed %s\n",
-			ansiPaint("\033[2m", "install:"),
-			helper,
-			strings.Join(missingOpt, " "),
-		)
-	}
-
 	if summary.HadErr {
 		os.Exit(1)
 	}
+
+	handleMissingOptionalDeps(chosen, dryRun, noInstallDeps)
 
 	if !dryRun {
 		if summary.NeedsHyprReload {

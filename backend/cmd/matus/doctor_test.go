@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"matus/internal/dots"
 )
 
 func TestParseOSReleaseAndIsArchDistro(t *testing.T) {
@@ -519,6 +521,72 @@ func TestLookPathArchDepBin(t *testing.T) {
 			}
 			if tc.wantOK && filepath.Base(gotPath) != tc.wantBin {
 				t.Errorf("lookPathArchDepBin() base = %q; want %q", filepath.Base(gotPath), tc.wantBin)
+			}
+		})
+	}
+}
+
+func TestCheckDotfileDepsWithMap(t *testing.T) {
+	manifest := &dots.Manifest{
+		Components: []dots.Component{
+			{ID: "fish", Name: "Fish", OptionalDeps: []string{"fish", "starship-missing-test"}},
+			{ID: "kitty", Name: "Kitty", OptionalDeps: []string{"starship-missing-test", "kitty-missing-test"}},
+			{ID: "empty", Name: "Empty"},
+		},
+	}
+	installedPkgs := map[string]string{
+		"fish": "4.0.0-1",
+	}
+
+	checks, missingPkgs, missingCompIDs := checkDotfileDepsWithMap(
+		"Dotfiles",
+		[]string{"fish", "kitty", "empty", "unknown"},
+		manifest,
+		installedPkgs,
+		true,
+	)
+
+	if len(checks) != 4 {
+		t.Fatalf("len(checks) = %d, want 4 (%+v)", len(checks), checks)
+	}
+	if checks[0].Section != "Dotfiles" || checks[0].Status != statusOK || !strings.Contains(checks[0].Detail, "Fish") {
+		t.Errorf("check[0] = %+v, want Dotfiles OK mentioning Fish", checks[0])
+	}
+	if checks[1].Section != "Dotfiles" || checks[1].Status != statusWarn || !strings.Contains(checks[1].Detail, "Fish") {
+		t.Errorf("check[1] = %+v, want Dotfiles WARN mentioning Fish", checks[1])
+	}
+	if checks[2].Section != "Dotfiles" || checks[2].Status != statusWarn || !strings.Contains(checks[2].Detail, "Kitty") {
+		t.Errorf("check[2] = %+v, want Dotfiles WARN mentioning Kitty", checks[2])
+	}
+	if checks[3].Section != "Dotfiles" || checks[3].Status != statusWarn || !strings.Contains(checks[3].Detail, "Kitty") {
+		t.Errorf("check[3] = %+v, want Dotfiles WARN mentioning Kitty", checks[3])
+	}
+
+	wantMissingPkgs := []string{"starship-missing-test", "kitty-missing-test"}
+	if !slices.Equal(missingPkgs, wantMissingPkgs) {
+		t.Errorf("missingPkgs = %v, want %v", missingPkgs, wantMissingPkgs)
+	}
+	wantMissingCompIDs := []string{"fish", "kitty"}
+	if !slices.Equal(missingCompIDs, wantMissingCompIDs) {
+		t.Errorf("missingCompIDs = %v, want %v", missingCompIDs, wantMissingCompIDs)
+	}
+}
+
+func TestFormatNixOSComponentsSnippet(t *testing.T) {
+	tests := []struct {
+		name string
+		ids  []string
+		want string
+	}{
+		{name: "empty returns empty", ids: nil, want: ""},
+		{name: "single component", ids: []string{"kitty"}, want: `programs.matus-shell.dots.components = [ "kitty" ];`},
+		{name: "multiple components", ids: []string{"fish", "kitty"}, want: `programs.matus-shell.dots.components = [ "fish" "kitty" ];`},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := formatNixOSComponentsSnippet(tc.ids); got != tc.want {
+				t.Errorf("formatNixOSComponentsSnippet(%v) = %q, want %q", tc.ids, got, tc.want)
 			}
 		})
 	}

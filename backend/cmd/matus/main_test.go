@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"matus/internal/dots"
@@ -345,5 +346,26 @@ func TestBuildUpdatePlan(t *testing.T) {
 				t.Errorf("buildUpdatePlan() = %+v; want %+v", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestComponentIDsFromMissingDeps(t *testing.T) {
+	missing := []dots.MissingDepInfo{
+		{Package: "starship", ComponentIDs: []string{"fish", "kitty"}},
+		{Package: "eza", ComponentIDs: []string{"fish"}},
+		{Package: "bat", ComponentIDs: []string{"", "zsh"}},
+	}
+	want := []string{"fish", "kitty", "zsh"}
+	if got := componentIDsFromMissingDeps(missing); !slices.Equal(got, want) {
+		t.Errorf("componentIDsFromMissingDeps() = %v, want %v", got, want)
+	}
+}
+
+func TestSetupAndUpdateHelpIncludeNoInstallDeps(t *testing.T) {
+	if !strings.Contains(setupHelp, "--no-install-deps") {
+		t.Errorf("setupHelp missing --no-install-deps:\n%s", setupHelp)
+	}
+	if !strings.Contains(updateHelp, "--no-install-deps") {
+		t.Errorf("updateHelp missing --no-install-deps:\n%s", updateHelp)
 	}
 }
