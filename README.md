@@ -84,10 +84,11 @@ nix run github:shreudi/matus-shell
 }
 ```
 
-> **System prerequisites:** Make Hyprland, PipeWire, NetworkManager, Polkit, and XDG desktop portals (`xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`) are enabled, and add your user to the `input` group so keyboard/input features work:
+> **System prerequisites:** Make sure Hyprland, PipeWire, NetworkManager, Polkit, and XDG desktop portals (`xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`) are enabled. Add your user to the `input` group for keyboard/input features, and enable `gpu-screen-recorder` if you want screen recording with its setuid wrapper:
 >
 > ```nix
 > users.users.<name>.extraGroups = [ "input" ];
+> programs.gpu-screen-recorder.enable = true;
 > ```
 
 </p>
