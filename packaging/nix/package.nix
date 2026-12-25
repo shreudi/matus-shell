@@ -74,10 +74,8 @@
     skwd-paper
   ];
 
-  # Optional feature CLI dependencies.
-  # Following caelestia-shell/cli: compositor & CLI tools (hyprland,
-  # networkmanager, gpu-screen-recorder, cpupower) are bundled in runtimeDeps,
-  # while OS-level D-Bus/systemd services (pipewire, bluez, polkit,
+  # Feature dependencies.
+  # OS-level D-Bus/systemd services (pipewire, bluez, polkit,
   # gnome-keyring, xdg-desktop-portal-*) are left to the host NixOS config.
   featureRuntimeDeps = [
     cava
