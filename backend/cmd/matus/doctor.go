@@ -88,7 +88,7 @@ var coreArchDeps = []archDep{
 	{pkg: "git", bin: "git", required: true, purpose: "matus-dots sync (setup/update)"},
 	{pkg: "fontconfig", bin: "fc-list", required: true, purpose: "font discovery and cache"},
 	{pkg: "skwd-deck-bin", aliases: []string{"skwd-deck", "skwd-deck-git"}, bin: "skwd-walld", aur: true, required: true, purpose: "delegated wallpaper daemon"},
-	{pkg: "skwd-paper-bin", aliases: []string{"skwd-paper", "skwd-paper-git"}, aur: true, required: true, purpose: "skwd wallpaper renderer"},
+	{pkg: "skwd-paper-bin", aliases: []string{"skwd-paper", "skwd-paper-git"}, bin: "skwd-paper", aur: true, required: true, purpose: "skwd wallpaper renderer"},
 }
 
 var featureArchDeps = []archDep{
@@ -595,27 +595,22 @@ func checkEnvironment(report *doctorReport) bool {
 			Status:  statusWarn,
 			Detail:  fmt.Sprintf("%s (pacman found; Arch-targeted checks active)", report.Distro),
 		})
-	} else if report.IsNixOS {
-		distroName := report.Distro
-		if distroName == "" {
-			distroName = "NixOS"
-		}
-		report.Checks = append(report.Checks, doctorCheck{
-			Section: secEnv,
-			Name:    "distro",
-			Status:  statusOK,
-			Detail:  fmt.Sprintf("%s (NixOS — checking PATH, QML modules, fonts, and shaders)", distroName),
-		})
 	} else {
 		distroName := report.Distro
-		if distroName == "" {
+		detailFmt := "%s (non-Arch / manual install mode — pacman not found)"
+		if report.IsNixOS {
+			if distroName == "" {
+				distroName = "NixOS"
+			}
+			detailFmt = "%s (NixOS — checking PATH, QML modules, fonts, and shaders)"
+		} else if distroName == "" {
 			distroName = "unknown"
 		}
 		report.Checks = append(report.Checks, doctorCheck{
 			Section: secEnv,
 			Name:    "distro",
 			Status:  statusOK,
-			Detail:  fmt.Sprintf("%s (non-Arch / manual install mode — pacman not found)", distroName),
+			Detail:  fmt.Sprintf(detailFmt, distroName),
 		})
 	}
 
