@@ -19,11 +19,12 @@ rec {
     # Hyprland is already a core dependency / system compositor.
     hypr = [];
 
-    # matugen is bundled in package.nix; darkly-bin, qtengine, and
-    # python-materialyoucolor are AUR-only / not in nixpkgs.
+    # matugen (python3 + materialyoucolor) is bundled in package.nix.
     matugen = [
       pkgs.adw-gtk3
       pkgs.papirus-folders
+      pkgs.darkly
+      pkgs.qtengine
     ];
 
     # Fontconfig is already handled by fonts/core.

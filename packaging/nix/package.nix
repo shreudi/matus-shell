@@ -2,6 +2,7 @@
   lib,
   buildGoModule,
   makeWrapper,
+  symlinkJoin,
   qt6,
   quickshell-wrapped,
   m3shapes,
@@ -10,6 +11,7 @@
   hyprland,
   networkmanager,
   matugen,
+  python3,
   wl-clipboard,
   libnotify,
   jq,
@@ -41,11 +43,27 @@
     qt6.qtmultimedia
   ];
 
+  matugenPython = python3.withPackages (ps: [
+    ps.materialyoucolor
+  ]);
+
+  # Wrap matugen so its post_hook scripts (e.g. generate-term-colors.py) can
+  # import materialyoucolor without putting a conflicting python3 in the user's profile.
+  matugenWrapped = symlinkJoin {
+    name = "matugen-wrapped-${matugen.version or "unstable"}";
+    paths = [matugen];
+    nativeBuildInputs = [makeWrapper];
+    postBuild = ''
+      wrapProgram $out/bin/matugen \
+        --prefix PATH : "${lib.makeBinPath [matugenPython]}"
+    '';
+  };
+
   coreRuntimeDeps = [
     quickshell-wrapped
     hyprland
     networkmanager
-    matugen
+    matugenWrapped
     wl-clipboard
     libnotify
     jq
