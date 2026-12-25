@@ -7,6 +7,8 @@
   m3shapes,
   skwd-deck ? null,
   skwd-paper ? null,
+  hyprland,
+  networkmanager,
   matugen,
   wl-clipboard,
   libnotify,
@@ -17,6 +19,8 @@
   cava,
   cliphist,
   wl-clip-persist,
+  gpu-screen-recorder,
+  linuxPackages,
   slurp,
   swappy,
   hyprsunset,
@@ -39,6 +43,8 @@
   coreRuntimeDeps =
     [
       quickshell-wrapped
+      hyprland
+      networkmanager
       matugen
       wl-clipboard
       libnotify
@@ -51,13 +57,16 @@
     ++ lib.optional (skwd-paper != null) skwd-paper;
 
   # Optional feature CLI dependencies.
-  # System daemons (hyprland, pipewire, networkmanager, bluez, polkit,
-  # gnome-keyring, cpupower, gpu-screen-recorder) are left to the host NixOS
-  # configuration.
+  # Following caelestia-shell/cli: compositor & CLI tools (hyprland,
+  # networkmanager, gpu-screen-recorder, cpupower) are bundled in runtimeDeps,
+  # while OS-level D-Bus/systemd services (pipewire, bluez, polkit,
+  # gnome-keyring, xdg-desktop-portal-*) are left to the host NixOS config.
   featureRuntimeDeps = [
     cava
     cliphist
     wl-clip-persist
+    gpu-screen-recorder
+    linuxPackages.cpupower
     slurp
     swappy
     hyprsunset
@@ -70,9 +79,8 @@
     pciutils
   ];
 
-  runtimePath = lib.makeBinPath (
-    coreRuntimeDeps ++ lib.optionals withFeatures featureRuntimeDeps
-  );
+  runtimeDeps = coreRuntimeDeps ++ lib.optionals withFeatures featureRuntimeDeps;
+  runtimePath = lib.makeBinPath runtimeDeps;
 in
   buildGoModule {
     pname = "matus-shell";
@@ -93,6 +101,8 @@ in
     nativeBuildInputs = [
       makeWrapper
     ];
+
+    propagatedBuildInputs = runtimeDeps;
 
     postInstall = ''
       mkdir -p "$out/share/quickshell/matus"
