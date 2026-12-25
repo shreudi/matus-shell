@@ -4,7 +4,7 @@
   makeWrapper,
   symlinkJoin,
   qt6,
-  quickshell-wrapped,
+  quickshell,
   m3shapes,
   skwd-deck,
   skwd-paper,
@@ -60,7 +60,7 @@
   };
 
   coreRuntimeDeps = [
-    quickshell-wrapped
+    quickshell
     hyprland
     networkmanager
     matugenWrapped

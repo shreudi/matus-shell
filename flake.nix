@@ -37,30 +37,6 @@
     mkM3Shapes = system:
       m3shapes.packages.${system}.default;
 
-    mkQuickshellWrapped = system: let
-      pkgs = mkPkgsFor system;
-      m3shapesPkg = mkM3Shapes system;
-      qsPkg = quickshell.packages.${system}.default;
-      qmlImportPath = pkgs.lib.makeSearchPath "lib/qt-6/qml" [
-        m3shapesPkg
-        pkgs.qt6.qtmultimedia
-      ];
-    in
-      pkgs.symlinkJoin {
-        name = "quickshell-wrapped-${qsPkg.version or "unstable"}";
-        paths = [qsPkg];
-        nativeBuildInputs = [pkgs.makeWrapper];
-        postBuild = ''
-          wrapProgram $out/bin/quickshell \
-            --prefix QML_IMPORT_PATH : "${qmlImportPath}" \
-            --prefix QML2_IMPORT_PATH : "${qmlImportPath}"
-        '';
-        meta = qsPkg.meta or {
-          description = "Quickshell wrapped with m3shapes and qtmultimedia QML modules";
-          platforms = systems;
-        };
-      };
-
     mkFonts = system: let
       pkgs = mkPkgsFor system;
     in
@@ -71,14 +47,14 @@
     packages = forEachSystem (system: let
       pkgs = mkPkgsFor system;
       m3shapesPkg = mkM3Shapes system;
-      quickshellWrapped = mkQuickshellWrapped system;
+      qsPkg = quickshell.packages.${system}.default;
       fontsPkg = mkFonts system;
       skwdPkgs = skwd-wall.packages.${system};
       matusShellPkg = pkgs.callPackage ./packaging/nix/package.nix {
         src = ./.;
         version = self.shortRev or self.dirtyShortRev or "unstable";
         commit = self.rev or self.dirtyRev or "";
-        quickshell-wrapped = quickshellWrapped;
+        quickshell = qsPkg;
         m3shapes = m3shapesPkg;
         skwd-deck = skwdPkgs.skwd-deck;
         skwd-paper = skwdPkgs.skwd-paper;
@@ -87,7 +63,6 @@
       default = matusShellPkg;
       matus-shell = matusShellPkg;
       fonts = fontsPkg;
-      quickshell-wrapped = quickshellWrapped;
       m3shapes = m3shapesPkg;
     });
 
@@ -95,7 +70,7 @@
       pkgs = mkPkgsFor system;
     in {
       default = pkgs.callPackage ./packaging/nix/devshell.nix {
-        quickshell-wrapped = self.packages.${system}.quickshell-wrapped;
+        quickshell = quickshell.packages.${system}.default;
         m3shapes = self.packages.${system}.m3shapes;
         matus-fonts = self.packages.${system}.fonts;
       };

@@ -5,7 +5,7 @@
   golangci-lint,
   nodejs,
   qt6,
-  quickshell-wrapped,
+  quickshell,
   m3shapes,
   matus-fonts,
   material-symbols,
@@ -29,7 +29,7 @@ in
       qt6.qtdeclarative
       qt6.qtshadertools
       qt6.qtmultimedia
-      quickshell-wrapped
+      quickshell
       m3shapes
       matus-fonts
       material-symbols
