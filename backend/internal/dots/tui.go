@@ -438,8 +438,16 @@ func (m setupModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case " ":
 				m.toggleCurrent()
 			case "a":
+				seenGroup := make(map[string]bool)
 				for _, c := range m.components {
-					m.selected[c.ID] = c.Default
+					if c.MutexGroup != "" {
+						if seenGroup[c.MutexGroup] {
+							m.selected[c.ID] = false
+							continue
+						}
+						seenGroup[c.MutexGroup] = true
+					}
+					m.selected[c.ID] = true
 				}
 			case "n":
 				for _, c := range m.components {
@@ -450,23 +458,19 @@ func (m setupModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		case stageConfirm:
 			switch msg.String() {
-			case "y", "enter":
+			case "enter":
 				if len(MissingDepOwnersFromMap(m.selectedComponents(), m.missingDeps)) > 0 {
 					m.stage = stageMissingDeps
 					return m, nil
 				}
 				m.confirmed = true
 				return m, tea.Quit
-			case "n", "backspace":
-				m.stage = stageSelect
 			}
 		case stageMissingDeps:
 			switch msg.String() {
-			case "y", "enter":
+			case "enter":
 				m.confirmed = true
 				return m, tea.Quit
-			case "n", "backspace":
-				m.stage = stageSelect
 			}
 		}
 	}
@@ -592,7 +596,7 @@ func (m setupModel) View() string {
 		b.WriteString("\n  " + renderKeyHints([][2]string{
 			{"↑/↓", "move"},
 			{"space", "toggle"},
-			{"a", "defaults"},
+			{"a", "all"},
 			{"n", "none"},
 			{"enter", "preview"},
 			{"q", "quit"},
@@ -628,7 +632,7 @@ func (m setupModel) View() string {
 		b.WriteString("\n" + styleCard.Width(w).Render(content) + "\n")
 		b.WriteString("\n  " + renderKeyHints([][2]string{
 			{"enter", "apply"},
-			{"esc/backspace", "back"},
+			{"esc", "back"},
 			{"q", "quit"},
 		}) + "\n")
 		return b.String()
@@ -695,14 +699,14 @@ func (m setupModel) View() string {
 			summary + "\n\n" +
 			strings.Join(lines, "\n")
 		if hasHypr {
-			content += "\n\n" + styleInfoBadge.Render("ℹ Hyprland will reload once after all components finish installing.")
+			content += "\n\n" + styleInfoBadge.Render("Hyprland will reload once after all components finish installing.")
 		}
 		b.WriteString(styleCard.Width(w).Render(content) + "\n")
 	}
 
 	b.WriteString("\n  " + renderKeyHints([][2]string{
-		{"y/enter", "apply"},
-		{"n/esc", "back"},
+		{"enter", "apply"},
+		{"esc", "back"},
 		{"q", "quit"},
 	}) + "\n")
 	return b.String()
@@ -994,7 +998,7 @@ func (m updateModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.items[m.cursor].enabled {
 				m.items[m.cursor].checked = !m.items[m.cursor].checked
 			}
-		case "enter", "y":
+		case "enter":
 			m.confirmed = true
 			return m, tea.Quit
 		}

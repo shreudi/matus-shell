@@ -1150,13 +1150,6 @@ func TestSetupTUIMissingDepsTransitions(t *testing.T) {
 			t.Errorf("expected confirmed = false on transition to stageMissingDeps")
 		}
 
-		// backspace returns to component selection
-		backModel, _ := next.Update(keyBackspace())
-		back := backModel.(setupModel)
-		if back.stage != stageSelect {
-			t.Errorf("stage after backspace = %v, want stageSelect", back.stage)
-		}
-
 		// esc returns to component selection
 		escModel, _ := next.Update(keyEsc())
 		esc := escModel.(setupModel)
@@ -1187,6 +1180,5 @@ func TestSetupTUIMissingDepsTransitions(t *testing.T) {
 	})
 }
 
-func keyEnter() tea.KeyMsg     { return tea.KeyMsg{Type: tea.KeyEnter} }
-func keyBackspace() tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyBackspace} }
-func keyEsc() tea.KeyMsg       { return tea.KeyMsg{Type: tea.KeyEsc} }
+func keyEnter() tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyEnter} }
+func keyEsc() tea.KeyMsg   { return tea.KeyMsg{Type: tea.KeyEsc} }
