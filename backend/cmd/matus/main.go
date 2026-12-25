@@ -121,15 +121,7 @@ func shortRev(rev string) string {
 }
 
 func formatDotsStatusLine(localRev, remoteRev string) string {
-	localShort := shortRev(localRev)
-	if remoteRev == "" {
-		return fmt.Sprintf("matus-dots %s", localShort)
-	}
-	remoteShort := shortRev(remoteRev)
-	if localShort == remoteShort || strings.HasPrefix(remoteRev, localRev) || strings.HasPrefix(localRev, remoteRev) {
-		return fmt.Sprintf("matus-dots %s (up to date)", localShort)
-	}
-	return fmt.Sprintf("matus-dots %s (outdated, latest %s)", localShort, remoteShort)
+	return fmt.Sprintf("matus-dots %s%s", shortRev(localRev), commitStatusSuffix(localRev, remoteRev))
 }
 
 func formatDotsVersion() string {
