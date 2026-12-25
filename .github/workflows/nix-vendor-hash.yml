@@ -24,14 +24,22 @@ jobs:
         with:
           submodules: false
 
-      - uses: DeterminateSystems/nix-installer-action@main
-      - uses: DeterminateSystems/magic-nix-cache-action@main
+      - uses: DeterminateSystems/nix-installer-action@v23
+      - uses: DeterminateSystems/magic-nix-cache-action@v15
 
       - name: Compute Go vendorHash
         id: hash
         run: |
           set -euo pipefail
-          cp packaging/nix/package.nix /tmp/package.nix.bak
+          bak="$(mktemp)"
+          cp packaging/nix/package.nix "$bak"
+          restore() {
+            if [ -f "$bak" ]; then
+              mv "$bak" packaging/nix/package.nix
+            fi
+          }
+          trap restore EXIT
+
           sed -i -E 's|vendorHash = "[^"]*";|vendorHash = lib.fakeHash;|' packaging/nix/package.nix
 
           set +e
@@ -42,18 +50,17 @@ jobs:
           echo "$output"
           if [ "$status" -eq 0 ]; then
             echo "Error: expected hash mismatch with lib.fakeHash, but build succeeded" >&2
-            mv /tmp/package.nix.bak packaging/nix/package.nix
             exit 1
           fi
 
           new_hash="$(printf '%s\n' "$output" | sed -nE 's/.*got:[[:space:]]*(sha256-[A-Za-z0-9+/=]+).*/\1/p' | head -n1)"
           if [ -z "$new_hash" ]; then
             echo "Error: could not extract got: sha256-... hash from nix build output" >&2
-            mv /tmp/package.nix.bak packaging/nix/package.nix
             exit 1
           fi
 
-          mv /tmp/package.nix.bak packaging/nix/package.nix
+          restore
+          trap - EXIT
           sed -i -E "s|vendorHash = \"[^\"]*\";|vendorHash = \"${new_hash}\";|" packaging/nix/package.nix
           echo "hash=${new_hash}" >> "$GITHUB_OUTPUT"
 

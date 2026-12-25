@@ -27,9 +27,9 @@ jobs:
         with:
           submodules: false
 
-      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/nix-installer-action@v23
 
-      - uses: DeterminateSystems/magic-nix-cache-action@main
+      - uses: DeterminateSystems/magic-nix-cache-action@v15
 
       - name: Check flake
         run: nix flake check
@@ -38,17 +38,4 @@ jobs:
         run: nix build .#default
 
       - name: Smoke test wrapped matus
-        run: |
-          ./result/bin/matus --help >/dev/null
-          json="$(./result/bin/matus doctor --json || true)"
-          printf '%s\n' "$json" | python3 -c '
-          import json, sys
-          data = json.load(sys.stdin)
-          by_name = {c["name"]: c for c in data["checks"]}
-          required = ["quickshell", "matugen", "qt6-m3shapes-git", "skwd-deck-bin", "shell.qml", "shaders"]
-          failed = [f"{k}: {by_name.get(k)}" for k in required if by_name.get(k, {}).get("status") != "ok"]
-          if failed:
-              print("Smoke test failed:\n" + "\n".join(failed), file=sys.stderr)
-              sys.exit(1)
-          print("Smoke test passed:", ", ".join(required))
-          '
+        run: bash scripts/internal/smoke-test-nix.sh ./result/bin/matus
