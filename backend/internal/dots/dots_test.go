@@ -1088,7 +1088,7 @@ func TestSetupTUIMissingDepsView(t *testing.T) {
 			name:      "arch with paru notes auto install",
 			hasPacman: true,
 			aurHelper: "paru",
-			wantSub:   "automatically install these packages via paru -S --needed",
+			wantSub:   "Will auto-install via paru -S --needed",
 		},
 		{
 			name:      "arch without helper notes manual install",

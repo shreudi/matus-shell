@@ -3,7 +3,6 @@ package dots
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"strings"
 	"sync"
 	"time"
@@ -347,33 +346,16 @@ type setupModel struct {
 	cancelled   bool
 }
 
-func detectSetupEnv() (hasPacman bool, aurHelper string, isNixOS bool) {
-	if _, err := exec.LookPath("pacman"); err == nil {
-		hasPacman = true
-		for _, helper := range []string{"paru", "yay"} {
-			if _, err := exec.LookPath(helper); err == nil {
-				aurHelper = helper
-				break
-			}
-		}
-	}
-	if data, err := os.ReadFile("/etc/os-release"); err == nil {
-		for _, line := range strings.Split(string(data), "\n") {
-			line = strings.TrimSpace(line)
-			if k, v, ok := strings.Cut(line, "="); ok && k == "ID" {
-				if strings.ToLower(strings.Trim(v, `"'`)) == "nixos" {
-					isNixOS = true
-				}
-				break
-			}
-		}
-	}
-	return hasPacman, aurHelper, isNixOS
+// SetupEnv carries host package-manager and distro info for the setup TUI.
+type SetupEnv struct {
+	HasPacman bool
+	AURHelper string
+	IsNixOS   bool
 }
 
 // RunSetupTUI launches an interactive Bubble Tea checklist for selecting dotfile
 // components and previewing conflicts before applying.
-func RunSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed map[string]bool, title string) ([]Component, bool, error) {
+func RunSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed map[string]bool, title string, env SetupEnv) ([]Component, bool, error) {
 	sel := make(map[string]bool, len(m.Components))
 	for _, c := range m.Components {
 		if preselect != nil {
@@ -383,7 +365,6 @@ func RunSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed
 		}
 	}
 	missing := CheckManifestOptionalDeps(m.Components)
-	hasPacman, aurHelper, isNixOS := detectSetupEnv()
 	model := setupModel{
 		title:       title,
 		dotsDir:     dotsDir,
@@ -391,9 +372,9 @@ func RunSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed
 		selected:    sel,
 		changed:     changed,
 		missingDeps: missing,
-		hasPacman:   hasPacman,
-		aurHelper:   aurHelper,
-		isNixOS:     isNixOS,
+		hasPacman:   env.HasPacman,
+		aurHelper:   env.AURHelper,
+		isNixOS:     env.IsNixOS,
 		width:       defaultTUIWidth,
 	}
 
@@ -632,13 +613,13 @@ func (m setupModel) View() string {
 		var note string
 		switch {
 		case m.hasPacman && m.aurHelper != "":
-			note = fmt.Sprintf("Press Enter to apply dotfiles and automatically install these packages via %s -S --needed.", m.aurHelper)
+			note = fmt.Sprintf("Will auto-install via %s -S --needed after applying dotfiles.", m.aurHelper)
 		case m.isNixOS:
-			note = "Press Enter to apply dotfiles. On NixOS, install these packages via Nix (programs.matus-shell.dots.components = [ ... ];)."
+			note = "On NixOS, add these via programs.matus-shell.dots.components = [ ... ];"
 		case m.hasPacman:
-			note = "Press Enter to apply dotfiles. No AUR helper found — install these packages manually via <paru|yay> -S --needed."
+			note = "No AUR helper found — install manually via <paru|yay> -S --needed."
 		default:
-			note = "Press Enter to apply dotfiles, then install these packages manually via your distro's package manager."
+			note = "Install these manually via your distro's package manager."
 		}
 		content := styleBrand.Render("Missing Packages") + "\n" +
 			styleWarnBadge.Render(fmt.Sprintf("%d missing optional package(s)", len(missing))) + "\n\n" +

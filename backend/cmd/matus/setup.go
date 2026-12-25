@@ -171,7 +171,7 @@ func handleSetup(args []string) {
 		}
 	default:
 		var confirmed bool
-		chosen, confirmed, err = dots.RunSetupTUI(resolvedDir, manifest, nil, nil, "Matushell Setup")
+		chosen, confirmed, err = dots.RunSetupTUI(resolvedDir, manifest, nil, nil, "Matushell Setup", detectSetupEnv())
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "TUI error:"), err)
 			os.Exit(1)
@@ -335,7 +335,7 @@ func handleUpdate(args []string) {
 			preselect = nil
 		}
 
-		chosen, confirmed, err := dots.RunSetupTUI(resolvedDir, manifest, preselect, changed, "Matushell Dots Update")
+		chosen, confirmed, err := dots.RunSetupTUI(resolvedDir, manifest, preselect, changed, "Matushell Dots Update", detectSetupEnv())
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "TUI error:"), err)
 			os.Exit(1)
@@ -376,12 +376,26 @@ func componentIDsFromMissingDeps(missing []dots.MissingDepInfo) []string {
 	return ids
 }
 
-func detectIsNixOS() bool {
-	data, err := os.ReadFile("/etc/os-release")
-	if err != nil {
-		return false
+func detectSetupEnv() dots.SetupEnv {
+	var env dots.SetupEnv
+	if _, err := exec.LookPath("pacman"); err == nil {
+		env.HasPacman = true
+		env.AURHelper = detectAURHelper()
 	}
-	return isNixOSDistro(parseOSRelease(string(data)))
+	if data, err := os.ReadFile("/etc/os-release"); err == nil {
+		env.IsNixOS = isNixOSDistro(parseOSRelease(string(data)))
+	}
+	return env
+}
+
+func printMissingOptionalDepsHint(pkgs, compIDs []string, isNixOS bool) {
+	fmt.Printf("\n%s\n", ansiPaint("\033[1;33m", "Optional packages for selected dotfiles:"))
+	fmt.Printf("  %s %s\n", ansiPaint("\033[33m", "•"), strings.Join(pkgs, ", "))
+	if isNixOS {
+		fmt.Printf("  %s %s\n", ansiPaint("\033[2m", "nixos:"), formatNixOSComponentsSnippet(compIDs))
+	} else {
+		fmt.Printf("  %s Install these packages using your distribution's package manager.\n", ansiPaint("\033[2m", "hint:"))
+	}
 }
 
 func handleMissingOptionalDeps(chosen []dots.Component, dryRun, noInstallDeps bool) {
@@ -394,13 +408,11 @@ func handleMissingOptionalDeps(chosen []dots.Component, dryRun, noInstallDeps bo
 		pkgs = append(pkgs, m.Package)
 	}
 	compIDs := componentIDsFromMissingDeps(missing)
-	_, pacmanErr := exec.LookPath("pacman")
-	hasPacman := pacmanErr == nil
-	isNixOS := detectIsNixOS()
+	env := detectSetupEnv()
 
 	if dryRun {
-		if hasPacman {
-			helper := detectAURHelper()
+		if env.HasPacman {
+			helper := env.AURHelper
 			if helper == "" {
 				helper = "<paru|yay>"
 			}
@@ -409,20 +421,14 @@ func handleMissingOptionalDeps(chosen []dots.Component, dryRun, noInstallDeps bo
 				helper,
 				strings.Join(pkgs, " "),
 			)
-		} else if isNixOS {
-			fmt.Printf("\n%s\n", ansiPaint("\033[1;33m", "Optional packages for selected dotfiles:"))
-			fmt.Printf("  %s %s\n", ansiPaint("\033[33m", "•"), strings.Join(pkgs, ", "))
-			fmt.Printf("  %s %s\n", ansiPaint("\033[2m", "nixos:"), formatNixOSComponentsSnippet(compIDs))
 		} else {
-			fmt.Printf("\n%s\n", ansiPaint("\033[1;33m", "Optional packages for selected dotfiles:"))
-			fmt.Printf("  %s %s\n", ansiPaint("\033[33m", "•"), strings.Join(pkgs, ", "))
-			fmt.Printf("  %s Install these packages using your distribution's package manager.\n", ansiPaint("\033[2m", "hint:"))
+			printMissingOptionalDepsHint(pkgs, compIDs, env.IsNixOS)
 		}
 		return
 	}
 
-	if hasPacman {
-		helper := detectAURHelper()
+	if env.HasPacman {
+		helper := env.AURHelper
 		if noInstallDeps {
 			if helper == "" {
 				helper = "<paru|yay>"
@@ -466,13 +472,7 @@ func handleMissingOptionalDeps(chosen []dots.Component, dryRun, noInstallDeps bo
 		return
 	}
 
-	fmt.Printf("\n%s\n", ansiPaint("\033[1;33m", "Optional packages for selected dotfiles:"))
-	fmt.Printf("  %s %s\n", ansiPaint("\033[33m", "•"), strings.Join(pkgs, ", "))
-	if isNixOS {
-		fmt.Printf("  %s %s\n", ansiPaint("\033[2m", "nixos:"), formatNixOSComponentsSnippet(compIDs))
-	} else {
-		fmt.Printf("  %s Install these packages using your distribution's package manager.\n", ansiPaint("\033[2m", "hint:"))
-	}
+	printMissingOptionalDepsHint(pkgs, compIDs, env.IsNixOS)
 }
 
 func applyAndReport(dotsDir string, chosen []dots.Component, dryRun, noInstallDeps bool) {
