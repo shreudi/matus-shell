@@ -133,7 +133,7 @@ nix run github:shreudi/matus-shell
 - Shell & compositor - `quickshell`, `hyprland`, `matugen`
 - Qt6 - `qt6-base`, `qt6-declarative`, `qt6-multimedia`, `qt6-svg`, `qt6-wayland`
 - System & portals - `pipewire`, `wireplumber`, `libpulse`, `networkmanager`, `bluez`, `polkit`, `fontconfig`, `libnotify`, `gnome-keyring`, `xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`, `xdg-utils`, `gsettings-desktop-schemas`
-- Utilities - `wl-clipboard`, `wl-clip-persist`, `cliphist`, `slurp`, `swappy`, `gpu-screen-recorder`, `ffmpeg`, `brightnessctl`, `ddcutil`, `cpupower`, `cava`, `hyprsunset`, `jq`, `libqalculate`, `pciutils`, `yad`, `trash-cli`, `git`, `fish`, `foot`, `thunar`
+- Utilities - `wl-clipboard`, `wl-clip-persist`, `cliphist`, `slurp`, `swappy`, `gpu-screen-recorder`, `ffmpeg`, `brightnessctl`, `ddcutil`, `cpupower`, `cava`, `hyprsunset`, `jq`, `libqalculate`, `pciutils`, `yad`, `trash-cli`, `git`
 - Fonts & icons - `ttf-material-symbols-variable`, `ttf-jetbrains-mono-nerd`, `noto-fonts-emoji`, `papirus-icon-theme`, `yamis-icon-theme`, `bibata-cursor-theme`
 - Wallpapers - `skwd-deck`, `skwd-paper`
 
@@ -146,7 +146,7 @@ nix run github:shreudi/matus-shell
 **Optional**
 
 - Theming - `adw-gtk-theme`, `darkly`, `papirus-folders`, `python-materialyoucolor`, `qtengine`
-- `matus-dots` tools - `kitty`, `yazi`, `fastfetch`, `eza`, `fzf`, `zoxide`, `lazygit`, `figlet`
+- `matus-dots` tools - `kitty`, `foot`, `fish`, `thunar`, `btop`, `yazi`, `fastfetch`, `eza`, `fzf`, `zoxide`, `lazygit`, `figlet`
 - Wallpaper Engine - `skwd-deck-steamworks`
 
 ### Once all dependencies are installed, clone the repo and install the shell:

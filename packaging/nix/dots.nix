@@ -16,8 +16,12 @@ rec {
   defaultComponents = componentIds;
 
   packagesFor = pkgs: {
-    # Hyprland is already a core dependency / system compositor.
-    hypr = [];
+    hypr = [
+      pkgs.foot
+      pkgs.fish
+      pkgs.thunar
+      pkgs.btop
+    ];
 
     # matugen (python3 + materialyoucolor) is bundled in package.nix.
     # For live gsettings updates on minimal NixOS (without GNOME), also enable
@@ -36,10 +40,12 @@ rec {
 
     kitty = [
       pkgs.kitty
+      pkgs.fish
     ];
 
     foot = [
       pkgs.foot
+      pkgs.fish
     ];
 
     fish = [
