@@ -89,11 +89,24 @@ nix run github:shreudi/matus-shell
 }
 ```
 
-> **System prerequisites:** Make sure Hyprland, PipeWire, NetworkManager, Polkit, and XDG desktop portals (`xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`) are enabled. Add your user to the `input` group for keyboard/input features, and enable `gpu-screen-recorder` if you want screen recording with its setuid wrapper:
+> **System prerequisites:** Make sure the following host-level options are enabled in your NixOS configuration (`dots.components` only installs packages and dotfiles, not system services or groups):
 >
 > ```nix
-> users.users.<name>.extraGroups = [ "input" ];
+> programs.hyprland.enable = true;
+> services.pipewire.enable = true;
+> services.pipewire.wireplumber.enable = true;
+> networking.networkmanager.enable = true;
+> security.polkit.enable = true;
+> hardware.bluetooth.enable = true;
+> services.gnome.gnome-keyring.enable = true;
 > programs.gpu-screen-recorder.enable = true;
+> hardware.i2c.enable = true;
+> xdg.portal.enable = true;
+> xdg.portal.extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+> users.users.<name>.extraGroups = [ "input" "i2c" ];
+>
+> # Optional (matugen gtk live gsettings updates)
+> programs.dconf.enable = true;
 > ```
 
 </p>
