@@ -249,6 +249,19 @@ func isNixOSDistro(osRel map[string]string) bool {
 	return strings.ToLower(osRel["ID"]) == "nixos"
 }
 
+func checkNixOSDconf(section string, lookPath func(string) (string, error)) *doctorCheck {
+	if _, err := lookPath("dconf"); err == nil {
+		return nil
+	}
+	return &doctorCheck{
+		Section: section,
+		Name:    "dconf",
+		Status:  statusWarn,
+		Detail:  "dconf not found in PATH",
+		Hint:    "Enable programs.dconf.enable = true; in your NixOS config for live GTK/gsettings updates",
+	}
+}
+
 // parsePacmanQ parses `pacman -Q` output ("<name> <version>") into a map.
 func parsePacmanQ(output string) map[string]string {
 	pkgs := map[string]string{}
@@ -732,6 +745,11 @@ func checkEnvironment(report *doctorReport) bool {
 			Status:  statusOK,
 			Detail:  fmt.Sprintf(detailFmt, distroName),
 		})
+		if report.IsNixOS {
+			if c := checkNixOSDconf(secEnv, exec.LookPath); c != nil {
+				report.Checks = append(report.Checks, *c)
+			}
+		}
 	}
 
 	if hasPacman {

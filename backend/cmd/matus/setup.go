@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 
 	"matus/internal/dots"
@@ -400,6 +401,9 @@ func printMissingOptionalDepsHint(pkgs, compIDs []string, isNixOS bool) {
 	fmt.Printf("  %s %s\n", ansiPaint("\033[33m", "•"), strings.Join(pkgs, ", "))
 	if isNixOS {
 		fmt.Printf("  %s %s\n", ansiPaint("\033[2m", "nixos:"), formatNixOSComponentsSnippet(compIDs))
+		if slices.Contains(compIDs, "matugen") {
+			fmt.Printf("  %s programs.dconf.enable = true; # required for live gsettings updates (apply-gtk.sh)\n", ansiPaint("\033[2m", "nixos:"))
+		}
 	} else {
 		fmt.Printf("  %s Install these packages using your distribution's package manager.\n", ansiPaint("\033[2m", "hint:"))
 	}

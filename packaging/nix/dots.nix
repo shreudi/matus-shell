@@ -20,11 +20,15 @@ rec {
     hypr = [];
 
     # matugen (python3 + materialyoucolor) is bundled in package.nix.
+    # For live gsettings updates on minimal NixOS (without GNOME), also enable
+    # programs.dconf.enable = true in your host config.
     matugen = [
       pkgs.adw-gtk3
       pkgs.papirus-folders
       pkgs.darkly
       pkgs.qtengine
+      pkgs.glib
+      pkgs.gsettings-desktop-schemas
     ];
 
     # Fontconfig is already handled by fonts/core.

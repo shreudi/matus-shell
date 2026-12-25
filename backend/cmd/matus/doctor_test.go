@@ -591,3 +591,32 @@ func TestFormatNixOSComponentsSnippet(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckNixOSDconf(t *testing.T) {
+	tests := []struct {
+		name    string
+		present bool
+		wantNil bool
+	}{
+		{name: "dconf present returns nil", present: true, wantNil: true},
+		{name: "dconf missing returns warning", present: false, wantNil: false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			lookPath := func(bin string) (string, error) {
+				if tc.present && bin == "dconf" {
+					return "/run/current-system/sw/bin/dconf", nil
+				}
+				return "", os.ErrNotExist
+			}
+			got := checkNixOSDconf("System & Environment", lookPath)
+			if tc.wantNil && got != nil {
+				t.Fatalf("checkNixOSDconf() = %+v; want nil", got)
+			}
+			if !tc.wantNil && (got == nil || got.Name != "dconf" || got.Status != statusWarn) {
+				t.Fatalf("checkNixOSDconf() = %+v; want dconf warn", got)
+			}
+		})
+	}
+}
