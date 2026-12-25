@@ -8,8 +8,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -34,7 +36,13 @@ import (
 	"matus/internal/weather"
 )
 
-var version = "1.0.0"
+var (
+	version       = "1.0.0"
+	installMethod = ""
+	commit        = ""
+)
+
+const matusShellRepoURL = "https://github.com/shreudi/matus-shell.git"
 
 func printDetachedStart(res *supervisor.RunResult) {
 	if res != nil && res.Detached {
@@ -140,21 +148,139 @@ func formatDotsVersion() string {
 	return formatDotsStatusLine(localRev, remoteRev)
 }
 
-func formatPackageInfo() string {
-	name, ver := detectMatusPackageInfo()
-	if name == "" {
+func isNixInstallWith(method, execPath string) bool {
+	if method == "nix" {
+		return true
+	}
+	if execPath == "" {
+		return false
+	}
+	resolved := execPath
+	if eval, err := filepath.EvalSymlinks(execPath); err == nil {
+		resolved = eval
+	}
+	return strings.HasPrefix(resolved, "/nix/store/")
+}
+
+func isNixInstall() bool {
+	exe, _ := os.Executable()
+	return isNixInstallWith(installMethod, exe)
+}
+
+func resolveLocalCommit(buildCommit string) string {
+	if buildCommit != "" {
+		return buildCommit
+	}
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return ""
+	}
+	var rev string
+	var modified bool
+	for _, s := range info.Settings {
+		switch s.Key {
+		case "vcs.revision":
+			rev = strings.TrimSpace(s.Value)
+		case "vcs.modified":
+			modified = s.Value == "true"
+		}
+	}
+	if rev == "" {
+		return ""
+	}
+	if modified {
+		return rev + "-dirty"
+	}
+	return rev
+}
+
+func displayShortCommit(rev string) string {
+	if rev == "" {
+		return ""
+	}
+	if strings.HasSuffix(rev, "-dirty") {
+		base := strings.TrimSuffix(rev, "-dirty")
+		return shortRev(base) + "-dirty"
+	}
+	return shortRev(rev)
+}
+
+func commitStatusSuffix(localCommit, remoteRev string) string {
+	if remoteRev == "" {
+		return ""
+	}
+	cleanLocal := strings.TrimSuffix(localCommit, "-dirty")
+	if cleanLocal == "" || cleanLocal == "unstable" {
+		return ""
+	}
+	localShort := shortRev(cleanLocal)
+	remoteShort := shortRev(remoteRev)
+	if localShort == remoteShort || strings.HasPrefix(remoteRev, cleanLocal) || strings.HasPrefix(cleanLocal, remoteRev) {
+		return " (up to date)"
+	}
+	return fmt.Sprintf(" (outdated, latest %s)", remoteShort)
+}
+
+func formatShellStatusLine(isNix bool, pkgName, pkgVer, buildVer, localCommit, remoteRev string) string {
+	suffix := commitStatusSuffix(localCommit, remoteRev)
+	if isNix {
+		rev := displayShortCommit(localCommit)
+		if rev == "" {
+			if buildVer != "" && buildVer != "unstable" {
+				rev = buildVer
+			} else {
+				rev = "unstable"
+			}
+		}
+		return fmt.Sprintf("matus-shell nix %s%s", rev, suffix)
+	}
+	if pkgName != "" {
+		if pkgVer != "" {
+			return fmt.Sprintf("matus-shell %s %s%s", pkgName, pkgVer, suffix)
+		}
+		return fmt.Sprintf("matus-shell %s%s", pkgName, suffix)
+	}
+	if localCommit == "" {
 		return "matus-shell source/local"
 	}
-	if ver != "" {
-		return fmt.Sprintf("matus-shell %s %s", name, ver)
+	return fmt.Sprintf("matus-shell source/local %s%s", displayShortCommit(localCommit), suffix)
+}
+
+func formatShellVersion() string {
+	isNix := isNixInstall()
+	var pkgName, pkgVer string
+	if !isNix {
+		pkgName, pkgVer = detectMatusPackageInfo()
 	}
-	return fmt.Sprintf("matus-shell %s", name)
+	localCommit := resolveLocalCommit(commit)
+	var remoteRev string
+	cleanLocal := strings.TrimSuffix(localCommit, "-dirty")
+	if cleanLocal != "" && cleanLocal != "unstable" {
+		remoteRev = dots.GitRemoteHeadRev("", matusShellRepoURL, 3*time.Second)
+	}
+	return formatShellStatusLine(isNix, pkgName, pkgVer, version, localCommit, remoteRev)
 }
 
 func printVersion() {
+	var (
+		shellLine string
+		dotsLine  string
+		wg        sync.WaitGroup
+	)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		shellLine = formatShellVersion()
+	}()
+	go func() {
+		defer wg.Done()
+		dotsLine = formatDotsVersion()
+	}()
+	wg.Wait()
+
 	fmt.Printf("matus %s\n", version)
-	fmt.Println(formatPackageInfo())
-	fmt.Println(formatDotsVersion())
+	fmt.Println(shellLine)
+	fmt.Println(dotsLine)
 	fmt.Println(depVersion("qs", "--version"))
 	fmt.Println(depVersion("hyprctl", "version"))
 	fmt.Println(depVersion("matugen", "--version"))

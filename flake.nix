@@ -77,6 +77,7 @@
       matusShellPkg = pkgs.callPackage ./packaging/nix/package.nix {
         src = ./.;
         version = self.shortRev or self.dirtyShortRev or "unstable";
+        commit = self.rev or self.dirtyRev or "";
         quickshell-wrapped = quickshellWrapped;
         m3shapes = m3shapesPkg;
         skwd-deck = skwdPkgs.skwd-deck;

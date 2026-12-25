@@ -369,3 +369,181 @@ func TestSetupAndUpdateHelpIncludeNoInstallDeps(t *testing.T) {
 		t.Errorf("updateHelp missing --no-install-deps:\n%s", updateHelp)
 	}
 }
+
+func TestIsNixInstallWith(t *testing.T) {
+	tests := []struct {
+		name     string
+		method   string
+		execPath string
+		want     bool
+	}{
+		{name: "ldflag nix", method: "nix", execPath: "/usr/bin/matus", want: true},
+		{name: "ldflag nix with empty path", method: "nix", execPath: "", want: true},
+		{name: "nix store path", method: "", execPath: "/nix/store/abc123-matus-shell/bin/matus", want: true},
+		{name: "non-nix path", method: "", execPath: "/usr/bin/matus", want: false},
+		{name: "empty method and path", method: "", execPath: "", want: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := isNixInstallWith(tc.method, tc.execPath); got != tc.want {
+				t.Errorf("isNixInstallWith(%q, %q) = %v; want %v", tc.method, tc.execPath, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestFormatShellStatusLine(t *testing.T) {
+	tests := []struct {
+		name        string
+		isNix       bool
+		pkgName     string
+		pkgVer      string
+		buildVer    string
+		localCommit string
+		remoteRev   string
+		want        string
+	}{
+		// Nix
+		{
+			name:        "nix up to date",
+			isNix:       true,
+			buildVer:    "1fc625a",
+			localCommit: "1fc625a987654321",
+			remoteRev:   "1fc625a987654321",
+			want:        "matus-shell nix 1fc625a (up to date)",
+		},
+		{
+			name:        "nix outdated",
+			isNix:       true,
+			buildVer:    "1fc625a",
+			localCommit: "1fc625a987654321",
+			remoteRev:   "9f8e7d6543210abc",
+			want:        "matus-shell nix 1fc625a (outdated, latest 9f8e7d6)",
+		},
+		{
+			name:        "nix offline",
+			isNix:       true,
+			buildVer:    "1fc625a",
+			localCommit: "1fc625a987654321",
+			remoteRev:   "",
+			want:        "matus-shell nix 1fc625a",
+		},
+		{
+			name:        "nix unstable no commit",
+			isNix:       true,
+			buildVer:    "unstable",
+			localCommit: "",
+			remoteRev:   "9f8e7d6543210abc",
+			want:        "matus-shell nix unstable",
+		},
+		{
+			name:        "nix dirty up to date",
+			isNix:       true,
+			buildVer:    "1fc625a-dirty",
+			localCommit: "1fc625a987654321-dirty",
+			remoteRev:   "1fc625a987654321",
+			want:        "matus-shell nix 1fc625a-dirty (up to date)",
+		},
+		{
+			name:        "nix dirty outdated",
+			isNix:       true,
+			buildVer:    "1fc625a-dirty",
+			localCommit: "1fc625a987654321-dirty",
+			remoteRev:   "9f8e7d6543210abc",
+			want:        "matus-shell nix 1fc625a-dirty (outdated, latest 9f8e7d6)",
+		},
+		// Arch
+		{
+			name:        "arch up to date",
+			isNix:       false,
+			pkgName:     "matus-shell-git",
+			pkgVer:      "r23.1fc625a-1",
+			localCommit: "1fc625a987654321",
+			remoteRev:   "1fc625a987654321",
+			want:        "matus-shell matus-shell-git r23.1fc625a-1 (up to date)",
+		},
+		{
+			name:        "arch outdated",
+			isNix:       false,
+			pkgName:     "matus-shell-git",
+			pkgVer:      "r23.1fc625a-1",
+			localCommit: "1fc625a987654321",
+			remoteRev:   "9f8e7d6543210abc",
+			want:        "matus-shell matus-shell-git r23.1fc625a-1 (outdated, latest 9f8e7d6)",
+		},
+		{
+			name:        "arch offline",
+			isNix:       false,
+			pkgName:     "matus-shell",
+			pkgVer:      "1.0.0-1",
+			localCommit: "1fc625a987654321",
+			remoteRev:   "",
+			want:        "matus-shell matus-shell 1.0.0-1",
+		},
+		{
+			name:        "arch no commit",
+			isNix:       false,
+			pkgName:     "matus-shell",
+			pkgVer:      "1.0.0-1",
+			localCommit: "",
+			remoteRev:   "9f8e7d6543210abc",
+			want:        "matus-shell matus-shell 1.0.0-1",
+		},
+		// Local / source
+		{
+			name:        "source up to date",
+			isNix:       false,
+			localCommit: "1fc625a987654321",
+			remoteRev:   "1fc625a987654321",
+			want:        "matus-shell source/local 1fc625a (up to date)",
+		},
+		{
+			name:        "source outdated",
+			isNix:       false,
+			localCommit: "1fc625a987654321",
+			remoteRev:   "9f8e7d6543210abc",
+			want:        "matus-shell source/local 1fc625a (outdated, latest 9f8e7d6)",
+		},
+		{
+			name:        "source dirty up to date",
+			isNix:       false,
+			localCommit: "1fc625a987654321-dirty",
+			remoteRev:   "1fc625a987654321",
+			want:        "matus-shell source/local 1fc625a-dirty (up to date)",
+		},
+		{
+			name:        "source offline",
+			isNix:       false,
+			localCommit: "1fc625a987654321",
+			remoteRev:   "",
+			want:        "matus-shell source/local 1fc625a",
+		},
+		{
+			name:        "source no vcs info",
+			isNix:       false,
+			localCommit: "",
+			remoteRev:   "9f8e7d6543210abc",
+			want:        "matus-shell source/local",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := formatShellStatusLine(tc.isNix, tc.pkgName, tc.pkgVer, tc.buildVer, tc.localCommit, tc.remoteRev)
+			if got != tc.want {
+				t.Errorf("formatShellStatusLine() = %q; want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestNonArchUpdateHint(t *testing.T) {
+	nixHint := nonArchUpdateHint(true)
+	if !strings.Contains(nixHint, "Nix install detected") || !strings.Contains(nixHint, "nix flake update matus-shell") {
+		t.Errorf("nonArchUpdateHint(true) = %q; want Nix-specific hint", nixHint)
+	}
+	otherHint := nonArchUpdateHint(false)
+	if !strings.Contains(otherHint, "Non-Arch system detected") || !strings.Contains(otherHint, "git pull && make build") {
+		t.Errorf("nonArchUpdateHint(false) = %q; want non-Arch hint", otherHint)
+	}
+}
