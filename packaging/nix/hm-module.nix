@@ -18,6 +18,14 @@
     pkgs.papirus-icon-theme
     pkgs.bibata-cursors
   ];
+
+  dotsLib = import ./dots.nix;
+  dotsPkgMap = dotsLib.packagesFor pkgs;
+  selectedDotsComponents = lib.unique (
+    lib.optionals cfg.dots.enable dotsLib.defaultComponents
+    ++ cfg.dots.components
+  );
+  dotfilePackages = lib.concatMap (id: dotsPkgMap.${id}) selectedDotsComponents;
 in {
   options.programs.matus-shell = {
     enable = lib.mkEnableOption "Matushell desktop shell";
@@ -41,6 +49,20 @@ in {
       description = "Install optional icon and cursor themes (Papirus and Bibata).";
     };
 
+    dots = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Install packages for all default dotfile components defined in dots/manifest.toml.";
+      };
+
+      components = lib.mkOption {
+        type = lib.types.listOf (lib.types.enum dotsLib.componentIds);
+        default = [];
+        description = "Install packages for specific dotfile components matching dots/manifest.toml component IDs.";
+      };
+    };
+
     systemd.enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -55,11 +77,13 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
-    home.packages =
+    home.packages = lib.unique (
       [cfg.package]
       ++ lib.optionals cfg.fonts.enable defaultFonts
       ++ lib.optionals cfg.themes.enable defaultThemes
-      ++ cfg.extraPackages;
+      ++ dotfilePackages
+      ++ cfg.extraPackages
+    );
 
     fonts.fontconfig.enable = lib.mkIf cfg.fonts.enable (lib.mkDefault true);
 
