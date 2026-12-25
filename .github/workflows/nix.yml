@@ -8,6 +8,7 @@ on:
       - packaging/nix/**
       - backend/**
       - quickshell/Shaders/**
+      - scripts/internal/smoke-test-nix.sh
       - .github/workflows/nix.yml
   pull_request:
     paths:
@@ -16,6 +17,7 @@ on:
       - packaging/nix/**
       - backend/**
       - quickshell/Shaders/**
+      - scripts/internal/smoke-test-nix.sh
       - .github/workflows/nix.yml
   workflow_dispatch:
 

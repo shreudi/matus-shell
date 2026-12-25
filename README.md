@@ -68,8 +68,10 @@ nix run github:shreudi/matus-shell
 
   programs.matus-shell = {
     enable = true;
-    fonts.enable = true;   # bundled fonts (GoogleSansFlex, TitanOne, LucidPoster)
-    themes.enable = true;  # icon/cursor/GTK themes
+    fonts.enable = true;    # bundled fonts
+    themes.enable = false;  # optional icon/cursor themes
+    systemd.enable = false; # start as a user service if you prefer that over hyprland exec
+    extraPackages = [];     # extra packages added to home.packages (e.g. skwd-deck-steamworks)
   };
 }
 ```
@@ -80,7 +82,10 @@ nix run github:shreudi/matus-shell
 {
   imports = [ inputs.matus-shell.nixosModules.default ];
 
-  programs.matus-shell.enable = true;
+  programs.matus-shell = {
+    enable = true;
+    fonts.enable = true;    # bundled fonts
+  };
 }
 ```
 

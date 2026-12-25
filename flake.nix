@@ -73,14 +73,14 @@
       m3shapesPkg = mkM3Shapes system;
       quickshellWrapped = mkQuickshellWrapped system;
       fontsPkg = mkFonts system;
-      skwdPkgs = skwd-wall.packages.${system} or {};
+      skwdPkgs = skwd-wall.packages.${system};
       matusShellPkg = pkgs.callPackage ./packaging/nix/package.nix {
         src = ./.;
         version = self.shortRev or self.dirtyShortRev or "unstable";
         quickshell-wrapped = quickshellWrapped;
         m3shapes = m3shapesPkg;
-        skwd-deck = skwdPkgs.skwd-deck or null;
-        skwd-paper = skwdPkgs.skwd-paper or null;
+        skwd-deck = skwdPkgs.skwd-deck;
+        skwd-paper = skwdPkgs.skwd-paper;
       };
     in {
       default = matusShellPkg;

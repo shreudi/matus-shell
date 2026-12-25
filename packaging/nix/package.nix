@@ -5,8 +5,8 @@
   qt6,
   quickshell-wrapped,
   m3shapes,
-  skwd-deck ? null,
-  skwd-paper ? null,
+  skwd-deck,
+  skwd-paper,
   hyprland,
   networkmanager,
   matugen,
@@ -40,21 +40,20 @@
     qt6.qtmultimedia
   ];
 
-  coreRuntimeDeps =
-    [
-      quickshell-wrapped
-      hyprland
-      networkmanager
-      matugen
-      wl-clipboard
-      libnotify
-      jq
-      git
-      xdg-utils
-      fontconfig
-    ]
-    ++ lib.optional (skwd-deck != null) skwd-deck
-    ++ lib.optional (skwd-paper != null) skwd-paper;
+  coreRuntimeDeps = [
+    quickshell-wrapped
+    hyprland
+    networkmanager
+    matugen
+    wl-clipboard
+    libnotify
+    jq
+    git
+    xdg-utils
+    fontconfig
+    skwd-deck
+    skwd-paper
+  ];
 
   # Optional feature CLI dependencies.
   # Following caelestia-shell/cli: compositor & CLI tools (hyprland,
@@ -101,8 +100,6 @@ in
     nativeBuildInputs = [
       makeWrapper
     ];
-
-    propagatedBuildInputs = runtimeDeps;
 
     postInstall = ''
       mkdir -p "$out/share/quickshell/matus"
