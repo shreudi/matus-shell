@@ -56,12 +56,13 @@ type archDepResult struct {
 }
 
 type archDep struct {
-	pkg      string
-	aliases  []string
-	bin      string
-	aur      bool
-	required bool
-	purpose  string
+	pkg        string
+	aliases    []string
+	bin        string
+	binAliases []string
+	aur        bool
+	required   bool
+	purpose    string
 }
 
 var coreArchDeps = []archDep{
@@ -88,7 +89,7 @@ var coreArchDeps = []archDep{
 	{pkg: "git", bin: "git", required: true, purpose: "matus-dots sync (setup/update)"},
 	{pkg: "fontconfig", bin: "fc-list", required: true, purpose: "font discovery and cache"},
 	{pkg: "skwd-deck-bin", aliases: []string{"skwd-deck", "skwd-deck-git"}, bin: "skwd-walld", aur: true, required: true, purpose: "delegated wallpaper daemon"},
-	{pkg: "skwd-paper-bin", aliases: []string{"skwd-paper", "skwd-paper-git"}, bin: "skwd-paper", aur: true, required: true, purpose: "skwd wallpaper renderer"},
+	{pkg: "skwd-paper-bin", aliases: []string{"skwd-paper", "skwd-paper-git"}, bin: "skwd-paper", binAliases: []string{"skwd-paper-v2"}, aur: true, required: true, purpose: "skwd wallpaper renderer"},
 }
 
 var featureArchDeps = []archDep{
@@ -379,6 +380,20 @@ func findQMLModule(module string, searchPaths []string) (string, bool) {
 	return "", false
 }
 
+func lookPathArchDepBin(dep archDep) (string, bool) {
+	if dep.bin != "" {
+		if path, err := exec.LookPath(dep.bin); err == nil {
+			return path, true
+		}
+	}
+	for _, alt := range dep.binAliases {
+		if path, err := exec.LookPath(alt); err == nil {
+			return path, true
+		}
+	}
+	return "", false
+}
+
 func checkArchDep(section string, dep archDep, installed map[string]string, hasPacman bool, qmlPaths []string) archDepResult {
 	if hasPacman {
 		if matched, ver, ok := matchArchPackage(installed, dep); ok {
@@ -386,8 +401,8 @@ func checkArchDep(section string, dep archDep, installed map[string]string, hasP
 			if matched != dep.pkg {
 				detail = fmt.Sprintf("%s (%s)", ver, matched)
 			}
-			if dep.bin != "" {
-				if _, err := exec.LookPath(dep.bin); err != nil {
+			if dep.bin != "" || len(dep.binAliases) > 0 {
+				if _, ok := lookPathArchDepBin(dep); !ok {
 					return archDepResult{
 						check: doctorCheck{
 							Section: section,
@@ -447,11 +462,11 @@ func checkArchDep(section string, dep archDep, installed map[string]string, hasP
 	}
 
 	if !hasPacman {
-		if dep.bin == "" {
+		if dep.bin == "" && len(dep.binAliases) == 0 {
 			// Arch-only library/meta package without a binary check; skip cleanly on non-Arch.
 			return archDepResult{skipped: true}
 		}
-		if path, err := exec.LookPath(dep.bin); err == nil {
+		if path, ok := lookPathArchDepBin(dep); ok {
 			return archDepResult{
 				check: doctorCheck{
 					Section: section,

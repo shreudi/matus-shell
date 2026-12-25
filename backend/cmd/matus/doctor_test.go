@@ -480,3 +480,46 @@ func TestFormatDoctorDistroLabel(t *testing.T) {
 		})
 	}
 }
+
+func TestLookPathArchDepBin(t *testing.T) {
+	writeExec := func(dir, name string) string {
+		t.Helper()
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte("#!/bin/sh\n"), 0755); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+
+	dep := archDep{pkg: "skwd-paper-bin", bin: "skwd-paper", binAliases: []string{"skwd-paper-v2"}}
+
+	tests := []struct {
+		name    string
+		present []string
+		wantBin string
+		wantOK  bool
+	}{
+		{name: "primary binary present", present: []string{"skwd-paper"}, wantBin: "skwd-paper", wantOK: true},
+		{name: "alias binary present", present: []string{"skwd-paper-v2"}, wantBin: "skwd-paper-v2", wantOK: true},
+		{name: "both present prefers primary", present: []string{"skwd-paper-v2", "skwd-paper"}, wantBin: "skwd-paper", wantOK: true},
+		{name: "neither present", present: nil, wantOK: false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			for _, name := range tc.present {
+				writeExec(dir, name)
+			}
+			t.Setenv("PATH", dir)
+
+			gotPath, gotOK := lookPathArchDepBin(dep)
+			if gotOK != tc.wantOK {
+				t.Fatalf("lookPathArchDepBin() ok = %v; want %v (path=%q)", gotOK, tc.wantOK, gotPath)
+			}
+			if tc.wantOK && filepath.Base(gotPath) != tc.wantBin {
+				t.Errorf("lookPathArchDepBin() base = %q; want %q", filepath.Base(gotPath), tc.wantBin)
+			}
+		})
+	}
+}
