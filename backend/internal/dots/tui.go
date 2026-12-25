@@ -935,7 +935,7 @@ func RunUpdateTUI(opts UpdateTUIOptions) (UpdatePlan, bool, error) {
 		if opts.PackageName != "" {
 			helperDetail = fmt.Sprintf("via %s -Syu %s", opts.AURHelper, opts.PackageName)
 		} else {
-			helperDetail = fmt.Sprintf("via %s -Syu (no matus-shell pkg installed)", opts.AURHelper)
+			helperDetail = fmt.Sprintf("via %s -Syu", opts.AURHelper)
 		}
 		helperBadge = styleOKBadge.Render("[" + opts.AURHelper + "]")
 	}
