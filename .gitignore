@@ -52,3 +52,6 @@ packaging/pkg/
 packaging/matus-dots/
 packaging/matus-shell-git/
 packaging/*.pkg.tar.*
+
+# nix build
+result

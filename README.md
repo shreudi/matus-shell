@@ -10,7 +10,7 @@
   <a href="https://aur.archlinux.org/packages/matus-shell-git"><img alt="AUR Version" src="https://img.shields.io/aur/version/matus-shell-git?color=brightgreen&label=" align="right"></a>
 </h4>
 
-<details open>
+<details>
 <summary>Click to expand</summary>
 
 <p>
@@ -26,6 +26,75 @@ Installs:
 - `/usr/bin/matus`: Go backend daemon and CLI
 - `/etc/xdg/quickshell/matus/`: Quickshell QML shell and compiled shaders (`qs -c matus`)
 - `/usr/share/fonts/matus/`: bundled `GoogleSansFlex`, `TitanOne`, and `LucidPoster` fonts
+
+</p>
+
+</details>
+
+<h4>
+  <sub><img src="https://cdn.simpleicons.org/nixos/white" height="20" width="20"></sub>
+  NixOS (Flakes)
+</h4>
+
+<details>
+<summary>Click to expand</summary>
+
+<p>
+
+### Try it directly
+
+```bash
+nix run github:shreudi/matus-shell
+```
+
+### Add as a flake input
+
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    matus-shell.url = "github:shreudi/matus-shell";
+    # Optional: share your nixpkgs pin
+    # matus-shell.inputs.nixpkgs.follows = "nixpkgs";
+  };
+}
+```
+
+### Home Manager module
+
+```nix
+{
+  imports = [ inputs.matus-shell.homeManagerModules.default ];
+
+  programs.matus-shell = {
+    enable = true;
+    fonts.enable = true;    # bundled fonts
+    themes.enable = false;  # optional icon/cursor themes
+    systemd.enable = false; # start as a user service if you prefer that over hyprland exec
+    extraPackages = [];     # extra packages added to home.packages (e.g. skwd-deck-steamworks)
+  };
+}
+```
+
+### NixOS module
+
+```nix
+{
+  imports = [ inputs.matus-shell.nixosModules.default ];
+
+  programs.matus-shell = {
+    enable = true;
+    fonts.enable = true;    # bundled fonts
+  };
+}
+```
+
+> **System prerequisites:** Make sure Hyprland, PipeWire, NetworkManager, Polkit, and XDG desktop portals (`xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`) are enabled. Add your user to the `input` group for keyboard/input features, and enable `gpu-screen-recorder` if you want screen recording with its setuid wrapper:
+>
+> ```nix
+> users.users.<name>.extraGroups = [ "input" ];
+> programs.gpu-screen-recorder.enable = true;
+> ```
 
 </p>
 

@@ -1,0 +1,77 @@
+name: Update Nix vendorHash
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "backend/go.mod"
+      - "backend/go.sum"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nix-vendor-hash-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  update-vendor-hash:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - uses: DeterminateSystems/nix-installer-action@v23
+      - uses: DeterminateSystems/magic-nix-cache-action@v15
+
+      - name: Compute Go vendorHash
+        id: hash
+        run: |
+          set -euo pipefail
+          bak="$(mktemp)"
+          cp packaging/nix/package.nix "$bak"
+          restore() {
+            if [ -f "$bak" ]; then
+              mv "$bak" packaging/nix/package.nix
+            fi
+          }
+          trap restore EXIT
+
+          sed -i -E 's|vendorHash = "[^"]*";|vendorHash = lib.fakeHash;|' packaging/nix/package.nix
+
+          set +e
+          output="$(nix build .#default.goModules --no-link 2>&1)"
+          status=$?
+          set -e
+
+          echo "$output"
+          if [ "$status" -eq 0 ]; then
+            echo "Error: expected hash mismatch with lib.fakeHash, but build succeeded" >&2
+            exit 1
+          fi
+
+          new_hash="$(printf '%s\n' "$output" | sed -nE 's/.*got:[[:space:]]*(sha256-[A-Za-z0-9+/=]+).*/\1/p' | head -n1)"
+          if [ -z "$new_hash" ]; then
+            echo "Error: could not extract got: sha256-... hash from nix build output" >&2
+            exit 1
+          fi
+
+          restore
+          trap - EXIT
+          sed -i -E "s|vendorHash = \"[^\"]*\";|vendorHash = \"${new_hash}\";|" packaging/nix/package.nix
+          echo "hash=${new_hash}" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push if changed
+        run: |
+          if git diff --quiet packaging/nix/package.nix; then
+            echo "vendorHash is already up to date (${{ steps.hash.outputs.hash }})."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packaging/nix/package.nix
+          git commit -m "chore(nix): update Go vendorHash"
+          git push

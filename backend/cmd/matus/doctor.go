@@ -37,6 +37,7 @@ type doctorCheck struct {
 type doctorReport struct {
 	Distro          string        `json:"distro"`
 	IsArch          bool          `json:"is_arch"`
+	IsNixOS         bool          `json:"is_nixos,omitempty"`
 	HasPacman       bool          `json:"-"`
 	AURHelper       string        `json:"aur_helper,omitempty"`
 	Checks          []doctorCheck `json:"checks"`
@@ -55,12 +56,13 @@ type archDepResult struct {
 }
 
 type archDep struct {
-	pkg      string
-	aliases  []string
-	bin      string
-	aur      bool
-	required bool
-	purpose  string
+	pkg        string
+	aliases    []string
+	bin        string
+	binAliases []string
+	aur        bool
+	required   bool
+	purpose    string
 }
 
 var coreArchDeps = []archDep{
@@ -86,11 +88,11 @@ var coreArchDeps = []archDep{
 	{pkg: "jq", bin: "jq", required: true, purpose: "JSON CLI utility"},
 	{pkg: "git", bin: "git", required: true, purpose: "matus-dots sync (setup/update)"},
 	{pkg: "fontconfig", bin: "fc-list", required: true, purpose: "font discovery and cache"},
+	{pkg: "skwd-deck-bin", aliases: []string{"skwd-deck", "skwd-deck-git"}, bin: "skwd-walld", aur: true, required: true, purpose: "delegated wallpaper daemon"},
+	{pkg: "skwd-paper-bin", aliases: []string{"skwd-paper", "skwd-paper-git"}, bin: "skwd-paper", binAliases: []string{"skwd-paper-v2"}, aur: true, required: true, purpose: "skwd wallpaper renderer"},
 }
 
 var featureArchDeps = []archDep{
-	{pkg: "skwd-deck-bin", aliases: []string{"skwd-deck", "skwd-deck-git"}, bin: "skwd-walld", aur: true, purpose: "delegated wallpaper daemon"},
-	{pkg: "skwd-paper-bin", aliases: []string{"skwd-paper", "skwd-paper-git"}, aur: true, purpose: "skwd wallpaper renderer"},
 	{pkg: "skwd-deck-steamworks-bin", aliases: []string{"skwd-deck-steamworks"}, aur: true, purpose: "Wallpaper Engine integration"},
 	{pkg: "cava", bin: "cava", purpose: "audio visualizer"},
 	{pkg: "cliphist", bin: "cliphist", purpose: "clipboard history"},
@@ -243,6 +245,10 @@ func isArchDistro(osRel map[string]string) bool {
 	return false
 }
 
+func isNixOSDistro(osRel map[string]string) bool {
+	return strings.ToLower(osRel["ID"]) == "nixos"
+}
+
 // parsePacmanQ parses `pacman -Q` output ("<name> <version>") into a map.
 func parsePacmanQ(output string) map[string]string {
 	pkgs := map[string]string{}
@@ -374,6 +380,20 @@ func findQMLModule(module string, searchPaths []string) (string, bool) {
 	return "", false
 }
 
+func lookPathArchDepBin(dep archDep) (string, bool) {
+	if dep.bin != "" {
+		if path, err := exec.LookPath(dep.bin); err == nil {
+			return path, true
+		}
+	}
+	for _, alt := range dep.binAliases {
+		if path, err := exec.LookPath(alt); err == nil {
+			return path, true
+		}
+	}
+	return "", false
+}
+
 func checkArchDep(section string, dep archDep, installed map[string]string, hasPacman bool, qmlPaths []string) archDepResult {
 	if hasPacman {
 		if matched, ver, ok := matchArchPackage(installed, dep); ok {
@@ -381,8 +401,8 @@ func checkArchDep(section string, dep archDep, installed map[string]string, hasP
 			if matched != dep.pkg {
 				detail = fmt.Sprintf("%s (%s)", ver, matched)
 			}
-			if dep.bin != "" {
-				if _, err := exec.LookPath(dep.bin); err != nil {
+			if dep.bin != "" || len(dep.binAliases) > 0 {
+				if _, ok := lookPathArchDepBin(dep); !ok {
 					return archDepResult{
 						check: doctorCheck{
 							Section: section,
@@ -442,11 +462,11 @@ func checkArchDep(section string, dep archDep, installed map[string]string, hasP
 	}
 
 	if !hasPacman {
-		if dep.bin == "" {
+		if dep.bin == "" && len(dep.binAliases) == 0 {
 			// Arch-only library/meta package without a binary check; skip cleanly on non-Arch.
 			return archDepResult{skipped: true}
 		}
-		if path, err := exec.LookPath(dep.bin); err == nil {
+		if path, ok := lookPathArchDepBin(dep); ok {
 			return archDepResult{
 				check: doctorCheck{
 					Section: section,
@@ -569,6 +589,7 @@ func checkEnvironment(report *doctorReport) bool {
 			report.Distro = osRel["ID"]
 		}
 		report.IsArch = isArchDistro(osRel)
+		report.IsNixOS = isNixOSDistro(osRel)
 	}
 
 	_, pacmanErr := exec.LookPath("pacman")
@@ -591,14 +612,20 @@ func checkEnvironment(report *doctorReport) bool {
 		})
 	} else {
 		distroName := report.Distro
-		if distroName == "" {
+		detailFmt := "%s (non-Arch / manual install mode — pacman not found)"
+		if report.IsNixOS {
+			if distroName == "" {
+				distroName = "NixOS"
+			}
+			detailFmt = "%s (NixOS — checking PATH, QML modules, fonts, and shaders)"
+		} else if distroName == "" {
 			distroName = "unknown"
 		}
 		report.Checks = append(report.Checks, doctorCheck{
 			Section: secEnv,
 			Name:    "distro",
 			Status:  statusOK,
-			Detail:  fmt.Sprintf("%s (non-Arch / manual install mode — pacman not found)", distroName),
+			Detail:  fmt.Sprintf(detailFmt, distroName),
 		})
 	}
 
@@ -816,6 +843,15 @@ func checkRuntime(section string) []doctorCheck {
 }
 
 func resolveShellQMLPath(target []string) string {
+	if envDir := strings.TrimSpace(os.Getenv("MATUS_SHELL_DIR")); envDir != "" {
+		shellPath := envDir
+		if !strings.HasSuffix(shellPath, ".qml") {
+			shellPath = filepath.Join(shellPath, "shell.qml")
+		}
+		if _, err := os.Stat(shellPath); err == nil {
+			return shellPath
+		}
+	}
 	if len(target) != 2 {
 		return ""
 	}
@@ -892,6 +928,9 @@ func formatDoctorDistroLabel(report doctorReport) string {
 	}
 	if report.Distro != "" {
 		return report.Distro
+	}
+	if report.IsNixOS {
+		return "NixOS"
 	}
 	return "non-Arch"
 }
