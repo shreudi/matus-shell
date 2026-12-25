@@ -68,12 +68,6 @@ in {
       default = false;
       description = "Enable a systemd user service running `matus run` bound to hyprland-session.target.";
     };
-
-    extraPackages = lib.mkOption {
-      type = lib.types.listOf lib.types.package;
-      default = [];
-      description = "Extra packages to install alongside matus-shell (e.g., skwd-deck-steamworks or optional theming tools).";
-    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -82,7 +76,6 @@ in {
       ++ lib.optionals cfg.fonts.enable defaultFonts
       ++ lib.optionals cfg.themes.enable defaultThemes
       ++ dotfilePackages
-      ++ cfg.extraPackages
     );
 
     fonts.fontconfig.enable = lib.mkIf cfg.fonts.enable (lib.mkDefault true);
