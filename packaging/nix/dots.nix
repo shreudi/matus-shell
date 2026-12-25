@@ -53,7 +53,7 @@ rec {
     ];
 
     thunar = [
-      pkgs.xfce.thunar
+      pkgs.thunar
     ];
   };
 }
