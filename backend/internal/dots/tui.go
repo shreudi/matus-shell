@@ -624,7 +624,7 @@ func (m setupModel) View() string {
 		content := styleBrand.Render("Missing Packages") + "\n" +
 			styleWarnBadge.Render(fmt.Sprintf("%d missing optional package(s)", len(missing))) + "\n\n" +
 			strings.Join(lines, "\n") + "\n\n" +
-			styleInfoBadge.Render("ℹ "+note)
+			styleInfoBadge.Render(note)
 		b.WriteString("\n" + styleCard.Width(w).Render(content) + "\n")
 		b.WriteString("\n  " + renderKeyHints([][2]string{
 			{"enter", "apply"},
