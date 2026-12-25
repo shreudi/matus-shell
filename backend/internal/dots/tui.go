@@ -3,6 +3,7 @@ package dots
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"strings"
 	"sync"
 	"time"
@@ -325,6 +326,7 @@ type setupStage int
 const (
 	stageSelect setupStage = iota
 	stageConfirm
+	stageMissingDeps
 )
 
 type setupModel struct {
@@ -334,12 +336,39 @@ type setupModel struct {
 	selected    map[string]bool
 	changed     map[string]bool
 	missingDeps map[string][]string
+	hasPacman   bool
+	aurHelper   string
+	isNixOS     bool
 	cursor      int
 	stage       setupStage
 	width       int
 	height      int
 	confirmed   bool
 	cancelled   bool
+}
+
+func detectSetupEnv() (hasPacman bool, aurHelper string, isNixOS bool) {
+	if _, err := exec.LookPath("pacman"); err == nil {
+		hasPacman = true
+		for _, helper := range []string{"paru", "yay"} {
+			if _, err := exec.LookPath(helper); err == nil {
+				aurHelper = helper
+				break
+			}
+		}
+	}
+	if data, err := os.ReadFile("/etc/os-release"); err == nil {
+		for _, line := range strings.Split(string(data), "\n") {
+			line = strings.TrimSpace(line)
+			if k, v, ok := strings.Cut(line, "="); ok && k == "ID" {
+				if strings.ToLower(strings.Trim(v, `"'`)) == "nixos" {
+					isNixOS = true
+				}
+				break
+			}
+		}
+	}
+	return hasPacman, aurHelper, isNixOS
 }
 
 // RunSetupTUI launches an interactive Bubble Tea checklist for selecting dotfile
@@ -354,6 +383,7 @@ func RunSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed
 		}
 	}
 	missing := CheckManifestOptionalDeps(m.Components)
+	hasPacman, aurHelper, isNixOS := detectSetupEnv()
 	model := setupModel{
 		title:       title,
 		dotsDir:     dotsDir,
@@ -361,6 +391,9 @@ func RunSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed
 		selected:    sel,
 		changed:     changed,
 		missingDeps: missing,
+		hasPacman:   hasPacman,
+		aurHelper:   aurHelper,
+		isNixOS:     isNixOS,
 		width:       defaultTUIWidth,
 	}
 
@@ -396,7 +429,7 @@ func (m setupModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.cancelled = true
 			return m, tea.Quit
 		case "esc":
-			if m.stage == stageConfirm {
+			if m.stage == stageConfirm || m.stage == stageMissingDeps {
 				m.stage = stageSelect
 				return m, nil
 			}
@@ -404,7 +437,8 @@ func (m setupModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 		}
 
-		if m.stage == stageSelect {
+		switch m.stage {
+		case stageSelect:
 			switch msg.String() {
 			case "up", "k":
 				if m.cursor > 0 {
@@ -433,17 +467,39 @@ func (m setupModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case "enter":
 				m.stage = stageConfirm
 			}
-		} else {
+		case stageConfirm:
+			switch msg.String() {
+			case "y", "enter":
+				if len(MissingDepOwnersFromMap(m.selectedComponents(), m.missingDeps)) > 0 {
+					m.stage = stageMissingDeps
+					return m, nil
+				}
+				m.confirmed = true
+				return m, tea.Quit
+			case "n", "backspace":
+				m.stage = stageSelect
+			}
+		case stageMissingDeps:
 			switch msg.String() {
 			case "y", "enter":
 				m.confirmed = true
 				return m, tea.Quit
-			case "n":
+			case "n", "backspace":
 				m.stage = stageSelect
 			}
 		}
 	}
 	return m, nil
+}
+
+func (m setupModel) selectedComponents() []Component {
+	var chosen []Component
+	for _, c := range m.components {
+		if m.selected[c.ID] {
+			chosen = append(chosen, c)
+		}
+	}
+	return chosen
 }
 
 func (m *setupModel) toggleCurrent() {
@@ -558,6 +614,40 @@ func (m setupModel) View() string {
 			{"a", "defaults"},
 			{"n", "none"},
 			{"enter", "preview"},
+			{"q", "quit"},
+		}) + "\n")
+		return b.String()
+	}
+
+	if m.stage == stageMissingDeps {
+		missing := MissingDepOwnersFromMap(m.selectedComponents(), m.missingDeps)
+		lines := make([]string, 0, len(missing))
+		for _, info := range missing {
+			lines = append(lines, fmt.Sprintf("%s %s  %s",
+				styleWarn.Render("•"),
+				styleActiveRow.Render(info.Package),
+				styleMuted.Render("(needed by: "+strings.Join(info.ComponentNames, ", ")+")"),
+			))
+		}
+		var note string
+		switch {
+		case m.hasPacman && m.aurHelper != "":
+			note = fmt.Sprintf("Press Enter to apply dotfiles and automatically install these packages via %s -S --needed.", m.aurHelper)
+		case m.isNixOS:
+			note = "Press Enter to apply dotfiles. On NixOS, install these packages via Nix (programs.matus-shell.dots.components = [ ... ];)."
+		case m.hasPacman:
+			note = "Press Enter to apply dotfiles. No AUR helper found — install these packages manually via <paru|yay> -S --needed."
+		default:
+			note = "Press Enter to apply dotfiles, then install these packages manually via your distro's package manager."
+		}
+		content := styleBrand.Render("Missing Packages") + "\n" +
+			styleWarnBadge.Render(fmt.Sprintf("%d missing optional package(s)", len(missing))) + "\n\n" +
+			strings.Join(lines, "\n") + "\n\n" +
+			styleInfoBadge.Render("ℹ "+note)
+		b.WriteString("\n" + styleCard.Width(w).Render(content) + "\n")
+		b.WriteString("\n  " + renderKeyHints([][2]string{
+			{"enter", "apply"},
+			{"esc/backspace", "back"},
 			{"q", "quit"},
 		}) + "\n")
 		return b.String()
