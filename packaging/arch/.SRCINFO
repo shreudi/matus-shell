@@ -1,6 +1,6 @@
 pkgbase = matus-shell-git
 	pkgdesc = Material 3 Expressive Quickshell desktop shell for Hyprland (git)
-	pkgver = r23.1fc625a
+	pkgver = r61.5c265e0
 	pkgrel = 1
 	url = https://github.com/shreudi/matus-shell
 	install = matus-shell.install
