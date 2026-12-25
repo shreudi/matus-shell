@@ -16,12 +16,18 @@ in {
       defaultText = lib.literalExpression "inputs.matus-shell.packages.\${system}.default";
       description = "The matus-shell package to install.";
     };
+
+    fonts.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Install bundled fonts along with Material Symbols, JetBrains Mono Nerd Font, and Noto Color Emoji.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [cfg.package];
 
-    fonts.packages = [
+    fonts.packages = lib.mkIf cfg.fonts.enable [
       self.packages.${system}.fonts
       pkgs.material-symbols
       pkgs.nerd-fonts.jetbrains-mono
