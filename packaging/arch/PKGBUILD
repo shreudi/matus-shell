@@ -101,7 +101,7 @@ build() {
   export CGO_ENABLED=0
   go -C backend build \
     -trimpath \
-    -ldflags="-s -w -X main.version=${pkgver}" \
+    -ldflags="-s -w -X main.version=${pkgver} -X main.commit=$(git rev-parse HEAD)" \
     -o bin/matus ./cmd/matus
 }
 

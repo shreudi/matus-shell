@@ -196,6 +196,13 @@ func buildUpdatePlan(hasPacman, skipPkg, daemonRunning bool, helper, wantDots st
 	}
 }
 
+func nonArchUpdateHint(isNix bool) string {
+	if isNix {
+		return "Nix install detected: skipping package update (run 'nix flake update matus-shell' and rebuild to update matus-shell)."
+	}
+	return "Non-Arch system detected: skipping package update (run 'git pull && make build' in your clone to update matus-shell)."
+}
+
 func handleUpdate(args []string) {
 	var (
 		helper        string
@@ -245,7 +252,7 @@ func handleUpdate(args []string) {
 	if !hasPacman && !skipPkg {
 		fmt.Printf("%s %s\n",
 			ansiPaint("\033[36m", "◆"),
-			"Non-Arch system detected: skipping package update (run 'git pull && make build' in your clone to update matus-shell).",
+			nonArchUpdateHint(isNixInstall()),
 		)
 	}
 

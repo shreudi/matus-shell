@@ -33,6 +33,7 @@
   pciutils,
   src ? ../..,
   version ? "unstable",
+  commit ? "",
   withFeatures ? true,
 }: let
   qmlPaths = lib.makeSearchPath "lib/qt-6/qml" [
@@ -95,6 +96,8 @@ in
       "-s"
       "-w"
       "-X main.version=${version}"
+      "-X main.installMethod=nix"
+      "-X main.commit=${commit}"
     ];
 
     nativeBuildInputs = [
