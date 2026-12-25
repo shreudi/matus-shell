@@ -325,6 +325,7 @@ type setupStage int
 const (
 	stageSelect setupStage = iota
 	stageConfirm
+	stageMissingDeps
 )
 
 type setupModel struct {
@@ -334,6 +335,9 @@ type setupModel struct {
 	selected    map[string]bool
 	changed     map[string]bool
 	missingDeps map[string][]string
+	hasPacman   bool
+	aurHelper   string
+	isNixOS     bool
 	cursor      int
 	stage       setupStage
 	width       int
@@ -342,9 +346,16 @@ type setupModel struct {
 	cancelled   bool
 }
 
+// SetupEnv carries host package-manager and distro info for the setup TUI.
+type SetupEnv struct {
+	HasPacman bool
+	AURHelper string
+	IsNixOS   bool
+}
+
 // RunSetupTUI launches an interactive Bubble Tea checklist for selecting dotfile
 // components and previewing conflicts before applying.
-func RunSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed map[string]bool, title string) ([]Component, bool, error) {
+func RunSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed map[string]bool, title string, env SetupEnv) ([]Component, bool, error) {
 	sel := make(map[string]bool, len(m.Components))
 	for _, c := range m.Components {
 		if preselect != nil {
@@ -361,6 +372,9 @@ func RunSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed
 		selected:    sel,
 		changed:     changed,
 		missingDeps: missing,
+		hasPacman:   env.HasPacman,
+		aurHelper:   env.AURHelper,
+		isNixOS:     env.IsNixOS,
 		width:       defaultTUIWidth,
 	}
 
@@ -396,7 +410,7 @@ func (m setupModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.cancelled = true
 			return m, tea.Quit
 		case "esc":
-			if m.stage == stageConfirm {
+			if m.stage == stageConfirm || m.stage == stageMissingDeps {
 				m.stage = stageSelect
 				return m, nil
 			}
@@ -404,7 +418,8 @@ func (m setupModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 		}
 
-		if m.stage == stageSelect {
+		switch m.stage {
+		case stageSelect:
 			switch msg.String() {
 			case "up", "k":
 				if m.cursor > 0 {
@@ -423,8 +438,16 @@ func (m setupModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case " ":
 				m.toggleCurrent()
 			case "a":
+				seenGroup := make(map[string]bool)
 				for _, c := range m.components {
-					m.selected[c.ID] = c.Default
+					if c.MutexGroup != "" {
+						if seenGroup[c.MutexGroup] {
+							m.selected[c.ID] = false
+							continue
+						}
+						seenGroup[c.MutexGroup] = true
+					}
+					m.selected[c.ID] = true
 				}
 			case "n":
 				for _, c := range m.components {
@@ -433,17 +456,35 @@ func (m setupModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case "enter":
 				m.stage = stageConfirm
 			}
-		} else {
+		case stageConfirm:
 			switch msg.String() {
-			case "y", "enter":
+			case "enter":
+				if len(MissingDepOwnersFromMap(m.selectedComponents(), m.missingDeps)) > 0 {
+					m.stage = stageMissingDeps
+					return m, nil
+				}
 				m.confirmed = true
 				return m, tea.Quit
-			case "n":
-				m.stage = stageSelect
+			}
+		case stageMissingDeps:
+			switch msg.String() {
+			case "enter":
+				m.confirmed = true
+				return m, tea.Quit
 			}
 		}
 	}
 	return m, nil
+}
+
+func (m setupModel) selectedComponents() []Component {
+	var chosen []Component
+	for _, c := range m.components {
+		if m.selected[c.ID] {
+			chosen = append(chosen, c)
+		}
+	}
+	return chosen
 }
 
 func (m *setupModel) toggleCurrent() {
@@ -555,9 +596,43 @@ func (m setupModel) View() string {
 		b.WriteString("\n  " + renderKeyHints([][2]string{
 			{"↑/↓", "move"},
 			{"space", "toggle"},
-			{"a", "defaults"},
+			{"a", "all"},
 			{"n", "none"},
 			{"enter", "preview"},
+			{"q", "quit"},
+		}) + "\n")
+		return b.String()
+	}
+
+	if m.stage == stageMissingDeps {
+		missing := MissingDepOwnersFromMap(m.selectedComponents(), m.missingDeps)
+		lines := make([]string, 0, len(missing))
+		for _, info := range missing {
+			lines = append(lines, fmt.Sprintf("%s %s  %s",
+				styleWarn.Render("•"),
+				styleActiveRow.Render(info.Package),
+				styleMuted.Render("(needed by: "+strings.Join(info.ComponentNames, ", ")+")"),
+			))
+		}
+		var note string
+		switch {
+		case m.hasPacman && m.aurHelper != "":
+			note = fmt.Sprintf("Will auto-install via %s -S --needed after applying dotfiles.", m.aurHelper)
+		case m.isNixOS:
+			note = "On NixOS, add these via programs.matus-shell.dots.components = [ ... ];"
+		case m.hasPacman:
+			note = "No AUR helper found — install manually via <paru|yay> -S --needed."
+		default:
+			note = "Install these manually via your distro's package manager."
+		}
+		content := styleBrand.Render("Missing Packages") + "\n" +
+			styleWarnBadge.Render(fmt.Sprintf("%d missing optional package(s)", len(missing))) + "\n\n" +
+			strings.Join(lines, "\n") + "\n\n" +
+			styleInfoBadge.Render(note)
+		b.WriteString("\n" + styleCard.Width(w).Render(content) + "\n")
+		b.WriteString("\n  " + renderKeyHints([][2]string{
+			{"enter", "apply"},
+			{"esc", "back"},
 			{"q", "quit"},
 		}) + "\n")
 		return b.String()
@@ -624,14 +699,14 @@ func (m setupModel) View() string {
 			summary + "\n\n" +
 			strings.Join(lines, "\n")
 		if hasHypr {
-			content += "\n\n" + styleInfoBadge.Render("ℹ Hyprland will reload once after all components finish installing.")
+			content += "\n\n" + styleInfoBadge.Render("Hyprland will reload once after all components finish installing.")
 		}
 		b.WriteString(styleCard.Width(w).Render(content) + "\n")
 	}
 
 	b.WriteString("\n  " + renderKeyHints([][2]string{
-		{"y/enter", "apply"},
-		{"n/esc", "back"},
+		{"enter", "apply"},
+		{"esc", "back"},
 		{"q", "quit"},
 	}) + "\n")
 	return b.String()
@@ -864,7 +939,7 @@ func RunUpdateTUI(opts UpdateTUIOptions) (UpdatePlan, bool, error) {
 		if opts.PackageName != "" {
 			helperDetail = fmt.Sprintf("via %s -Syu %s", opts.AURHelper, opts.PackageName)
 		} else {
-			helperDetail = fmt.Sprintf("via %s -Syu (no matus-shell pkg installed)", opts.AURHelper)
+			helperDetail = fmt.Sprintf("via %s -Syu", opts.AURHelper)
 		}
 		helperBadge = styleOKBadge.Render("[" + opts.AURHelper + "]")
 	}
@@ -923,7 +998,7 @@ func (m updateModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.items[m.cursor].enabled {
 				m.items[m.cursor].checked = !m.items[m.cursor].checked
 			}
-		case "enter", "y":
+		case "enter":
 			m.confirmed = true
 			return m, tea.Quit
 		}

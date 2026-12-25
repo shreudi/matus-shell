@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	tea "github.com/charmbracelet/bubbletea"
 )
 
 func TestLoadManifest(t *testing.T) {
@@ -982,3 +984,201 @@ func TestOptionalDepsWithMap(t *testing.T) {
 		}
 	})
 }
+
+func TestMergeStateIDs(t *testing.T) {
+	tests := []struct {
+		name     string
+		existing []string
+		added    []string
+		want     []string
+	}{
+		{
+			name:     "partial run preserves existing IDs",
+			existing: []string{"hypr", "fish"},
+			added:    []string{"kitty"},
+			want:     []string{"hypr", "fish", "kitty"},
+		},
+		{
+			name:     "deduplicates while preserving first-seen order",
+			existing: []string{"hypr", "kitty", "hypr"},
+			added:    []string{"kitty", "matugen", ""},
+			want:     []string{"hypr", "kitty", "matugen"},
+		},
+		{
+			name:     "empty existing returns added",
+			existing: nil,
+			added:    []string{"hypr", "fish"},
+			want:     []string{"hypr", "fish"},
+		},
+		{
+			name:     "both empty returns empty slice",
+			existing: nil,
+			added:    nil,
+			want:     []string{},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := MergeStateIDs(tc.existing, tc.added)
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("MergeStateIDs(%v, %v) = %v, want %v", tc.existing, tc.added, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestMissingDepOwnersFromMap(t *testing.T) {
+	components := []Component{
+		{ID: "fish", Name: "Fish Shell"},
+		{ID: "kitty", Name: ""},
+		{ID: "hypr", Name: "Hyprland"},
+	}
+
+	tests := []struct {
+		name        string
+		missingByID map[string][]string
+		want        []MissingDepInfo
+	}{
+		{
+			name:        "no missing deps returns nil",
+			missingByID: map[string][]string{},
+			want:        nil,
+		},
+		{
+			name: "maps shared missing packages to all owning components and falls back to ID",
+			missingByID: map[string][]string{
+				"fish":  {"starship", "eza"},
+				"kitty": {"starship", "kitty"},
+			},
+			want: []MissingDepInfo{
+				{Package: "starship", ComponentIDs: []string{"fish", "kitty"}, ComponentNames: []string{"Fish Shell", "kitty"}},
+				{Package: "eza", ComponentIDs: []string{"fish"}, ComponentNames: []string{"Fish Shell"}},
+				{Package: "kitty", ComponentIDs: []string{"kitty"}, ComponentNames: []string{"kitty"}},
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := MissingDepOwnersFromMap(components, tc.missingByID)
+			if len(got) != len(tc.want) {
+				t.Fatalf("len(MissingDepOwnersFromMap) = %d, want %d (%+v)", len(got), len(tc.want), got)
+			}
+			for i := range tc.want {
+				if got[i].Package != tc.want[i].Package ||
+					!slices.Equal(got[i].ComponentIDs, tc.want[i].ComponentIDs) ||
+					!slices.Equal(got[i].ComponentNames, tc.want[i].ComponentNames) {
+					t.Errorf("entry %d = %+v, want %+v", i, got[i], tc.want[i])
+				}
+			}
+		})
+	}
+}
+
+func TestSetupTUIMissingDepsView(t *testing.T) {
+	tests := []struct {
+		name      string
+		hasPacman bool
+		aurHelper string
+		isNixOS   bool
+		wantSub   string
+	}{
+		{
+			name:      "arch with paru notes auto install",
+			hasPacman: true,
+			aurHelper: "paru",
+			wantSub:   "Will auto-install via paru -S --needed",
+		},
+		{
+			name:      "arch without helper notes manual install",
+			hasPacman: true,
+			aurHelper: "",
+			wantSub:   "No AUR helper found",
+		},
+		{
+			name:    "nixos notes nix config option",
+			isNixOS: true,
+			wantSub: "programs.matus-shell.dots.components = [ ... ];",
+		},
+		{
+			name:    "other non-arch notes distro package manager",
+			wantSub: "your distro's package manager",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			m := setupModel{
+				title: "Matushell Setup",
+				components: []Component{
+					{ID: "fish", Name: "Fish Shell", Target: "~/.config/fish"},
+				},
+				selected:    map[string]bool{"fish": true},
+				missingDeps: map[string][]string{"fish": {"starship"}},
+				stage:       stageMissingDeps,
+				hasPacman:   tc.hasPacman,
+				aurHelper:   tc.aurHelper,
+				isNixOS:     tc.isNixOS,
+				width:       76,
+			}
+			v := m.View()
+			flat := strings.Join(strings.Fields(strings.ReplaceAll(v, "│", " ")), " ")
+			for _, want := range []string{"Missing Packages", "starship", "Fish Shell", tc.wantSub} {
+				if !strings.Contains(flat, want) {
+					t.Errorf("missingDeps view missing %q:\n%s", want, v)
+				}
+			}
+		})
+	}
+}
+
+func TestSetupTUIMissingDepsTransitions(t *testing.T) {
+	t.Run("confirm transitions to missing deps page when packages missing", func(t *testing.T) {
+		m := setupModel{
+			components:  []Component{{ID: "fish", Name: "Fish Shell"}},
+			selected:    map[string]bool{"fish": true},
+			missingDeps: map[string][]string{"fish": {"starship"}},
+			stage:       stageConfirm,
+		}
+		nextModel, _ := m.Update(keyEnter())
+		next := nextModel.(setupModel)
+		if next.stage != stageMissingDeps {
+			t.Errorf("stage = %v, want stageMissingDeps", next.stage)
+		}
+		if next.confirmed {
+			t.Errorf("expected confirmed = false on transition to stageMissingDeps")
+		}
+
+		// esc returns to component selection
+		escModel, _ := next.Update(keyEsc())
+		esc := escModel.(setupModel)
+		if esc.stage != stageSelect {
+			t.Errorf("stage after esc = %v, want stageSelect", esc.stage)
+		}
+
+		// enter on missing deps confirms
+		confModel, _ := next.Update(keyEnter())
+		conf := confModel.(setupModel)
+		if !conf.confirmed {
+			t.Errorf("expected confirmed = true on enter from stageMissingDeps")
+		}
+	})
+
+	t.Run("confirm skips missing deps page when none missing", func(t *testing.T) {
+		m := setupModel{
+			components:  []Component{{ID: "fish", Name: "Fish Shell"}},
+			selected:    map[string]bool{"fish": true},
+			missingDeps: map[string][]string{},
+			stage:       stageConfirm,
+		}
+		nextModel, _ := m.Update(keyEnter())
+		next := nextModel.(setupModel)
+		if !next.confirmed {
+			t.Errorf("expected confirmed = true when no missing deps")
+		}
+	})
+}
+
+func keyEnter() tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyEnter} }
+func keyEsc() tea.KeyMsg   { return tea.KeyMsg{Type: tea.KeyEsc} }

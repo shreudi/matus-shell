@@ -555,6 +555,10 @@ func runDoctor() doctorReport {
 	// 5. Shell & Runtime
 	report.Checks = append(report.Checks, checkRuntime("Shell & Runtime")...)
 
+	// 6. Dotfiles (installed components' optional_deps)
+	dotfileChecks, dotfileMissingPkgs, dotfileMissingCompIDs := checkInstalledDotfiles("Dotfiles", installedPkgs, hasPacman)
+	report.Checks = append(report.Checks, dotfileChecks...)
+
 	// Tally counts & collect install commands
 	for _, c := range report.Checks {
 		switch c.Status {
@@ -566,6 +570,13 @@ func runDoctor() doctorReport {
 			report.Failed++
 		}
 	}
+	if hasPacman {
+		for _, pkg := range dotfileMissingPkgs {
+			if !missingPacmanSet[pkg] && !missingAURSet[pkg] {
+				missingAURSet[pkg] = true
+			}
+		}
+	}
 	for pkg := range missingPacmanSet {
 		report.MissingPacman = append(report.MissingPacman, pkg)
 	}
@@ -575,8 +586,102 @@ func runDoctor() doctorReport {
 	sort.Strings(report.MissingPacman)
 	sort.Strings(report.MissingAUR)
 	report.InstallCommands = formatInstallHints(report.MissingPacman, report.MissingAUR, report.AURHelper)
+	if report.IsNixOS && len(dotfileMissingCompIDs) > 0 {
+		report.InstallCommands = append(report.InstallCommands, formatNixOSComponentsSnippet(dotfileMissingCompIDs))
+	}
 
 	return report
+}
+
+func checkInstalledDotfiles(section string, installedPkgs map[string]string, hasPacman bool) ([]doctorCheck, []string, []string) {
+	state := dots.LoadState()
+	if len(state.InstalledIDs) == 0 {
+		return nil, nil, nil
+	}
+	dotsDir, _, err := dots.ResolveDotsDir("", false)
+	if err != nil {
+		return nil, nil, nil
+	}
+	manifest, err := dots.LoadManifest(dotsDir)
+	if err != nil {
+		return nil, nil, nil
+	}
+	return checkDotfileDepsWithMap(section, state.InstalledIDs, manifest, installedPkgs, hasPacman)
+}
+
+func matchDotfileDep(pkg string, installedPkgs map[string]string, hasPacman bool) (ver string, ok bool) {
+	if hasPacman {
+		if v, found := installedPkgs[pkg]; found {
+			return v, true
+		}
+		base := strings.TrimSuffix(strings.TrimSuffix(pkg, "-bin"), "-git")
+		for _, variant := range []string{base, base + "-bin", base + "-git"} {
+			if variant != pkg {
+				if v, found := installedPkgs[variant]; found {
+					return v + " (" + variant + ")", true
+				}
+			}
+		}
+	}
+	if path, err := exec.LookPath(pkg); err == nil {
+		return path, true
+	}
+	return "", false
+}
+
+func checkDotfileDepsWithMap(section string, installedIDs []string, m *dots.Manifest, installedPkgs map[string]string, hasPacman bool) (checks []doctorCheck, missingPkgs []string, missingCompIDs []string) {
+	if len(installedIDs) == 0 || m == nil {
+		return nil, nil, nil
+	}
+	byID := make(map[string]dots.Component, len(m.Components))
+	for _, c := range m.Components {
+		byID[c.ID] = c
+	}
+	missingPkgSeen := make(map[string]bool)
+	missingCompSeen := make(map[string]bool)
+	for _, id := range installedIDs {
+		comp, ok := byID[id]
+		if !ok || len(comp.OptionalDeps) == 0 {
+			continue
+		}
+		compName := comp.Name
+		if compName == "" {
+			compName = comp.ID
+		}
+		for _, pkg := range comp.OptionalDeps {
+			ver, installed := matchDotfileDep(pkg, installedPkgs, hasPacman)
+			if installed {
+				detail := fmt.Sprintf("needed by %s", compName)
+				if ver != "" {
+					detail = fmt.Sprintf("%s (needed by %s)", ver, compName)
+				}
+				checks = append(checks, doctorCheck{
+					Section: section,
+					Name:    pkg,
+					Status:  statusOK,
+					Detail:  detail,
+					Pkg:     pkg,
+				})
+			} else {
+				checks = append(checks, doctorCheck{
+					Section: section,
+					Name:    pkg,
+					Status:  statusWarn,
+					Detail:  fmt.Sprintf("missing (needed by %s)", compName),
+					Pkg:     pkg,
+				})
+				if !missingPkgSeen[pkg] {
+					missingPkgSeen[pkg] = true
+					missingPkgs = append(missingPkgs, pkg)
+				}
+				if !missingCompSeen[comp.ID] {
+					missingCompSeen[comp.ID] = true
+					missingCompIDs = append(missingCompIDs, comp.ID)
+				}
+			}
+		}
+	}
+	return checks, missingPkgs, missingCompIDs
 }
 
 func checkEnvironment(report *doctorReport) bool {

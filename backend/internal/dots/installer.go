@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -50,6 +51,28 @@ func LoadState() State {
 	var st State
 	_ = json.Unmarshal(data, &st)
 	return st
+}
+
+// MergeStateIDs merges added component IDs into existing, deduplicating while
+// preserving first-seen order and ignoring empty IDs.
+func MergeStateIDs(existing, added []string) []string {
+	seen := make(map[string]bool, len(existing)+len(added))
+	out := make([]string, 0, len(existing)+len(added))
+	for _, id := range existing {
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, id)
+	}
+	for _, id := range added {
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, id)
+	}
+	return out
 }
 
 // SaveState persists the dots state to disk.
@@ -479,6 +502,58 @@ func checkManifestOptionalDepsWithMap(components []Component, pkgs map[string]bo
 	forEachMissingOptionalDep(components, pkgs, hasPacman, func(id string, miss []string) {
 		out[id] = miss
 	})
+	return out
+}
+
+// MissingDepInfo maps a missing optional dependency to the components that need it.
+type MissingDepInfo struct {
+	Package        string
+	ComponentIDs   []string
+	ComponentNames []string
+}
+
+// MissingOptionalDepOwners returns missing optional_deps across components,
+// preserving first-seen package order and listing each component ID/name that needs it.
+func MissingOptionalDepOwners(components []Component) []MissingDepInfo {
+	pkgs, hasPacman := queryInstalledPacmanPkgs()
+	return missingOptionalDepOwnersWithMap(components, pkgs, hasPacman)
+}
+
+func missingOptionalDepOwnersWithMap(components []Component, pkgs map[string]bool, hasPacman bool) []MissingDepInfo {
+	return MissingDepOwnersFromMap(components, checkManifestOptionalDepsWithMap(components, pkgs, hasPacman))
+}
+
+// MissingDepOwnersFromMap builds an ordered list of missing packages and the
+// components needing them from a precomputed component-ID -> missing-packages map.
+func MissingDepOwnersFromMap(components []Component, missingByID map[string][]string) []MissingDepInfo {
+	idxByPkg := make(map[string]int)
+	var out []MissingDepInfo
+	for _, c := range components {
+		miss := missingByID[c.ID]
+		if len(miss) == 0 {
+			continue
+		}
+		name := c.Name
+		if name == "" {
+			name = c.ID
+		}
+		for _, pkg := range miss {
+			idx, exists := idxByPkg[pkg]
+			if !exists {
+				idxByPkg[pkg] = len(out)
+				out = append(out, MissingDepInfo{
+					Package:        pkg,
+					ComponentIDs:   []string{c.ID},
+					ComponentNames: []string{name},
+				})
+				continue
+			}
+			if !slices.Contains(out[idx].ComponentIDs, c.ID) {
+				out[idx].ComponentIDs = append(out[idx].ComponentIDs, c.ID)
+				out[idx].ComponentNames = append(out[idx].ComponentNames, name)
+			}
+		}
+	}
 	return out
 }
 
