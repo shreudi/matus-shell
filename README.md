@@ -71,7 +71,7 @@ nix run github:shreudi/matus-shell
     fonts.enable = true;    # bundled fonts
     themes.enable = false;  # optional icon/cursor themes
     systemd.enable = false; # start as a user service if you prefer that over hyprland exec
-    extraPackages = [];     # extra packages added to home.packages (e.g. skwd-deck-steamworks)
+    dots.components = [];   # packages for matus-dots you want to add (e.g. [ "matugen" "fish" ])
   };
 }
 ```
@@ -84,12 +84,13 @@ nix run github:shreudi/matus-shell
 
   programs.matus-shell = {
     enable = true;
-    fonts.enable = true;    # bundled fonts
+    fonts.enable = true;  # bundled fonts
+    dots.components = []; # packages for matus-dots you want to add (e.g. [ "matugen" "fish" ])
   };
 }
 ```
 
-> **System prerequisites:** Make sure the following host-level options are enabled in your NixOS configuration (`dots.components` only installs packages and dotfiles, not system services or groups):
+> **System prerequisites:** Make sure the following host-level options are enabled in your NixOS configuration (this flake only installs packages, not system services or groups):
 >
 > ```nix
 > programs.hyprland.enable = true;
