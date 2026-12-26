@@ -119,7 +119,7 @@ HubPageBase {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 2
+                spacing: Math.round(2 * Theming.spacingMultiplier)
 
                 MatusText {
                     Layout.fillWidth: true

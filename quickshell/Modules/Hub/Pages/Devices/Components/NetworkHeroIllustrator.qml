@@ -179,9 +179,8 @@ Rectangle {
         running: root._scanActive && root._wifiOn
         from: 0.0
         to: 1.0
-        duration: 4200
+        duration: MatusMotion.scaledMs(4200)
         loops: Animation.Infinite
-        easing.type: Easing.Linear
     }
 
     RowLayout {
@@ -281,7 +280,7 @@ Rectangle {
                 DeviceMetaPill {
                     tone: root.effTone
                     accentDot: true
-                    dotColor: root._wifiConn ? root.effTone.acc : (root._wifiOn ? root.effTone.onVariant : root.effTone.onVariant)
+                    dotColor: root._wifiConn ? root.effTone.acc : root.effTone.onVariant
                     text: root._statusText
                 }
 

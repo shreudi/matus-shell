@@ -152,9 +152,8 @@ Rectangle {
         running: root._scanActive && root._btOn
         from: 0.0
         to: 1.0
-        duration: 4600
+        duration: MatusMotion.scaledMs(4600)
         loops: Animation.Infinite
-        easing.type: Easing.Linear
     }
 
     RowLayout {
