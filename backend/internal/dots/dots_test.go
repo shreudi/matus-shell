@@ -1206,7 +1206,7 @@ func TestProbeNonBinaryOptionalDep(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(tmp, "styles", "darkly6.so"), nil, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(tmp, "platformthemes", "libqtengine.so"), nil, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(tmp, "platformthemes", "libqt6engine-plugin.so"), nil, 0o644); err != nil {
 			t.Fatal(err)
 		}
 		t.Setenv("QT_PLUGIN_PATH", tmp)

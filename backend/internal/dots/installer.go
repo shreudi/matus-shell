@@ -648,7 +648,7 @@ func ProbeNonBinaryOptionalDep(pkg string) bool {
 	case "darkly":
 		return hasQt6Plugin("styles", "darkly")
 	case "qtengine":
-		return hasQt6Plugin("platformthemes", "qtengine")
+		return hasQt6Plugin("platformthemes", "qt6engine") || hasQt6Plugin("platformthemes", "qtengine")
 	case "python-materialyoucolor":
 		return hasPythonMaterialYouColor()
 	default:
