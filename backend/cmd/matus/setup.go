@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"matus/internal/cli/doctor"
 	"matus/internal/cli/dots"
 	"matus/internal/cli/hostenv"
 	"matus/internal/cli/tui"
@@ -239,7 +240,7 @@ func runTapesInstall(resolvedDir string, manifest *dots.Manifest, env *hostenv.S
 	if !dryRun {
 		reloadHyprlandFinal()
 		fmt.Printf("\n%s %s\n", tui.Paint("\033[36m", "◆"), tui.Paint("\033[1m", "Running matus doctor…"))
-		exitCode := executeDoctor(nil)
+		exitCode := doctor.Execute(nil, version)
 		printDiscordInvite()
 		if exitCode != 0 {
 			os.Exit(exitCode)
@@ -587,7 +588,7 @@ func applyAndReport(dotsDir string, chosen []dots.Component, env *hostenv.Snapsh
 			reloadHyprlandFinal()
 		}
 		fmt.Printf("\n%s %s\n", tui.Paint("\033[36m", "◆"), tui.Paint("\033[1m", "Running matus doctor…"))
-		exitCode := executeDoctor(nil)
+		exitCode := doctor.Execute(nil, version)
 		printDiscordInvite()
 		if exitCode != 0 {
 			os.Exit(exitCode)

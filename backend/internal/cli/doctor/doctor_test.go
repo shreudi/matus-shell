@@ -1,4 +1,4 @@
-package main
+package doctor
 
 import (
 	"bytes"
@@ -513,7 +513,7 @@ func TestPrintDoctorReportPlainText(t *testing.T) {
 			{Section: "Fonts", Name: "material", Status: statusFail, Hint: "install font"},
 		},
 		InstallCommands: []string{"paru -S ttf-material-symbols-variable"},
-	})
+	}, "1.0.0")
 	_ = w.Close()
 	os.Stdout = orig
 

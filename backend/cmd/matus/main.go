@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"matus/internal/cava"
+	"matus/internal/cli/doctor"
 	"matus/internal/cli/dots"
 	"matus/internal/cli/hostenv"
 	"matus/internal/clipboard"
@@ -98,6 +99,12 @@ func depVersion(bin string, args ...string) string {
 		return strings.TrimSpace(string(out))
 	}
 	return f[0] + " " + f[1]
+}
+
+func handleDoctor(args []string) {
+	if code := doctor.Execute(args, version); code != 0 {
+		os.Exit(code)
+	}
 }
 
 func handleVersion(args []string) {

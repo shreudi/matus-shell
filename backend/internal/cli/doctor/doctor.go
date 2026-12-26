@@ -1,4 +1,4 @@
-package main
+package doctor
 
 import (
 	"encoding/json"
@@ -127,13 +127,7 @@ var themeArchDeps = []archDep{
 	{pkg: "yamis-icon-theme-git", aliases: []string{"yamis-icon-theme"}, aur: true, purpose: "YAMIS icon theme"},
 }
 
-func handleDoctor(args []string) {
-	if code := executeDoctor(args); code != 0 {
-		os.Exit(code)
-	}
-}
-
-func executeDoctor(args []string) int {
+func Execute(args []string, version string) int {
 	var jsonOut bool
 	var noColor bool
 
@@ -144,7 +138,8 @@ func executeDoctor(args []string) int {
 		case "--no-color":
 			noColor = true
 		default:
-			usageError("doctor", "unknown flag %q", a)
+			fmt.Fprintf(os.Stderr, "matus doctor: unknown flag %q\nRun 'matus doctor --help' for usage.\n", a)
+			return 2
 		}
 	}
 
@@ -164,7 +159,7 @@ func executeDoctor(args []string) int {
 			enc.SetIndent("", "  ")
 			_ = enc.Encode(report)
 		} else {
-			printDoctorReport(report)
+			printDoctorReport(report, version)
 		}
 	}
 
@@ -943,7 +938,7 @@ func formatDoctorDistroLabel(report doctorReport) string {
 	return "non-Arch"
 }
 
-func printDoctorReport(report doctorReport) {
+func printDoctorReport(report doctorReport, version string) {
 	distroLabel := formatDoctorDistroLabel(report)
 	fmt.Printf("matus doctor (v%s — %s)\n", version, distroLabel)
 
