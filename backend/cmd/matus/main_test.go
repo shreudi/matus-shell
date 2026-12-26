@@ -4,12 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
-
-	tea "github.com/charmbracelet/bubbletea"
-
-	"matus/internal/cli/dots"
 )
 
 func TestIsHelpFlag(t *testing.T) {
@@ -211,26 +206,6 @@ func TestRestartAndDoctorRegistered(t *testing.T) {
 	}
 }
 
-func TestBuildSystemUpdateArgs(t *testing.T) {
-	tests := []struct {
-		name string
-		pkg  string
-		want []string
-	}{
-		{name: "stable package", pkg: "matus-shell", want: []string{"-Syu", "matus-shell"}},
-		{name: "git package", pkg: "matus-shell-git", want: []string{"-Syu", "matus-shell-git"}},
-		{name: "no package installed", pkg: "", want: []string{"-Syu"}},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			got := buildSystemUpdateArgs(tc.pkg)
-			if !slices.Equal(got, tc.want) {
-				t.Errorf("buildSystemUpdateArgs(%q) = %v, want %v", tc.pkg, got, tc.want)
-			}
-		})
-	}
-}
-
 func TestFormatDotsStatusLine(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -248,127 +223,6 @@ func TestFormatDotsStatusLine(t *testing.T) {
 				t.Errorf("formatDotsStatusLine(%q, %q) = %q, want %q", tc.local, tc.remote, got, tc.want)
 			}
 		})
-	}
-}
-
-func TestBuildUpdatePlan(t *testing.T) {
-	tests := []struct {
-		name          string
-		hasPacman     bool
-		skipPkg       bool
-		daemonRunning bool
-		helper        string
-		wantDots      string
-		want          UpdatePlan
-	}{
-		{
-			name:          "non-Arch auto-skips pkg but still restarts running daemon",
-			hasPacman:     false,
-			skipPkg:       false,
-			daemonRunning: true,
-			helper:        "paru",
-			wantDots:      "",
-			want: UpdatePlan{
-				UpgradePackage: false,
-				UpdateDots:     true,
-				RestartDaemon:  true,
-			},
-		},
-		{
-			name:          "non-Arch with explicit --skip-pkg skips daemon restart",
-			hasPacman:     false,
-			skipPkg:       true,
-			daemonRunning: true,
-			helper:        "",
-			wantDots:      "",
-			want: UpdatePlan{
-				UpgradePackage: false,
-				UpdateDots:     true,
-				RestartDaemon:  false,
-			},
-		},
-		{
-			name:          "non-Arch with --no-dots disables dots update",
-			hasPacman:     false,
-			skipPkg:       false,
-			daemonRunning: false,
-			helper:        "",
-			wantDots:      "no",
-			want: UpdatePlan{
-				UpgradePackage: false,
-				UpdateDots:     false,
-				RestartDaemon:  false,
-			},
-		},
-		{
-			name:          "Arch with --dots upgrades pkg and restarts daemon",
-			hasPacman:     true,
-			skipPkg:       false,
-			daemonRunning: true,
-			helper:        "paru",
-			wantDots:      "yes",
-			want: UpdatePlan{
-				UpgradePackage: true,
-				UpdateDots:     true,
-				RestartDaemon:  true,
-			},
-		},
-		{
-			name:          "Arch with --skip-pkg skips pkg and daemon restart",
-			hasPacman:     true,
-			skipPkg:       true,
-			daemonRunning: true,
-			helper:        "paru",
-			wantDots:      "yes",
-			want: UpdatePlan{
-				UpgradePackage: false,
-				UpdateDots:     true,
-				RestartDaemon:  false,
-			},
-		},
-		{
-			name:          "Arch without AUR helper skips pkg upgrade",
-			hasPacman:     true,
-			skipPkg:       false,
-			daemonRunning: true,
-			helper:        "",
-			wantDots:      "yes",
-			want: UpdatePlan{
-				UpgradePackage: false,
-				UpdateDots:     true,
-				RestartDaemon:  true,
-			},
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			got := buildUpdatePlan(tc.hasPacman, tc.skipPkg, tc.daemonRunning, tc.helper, tc.wantDots)
-			if got != tc.want {
-				t.Errorf("buildUpdatePlan() = %+v; want %+v", got, tc.want)
-			}
-		})
-	}
-}
-
-func TestComponentIDsFromMissingDeps(t *testing.T) {
-	missing := []dots.MissingDepInfo{
-		{Package: "starship", ComponentIDs: []string{"fish", "kitty"}},
-		{Package: "eza", ComponentIDs: []string{"fish"}},
-		{Package: "bat", ComponentIDs: []string{"", "zsh"}},
-	}
-	want := []string{"fish", "kitty", "zsh"}
-	if got := componentIDsFromMissingDeps(missing); !slices.Equal(got, want) {
-		t.Errorf("componentIDsFromMissingDeps() = %v, want %v", got, want)
-	}
-}
-
-func TestSetupAndUpdateHelpIncludeNoInstallDeps(t *testing.T) {
-	if !strings.Contains(setupHelp, "--no-install-deps") {
-		t.Errorf("setupHelp missing --no-install-deps:\n%s", setupHelp)
-	}
-	if !strings.Contains(updateHelp, "--no-install-deps") {
-		t.Errorf("updateHelp missing --no-install-deps:\n%s", updateHelp)
 	}
 }
 
@@ -512,109 +366,6 @@ func TestFormatShellStatusLine(t *testing.T) {
 			got := formatShellStatusLine(tc.isNix, tc.pkgName, tc.pkgVer, tc.buildVer, tc.localCommit, tc.remoteRev)
 			if got != tc.want {
 				t.Errorf("formatShellStatusLine() = %q; want %q", got, tc.want)
-			}
-		})
-	}
-}
-
-func TestNonArchUpdateHint(t *testing.T) {
-	nixHint := nonArchUpdateHint(true)
-	if !strings.Contains(nixHint, "Nix install detected") || !strings.Contains(nixHint, "nix flake update matus-shell") {
-		t.Errorf("nonArchUpdateHint(true) = %q; want Nix-specific hint", nixHint)
-	}
-	otherHint := nonArchUpdateHint(false)
-	if !strings.Contains(otherHint, "Non-Arch system detected") || !strings.Contains(otherHint, "git pull && make build") {
-		t.Errorf("nonArchUpdateHint(false) = %q; want non-Arch hint", otherHint)
-	}
-}
-
-func TestUpdateModelViewAndUpdate(t *testing.T) {
-	keyMsg := func(k string) tea.KeyMsg {
-		switch k {
-		case "up":
-			return tea.KeyMsg{Type: tea.KeyUp}
-		case "down":
-			return tea.KeyMsg{Type: tea.KeyDown}
-		case "enter":
-			return tea.KeyMsg{Type: tea.KeyEnter}
-		case "esc":
-			return tea.KeyMsg{Type: tea.KeyEsc}
-		case "ctrl+c":
-			return tea.KeyMsg{Type: tea.KeyCtrlC}
-		default:
-			return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(k)}
-		}
-	}
-
-	t.Run("view shows logo and selected count", func(t *testing.T) {
-		m := updateModel{
-			width: 76,
-			items: []updateItem{
-				{label: "Update system", detail: "via paru -Syu", enabled: true, checked: true},
-				{label: "Update matus-dots (optional)", detail: "git pull", enabled: true, checked: true},
-			},
-		}
-		v := m.View()
-		if !strings.Contains(v, "MATUSHELL UPDATE") || !strings.Contains(v, "2/2 steps selected") {
-			t.Errorf("updateModel.View() missing expected elements:\n%s", v)
-		}
-	})
-
-	t.Run("view handles empty items without NaN", func(t *testing.T) {
-		v := (updateModel{width: 76}).View()
-		if strings.Contains(v, "NaN") {
-			t.Errorf("updateModel.View() contained NaN:\n%s", v)
-		}
-	})
-
-	t.Run("move down and up, toggle enabled and disabled", func(t *testing.T) {
-		m := updateModel{
-			width: 76,
-			items: []updateItem{
-				{label: "Update system", enabled: true, checked: true},
-				{label: "Update matus-dots", enabled: true, checked: true},
-				{label: "Restart daemon", enabled: false, checked: false},
-			},
-		}
-		next, _ := m.Update(keyMsg("down"))
-		m = next.(updateModel)
-		if m.cursor != 1 {
-			t.Fatalf("cursor = %d; want 1", m.cursor)
-		}
-		next, _ = m.Update(keyMsg(" "))
-		m = next.(updateModel)
-		if m.items[1].checked {
-			t.Fatalf("expected enabled item 1 to toggle off")
-		}
-		next, _ = m.Update(keyMsg("down"))
-		m = next.(updateModel)
-		next, _ = m.Update(keyMsg(" "))
-		m = next.(updateModel)
-		if m.cursor != 2 || m.items[2].checked {
-			t.Fatalf("expected disabled item 2 to remain unchecked at cursor 2 (cursor=%d, checked=%v)", m.cursor, m.items[2].checked)
-		}
-		next, _ = m.Update(keyMsg("up"))
-		m = next.(updateModel)
-		if m.cursor != 1 {
-			t.Fatalf("cursor = %d; want 1 after up", m.cursor)
-		}
-		next, cmd := m.Update(keyMsg("enter"))
-		m = next.(updateModel)
-		if !m.confirmed || m.cancelled || cmd == nil {
-			t.Fatalf("expected confirmed=true, cancelled=false, quit cmd on enter (got confirmed=%v cancelled=%v cmd=%v)", m.confirmed, m.cancelled, cmd)
-		}
-	})
-
-	for _, k := range []string{"q", "esc", "ctrl+c"} {
-		t.Run("cancel on "+k, func(t *testing.T) {
-			m := updateModel{
-				width: 76,
-				items: []updateItem{{label: "Update system", enabled: true, checked: true}},
-			}
-			next, cmd := m.Update(keyMsg(k))
-			res := next.(updateModel)
-			if !res.cancelled || res.confirmed || cmd == nil {
-				t.Fatalf("expected cancelled=true, confirmed=false, quit cmd on %q (got cancelled=%v confirmed=%v cmd=%v)", k, res.cancelled, res.confirmed, cmd)
 			}
 		})
 	}

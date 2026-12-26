@@ -19,6 +19,7 @@ import (
 	"matus/internal/cli/doctor"
 	"matus/internal/cli/dots"
 	"matus/internal/cli/hostenv"
+	"matus/internal/cli/setup"
 	"matus/internal/clipboard"
 	"matus/internal/display"
 	"matus/internal/hyprland"
@@ -104,6 +105,26 @@ func depVersion(bin string, args ...string) string {
 func handleDoctor(args []string) {
 	if code := doctor.Execute(args, version); code != 0 {
 		os.Exit(code)
+	}
+}
+
+func handleSetup(args []string) {
+	if code := setup.RunSetup(args, setupOptions()); code != 0 {
+		os.Exit(code)
+	}
+}
+
+func handleUpdate(args []string) {
+	if code := setup.RunUpdate(args, setupOptions()); code != 0 {
+		os.Exit(code)
+	}
+}
+
+func setupOptions() setup.Options {
+	return setup.Options{
+		Version:       version,
+		IsNixInstall:  isNixInstall(),
+		RestartDaemon: func() { handleRestart(nil) },
 	}
 }
 
@@ -439,8 +460,8 @@ func commandList() []command {
 		{name: "restart", group: "Daemon", short: "Stop and restart daemon and Quickshell in background", help: restartHelp, run: handleRestart},
 		{name: "kill", group: "Daemon", short: "Stop daemon and Quickshell", help: killHelp, run: handleKill},
 		{name: "doctor", group: "Daemon", short: "Check Arch dependencies, fonts, shaders, and runtime health", help: doctorHelp, run: handleDoctor},
-		{name: "setup", group: "Setup", short: "Interactively install optional Matushell dotfiles (TUI)", help: setupHelp, run: handleSetup},
-		{name: "update", group: "Setup", short: "Update system (matus-shell-git / matus-shell) and optionally update dotfiles (TUI)", help: updateHelp, run: handleUpdate},
+		{name: "setup", group: "Setup", short: "Interactively install optional Matushell dotfiles (TUI)", help: setup.SetupHelp, run: handleSetup},
+		{name: "update", group: "Setup", short: "Update system (matus-shell-git / matus-shell) and optionally update dotfiles (TUI)", help: setup.UpdateHelp, run: handleUpdate},
 		{name: "logs", group: "Daemon", short: "View or follow daemon logs", help: logsHelp, run: handleLogs},
 		{name: "screenshot", group: "Capture", short: "Capture fullscreen or region screenshot", help: screenshotHelp, run: handleScreenshot},
 		{name: "record", group: "Capture", short: "Start, stop, pause, or inspect screen recording", help: recordHelp, run: handleRecord},

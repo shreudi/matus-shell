@@ -1,4 +1,4 @@
-package dots
+package setup
 
 import (
 	"fmt"
@@ -9,6 +9,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
+	"matus/internal/cli/dots"
 	"matus/internal/cli/hostenv"
 	"matus/internal/cli/tui"
 )
@@ -49,7 +50,7 @@ func RunSyncTUI(override string, syncOnline bool) (string, string, error) {
 			return "", status, meta
 		},
 	}, func() (syncResult, error) {
-		dir, source, resolveErr := ResolveDotsDir(override, syncOnline)
+		dir, source, resolveErr := dots.ResolveDotsDir(override, syncOnline)
 		return syncResult{dir: dir, source: source}, resolveErr
 	})
 	if cancelled {
@@ -75,7 +76,7 @@ const (
 type setupModel struct {
 	title            string
 	dotsDir          string
-	components       []Component
+	components       []dots.Component
 	selected         map[string]bool
 	changed          map[string]bool
 	missingDeps      map[string][]string
@@ -96,18 +97,18 @@ type setupModel struct {
 
 // RunSetupTUI launches an interactive Bubble Tea checklist for selecting dotfile
 // components and previewing conflicts before applying.
-func RunSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed map[string]bool, title string, env *hostenv.Snapshot) ([]Component, bool, error) {
+func RunSetupTUI(dotsDir string, m *dots.Manifest, preselect map[string]bool, changed map[string]bool, title string, env *hostenv.Snapshot) ([]dots.Component, bool, error) {
 	chosen, _, confirmed, err := runSetupTUI(dotsDir, m, preselect, changed, title, env, false)
 	return chosen, confirmed, err
 }
 
 // RunSetupChoiceTUI launches the setup TUI starting at the install-method
 // picker ("Install dots (recommended)" vs "Install dots with tapes (experimental)").
-func RunSetupChoiceTUI(dotsDir string, m *Manifest, title string, env *hostenv.Snapshot) ([]Component, bool, bool, error) {
+func RunSetupChoiceTUI(dotsDir string, m *dots.Manifest, title string, env *hostenv.Snapshot) ([]dots.Component, bool, bool, error) {
 	return runSetupTUI(dotsDir, m, nil, nil, title, env, true)
 }
 
-func runSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed map[string]bool, title string, env *hostenv.Snapshot, showMethodPicker bool) ([]Component, bool, bool, error) {
+func runSetupTUI(dotsDir string, m *dots.Manifest, preselect map[string]bool, changed map[string]bool, title string, env *hostenv.Snapshot, showMethodPicker bool) ([]dots.Component, bool, bool, error) {
 	if env == nil {
 		env = hostenv.Detect()
 	}
@@ -119,7 +120,7 @@ func runSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed
 			sel[c.ID] = c.Default
 		}
 	}
-	missing := CheckManifestOptionalDeps(m.Components, env)
+	missing := dots.CheckManifestOptionalDeps(m.Components, env)
 	startStage := stageSelect
 	if showMethodPicker {
 		startStage = stageMethod
@@ -152,7 +153,7 @@ func runSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed
 		return res.components, true, true, nil
 	}
 
-	var chosen []Component
+	var chosen []dots.Component
 	for _, c := range res.components {
 		if res.selected[c.ID] {
 			chosen = append(chosen, c)
@@ -164,7 +165,7 @@ func runSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed
 // RunMissingDepsTUI shows only the missing-packages review stage using the
 // same view as RunSetupTUI. Returns (true, nil) immediately if nothing is
 // missing or the user presses enter; returns (false, nil) if skipped via esc/q.
-func RunMissingDepsTUI(dotsDir string, components []Component, title string, env *hostenv.Snapshot) (bool, error) {
+func RunMissingDepsTUI(dotsDir string, components []dots.Component, title string, env *hostenv.Snapshot) (bool, error) {
 	if env == nil {
 		env = hostenv.Detect()
 	}
@@ -172,8 +173,8 @@ func RunMissingDepsTUI(dotsDir string, components []Component, title string, env
 	for _, c := range components {
 		sel[c.ID] = true
 	}
-	missing := CheckManifestOptionalDeps(components, env)
-	if len(MissingDepOwnersFromMap(components, missing)) == 0 {
+	missing := dots.CheckManifestOptionalDeps(components, env)
+	if len(dots.MissingDepOwnersFromMap(components, missing)) == 0 {
 		return true, nil
 	}
 	model := setupModel{
@@ -250,7 +251,7 @@ func (m setupModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					for _, c := range m.components {
 						m.selected[c.ID] = true
 					}
-					if len(MissingDepOwnersFromMap(m.components, m.missingDeps)) > 0 {
+					if len(dots.MissingDepOwnersFromMap(m.components, m.missingDeps)) > 0 {
 						m.stage = stageMissingDeps
 						return m, nil
 					}
@@ -300,7 +301,7 @@ func (m setupModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case stageConfirm:
 			switch msg.String() {
 			case "enter":
-				if len(MissingDepOwnersFromMap(m.selectedComponents(), m.missingDeps)) > 0 {
+				if len(dots.MissingDepOwnersFromMap(m.selectedComponents(), m.missingDeps)) > 0 {
 					m.stage = stageMissingDeps
 					return m, nil
 				}
@@ -318,8 +319,8 @@ func (m setupModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m setupModel) selectedComponents() []Component {
-	var chosen []Component
+func (m setupModel) selectedComponents() []dots.Component {
+	var chosen []dots.Component
 	for _, c := range m.components {
 		if m.selected[c.ID] {
 			chosen = append(chosen, c)
@@ -490,7 +491,7 @@ func (m setupModel) View() string {
 	}
 
 	if m.stage == stageMissingDeps {
-		missing := MissingDepOwnersFromMap(m.selectedComponents(), m.missingDeps)
+		missing := dots.MissingDepOwnersFromMap(m.selectedComponents(), m.missingDeps)
 		lines := make([]string, 0, len(missing))
 		for _, info := range missing {
 			lines = append(lines, fmt.Sprintf("%s %s  %s",
@@ -606,7 +607,7 @@ func (m setupModel) View() string {
 }
 
 func targetStatusKind(target string, onlyIfMissing bool) (string, string) {
-	if _, err := os.Lstat(ExpandHome(target)); err == nil {
+	if _, err := os.Lstat(dots.ExpandHome(target)); err == nil {
 		if onlyIfMissing {
 			return tui.StyleMutedBadge.Render("[skip: exists]"), "skip"
 		}
@@ -624,13 +625,13 @@ func targetStatusLabel(target string, onlyIfMissing bool) string {
 
 type applyStepMsg struct {
 	index  int
-	result ApplyResult
+	result dots.ApplyResult
 }
 
 type applyModel struct {
 	dotsDir string
-	chosen  []Component
-	opts    ApplyOptions
+	chosen  []dots.Component
+	opts    dots.ApplyOptions
 	index   int
 	frame   int
 	width   int
@@ -644,11 +645,11 @@ type ApplySummary struct {
 	Hints           []string
 	HadErr          bool
 	NeedsHyprReload bool
-	Results         []ApplyResult
+	Results         []dots.ApplyResult
 }
 
 // Record folds a single component ApplyResult into the summary.
-func (s *ApplySummary) Record(r ApplyResult) {
+func (s *ApplySummary) Record(r dots.ApplyResult) {
 	s.Results = append(s.Results, r)
 	if r.Err != nil {
 		s.HadErr = true
@@ -663,7 +664,7 @@ func (s *ApplySummary) Record(r ApplyResult) {
 
 // RunApplyTUI installs selected components sequentially while rendering an
 // animated progress bar, Matus logo, and live per-component status log.
-func RunApplyTUI(dotsDir string, chosen []Component, opts ApplyOptions) (ApplySummary, error) {
+func RunApplyTUI(dotsDir string, chosen []dots.Component, opts dots.ApplyOptions) (ApplySummary, error) {
 	m := applyModel{
 		dotsDir: dotsDir,
 		chosen:  chosen,
@@ -686,7 +687,7 @@ func (m applyModel) runStep(idx int) tea.Cmd {
 	dotsDir := m.dotsDir
 	opts := m.opts
 	return func() tea.Msg {
-		res := ApplyComponent(dotsDir, comp, opts)
+		res := dots.ApplyComponent(dotsDir, comp, opts)
 		return applyStepMsg{index: idx, result: res}
 	}
 }

@@ -1,4 +1,4 @@
-package main
+package setup
 
 import (
 	"fmt"
@@ -11,12 +11,11 @@ import (
 	"matus/internal/cli/dots"
 	"matus/internal/cli/hostenv"
 	"matus/internal/cli/tui"
-	"matus/internal/supervisor"
 )
 
 const discordInviteURL = "https://discord.gg/cqfYA2FuGh"
 
-const setupHelp = `Usage:
+const SetupHelp = `Usage:
   matus setup [options]
 
 Interactively pick and install optional Matushell dotfiles from matus-dots
@@ -29,28 +28,26 @@ Options:
       --no-install-deps   Do not auto-install missing optional dotfile packages
 `
 
-const updateHelp = `Usage:
-  matus update [options]
+// Options supplies host/CLI hooks needed by RunSetup and RunUpdate.
+type Options struct {
+	Version       string
+	IsNixInstall  bool
+	RestartDaemon func()
+}
 
-Update system (and matus-shell-git / matus-shell) via paru/yay, optionally
-pull and selectively update matus-dots, and offer to restart the running matus daemon.
-
-Options:
-      --helper <bin>      AUR helper to use (default: auto-detect paru or yay)
-      --skip-pkg          Skip AUR package upgrade
-      --dots              Update dots without prompting
-      --no-dots           Skip dots update
-      --no-install-deps   Do not auto-install missing optional dotfile packages
-`
+func setupUsageError(cmd, format string, args ...any) int {
+	fmt.Fprintf(os.Stderr, "matus %s: %s\nRun 'matus %s --help' for usage.\n", cmd, fmt.Sprintf(format, args...), cmd)
+	return 2
+}
 
 func resolveDotsWithUI(override string, syncOnline bool) (string, string, error) {
 	if tui.IsTTY(os.Stdout) {
-		return dots.RunSyncTUI(override, syncOnline)
+		return RunSyncTUI(override, syncOnline)
 	}
 	return dots.ResolveDotsDir(override, syncOnline)
 }
 
-func handleSetup(args []string) {
+func RunSetup(args []string, opts Options) int {
 	var (
 		all           bool
 		onlyCSV       string
@@ -73,7 +70,7 @@ func handleSetup(args []string) {
 			noInstallDeps = true
 		case arg == "--only":
 			if i+1 >= len(args) {
-				usageError("setup", "--only requires comma-separated component IDs")
+				return setupUsageError("setup", "--only requires comma-separated component IDs")
 			}
 			i++
 			onlyCSV = args[i]
@@ -81,21 +78,21 @@ func handleSetup(args []string) {
 			onlyCSV = strings.TrimPrefix(arg, "--only=")
 		case arg == "--dots-dir":
 			if i+1 >= len(args) {
-				usageError("setup", "--dots-dir requires a path")
+				return setupUsageError("setup", "--dots-dir requires a path")
 			}
 			i++
 			dotsDir = args[i]
 		case strings.HasPrefix(arg, "--dots-dir="):
 			dotsDir = strings.TrimPrefix(arg, "--dots-dir=")
 		default:
-			usageError("setup", "unknown flag %q", arg)
+			return setupUsageError("setup", "unknown flag %q", arg)
 		}
 	}
 
 	resolvedDir, source, err := resolveDotsWithUI(dotsDir, true)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "Error:"), err)
-		os.Exit(1)
+		return 1
 	}
 	fmt.Printf("%s %s %s\n",
 		tui.Paint("\033[36m", "◆"),
@@ -115,21 +112,20 @@ func handleSetup(args []string) {
 		}
 		installDeps := true
 		if !dryRun && tui.IsTTY(os.Stdout) && manifest != nil {
-			confirmed, err := dots.RunMissingDepsTUI(resolvedDir, manifest.Components, "Matushell Setup", env)
+			confirmed, err := RunMissingDepsTUI(resolvedDir, manifest.Components, "Matushell Setup", env)
 			if err != nil {
 				fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "TUI error:"), err)
-				os.Exit(1)
+				return 1
 			}
 			installDeps = confirmed
 		}
-		runTapesInstall(resolvedDir, manifest, env, dryRun, noInstallDeps, installDeps)
-		return
+		return runTapesInstall(resolvedDir, manifest, env, opts.Version, dryRun, noInstallDeps, installDeps)
 	}
 
 	manifest, err := dots.LoadManifest(resolvedDir)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "Error:"), err)
-		os.Exit(1)
+		return 1
 	}
 
 	var chosen []dots.Component
@@ -154,7 +150,7 @@ func handleSetup(args []string) {
 				unknown = append(unknown, id)
 			}
 			fmt.Fprintf(os.Stderr, "%s unknown component ID(s): %s\n", tui.PaintErr("\033[1;31m", "Error:"), strings.Join(unknown, ", "))
-			os.Exit(1)
+			return 1
 		}
 	case all:
 		for _, c := range manifest.Components {
@@ -167,29 +163,28 @@ func handleSetup(args []string) {
 			useTapes  bool
 			confirmed bool
 		)
-		chosen, useTapes, confirmed, err = dots.RunSetupChoiceTUI(resolvedDir, manifest, "Matushell Setup", env)
+		chosen, useTapes, confirmed, err = RunSetupChoiceTUI(resolvedDir, manifest, "Matushell Setup", env)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "TUI error:"), err)
-			os.Exit(1)
+			return 1
 		}
 		if !confirmed {
 			fmt.Println(tui.Paint("\033[2m", "Setup cancelled."))
-			return
+			return 0
 		}
 		if useTapes {
-			runTapesInstall(resolvedDir, manifest, env, dryRun, noInstallDeps, true)
-			return
+			return runTapesInstall(resolvedDir, manifest, env, opts.Version, dryRun, noInstallDeps, true)
 		}
 		if len(chosen) == 0 {
 			fmt.Println(tui.Paint("\033[2m", "Setup cancelled."))
-			return
+			return 0
 		}
 	}
 
-	applyAndReport(resolvedDir, chosen, env, dryRun, noInstallDeps)
+	return applyAndReport(resolvedDir, chosen, env, opts.Version, dryRun, noInstallDeps)
 }
 
-func runTapesInstall(resolvedDir string, manifest *dots.Manifest, env *hostenv.Snapshot, dryRun, noInstallDeps, installDeps bool) {
+func runTapesInstall(resolvedDir string, manifest *dots.Manifest, env *hostenv.Snapshot, version string, dryRun, noInstallDeps, installDeps bool) int {
 	if _, err := dots.FindTapesBin(); err != nil {
 		if dryRun {
 			fmt.Println(tui.Paint("\033[36m", "[dry-run]"), "tapes not found; would install via:", dots.TapesInstallCmd)
@@ -201,7 +196,7 @@ func runTapesInstall(resolvedDir string, manifest *dots.Manifest, env *hostenv.S
 			fmt.Printf("  %s %s\n", tui.Paint("\033[2m", "cmd:"), dots.TapesInstallCmd)
 			if _, err := dots.InstallTapes(); err != nil {
 				fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "Error:"), err)
-				os.Exit(1)
+				return 1
 			}
 		}
 	}
@@ -212,7 +207,7 @@ func runTapesInstall(resolvedDir string, manifest *dots.Manifest, env *hostenv.S
 	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "Error:"), err)
-		os.Exit(1)
+		return 1
 	}
 	if dryRun {
 		fmt.Println(tui.Paint("\033[36m", "[dry-run]"), "Would run tapes install from", resolvedDir)
@@ -243,181 +238,10 @@ func runTapesInstall(resolvedDir string, manifest *dots.Manifest, env *hostenv.S
 		exitCode := doctor.Execute(nil, version)
 		printDiscordInvite()
 		if exitCode != 0 {
-			os.Exit(exitCode)
+			return exitCode
 		}
 	}
-}
-
-// buildUpdatePlan builds the non-interactive update plan.
-// On non-Arch systems without pacman, package upgrades are auto-skipped,
-// but a running daemon is still restarted unless the user passed --skip-pkg.
-func buildUpdatePlan(hasPacman, skipPkg, daemonRunning bool, helper, wantDots string) UpdatePlan {
-	return UpdatePlan{
-		UpgradePackage: hasPacman && !skipPkg && helper != "",
-		UpdateDots:     wantDots != "no",
-		RestartDaemon:  !skipPkg && daemonRunning,
-	}
-}
-
-func nonArchUpdateHint(isNix bool) string {
-	if isNix {
-		return "Nix install detected: skipping package update (run 'nix flake update matus-shell' and rebuild to update matus-shell)."
-	}
-	return "Non-Arch system detected: skipping package update (run 'git pull && make build' in your clone to update matus-shell)."
-}
-
-func handleUpdate(args []string) {
-	var (
-		helper        string
-		skipPkg       bool
-		wantDots      string // "", "yes", "no"
-		dryRun        bool
-		noInstallDeps bool
-		dotsDir       string
-	)
-
-	for i := 0; i < len(args); i++ {
-		arg := args[i]
-		switch {
-		case arg == "--skip-pkg":
-			skipPkg = true
-		case arg == "--dots":
-			wantDots = "yes"
-		case arg == "--no-dots":
-			wantDots = "no"
-		case arg == "--dry-run":
-			dryRun = true
-		case arg == "--no-install-deps":
-			noInstallDeps = true
-		case arg == "--helper":
-			if i+1 >= len(args) {
-				usageError("update", "--helper requires a binary name")
-			}
-			i++
-			helper = args[i]
-		case strings.HasPrefix(arg, "--helper="):
-			helper = strings.TrimPrefix(arg, "--helper=")
-		case arg == "--dots-dir":
-			if i+1 >= len(args) {
-				usageError("update", "--dots-dir requires a path")
-			}
-			i++
-			dotsDir = args[i]
-		case strings.HasPrefix(arg, "--dots-dir="):
-			dotsDir = strings.TrimPrefix(arg, "--dots-dir=")
-		default:
-			usageError("update", "unknown flag %q", arg)
-		}
-	}
-
-	env := hostenv.Detect()
-	if !env.HasPacman && !skipPkg {
-		fmt.Printf("%s %s\n",
-			tui.Paint("\033[36m", "◆"),
-			nonArchUpdateHint(isNixInstall()),
-		)
-	}
-
-	if helper == "" && env.HasPacman {
-		helper = env.AURHelper
-	}
-	pkgName := ""
-	if env.HasPacman {
-		pkgName, _ = env.MatusPackage()
-	}
-	daemonRunning := supervisor.NewManager().Status().Running
-
-	var plan UpdatePlan
-	if !env.HasPacman || skipPkg || wantDots != "" {
-		plan = buildUpdatePlan(env.HasPacman, skipPkg, daemonRunning, helper, wantDots)
-	} else {
-		var confirmed bool
-		var err error
-		plan, confirmed, err = runUpdateTUI(UpdateTUIOptions{
-			AURHelper:     helper,
-			PackageName:   pkgName,
-			DaemonRunning: daemonRunning,
-		})
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "TUI error:"), err)
-			os.Exit(1)
-		}
-		if !confirmed {
-			fmt.Println(tui.Paint("\033[2m", "Update cancelled."))
-			return
-		}
-	}
-
-	if plan.UpgradePackage {
-		cmdArgs := buildSystemUpdateArgs(pkgName)
-		cmdDisplay := helper + " " + strings.Join(cmdArgs, " ")
-		if helper == "" {
-			fmt.Fprintln(os.Stderr, tui.PaintErr("\033[33m", "No AUR helper (paru/yay) found on $PATH; skipping package upgrade."))
-		} else if dryRun {
-			fmt.Printf("%s Would run: %s\n", tui.Paint("\033[36m", "[dry-run]"), cmdDisplay)
-		} else {
-			msg := fmt.Sprintf("Updating system via %s…", helper)
-			if pkgName != "" {
-				msg = fmt.Sprintf("Updating system & %s via %s…", pkgName, helper)
-			}
-			fmt.Printf("%s %s\n", tui.Paint("\033[36m", "◆"), tui.Paint("\033[1m", msg))
-			cmd := exec.Command(helper, cmdArgs...)
-			cmd.Stdin = os.Stdin
-			cmd.Stdout = os.Stdout
-			cmd.Stderr = os.Stderr
-			if err := cmd.Run(); err != nil {
-				fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "Package upgrade failed:"), err)
-				os.Exit(1)
-			}
-		}
-	}
-
-	if plan.UpdateDots {
-		prevState := dots.LoadState()
-		resolvedDir, source, err := resolveDotsWithUI(dotsDir, true)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "Error resolving dots:"), err)
-			os.Exit(1)
-		}
-		fmt.Printf("%s %s %s\n",
-			tui.Paint("\033[36m", "◆"),
-			tui.Paint("\033[1m", fmt.Sprintf("matus-dots (%s):", source)),
-			tui.Paint("\033[2m", resolvedDir),
-		)
-		manifest, err := dots.LoadManifest(resolvedDir)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "Error loading manifest:"), err)
-			os.Exit(1)
-		}
-		changed := dots.ChangedComponentsSince(resolvedDir, prevState.LastRev, manifest)
-		preselect := make(map[string]bool)
-		if len(changed) > 0 {
-			for id := range changed {
-				preselect[id] = true
-			}
-		} else {
-			for _, id := range prevState.InstalledIDs {
-				preselect[id] = true
-			}
-		}
-		if len(preselect) == 0 {
-			preselect = nil
-		}
-
-		chosen, confirmed, err := dots.RunSetupTUI(resolvedDir, manifest, preselect, changed, "Matushell Dots Update", env)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "TUI error:"), err)
-			os.Exit(1)
-		}
-		if confirmed && len(chosen) > 0 {
-			applyAndReport(resolvedDir, chosen, env, dryRun, noInstallDeps)
-		}
-	}
-
-	if plan.RestartDaemon && !dryRun {
-		fmt.Printf("%s %s\n", tui.Paint("\033[36m", "◆"), tui.Paint("\033[1m", "Restarting matus daemon…"))
-		handleRestart(nil)
-	}
+	return 0
 }
 
 func componentIDsFromMissingDeps(missing []dots.MissingDepInfo) []string {
@@ -526,19 +350,19 @@ func handleMissingOptionalDeps(chosen []dots.Component, env *hostenv.Snapshot, d
 	printMissingOptionalDepsHint(pkgs, compIDs, env.IsNixOS)
 }
 
-func applyAndReport(dotsDir string, chosen []dots.Component, env *hostenv.Snapshot, dryRun, noInstallDeps bool) {
+func applyAndReport(dotsDir string, chosen []dots.Component, env *hostenv.Snapshot, version string, dryRun, noInstallDeps bool) int {
 	opts := dots.ApplyOptions{
 		DryRun:     dryRun,
 		BackupRoot: dots.DefaultBackupRoot(),
 	}
 
-	var summary dots.ApplySummary
+	var summary ApplySummary
 	if tui.IsTTY(os.Stdout) {
 		var err error
-		summary, err = dots.RunApplyTUI(dotsDir, chosen, opts)
+		summary, err = RunApplyTUI(dotsDir, chosen, opts)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "TUI error:"), err)
-			os.Exit(1)
+			return 1
 		}
 	} else {
 		for _, c := range chosen {
@@ -578,7 +402,7 @@ func applyAndReport(dotsDir string, chosen []dots.Component, env *hostenv.Snapsh
 	}
 
 	if summary.HadErr {
-		os.Exit(1)
+		return 1
 	}
 
 	handleMissingOptionalDeps(chosen, env, dryRun, noInstallDeps)
@@ -591,9 +415,10 @@ func applyAndReport(dotsDir string, chosen []dots.Component, env *hostenv.Snapsh
 		exitCode := doctor.Execute(nil, version)
 		printDiscordInvite()
 		if exitCode != 0 {
-			os.Exit(exitCode)
+			return exitCode
 		}
 	}
+	return 0
 }
 
 func printDiscordInvite() {
@@ -614,11 +439,4 @@ func reloadHyprlandFinal() {
 		return
 	}
 	fmt.Printf("  %s Hyprland reloaded cleanly\n", tui.Paint("\033[32m", "✓"))
-}
-
-func buildSystemUpdateArgs(pkgName string) []string {
-	if pkgName != "" {
-		return []string{"-Syu", pkgName}
-	}
-	return []string{"-Syu"}
 }
