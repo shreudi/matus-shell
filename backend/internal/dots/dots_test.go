@@ -1190,7 +1190,7 @@ func TestProbeNonBinaryOptionalDep(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Setenv("XDG_DATA_DIRS", tmp)
-		if !probeNonBinaryOptionalDep("adw-gtk-theme") {
+		if !ProbeNonBinaryOptionalDep("adw-gtk-theme") {
 			t.Errorf("expected adw-gtk-theme to be detected")
 		}
 	})
@@ -1211,10 +1211,10 @@ func TestProbeNonBinaryOptionalDep(t *testing.T) {
 		}
 		t.Setenv("QT_PLUGIN_PATH", tmp)
 
-		if !probeNonBinaryOptionalDep("darkly-bin") {
+		if !ProbeNonBinaryOptionalDep("darkly-bin") {
 			t.Errorf("expected darkly-bin to be detected")
 		}
-		if !probeNonBinaryOptionalDep("qtengine") {
+		if !ProbeNonBinaryOptionalDep("qtengine") {
 			t.Errorf("expected qtengine to be detected")
 		}
 	})
@@ -1242,13 +1242,13 @@ func TestProbeNonBinaryOptionalDep(t *testing.T) {
 		}
 		// Only binDir on PATH so global python3 is not found, forcing wrapper probe
 		t.Setenv("PATH", binDir)
-		if !probeNonBinaryOptionalDep("python-materialyoucolor") {
+		if !ProbeNonBinaryOptionalDep("python-materialyoucolor") {
 			t.Errorf("expected python-materialyoucolor to be detected via wrapped matugen")
 		}
 	})
 
 	t.Run("unknown package returns false", func(t *testing.T) {
-		if probeNonBinaryOptionalDep("nonexistent-pkg-xyz") {
+		if ProbeNonBinaryOptionalDep("nonexistent-pkg-xyz") {
 			t.Errorf("expected false for unknown package")
 		}
 	})

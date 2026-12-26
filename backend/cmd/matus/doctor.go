@@ -639,6 +639,9 @@ func matchDotfileDep(pkg string, installedPkgs map[string]string, hasPacman bool
 	if path, err := exec.LookPath(pkg); err == nil {
 		return path, true
 	}
+	if dots.ProbeNonBinaryOptionalDep(pkg) {
+		return "installed", true
+	}
 	return "", false
 }
 

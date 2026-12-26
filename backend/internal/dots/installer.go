@@ -634,13 +634,13 @@ func isPkgInstalledWithMap(pkg string, installedPkgs map[string]bool, hasPacman 
 	if _, err := exec.LookPath(pkg); err == nil {
 		return true
 	}
-	return probeNonBinaryOptionalDep(pkg)
+	return ProbeNonBinaryOptionalDep(pkg)
 }
 
-// probeNonBinaryOptionalDep detects non-binary dotfile dependencies (GTK themes,
+// ProbeNonBinaryOptionalDep detects non-binary dotfile dependencies (GTK themes,
 // Qt6 plugins, Python libraries) on non-Arch distros such as NixOS where pacman
 // is unavailable and exec.LookPath cannot find them.
-func probeNonBinaryOptionalDep(pkg string) bool {
+func ProbeNonBinaryOptionalDep(pkg string) bool {
 	base := strings.TrimSuffix(strings.TrimSuffix(pkg, "-bin"), "-git")
 	switch base {
 	case "adw-gtk-theme":
