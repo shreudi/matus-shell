@@ -94,7 +94,7 @@ var coreArchDeps = []archDep{
 }
 
 var featureArchDeps = []archDep{
-	{pkg: "skwd-deck-steamworks-bin", aliases: []string{"skwd-deck-steamworks"}, aur: true, purpose: "Wallpaper Engine integration"},
+	{pkg: "skwd-deck-steamworks-bin", aliases: []string{"skwd-deck-steamworks"}, bin: "skwd-steam", aur: true, purpose: "Wallpaper Engine integration"},
 	{pkg: "cava", bin: "cava", purpose: "audio visualizer"},
 	{pkg: "cliphist", bin: "cliphist", purpose: "clipboard history"},
 	{pkg: "wl-clip-persist", bin: "wl-clip-persist", purpose: "Wayland clipboard persistence"},
