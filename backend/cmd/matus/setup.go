@@ -116,37 +116,23 @@ func handleSetup(args []string) {
 	)
 
 	if withTapes {
-		if _, err := dots.FindTapesBin(); err != nil {
-			if dryRun {
-				fmt.Println(ansiPaint("\033[36m", "[dry-run]"), "tapes not found; would install via:", dots.TapesInstallCmd)
-			} else {
-				fmt.Printf("%s %s\n",
-					ansiPaint("\033[36m", "◆"),
-					ansiPaint("\033[1m", "tapes not found — installing…"),
-				)
-				fmt.Printf("  %s %s\n", ansiPaint("\033[2m", "cmd:"), dots.TapesInstallCmd)
-				if _, err := dots.InstallTapes(); err != nil {
-					fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "Error:"), err)
-					os.Exit(1)
-				}
-			}
-		}
-
-		backups, err := dots.ApplyWithTapes(resolvedDir, dryRun)
-		for _, backupPath := range backups {
-			fmt.Printf("      %s %s\n", ansiPaint("\033[33m", "backup:"), backupPath)
-		}
+		manifest, err := dots.LoadManifest(resolvedDir)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "Error:"), err)
-			os.Exit(1)
+			fmt.Fprintf(os.Stderr, "%s could not load manifest for optional dependency check: %v\n",
+				ansiPaintErr("\033[33m", "⚠"),
+				err,
+			)
 		}
-		if dryRun {
-			fmt.Println(ansiPaint("\033[36m", "[dry-run]"), "Would run tapes install from", resolvedDir)
-		} else {
-			fmt.Println(ansiPaint("\033[32m", "✓"), "Installed dots via tapes.")
-			reloadHyprlandFinal()
-			printDiscordInvite()
+		installDeps := true
+		if !dryRun && isTTY(os.Stdout) && manifest != nil {
+			confirmed, err := dots.RunMissingDepsTUI(resolvedDir, manifest.Components, "Matushell Setup", detectSetupEnv())
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "TUI error:"), err)
+				os.Exit(1)
+			}
+			installDeps = confirmed
 		}
+		runTapesInstall(resolvedDir, manifest, dryRun, noInstallDeps, installDeps)
 		return
 	}
 
@@ -187,19 +173,78 @@ func handleSetup(args []string) {
 			}
 		}
 	default:
-		var confirmed bool
-		chosen, confirmed, err = dots.RunSetupTUI(resolvedDir, manifest, nil, nil, "Matushell Setup", detectSetupEnv())
+		var (
+			useTapes  bool
+			confirmed bool
+		)
+		chosen, useTapes, confirmed, err = dots.RunSetupChoiceTUI(resolvedDir, manifest, "Matushell Setup", detectSetupEnv())
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "TUI error:"), err)
 			os.Exit(1)
 		}
-		if !confirmed || len(chosen) == 0 {
+		if !confirmed {
+			fmt.Println(ansiPaint("\033[2m", "Setup cancelled."))
+			return
+		}
+		if useTapes {
+			runTapesInstall(resolvedDir, manifest, dryRun, noInstallDeps, true)
+			return
+		}
+		if len(chosen) == 0 {
 			fmt.Println(ansiPaint("\033[2m", "Setup cancelled."))
 			return
 		}
 	}
 
 	applyAndReport(resolvedDir, chosen, dryRun, noInstallDeps)
+}
+
+func runTapesInstall(resolvedDir string, manifest *dots.Manifest, dryRun, noInstallDeps, installDeps bool) {
+	if _, err := dots.FindTapesBin(); err != nil {
+		if dryRun {
+			fmt.Println(ansiPaint("\033[36m", "[dry-run]"), "tapes not found; would install via:", dots.TapesInstallCmd)
+		} else {
+			fmt.Printf("%s %s\n",
+				ansiPaint("\033[36m", "◆"),
+				ansiPaint("\033[1m", "tapes not found — installing…"),
+			)
+			fmt.Printf("  %s %s\n", ansiPaint("\033[2m", "cmd:"), dots.TapesInstallCmd)
+			if _, err := dots.InstallTapes(); err != nil {
+				fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "Error:"), err)
+				os.Exit(1)
+			}
+		}
+	}
+
+	backups, err := dots.ApplyWithTapes(resolvedDir, dryRun)
+	for _, backupPath := range backups {
+		fmt.Printf("      %s %s\n", ansiPaint("\033[33m", "backup:"), backupPath)
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "Error:"), err)
+		os.Exit(1)
+	}
+	if dryRun {
+		fmt.Println(ansiPaint("\033[36m", "[dry-run]"), "Would run tapes install from", resolvedDir)
+	} else {
+		fmt.Println(ansiPaint("\033[32m", "✓"), "Installed dots via tapes.")
+	}
+	if manifest != nil {
+		if installDeps {
+			handleMissingOptionalDeps(manifest.Components, dryRun, noInstallDeps)
+		} else {
+			fmt.Println(ansiPaint("\033[2m", "Skipped optional package installation."))
+		}
+	}
+	if !dryRun {
+		reloadHyprlandFinal()
+		fmt.Printf("\n%s %s\n", ansiPaint("\033[36m", "◆"), ansiPaint("\033[1m", "Running matus doctor…"))
+		exitCode := executeDoctor(nil)
+		printDiscordInvite()
+		if exitCode != 0 {
+			os.Exit(exitCode)
+		}
+	}
 }
 
 // buildUpdatePlan builds the non-interactive update plan.

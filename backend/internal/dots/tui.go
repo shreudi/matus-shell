@@ -326,24 +326,29 @@ const (
 	stageSelect setupStage = iota
 	stageConfirm
 	stageMissingDeps
+	stageMethod
 )
 
 type setupModel struct {
-	title       string
-	dotsDir     string
-	components  []Component
-	selected    map[string]bool
-	changed     map[string]bool
-	missingDeps map[string][]string
-	hasPacman   bool
-	aurHelper   string
-	isNixOS     bool
-	cursor      int
-	stage       setupStage
-	width       int
-	height      int
-	confirmed   bool
-	cancelled   bool
+	title            string
+	dotsDir          string
+	components       []Component
+	selected         map[string]bool
+	changed          map[string]bool
+	missingDeps      map[string][]string
+	hasPacman        bool
+	aurHelper        string
+	isNixOS          bool
+	cursor           int
+	methodCursor     int
+	stage            setupStage
+	showMethodPicker bool
+	useTapes         bool
+	onlyMissingDeps  bool
+	width            int
+	height           int
+	confirmed        bool
+	cancelled        bool
 }
 
 // SetupEnv carries host package-manager and distro info for the setup TUI.
@@ -356,6 +361,17 @@ type SetupEnv struct {
 // RunSetupTUI launches an interactive Bubble Tea checklist for selecting dotfile
 // components and previewing conflicts before applying.
 func RunSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed map[string]bool, title string, env SetupEnv) ([]Component, bool, error) {
+	chosen, _, confirmed, err := runSetupTUI(dotsDir, m, preselect, changed, title, env, false)
+	return chosen, confirmed, err
+}
+
+// RunSetupChoiceTUI launches the setup TUI starting at the install-method
+// picker ("Install dots (recommended)" vs "Install dots with tapes (experimental)").
+func RunSetupChoiceTUI(dotsDir string, m *Manifest, title string, env SetupEnv) ([]Component, bool, bool, error) {
+	return runSetupTUI(dotsDir, m, nil, nil, title, env, true)
+}
+
+func runSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed map[string]bool, title string, env SetupEnv, showMethodPicker bool) ([]Component, bool, bool, error) {
 	sel := make(map[string]bool, len(m.Components))
 	for _, c := range m.Components {
 		if preselect != nil {
@@ -365,27 +381,36 @@ func RunSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed
 		}
 	}
 	missing := CheckManifestOptionalDeps(m.Components)
+	startStage := stageSelect
+	if showMethodPicker {
+		startStage = stageMethod
+	}
 	model := setupModel{
-		title:       title,
-		dotsDir:     dotsDir,
-		components:  m.Components,
-		selected:    sel,
-		changed:     changed,
-		missingDeps: missing,
-		hasPacman:   env.HasPacman,
-		aurHelper:   env.AURHelper,
-		isNixOS:     env.IsNixOS,
-		width:       defaultTUIWidth,
+		title:            title,
+		dotsDir:          dotsDir,
+		components:       m.Components,
+		selected:         sel,
+		changed:          changed,
+		missingDeps:      missing,
+		hasPacman:        env.HasPacman,
+		aurHelper:        env.AURHelper,
+		isNixOS:          env.IsNixOS,
+		stage:            startStage,
+		showMethodPicker: showMethodPicker,
+		width:            defaultTUIWidth,
 	}
 
 	p := tea.NewProgram(model)
 	finalModel, err := p.Run()
 	if err != nil {
-		return nil, false, err
+		return nil, false, false, err
 	}
 	res := finalModel.(setupModel)
 	if !res.confirmed || res.cancelled {
-		return nil, false, nil
+		return nil, false, false, nil
+	}
+	if res.useTapes {
+		return res.components, true, true, nil
 	}
 
 	var chosen []Component
@@ -394,7 +419,42 @@ func RunSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed
 			chosen = append(chosen, c)
 		}
 	}
-	return chosen, true, nil
+	return chosen, false, true, nil
+}
+
+// RunMissingDepsTUI shows only the missing-packages review stage using the
+// same view as RunSetupTUI. Returns (true, nil) immediately if nothing is
+// missing or the user presses enter; returns (false, nil) if skipped via esc/q.
+func RunMissingDepsTUI(dotsDir string, components []Component, title string, env SetupEnv) (bool, error) {
+	sel := make(map[string]bool, len(components))
+	for _, c := range components {
+		sel[c.ID] = true
+	}
+	missing := CheckManifestOptionalDeps(components)
+	if len(MissingDepOwnersFromMap(components, missing)) == 0 {
+		return true, nil
+	}
+	model := setupModel{
+		title:           title,
+		dotsDir:         dotsDir,
+		components:      components,
+		selected:        sel,
+		missingDeps:     missing,
+		hasPacman:       env.HasPacman,
+		aurHelper:       env.AURHelper,
+		isNixOS:         env.IsNixOS,
+		stage:           stageMissingDeps,
+		onlyMissingDeps: true,
+		width:           defaultTUIWidth,
+	}
+
+	p := tea.NewProgram(model)
+	finalModel, err := p.Run()
+	if err != nil {
+		return false, err
+	}
+	res := finalModel.(setupModel)
+	return res.confirmed && !res.cancelled, nil
 }
 
 func (m setupModel) Init() tea.Cmd { return nil }
@@ -410,15 +470,54 @@ func (m setupModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.cancelled = true
 			return m, tea.Quit
 		case "esc":
-			if m.stage == stageConfirm || m.stage == stageMissingDeps {
+			if m.onlyMissingDeps {
+				m.cancelled = true
+				return m, tea.Quit
+			}
+			switch m.stage {
+			case stageConfirm:
 				m.stage = stageSelect
 				return m, nil
+			case stageMissingDeps:
+				if m.useTapes {
+					m.stage = stageMethod
+				} else {
+					m.stage = stageSelect
+				}
+				return m, nil
+			case stageSelect:
+				if m.showMethodPicker {
+					m.stage = stageMethod
+					return m, nil
+				}
 			}
 			m.cancelled = true
 			return m, tea.Quit
 		}
 
 		switch m.stage {
+		case stageMethod:
+			switch msg.String() {
+			case "up", "k":
+				m.methodCursor = 0
+			case "down", "j":
+				m.methodCursor = 1
+			case "enter":
+				if m.methodCursor == 1 {
+					m.useTapes = true
+					for _, c := range m.components {
+						m.selected[c.ID] = true
+					}
+					if len(MissingDepOwnersFromMap(m.components, m.missingDeps)) > 0 {
+						m.stage = stageMissingDeps
+						return m, nil
+					}
+					m.confirmed = true
+					return m, tea.Quit
+				}
+				m.useTapes = false
+				m.stage = stageSelect
+			}
 		case stageSelect:
 			switch msg.String() {
 			case "up", "k":
@@ -519,9 +618,53 @@ func (m setupModel) View() string {
 	totalCount := len(m.components)
 
 	pill := styleInfoBadge.Render(fmt.Sprintf("%d/%d selected", selectedCount, totalCount))
+	if m.stage == stageMethod {
+		pill = styleInfoBadge.Render("choose method")
+	}
 	var b strings.Builder
 	b.WriteString(renderCompactHeader(m.title, "source: "+m.dotsDir, pill, w))
 	b.WriteString("\n")
+
+	if m.stage == stageMethod {
+		options := []struct {
+			label  string
+			badge  string
+			detail string
+		}{
+			{
+				label:  "Install dots",
+				badge:  styleOKBadge.Render("[recommended]"),
+				detail: "Pick components from manifest.toml and apply with timestamped backups",
+			},
+			{
+				label:  "Install dots with tapes",
+				badge:  styleWarnBadge.Render("[experimental]"),
+				detail: "Install all dots via tapes (auto-installs tapes if missing)",
+			},
+		}
+		var rows []string
+		for i, opt := range options {
+			active := i == m.methodCursor
+			cursor := "  "
+			if active {
+				cursor = styleCursor.Render("▸ ")
+			}
+			box := styleUnchecked.Render("○")
+			label := styleMuted.Render(opt.label)
+			if active {
+				box = styleChecked.Render("◉")
+				label = styleActiveRow.Render(opt.label)
+			}
+			rows = append(rows, fmt.Sprintf("%s%s %s %s\n     %s", cursor, box, label, opt.badge, styleMuted.Render(opt.detail)))
+		}
+		b.WriteString("\n" + styleCard.Width(w).Render(strings.Join(rows, "\n\n")) + "\n")
+		b.WriteString("\n  " + renderKeyHints([][2]string{
+			{"↑/↓", "move"},
+			{"enter", "select"},
+			{"q", "quit"},
+		}) + "\n")
+		return b.String()
+	}
 
 	if m.stage == stageSelect {
 		// Mini progress bar showing selection ratio.
@@ -630,11 +773,19 @@ func (m setupModel) View() string {
 			strings.Join(lines, "\n") + "\n\n" +
 			styleInfoBadge.Render(note)
 		b.WriteString("\n" + styleCard.Width(w).Render(content) + "\n")
-		b.WriteString("\n  " + renderKeyHints([][2]string{
+		hints := [][2]string{
 			{"enter", "apply"},
 			{"esc", "back"},
 			{"q", "quit"},
-		}) + "\n")
+		}
+		if m.onlyMissingDeps {
+			hints = [][2]string{
+				{"enter", "continue"},
+				{"esc", "skip"},
+				{"q", "skip"},
+			}
+		}
+		b.WriteString("\n  " + renderKeyHints(hints) + "\n")
 		return b.String()
 	}
 

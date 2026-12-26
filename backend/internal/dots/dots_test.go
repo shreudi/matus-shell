@@ -1178,6 +1178,76 @@ func TestSetupTUIMissingDepsTransitions(t *testing.T) {
 			t.Errorf("expected confirmed = true when no missing deps")
 		}
 	})
+
+	t.Run("standalone missing deps stage quits on esc instead of going back", func(t *testing.T) {
+		m := setupModel{
+			components:      []Component{{ID: "fish", Name: "Fish Shell"}},
+			selected:        map[string]bool{"fish": true},
+			missingDeps:     map[string][]string{"fish": {"starship"}},
+			stage:           stageMissingDeps,
+			onlyMissingDeps: true,
+			width:           76,
+		}
+		v := m.View()
+		if !strings.Contains(v, "continue") || !strings.Contains(v, "skip") {
+			t.Errorf("standalone missingDeps view missing continue/skip hints:\n%s", v)
+		}
+		escModel, _ := m.Update(keyEsc())
+		esc := escModel.(setupModel)
+		if !esc.cancelled {
+			t.Errorf("expected cancelled = true on esc from standalone missingDeps")
+		}
+		if esc.stage != stageMissingDeps {
+			t.Errorf("stage = %v, want stageMissingDeps", esc.stage)
+		}
+	})
+
+	t.Run("method picker routes to select or tapes missing deps", func(t *testing.T) {
+		m := setupModel{
+			title:            "Matushell Setup",
+			components:       []Component{{ID: "fish", Name: "Fish Shell"}},
+			selected:         map[string]bool{},
+			missingDeps:      map[string][]string{"fish": {"starship"}},
+			stage:            stageMethod,
+			showMethodPicker: true,
+			width:            76,
+		}
+		v := m.View()
+		for _, want := range []string{"Install dots", "[recommended]", "Install dots with tapes", "[experimental]"} {
+			if !strings.Contains(v, want) {
+				t.Errorf("method picker view missing %q:\n%s", want, v)
+			}
+		}
+
+		// Choosing recommended goes to stageSelect.
+		nextModel, _ := m.Update(keyEnter())
+		next := nextModel.(setupModel)
+		if next.stage != stageSelect || next.useTapes {
+			t.Errorf("expected stageSelect with useTapes=false, got stage=%v useTapes=%v", next.stage, next.useTapes)
+		}
+
+		// Esc from stageSelect goes back to stageMethod when method picker is active.
+		backModel, _ := next.Update(keyEsc())
+		back := backModel.(setupModel)
+		if back.stage != stageMethod {
+			t.Errorf("expected stageMethod after esc from stageSelect, got %v", back.stage)
+		}
+
+		// Choosing tapes goes to stageMissingDeps with useTapes=true.
+		downModel, _ := back.Update(tea.KeyMsg{Type: tea.KeyDown})
+		tapesModel, _ := downModel.(setupModel).Update(keyEnter())
+		tapes := tapesModel.(setupModel)
+		if tapes.stage != stageMissingDeps || !tapes.useTapes {
+			t.Errorf("expected stageMissingDeps with useTapes=true, got stage=%v useTapes=%v", tapes.stage, tapes.useTapes)
+		}
+
+		// Esc from tapes stageMissingDeps returns to stageMethod.
+		back2Model, _ := tapes.Update(keyEsc())
+		back2 := back2Model.(setupModel)
+		if back2.stage != stageMethod {
+			t.Errorf("expected stageMethod after esc from tapes missingDeps, got %v", back2.stage)
+		}
+	})
 }
 
 func keyEnter() tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyEnter} }
