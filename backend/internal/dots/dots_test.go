@@ -642,35 +642,7 @@ func TestApplyComponentDefersHyprReload(t *testing.T) {
 	}
 }
 
-func TestANSIColorPaletteBounds(t *testing.T) {
-	for _, c := range []uint{
-		uint(ansiRed), uint(ansiGreen), uint(ansiYellow), uint(ansiBlue),
-		uint(ansiMagenta), uint(ansiCyan), uint(ansiWhite), uint(ansiBrightBlack),
-		uint(ansiBrightCyan), uint(ansiBrightWhite),
-	} {
-		if c > 15 {
-			t.Errorf("color code %d exceeds standard ANSI 16 palette (0..15)", c)
-		}
-	}
-}
-
 func TestTUIViewsRenderCleanly(t *testing.T) {
-	t.Run("progress bar clamping", func(t *testing.T) {
-		if got := renderProgressBar(10, -0.5); strings.Contains(got, "━") {
-			t.Errorf("expected empty bar for negative fraction, got %q", got)
-		}
-		if got := renderProgressBar(10, 1.5); strings.Contains(got, "─") {
-			t.Errorf("expected full bar for fraction > 1, got %q", got)
-		}
-	})
-
-	t.Run("sync view contains logo and title", func(t *testing.T) {
-		v := (syncModel{width: 76}).View()
-		if !strings.Contains(v, "MATUSHELL") || !strings.Contains(v, "▄████▄") {
-			t.Errorf("syncModel.View() missing expected banner/logo:\n%s", v)
-		}
-	})
-
 	t.Run("setup view select and confirm stages", func(t *testing.T) {
 		m := setupModel{
 			title: "Matushell Setup",
@@ -703,54 +675,6 @@ func TestTUIViewsRenderCleanly(t *testing.T) {
 		v := m.View()
 		if !strings.Contains(v, "100%") || !strings.Contains(v, "1/1") {
 			t.Errorf("apply view missing progress readout:\n%s", v)
-		}
-	})
-
-	t.Run("update view shows logo and steps", func(t *testing.T) {
-		m := updateModel{
-			width: 76,
-			items: []updateItem{
-				{label: "Update system", detail: "via paru", enabled: true, checked: true},
-				{label: "Update matus-dots (optional)", detail: "git pull", enabled: true, checked: true},
-			},
-		}
-		v := m.View()
-		if !strings.Contains(v, "MATUSHELL UPDATE") || !strings.Contains(v, "2/2 steps selected") {
-			t.Errorf("update view missing expected elements:\n%s", v)
-		}
-	})
-
-	t.Run("update view handles empty items without NaN", func(t *testing.T) {
-		v := (updateModel{width: 76}).View()
-		if strings.Contains(v, "NaN") {
-			t.Errorf("updateModel.View() contained NaN:\n%s", v)
-		}
-	})
-
-	t.Run("doctor scan and report views render cleanly", func(t *testing.T) {
-		scanView := (doctorScanModel{version: "1.0.0", width: 76}).View()
-		if !strings.Contains(scanView, "MATUSHELL DOCTOR") || !strings.Contains(scanView, "▄████▄") {
-			t.Errorf("doctorScanModel.View() missing expected banner/logo:\n%s", scanView)
-		}
-		reportView := RenderDoctorReportTUI(DoctorReportData{
-			Version: "1.0.0",
-			Distro:  "Arch Linux",
-			Passed:  2,
-			Failed:  1,
-			Checks: []DoctorCheckItem{
-				{Section: "Core", Name: "quickshell", Status: "ok", Detail: "v0.2"},
-				{Section: "Core", Name: "hyprland", Status: "ok"},
-				{Section: "Fonts", Name: "material", Status: "fail", Hint: "install ttf-material-symbols-variable"},
-			},
-			InstallCommands: []string{"paru -S ttf-material-symbols-variable"},
-		})
-		if strings.Contains(reportView, "▄████▄") || strings.Contains(reportView, "MATUSHELL DOCTOR") {
-			t.Errorf("RenderDoctorReportTUI() should not repeat the logo banner:\n%s", reportView)
-		}
-		for _, want := range []string{"67%", "CORE", "FONTS", "Install missing packages", "paru -S", "Summary", "2 ok", "0 warn", "1 fail"} {
-			if !strings.Contains(reportView, want) {
-				t.Errorf("RenderDoctorReportTUI() missing %q:\n%s", want, reportView)
-			}
 		}
 	})
 }

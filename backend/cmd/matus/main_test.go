@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	tea "github.com/charmbracelet/bubbletea"
+
 	"matus/internal/dots"
 )
 
@@ -257,7 +259,7 @@ func TestBuildUpdatePlan(t *testing.T) {
 		daemonRunning bool
 		helper        string
 		wantDots      string
-		want          dots.UpdatePlan
+		want          UpdatePlan
 	}{
 		{
 			name:          "non-Arch auto-skips pkg but still restarts running daemon",
@@ -266,7 +268,7 @@ func TestBuildUpdatePlan(t *testing.T) {
 			daemonRunning: true,
 			helper:        "paru",
 			wantDots:      "",
-			want: dots.UpdatePlan{
+			want: UpdatePlan{
 				UpgradePackage: false,
 				UpdateDots:     true,
 				RestartDaemon:  true,
@@ -279,7 +281,7 @@ func TestBuildUpdatePlan(t *testing.T) {
 			daemonRunning: true,
 			helper:        "",
 			wantDots:      "",
-			want: dots.UpdatePlan{
+			want: UpdatePlan{
 				UpgradePackage: false,
 				UpdateDots:     true,
 				RestartDaemon:  false,
@@ -292,7 +294,7 @@ func TestBuildUpdatePlan(t *testing.T) {
 			daemonRunning: false,
 			helper:        "",
 			wantDots:      "no",
-			want: dots.UpdatePlan{
+			want: UpdatePlan{
 				UpgradePackage: false,
 				UpdateDots:     false,
 				RestartDaemon:  false,
@@ -305,7 +307,7 @@ func TestBuildUpdatePlan(t *testing.T) {
 			daemonRunning: true,
 			helper:        "paru",
 			wantDots:      "yes",
-			want: dots.UpdatePlan{
+			want: UpdatePlan{
 				UpgradePackage: true,
 				UpdateDots:     true,
 				RestartDaemon:  true,
@@ -318,7 +320,7 @@ func TestBuildUpdatePlan(t *testing.T) {
 			daemonRunning: true,
 			helper:        "paru",
 			wantDots:      "yes",
-			want: dots.UpdatePlan{
+			want: UpdatePlan{
 				UpgradePackage: false,
 				UpdateDots:     true,
 				RestartDaemon:  false,
@@ -331,7 +333,7 @@ func TestBuildUpdatePlan(t *testing.T) {
 			daemonRunning: true,
 			helper:        "",
 			wantDots:      "yes",
-			want: dots.UpdatePlan{
+			want: UpdatePlan{
 				UpgradePackage: false,
 				UpdateDots:     true,
 				RestartDaemon:  true,
@@ -523,5 +525,97 @@ func TestNonArchUpdateHint(t *testing.T) {
 	otherHint := nonArchUpdateHint(false)
 	if !strings.Contains(otherHint, "Non-Arch system detected") || !strings.Contains(otherHint, "git pull && make build") {
 		t.Errorf("nonArchUpdateHint(false) = %q; want non-Arch hint", otherHint)
+	}
+}
+
+func TestUpdateModelViewAndUpdate(t *testing.T) {
+	keyMsg := func(k string) tea.KeyMsg {
+		switch k {
+		case "up":
+			return tea.KeyMsg{Type: tea.KeyUp}
+		case "down":
+			return tea.KeyMsg{Type: tea.KeyDown}
+		case "enter":
+			return tea.KeyMsg{Type: tea.KeyEnter}
+		case "esc":
+			return tea.KeyMsg{Type: tea.KeyEsc}
+		case "ctrl+c":
+			return tea.KeyMsg{Type: tea.KeyCtrlC}
+		default:
+			return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(k)}
+		}
+	}
+
+	t.Run("view shows logo and selected count", func(t *testing.T) {
+		m := updateModel{
+			width: 76,
+			items: []updateItem{
+				{label: "Update system", detail: "via paru -Syu", enabled: true, checked: true},
+				{label: "Update matus-dots (optional)", detail: "git pull", enabled: true, checked: true},
+			},
+		}
+		v := m.View()
+		if !strings.Contains(v, "MATUSHELL UPDATE") || !strings.Contains(v, "2/2 steps selected") {
+			t.Errorf("updateModel.View() missing expected elements:\n%s", v)
+		}
+	})
+
+	t.Run("view handles empty items without NaN", func(t *testing.T) {
+		v := (updateModel{width: 76}).View()
+		if strings.Contains(v, "NaN") {
+			t.Errorf("updateModel.View() contained NaN:\n%s", v)
+		}
+	})
+
+	t.Run("move down and up, toggle enabled and disabled", func(t *testing.T) {
+		m := updateModel{
+			width: 76,
+			items: []updateItem{
+				{label: "Update system", enabled: true, checked: true},
+				{label: "Update matus-dots", enabled: true, checked: true},
+				{label: "Restart daemon", enabled: false, checked: false},
+			},
+		}
+		next, _ := m.Update(keyMsg("down"))
+		m = next.(updateModel)
+		if m.cursor != 1 {
+			t.Fatalf("cursor = %d; want 1", m.cursor)
+		}
+		next, _ = m.Update(keyMsg(" "))
+		m = next.(updateModel)
+		if m.items[1].checked {
+			t.Fatalf("expected enabled item 1 to toggle off")
+		}
+		next, _ = m.Update(keyMsg("down"))
+		m = next.(updateModel)
+		next, _ = m.Update(keyMsg(" "))
+		m = next.(updateModel)
+		if m.cursor != 2 || m.items[2].checked {
+			t.Fatalf("expected disabled item 2 to remain unchecked at cursor 2 (cursor=%d, checked=%v)", m.cursor, m.items[2].checked)
+		}
+		next, _ = m.Update(keyMsg("up"))
+		m = next.(updateModel)
+		if m.cursor != 1 {
+			t.Fatalf("cursor = %d; want 1 after up", m.cursor)
+		}
+		next, cmd := m.Update(keyMsg("enter"))
+		m = next.(updateModel)
+		if !m.confirmed || m.cancelled || cmd == nil {
+			t.Fatalf("expected confirmed=true, cancelled=false, quit cmd on enter (got confirmed=%v cancelled=%v cmd=%v)", m.confirmed, m.cancelled, cmd)
+		}
+	})
+
+	for _, k := range []string{"q", "esc", "ctrl+c"} {
+		t.Run("cancel on "+k, func(t *testing.T) {
+			m := updateModel{
+				width: 76,
+				items: []updateItem{{label: "Update system", enabled: true, checked: true}},
+			}
+			next, cmd := m.Update(keyMsg(k))
+			res := next.(updateModel)
+			if !res.cancelled || res.confirmed || cmd == nil {
+				t.Fatalf("expected cancelled=true, confirmed=false, quit cmd on %q (got cancelled=%v confirmed=%v cmd=%v)", k, res.cancelled, res.confirmed, cmd)
+			}
+		})
 	}
 }

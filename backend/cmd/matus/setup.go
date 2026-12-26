@@ -10,6 +10,7 @@ import (
 	"matus/internal/dots"
 	"matus/internal/hostenv"
 	"matus/internal/supervisor"
+	"matus/internal/tui"
 )
 
 const discordInviteURL = "https://discord.gg/cqfYA2FuGh"
@@ -41,23 +42,8 @@ Options:
       --no-install-deps   Do not auto-install missing optional dotfile packages
 `
 
-func ansiPaint(code, s string) string {
-	return ansiPaintStream(os.Stdout, code, s)
-}
-
-func ansiPaintErr(code, s string) string {
-	return ansiPaintStream(os.Stderr, code, s)
-}
-
-func ansiPaintStream(f *os.File, code, s string) string {
-	if !shouldUseColor(f) {
-		return s
-	}
-	return code + s + "\033[0m"
-}
-
 func resolveDotsWithUI(override string, syncOnline bool) (string, string, error) {
-	if isTTY(os.Stdout) {
+	if tui.IsTTY(os.Stdout) {
 		return dots.RunSyncTUI(override, syncOnline)
 	}
 	return dots.ResolveDotsDir(override, syncOnline)
@@ -107,13 +93,13 @@ func handleSetup(args []string) {
 
 	resolvedDir, source, err := resolveDotsWithUI(dotsDir, true)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "Error:"), err)
+		fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "Error:"), err)
 		os.Exit(1)
 	}
 	fmt.Printf("%s %s %s\n",
-		ansiPaint("\033[36m", "◆"),
-		ansiPaint("\033[1m", fmt.Sprintf("matus-dots (%s):", source)),
-		ansiPaint("\033[2m", resolvedDir),
+		tui.Paint("\033[36m", "◆"),
+		tui.Paint("\033[1m", fmt.Sprintf("matus-dots (%s):", source)),
+		tui.Paint("\033[2m", resolvedDir),
 	)
 
 	env := hostenv.Detect()
@@ -122,15 +108,15 @@ func handleSetup(args []string) {
 		manifest, err := dots.LoadManifest(resolvedDir)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "%s could not load manifest for optional dependency check: %v\n",
-				ansiPaintErr("\033[33m", "⚠"),
+				tui.PaintErr("\033[33m", "⚠"),
 				err,
 			)
 		}
 		installDeps := true
-		if !dryRun && isTTY(os.Stdout) && manifest != nil {
+		if !dryRun && tui.IsTTY(os.Stdout) && manifest != nil {
 			confirmed, err := dots.RunMissingDepsTUI(resolvedDir, manifest.Components, "Matushell Setup", env)
 			if err != nil {
-				fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "TUI error:"), err)
+				fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "TUI error:"), err)
 				os.Exit(1)
 			}
 			installDeps = confirmed
@@ -141,7 +127,7 @@ func handleSetup(args []string) {
 
 	manifest, err := dots.LoadManifest(resolvedDir)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "Error:"), err)
+		fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "Error:"), err)
 		os.Exit(1)
 	}
 
@@ -166,7 +152,7 @@ func handleSetup(args []string) {
 			for id := range want {
 				unknown = append(unknown, id)
 			}
-			fmt.Fprintf(os.Stderr, "%s unknown component ID(s): %s\n", ansiPaintErr("\033[1;31m", "Error:"), strings.Join(unknown, ", "))
+			fmt.Fprintf(os.Stderr, "%s unknown component ID(s): %s\n", tui.PaintErr("\033[1;31m", "Error:"), strings.Join(unknown, ", "))
 			os.Exit(1)
 		}
 	case all:
@@ -182,11 +168,11 @@ func handleSetup(args []string) {
 		)
 		chosen, useTapes, confirmed, err = dots.RunSetupChoiceTUI(resolvedDir, manifest, "Matushell Setup", env)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "TUI error:"), err)
+			fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "TUI error:"), err)
 			os.Exit(1)
 		}
 		if !confirmed {
-			fmt.Println(ansiPaint("\033[2m", "Setup cancelled."))
+			fmt.Println(tui.Paint("\033[2m", "Setup cancelled."))
 			return
 		}
 		if useTapes {
@@ -194,7 +180,7 @@ func handleSetup(args []string) {
 			return
 		}
 		if len(chosen) == 0 {
-			fmt.Println(ansiPaint("\033[2m", "Setup cancelled."))
+			fmt.Println(tui.Paint("\033[2m", "Setup cancelled."))
 			return
 		}
 	}
@@ -205,15 +191,15 @@ func handleSetup(args []string) {
 func runTapesInstall(resolvedDir string, manifest *dots.Manifest, env *hostenv.Snapshot, dryRun, noInstallDeps, installDeps bool) {
 	if _, err := dots.FindTapesBin(); err != nil {
 		if dryRun {
-			fmt.Println(ansiPaint("\033[36m", "[dry-run]"), "tapes not found; would install via:", dots.TapesInstallCmd)
+			fmt.Println(tui.Paint("\033[36m", "[dry-run]"), "tapes not found; would install via:", dots.TapesInstallCmd)
 		} else {
 			fmt.Printf("%s %s\n",
-				ansiPaint("\033[36m", "◆"),
-				ansiPaint("\033[1m", "tapes not found — installing…"),
+				tui.Paint("\033[36m", "◆"),
+				tui.Paint("\033[1m", "tapes not found — installing…"),
 			)
-			fmt.Printf("  %s %s\n", ansiPaint("\033[2m", "cmd:"), dots.TapesInstallCmd)
+			fmt.Printf("  %s %s\n", tui.Paint("\033[2m", "cmd:"), dots.TapesInstallCmd)
 			if _, err := dots.InstallTapes(); err != nil {
-				fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "Error:"), err)
+				fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "Error:"), err)
 				os.Exit(1)
 			}
 		}
@@ -221,16 +207,16 @@ func runTapesInstall(resolvedDir string, manifest *dots.Manifest, env *hostenv.S
 
 	backups, err := dots.ApplyWithTapes(resolvedDir, dryRun)
 	for _, backupPath := range backups {
-		fmt.Printf("      %s %s\n", ansiPaint("\033[33m", "backup:"), backupPath)
+		fmt.Printf("      %s %s\n", tui.Paint("\033[33m", "backup:"), backupPath)
 	}
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "Error:"), err)
+		fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "Error:"), err)
 		os.Exit(1)
 	}
 	if dryRun {
-		fmt.Println(ansiPaint("\033[36m", "[dry-run]"), "Would run tapes install from", resolvedDir)
+		fmt.Println(tui.Paint("\033[36m", "[dry-run]"), "Would run tapes install from", resolvedDir)
 	} else {
-		fmt.Println(ansiPaint("\033[32m", "✓"), "Installed dots via tapes.")
+		fmt.Println(tui.Paint("\033[32m", "✓"), "Installed dots via tapes.")
 	}
 	if manifest != nil {
 		if !dryRun {
@@ -247,12 +233,12 @@ func runTapesInstall(resolvedDir string, manifest *dots.Manifest, env *hostenv.S
 		if installDeps {
 			handleMissingOptionalDeps(manifest.Components, env, dryRun, noInstallDeps)
 		} else {
-			fmt.Println(ansiPaint("\033[2m", "Skipped optional package installation."))
+			fmt.Println(tui.Paint("\033[2m", "Skipped optional package installation."))
 		}
 	}
 	if !dryRun {
 		reloadHyprlandFinal()
-		fmt.Printf("\n%s %s\n", ansiPaint("\033[36m", "◆"), ansiPaint("\033[1m", "Running matus doctor…"))
+		fmt.Printf("\n%s %s\n", tui.Paint("\033[36m", "◆"), tui.Paint("\033[1m", "Running matus doctor…"))
 		exitCode := executeDoctor(nil)
 		printDiscordInvite()
 		if exitCode != 0 {
@@ -264,8 +250,8 @@ func runTapesInstall(resolvedDir string, manifest *dots.Manifest, env *hostenv.S
 // buildUpdatePlan builds the non-interactive update plan.
 // On non-Arch systems without pacman, package upgrades are auto-skipped,
 // but a running daemon is still restarted unless the user passed --skip-pkg.
-func buildUpdatePlan(hasPacman, skipPkg, daemonRunning bool, helper, wantDots string) dots.UpdatePlan {
-	return dots.UpdatePlan{
+func buildUpdatePlan(hasPacman, skipPkg, daemonRunning bool, helper, wantDots string) UpdatePlan {
+	return UpdatePlan{
 		UpgradePackage: hasPacman && !skipPkg && helper != "",
 		UpdateDots:     wantDots != "no",
 		RestartDaemon:  !skipPkg && daemonRunning,
@@ -326,7 +312,7 @@ func handleUpdate(args []string) {
 	env := hostenv.Detect()
 	if !env.HasPacman && !skipPkg {
 		fmt.Printf("%s %s\n",
-			ansiPaint("\033[36m", "◆"),
+			tui.Paint("\033[36m", "◆"),
 			nonArchUpdateHint(isNixInstall()),
 		)
 	}
@@ -340,23 +326,23 @@ func handleUpdate(args []string) {
 	}
 	daemonRunning := supervisor.NewManager().Status().Running
 
-	var plan dots.UpdatePlan
+	var plan UpdatePlan
 	if !env.HasPacman || skipPkg || wantDots != "" {
 		plan = buildUpdatePlan(env.HasPacman, skipPkg, daemonRunning, helper, wantDots)
 	} else {
 		var confirmed bool
 		var err error
-		plan, confirmed, err = dots.RunUpdateTUI(dots.UpdateTUIOptions{
+		plan, confirmed, err = runUpdateTUI(UpdateTUIOptions{
 			AURHelper:     helper,
 			PackageName:   pkgName,
 			DaemonRunning: daemonRunning,
 		})
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "TUI error:"), err)
+			fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "TUI error:"), err)
 			os.Exit(1)
 		}
 		if !confirmed {
-			fmt.Println(ansiPaint("\033[2m", "Update cancelled."))
+			fmt.Println(tui.Paint("\033[2m", "Update cancelled."))
 			return
 		}
 	}
@@ -365,21 +351,21 @@ func handleUpdate(args []string) {
 		cmdArgs := buildSystemUpdateArgs(pkgName)
 		cmdDisplay := helper + " " + strings.Join(cmdArgs, " ")
 		if helper == "" {
-			fmt.Fprintln(os.Stderr, ansiPaintErr("\033[33m", "No AUR helper (paru/yay) found on $PATH; skipping package upgrade."))
+			fmt.Fprintln(os.Stderr, tui.PaintErr("\033[33m", "No AUR helper (paru/yay) found on $PATH; skipping package upgrade."))
 		} else if dryRun {
-			fmt.Printf("%s Would run: %s\n", ansiPaint("\033[36m", "[dry-run]"), cmdDisplay)
+			fmt.Printf("%s Would run: %s\n", tui.Paint("\033[36m", "[dry-run]"), cmdDisplay)
 		} else {
 			msg := fmt.Sprintf("Updating system via %s…", helper)
 			if pkgName != "" {
 				msg = fmt.Sprintf("Updating system & %s via %s…", pkgName, helper)
 			}
-			fmt.Printf("%s %s\n", ansiPaint("\033[36m", "◆"), ansiPaint("\033[1m", msg))
+			fmt.Printf("%s %s\n", tui.Paint("\033[36m", "◆"), tui.Paint("\033[1m", msg))
 			cmd := exec.Command(helper, cmdArgs...)
 			cmd.Stdin = os.Stdin
 			cmd.Stdout = os.Stdout
 			cmd.Stderr = os.Stderr
 			if err := cmd.Run(); err != nil {
-				fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "Package upgrade failed:"), err)
+				fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "Package upgrade failed:"), err)
 				os.Exit(1)
 			}
 		}
@@ -389,17 +375,17 @@ func handleUpdate(args []string) {
 		prevState := dots.LoadState()
 		resolvedDir, source, err := resolveDotsWithUI(dotsDir, true)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "Error resolving dots:"), err)
+			fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "Error resolving dots:"), err)
 			os.Exit(1)
 		}
 		fmt.Printf("%s %s %s\n",
-			ansiPaint("\033[36m", "◆"),
-			ansiPaint("\033[1m", fmt.Sprintf("matus-dots (%s):", source)),
-			ansiPaint("\033[2m", resolvedDir),
+			tui.Paint("\033[36m", "◆"),
+			tui.Paint("\033[1m", fmt.Sprintf("matus-dots (%s):", source)),
+			tui.Paint("\033[2m", resolvedDir),
 		)
 		manifest, err := dots.LoadManifest(resolvedDir)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "Error loading manifest:"), err)
+			fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "Error loading manifest:"), err)
 			os.Exit(1)
 		}
 		changed := dots.ChangedComponentsSince(resolvedDir, prevState.LastRev, manifest)
@@ -419,7 +405,7 @@ func handleUpdate(args []string) {
 
 		chosen, confirmed, err := dots.RunSetupTUI(resolvedDir, manifest, preselect, changed, "Matushell Dots Update", env)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "TUI error:"), err)
+			fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "TUI error:"), err)
 			os.Exit(1)
 		}
 		if confirmed && len(chosen) > 0 {
@@ -428,7 +414,7 @@ func handleUpdate(args []string) {
 	}
 
 	if plan.RestartDaemon && !dryRun {
-		fmt.Printf("%s %s\n", ansiPaint("\033[36m", "◆"), ansiPaint("\033[1m", "Restarting matus daemon…"))
+		fmt.Printf("%s %s\n", tui.Paint("\033[36m", "◆"), tui.Paint("\033[1m", "Restarting matus daemon…"))
 		handleRestart(nil)
 	}
 }
@@ -448,15 +434,15 @@ func componentIDsFromMissingDeps(missing []dots.MissingDepInfo) []string {
 }
 
 func printMissingOptionalDepsHint(pkgs, compIDs []string, isNixOS bool) {
-	fmt.Printf("\n%s\n", ansiPaint("\033[1;33m", "Optional packages for selected dotfiles:"))
-	fmt.Printf("  %s %s\n", ansiPaint("\033[33m", "•"), strings.Join(pkgs, ", "))
+	fmt.Printf("\n%s\n", tui.Paint("\033[1;33m", "Optional packages for selected dotfiles:"))
+	fmt.Printf("  %s %s\n", tui.Paint("\033[33m", "•"), strings.Join(pkgs, ", "))
 	if isNixOS {
-		fmt.Printf("  %s %s\n", ansiPaint("\033[2m", "nixos:"), hostenv.FormatNixOSComponentsSnippet(compIDs))
+		fmt.Printf("  %s %s\n", tui.Paint("\033[2m", "nixos:"), hostenv.FormatNixOSComponentsSnippet(compIDs))
 		if slices.Contains(compIDs, "matugen") {
-			fmt.Printf("  %s programs.dconf.enable = true; # required for live gsettings updates (apply-gtk.sh)\n", ansiPaint("\033[2m", "nixos:"))
+			fmt.Printf("  %s programs.dconf.enable = true; # required for live gsettings updates (apply-gtk.sh)\n", tui.Paint("\033[2m", "nixos:"))
 		}
 	} else {
-		fmt.Printf("  %s Install these packages using your distribution's package manager.\n", ansiPaint("\033[2m", "hint:"))
+		fmt.Printf("  %s Install these packages using your distribution's package manager.\n", tui.Paint("\033[2m", "hint:"))
 	}
 }
 
@@ -481,7 +467,7 @@ func handleMissingOptionalDeps(chosen []dots.Component, env *hostenv.Snapshot, d
 				helper = "<paru|yay>"
 			}
 			fmt.Printf("\n%s Would run: %s -S --needed %s\n",
-				ansiPaint("\033[36m", "[dry-run]"),
+				tui.Paint("\033[36m", "[dry-run]"),
 				helper,
 				strings.Join(pkgs, " "),
 			)
@@ -497,10 +483,10 @@ func handleMissingOptionalDeps(chosen []dots.Component, env *hostenv.Snapshot, d
 			if helper == "" {
 				helper = "<paru|yay>"
 			}
-			fmt.Printf("\n%s\n", ansiPaint("\033[1;33m", "Optional packages for selected dotfiles:"))
-			fmt.Printf("  %s %s\n", ansiPaint("\033[33m", "•"), strings.Join(pkgs, ", "))
+			fmt.Printf("\n%s\n", tui.Paint("\033[1;33m", "Optional packages for selected dotfiles:"))
+			fmt.Printf("  %s %s\n", tui.Paint("\033[33m", "•"), strings.Join(pkgs, ", "))
 			fmt.Printf("  %s %s -S --needed %s\n",
-				ansiPaint("\033[2m", "install:"),
+				tui.Paint("\033[2m", "install:"),
 				helper,
 				strings.Join(pkgs, " "),
 			)
@@ -508,14 +494,14 @@ func handleMissingOptionalDeps(chosen []dots.Component, env *hostenv.Snapshot, d
 		}
 		if helper == "" {
 			fmt.Fprintf(os.Stderr, "\n%s No AUR helper (paru/yay) found on $PATH; install optional dotfile packages manually:\n",
-				ansiPaintErr("\033[33m", "⚠"))
+				tui.PaintErr("\033[33m", "⚠"))
 			fmt.Fprintf(os.Stderr, "  <paru|yay> -S --needed %s\n", strings.Join(pkgs, " "))
 			return
 		}
 		cmdArgs := append([]string{"-S", "--needed"}, pkgs...)
 		fmt.Printf("\n%s %s\n",
-			ansiPaint("\033[36m", "◆"),
-			ansiPaint("\033[1m", fmt.Sprintf("Installing optional dotfile packages via %s…", helper)),
+			tui.Paint("\033[36m", "◆"),
+			tui.Paint("\033[1m", fmt.Sprintf("Installing optional dotfile packages via %s…", helper)),
 		)
 		cmd := exec.Command(helper, cmdArgs...)
 		cmd.Stdin = os.Stdin
@@ -523,12 +509,12 @@ func handleMissingOptionalDeps(chosen []dots.Component, env *hostenv.Snapshot, d
 		cmd.Stderr = os.Stderr
 		if err := cmd.Run(); err != nil {
 			fmt.Fprintf(os.Stderr, "%s %s -S --needed failed: %v\n",
-				ansiPaintErr("\033[33m", "⚠"),
+				tui.PaintErr("\033[33m", "⚠"),
 				helper,
 				err,
 			)
 			fmt.Fprintf(os.Stderr, "  %s %s -S --needed %s\n",
-				ansiPaintErr("\033[2m", "retry:"),
+				tui.PaintErr("\033[2m", "retry:"),
 				helper,
 				strings.Join(pkgs, " "),
 			)
@@ -546,11 +532,11 @@ func applyAndReport(dotsDir string, chosen []dots.Component, env *hostenv.Snapsh
 	}
 
 	var summary dots.ApplySummary
-	if isTTY(os.Stdout) {
+	if tui.IsTTY(os.Stdout) {
 		var err error
 		summary, err = dots.RunApplyTUI(dotsDir, chosen, opts)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "TUI error:"), err)
+			fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "TUI error:"), err)
 			os.Exit(1)
 		}
 	} else {
@@ -558,19 +544,19 @@ func applyAndReport(dotsDir string, chosen []dots.Component, env *hostenv.Snapsh
 			res := dots.ApplyComponent(dotsDir, c, opts)
 			summary.Record(res)
 			if res.Err != nil {
-				fmt.Fprintf(os.Stderr, "  %s %s: %v\n", ansiPaintErr("\033[31m", "✗"), c.Name, res.Err)
+				fmt.Fprintf(os.Stderr, "  %s %s: %v\n", tui.PaintErr("\033[31m", "✗"), c.Name, res.Err)
 				continue
 			}
-			prefix := ansiPaint("\033[32m", "✓")
+			prefix := tui.Paint("\033[32m", "✓")
 			if dryRun {
-				prefix = ansiPaint("\033[36m", "[dry-run]")
+				prefix = tui.Paint("\033[36m", "[dry-run]")
 			}
 			fmt.Printf("  %s %s -> %s\n", prefix, c.Name, strings.Join(res.Copied, ", "))
 			for _, b := range res.BackedUp {
-				fmt.Printf("      %s %s\n", ansiPaint("\033[33m", "backup:"), b)
+				fmt.Printf("      %s %s\n", tui.Paint("\033[33m", "backup:"), b)
 			}
 			for _, s := range res.Skipped {
-				fmt.Printf("      %s %s\n", ansiPaint("\033[2m", "skipped:"), s)
+				fmt.Printf("      %s %s\n", tui.Paint("\033[2m", "skipped:"), s)
 			}
 		}
 	}
@@ -584,9 +570,9 @@ func applyAndReport(dotsDir string, chosen []dots.Component, env *hostenv.Snapsh
 	}
 
 	if len(summary.Hints) > 0 {
-		fmt.Printf("\n%s\n", ansiPaint("\033[1;36m", "Notes:"))
+		fmt.Printf("\n%s\n", tui.Paint("\033[1;36m", "Notes:"))
 		for _, h := range summary.Hints {
-			fmt.Printf("  %s %s\n", ansiPaint("\033[36m", "•"), h)
+			fmt.Printf("  %s %s\n", tui.Paint("\033[36m", "•"), h)
 		}
 	}
 
@@ -600,7 +586,7 @@ func applyAndReport(dotsDir string, chosen []dots.Component, env *hostenv.Snapsh
 		if summary.NeedsHyprReload {
 			reloadHyprlandFinal()
 		}
-		fmt.Printf("\n%s %s\n", ansiPaint("\033[36m", "◆"), ansiPaint("\033[1m", "Running matus doctor…"))
+		fmt.Printf("\n%s %s\n", tui.Paint("\033[36m", "◆"), tui.Paint("\033[1m", "Running matus doctor…"))
 		exitCode := executeDoctor(nil)
 		printDiscordInvite()
 		if exitCode != 0 {
@@ -611,9 +597,9 @@ func applyAndReport(dotsDir string, chosen []dots.Component, env *hostenv.Snapsh
 
 func printDiscordInvite() {
 	fmt.Printf("\n%s %s %s\n",
-		ansiPaint("\033[36m", "◆"),
-		ansiPaint("\033[1m", "Need help? Join the Discord server (highly recommended):"),
-		ansiPaint("\033[4;36m", discordInviteURL),
+		tui.Paint("\033[36m", "◆"),
+		tui.Paint("\033[1m", "Need help? Join the Discord server (highly recommended):"),
+		tui.Paint("\033[4;36m", discordInviteURL),
 	)
 }
 
@@ -621,12 +607,12 @@ func reloadHyprlandFinal() {
 	if os.Getenv("HYPRLAND_INSTANCE_SIGNATURE") == "" {
 		return
 	}
-	fmt.Printf("\n%s %s\n", ansiPaint("\033[36m", "◆"), ansiPaint("\033[1m", "Reloading Hyprland configuration…"))
+	fmt.Printf("\n%s %s\n", tui.Paint("\033[36m", "◆"), tui.Paint("\033[1m", "Reloading Hyprland configuration…"))
 	if err := dots.ReloadHyprland(); err != nil {
-		fmt.Fprintf(os.Stderr, "  %s %v\n", ansiPaintErr("\033[33m", "⚠"), err)
+		fmt.Fprintf(os.Stderr, "  %s %v\n", tui.PaintErr("\033[33m", "⚠"), err)
 		return
 	}
-	fmt.Printf("  %s Hyprland reloaded cleanly\n", ansiPaint("\033[32m", "✓"))
+	fmt.Printf("  %s Hyprland reloaded cleanly\n", tui.Paint("\033[32m", "✓"))
 }
 
 func buildSystemUpdateArgs(pkgName string) []string {

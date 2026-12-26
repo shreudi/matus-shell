@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -457,5 +459,85 @@ func TestCheckNixOSDconf(t *testing.T) {
 				t.Fatalf("checkNixOSDconf() = %+v; want dconf warn", got)
 			}
 		})
+	}
+}
+
+func TestRenderDoctorReportTUI(t *testing.T) {
+	reportView := renderDoctorReportTUI(doctorReport{
+		Distro:   "Arch Linux",
+		Passed:   2,
+		Warnings: 1,
+		Failed:   1,
+		Checks: []doctorCheck{
+			{Section: "Core", Name: "quickshell", Status: statusOK, Detail: "v0.2"},
+			{Section: "Core", Name: "hyprland", Status: statusOK},
+			{Section: "Optional", Name: "dconf", Status: statusWarn, Detail: "missing"},
+			{Section: "Fonts", Name: "material", Status: statusFail, Hint: "install ttf-material-symbols-variable"},
+		},
+		InstallCommands: []string{"paru -S ttf-material-symbols-variable"},
+	})
+	if strings.Contains(reportView, "▄████▄") || strings.Contains(reportView, "MATUSHELL DOCTOR") {
+		t.Errorf("renderDoctorReportTUI() should not repeat the logo banner:\n%s", reportView)
+	}
+	for _, want := range []string{
+		"50%", "2/4",
+		"CORE", "OPTIONAL", "FONTS",
+		"✓", "⚠", "✗",
+		"→ install ttf-material-symbols-variable",
+		"Install missing packages", "paru -S ttf-material-symbols-variable",
+		"Summary", "2 ok", "1 warn", "1 fail",
+	} {
+		if !strings.Contains(reportView, want) {
+			t.Errorf("renderDoctorReportTUI() missing %q:\n%s", want, reportView)
+		}
+	}
+}
+
+func TestPrintDoctorReportPlainText(t *testing.T) {
+	orig := os.Stdout
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stdout = w
+	printDoctorReport(doctorReport{
+		Distro:    "Arch Linux",
+		IsArch:    true,
+		HasPacman: true,
+		Passed:    1,
+		Warnings:  1,
+		Failed:    1,
+		Checks: []doctorCheck{
+			{Section: "Core", Name: "quickshell", Status: statusOK, Detail: "v0.2"},
+			{Section: "Optional", Name: "dconf", Status: statusWarn},
+			{Section: "Fonts", Name: "material", Status: statusFail, Hint: "install font"},
+		},
+		InstallCommands: []string{"paru -S ttf-material-symbols-variable"},
+	})
+	_ = w.Close()
+	os.Stdout = orig
+
+	var buf bytes.Buffer
+	if _, err := io.Copy(&buf, r); err != nil {
+		t.Fatal(err)
+	}
+	_ = r.Close()
+	out := buf.String()
+
+	if strings.Contains(out, "\033[") {
+		t.Errorf("printDoctorReport() emitted ANSI escape codes:\n%q", out)
+	}
+	for _, want := range []string{
+		"Arch Linux",
+		"Core", "[ OK ]", "quickshell", "v0.2",
+		"Optional", "[WARN]", "dconf",
+		"Fonts", "[FAIL]", "material", "-> install font",
+		"Summary: 1 ok, 1 warn, 1 fail",
+		"To install missing packages:",
+		"paru -S ttf-material-symbols-variable",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("printDoctorReport() missing %q:\n%s", want, out)
+		}
 	}
 }

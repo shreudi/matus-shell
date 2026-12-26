@@ -15,6 +15,7 @@ import (
 	"matus/internal/dots"
 	"matus/internal/hostenv"
 	"matus/internal/supervisor"
+	"matus/internal/tui"
 )
 
 type checkStatus string
@@ -147,19 +148,15 @@ func executeDoctor(args []string) int {
 		}
 	}
 
-	useTUI := !jsonOut && !noColor && shouldUseColor(os.Stdout)
+	useTUI := !jsonOut && !noColor && tui.ShouldUseColor(os.Stdout)
 	var report doctorReport
 	if useTUI {
-		var scanned doctorReport
-		tuiData, cancelled := dots.RunDoctorScanTUI(version, func() dots.DoctorReportData {
-			scanned = runDoctor()
-			return toDoctorReportData(scanned)
-		})
+		var cancelled bool
+		report, cancelled = runDoctorScanTUI(version, runDoctor)
 		if cancelled {
 			return 130
 		}
-		report = scanned
-		fmt.Print(dots.RenderDoctorReportTUI(tuiData))
+		fmt.Print(renderDoctorReportTUI(report))
 	} else {
 		report = runDoctor()
 		if jsonOut {
@@ -167,7 +164,7 @@ func executeDoctor(args []string) int {
 			enc.SetIndent("", "  ")
 			_ = enc.Encode(report)
 		} else {
-			printDoctorReport(report, false)
+			printDoctorReport(report)
 		}
 	}
 
@@ -175,46 +172,6 @@ func executeDoctor(args []string) int {
 		return 1
 	}
 	return 0
-}
-
-func toDoctorReportData(r doctorReport) dots.DoctorReportData {
-	items := make([]dots.DoctorCheckItem, 0, len(r.Checks))
-	for _, c := range r.Checks {
-		items = append(items, dots.DoctorCheckItem{
-			Section: c.Section,
-			Name:    c.Name,
-			Status:  string(c.Status),
-			Detail:  c.Detail,
-			Hint:    c.Hint,
-		})
-	}
-	return dots.DoctorReportData{
-		Version:         version,
-		Distro:          r.Distro,
-		Checks:          items,
-		Passed:          r.Passed,
-		Warnings:        r.Warnings,
-		Failed:          r.Failed,
-		InstallCommands: r.InstallCommands,
-	}
-}
-
-func isTTY(f *os.File) bool {
-	if f == nil {
-		return false
-	}
-	fi, err := f.Stat()
-	if err != nil {
-		return false
-	}
-	return (fi.Mode() & os.ModeCharDevice) != 0
-}
-
-func shouldUseColor(f *os.File) bool {
-	if os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb" {
-		return false
-	}
-	return isTTY(f)
 }
 
 func checkNixOSDconf(section string, lookPath func(string) (string, error)) *doctorCheck {
@@ -986,40 +943,24 @@ func formatDoctorDistroLabel(report doctorReport) string {
 	return "non-Arch"
 }
 
-func printDoctorReport(report doctorReport, useColor bool) {
-	const (
-		ansiReset  = "\033[0m"
-		ansiBold   = "\033[1m"
-		ansiDim    = "\033[2m"
-		ansiRed    = "\033[31m"
-		ansiGreen  = "\033[32m"
-		ansiYellow = "\033[33m"
-		ansiCyan   = "\033[36m"
-	)
-	paint := func(code, s string) string {
-		if !useColor {
-			return s
-		}
-		return code + s + ansiReset
-	}
-
+func printDoctorReport(report doctorReport) {
 	distroLabel := formatDoctorDistroLabel(report)
-	fmt.Printf("%s\n", paint(ansiBold, fmt.Sprintf("matus doctor (v%s — %s)", version, distroLabel)))
+	fmt.Printf("matus doctor (v%s — %s)\n", version, distroLabel)
 
 	currentSection := ""
 	for _, c := range report.Checks {
 		if c.Section != currentSection {
 			currentSection = c.Section
-			fmt.Printf("\n%s\n", paint(ansiBold+ansiCyan, currentSection))
+			fmt.Printf("\n%s\n", currentSection)
 		}
 		var badge string
 		switch c.Status {
 		case statusOK:
-			badge = paint(ansiGreen, "[ OK ]")
+			badge = "[ OK ]"
 		case statusWarn:
-			badge = paint(ansiYellow, "[WARN]")
+			badge = "[WARN]"
 		case statusFail:
-			badge = paint(ansiRed, "[FAIL]")
+			badge = "[FAIL]"
 		}
 		if c.Detail != "" {
 			fmt.Printf("  %s %-30s %s\n", badge, c.Name, c.Detail)
@@ -1027,19 +968,14 @@ func printDoctorReport(report doctorReport, useColor bool) {
 			fmt.Printf("  %s %s\n", badge, c.Name)
 		}
 		if c.Hint != "" {
-			fmt.Printf("         %s\n", paint(ansiDim, "-> "+c.Hint))
+			fmt.Printf("         -> %s\n", c.Hint)
 		}
 	}
 
-	fmt.Printf("\n%s %s, %s, %s\n",
-		paint(ansiBold, "Summary:"),
-		paint(ansiGreen, fmt.Sprintf("%d ok", report.Passed)),
-		paint(ansiYellow, fmt.Sprintf("%d warn", report.Warnings)),
-		paint(ansiRed, fmt.Sprintf("%d fail", report.Failed)),
-	)
+	fmt.Printf("\nSummary: %d ok, %d warn, %d fail\n", report.Passed, report.Warnings, report.Failed)
 
 	if len(report.InstallCommands) > 0 {
-		fmt.Printf("\n%s\n", paint(ansiBold, "To install missing packages:"))
+		fmt.Println("\nTo install missing packages:")
 		for _, cmd := range report.InstallCommands {
 			fmt.Printf("  %s\n", cmd)
 		}
