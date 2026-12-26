@@ -63,11 +63,12 @@ type archDep struct {
 	aur        bool
 	required   bool
 	purpose    string
+	nixHint    string
 }
 
 var coreArchDeps = []archDep{
 	{pkg: "quickshell", aliases: []string{"quickshell-git"}, bin: "qs", required: true, purpose: "QML shell framework"},
-	{pkg: "hyprland", aliases: []string{"hyprland-git"}, bin: "hyprctl", required: true, purpose: "Wayland compositor"},
+	{pkg: "hyprland", aliases: []string{"hyprland-git"}, bin: "hyprctl", required: true, purpose: "Wayland compositor", nixHint: "Enable programs.hyprland.enable = true; in your NixOS config"},
 	{pkg: "matugen", aliases: []string{"matugen-bin", "matugen-git"}, bin: "matugen", required: true, purpose: "Material You color generation"},
 	{pkg: "qt6-m3shapes-git", aliases: []string{"qt6-m3shapes"}, aur: true, required: true, purpose: "Material 3 Expressive shapes"},
 	{pkg: "qt6-base", required: true, purpose: "Qt6 core libraries"},
@@ -75,10 +76,10 @@ var coreArchDeps = []archDep{
 	{pkg: "qt6-multimedia", required: true, purpose: "Qt6 Multimedia (QtMultimedia QML module)"},
 	{pkg: "qt6-svg", required: true, purpose: "Qt6 SVG support"},
 	{pkg: "qt6-wayland", required: true, purpose: "Qt6 Wayland QPA plugin"},
-	{pkg: "pipewire", required: true, purpose: "Audio server"},
-	{pkg: "wireplumber", required: true, purpose: "PipeWire session manager"},
+	{pkg: "pipewire", bin: "pipewire", required: true, purpose: "Audio server", nixHint: "Enable services.pipewire.enable = true; in your NixOS config"},
+	{pkg: "wireplumber", bin: "wireplumber", required: true, purpose: "PipeWire session manager", nixHint: "Enable services.pipewire.wireplumber.enable = true; in your NixOS config"},
 	{pkg: "libpulse", required: true, purpose: "PulseAudio/PipeWire client library"},
-	{pkg: "networkmanager", required: true, purpose: "Network management"},
+	{pkg: "networkmanager", bin: "nmcli", required: true, purpose: "Network management", nixHint: "Enable networking.networkmanager.enable = true; in your NixOS config"},
 	{pkg: "xdg-desktop-portal-hyprland", aliases: []string{"xdg-desktop-portal-hyprland-git"}, required: true, purpose: "Desktop portal for Hyprland"},
 	{pkg: "xdg-desktop-portal-gtk", required: true, purpose: "GTK Settings & file-chooser portal"},
 	{pkg: "gsettings-desktop-schemas", required: true, purpose: "GTK/GNOME GSettings schemas (apply-gtk.sh)"},
@@ -97,22 +98,22 @@ var featureArchDeps = []archDep{
 	{pkg: "cava", bin: "cava", purpose: "audio visualizer"},
 	{pkg: "cliphist", bin: "cliphist", purpose: "clipboard history"},
 	{pkg: "wl-clip-persist", bin: "wl-clip-persist", purpose: "Wayland clipboard persistence"},
-	{pkg: "gpu-screen-recorder", aliases: []string{"gpu-screen-recorder-git"}, bin: "gpu-screen-recorder", purpose: "screen recording"},
+	{pkg: "gpu-screen-recorder", aliases: []string{"gpu-screen-recorder-git"}, bin: "gpu-screen-recorder", purpose: "screen recording", nixHint: "Enable programs.gpu-screen-recorder.enable = true; in your NixOS config"},
 	{pkg: "slurp", bin: "slurp", purpose: "fallback region selector"},
 	{pkg: "swappy", bin: "swappy", purpose: "screenshot annotation"},
 	{pkg: "hyprsunset", aliases: []string{"hyprsunset-git"}, bin: "hyprsunset", purpose: "night light"},
 	{pkg: "brightnessctl", bin: "brightnessctl", purpose: "backlight control"},
-	{pkg: "ddcutil", bin: "ddcutil", purpose: "external monitor DDC/CI brightness"},
+	{pkg: "ddcutil", bin: "ddcutil", purpose: "external monitor DDC/CI brightness", nixHint: "Enable hardware.i2c.enable = true; and add your user to the 'i2c' group in your NixOS config"},
 	{pkg: "bluez", purpose: "Bluetooth stack"},
-	{pkg: "bluez-utils", bin: "bluetoothctl", purpose: "Bluetooth utilities"},
+	{pkg: "bluez-utils", bin: "bluetoothctl", purpose: "Bluetooth utilities", nixHint: "Enable hardware.bluetooth.enable = true; in your NixOS config"},
 	{pkg: "cpupower", bin: "cpupower", purpose: "CPU power management"},
-	{pkg: "polkit", bin: "pkexec", purpose: "privileged CPU governor switching"},
+	{pkg: "polkit", bin: "pkexec", purpose: "privileged CPU governor switching", nixHint: "Enable security.polkit.enable = true; in your NixOS config"},
 	{pkg: "pciutils", bin: "lspci", purpose: "GPU vendor/model detection"},
 	{pkg: "ffmpeg", bin: "ffmpeg", purpose: "animated wallpaper poster extraction"},
 	{pkg: "libqalculate", bin: "qalc", purpose: "launcher calculator"},
-	{pkg: "trash-cli", purpose: "trash management"},
+	{pkg: "trash-cli", bin: "trash-put", purpose: "trash management"},
 	{pkg: "yad", bin: "yad", purpose: "file picker dialogs"},
-	{pkg: "gnome-keyring", purpose: "secrets/keyring service"},
+	{pkg: "gnome-keyring", bin: "gnome-keyring-daemon", purpose: "secrets/keyring service", nixHint: "Enable services.gnome.gnome-keyring.enable = true; in your NixOS config"},
 }
 
 var themeArchDeps = []archDep{
@@ -407,7 +408,7 @@ func lookPathArchDepBin(dep archDep) (string, bool) {
 	return "", false
 }
 
-func checkArchDep(section string, dep archDep, installed map[string]string, hasPacman bool, qmlPaths []string) archDepResult {
+func checkArchDep(section string, dep archDep, installed map[string]string, hasPacman, isNixOS bool, qmlPaths []string) archDepResult {
 	if hasPacman {
 		if matched, ver, ok := matchArchPackage(installed, dep); ok {
 			detail := ver
@@ -459,13 +460,17 @@ func checkArchDep(section string, dep archDep, installed map[string]string, hasP
 			}
 		}
 		if !hasPacman {
+			hint := "Build and install from source with 'make install-m3shapes'"
+			if isNixOS {
+				hint = "Use the matus-shell flake package or 'nix develop' so QML_IMPORT_PATH includes m3shapes"
+			}
 			return archDepResult{
 				check: doctorCheck{
 					Section: section,
 					Name:    dep.pkg,
 					Status:  missingStatus(dep.required),
 					Detail:  "missing (Material 3 Expressive shapes)",
-					Hint:    "Build and install from source with 'make install-m3shapes'",
+					Hint:    hint,
 					Pkg:     dep.pkg,
 					AUR:     dep.aur,
 				},
@@ -500,12 +505,17 @@ func checkArchDep(section string, dep archDep, installed map[string]string, hasP
 	if hasPacman && dep.aur {
 		detail += " [AUR]"
 	}
+	var hint string
+	if isNixOS && dep.nixHint != "" {
+		hint = dep.nixHint
+	}
 	return archDepResult{
 		check: doctorCheck{
 			Section: section,
 			Name:    dep.pkg,
 			Status:  missingStatus(dep.required),
 			Detail:  detail,
+			Hint:    hint,
 			Pkg:     dep.pkg,
 			AUR:     dep.aur,
 		},
@@ -539,7 +549,7 @@ func runDoctor() doctorReport {
 	missingAURSet := map[string]bool{}
 	recordDep := func(section string, deps []archDep) {
 		for _, dep := range deps {
-			res := checkArchDep(section, dep, installedPkgs, hasPacman, qmlPaths)
+			res := checkArchDep(section, dep, installedPkgs, hasPacman, report.IsNixOS, qmlPaths)
 			if res.skipped {
 				continue
 			}
@@ -562,7 +572,7 @@ func runDoctor() doctorReport {
 
 	// 4. Fonts & Themes
 	const secFonts = "Fonts & Themes"
-	report.Checks = append(report.Checks, checkFonts(secFonts)...)
+	report.Checks = append(report.Checks, checkFonts(secFonts, report.IsNixOS)...)
 	recordDep(secFonts, themeArchDeps)
 
 	// 5. Shell & Runtime
@@ -864,12 +874,16 @@ func checkEnvironment(report *doctorReport) bool {
 				Detail:  "user is in 'input' group",
 			})
 		} else {
+			hint := "Run: sudo usermod -aG input $USER (then re-login)"
+			if report.IsNixOS {
+				hint = `Add your user to 'input' group in NixOS config: users.users.<name>.extraGroups = [ "input" ];`
+			}
 			report.Checks = append(report.Checks, doctorCheck{
 				Section: secEnv,
 				Name:    "input-group",
 				Status:  statusWarn,
 				Detail:  "user is not in 'input' group (needed for hardware Caps/Num lock LED events)",
-				Hint:    "Run: sudo usermod -aG input $USER (then re-login)",
+				Hint:    hint,
 			})
 		}
 	}
@@ -877,7 +891,7 @@ func checkEnvironment(report *doctorReport) bool {
 	return hasPacman
 }
 
-func checkFonts(section string) []doctorCheck {
+func checkFonts(section string, isNixOS bool) []doctorCheck {
 	fontFamilies := map[string]bool{}
 	hasFcList := false
 	if _, err := exec.LookPath("fc-list"); err == nil {
@@ -887,8 +901,13 @@ func checkFonts(section string) []doctorCheck {
 		}
 	}
 
+	const nixFontHint = "Enable programs.matus-shell.fonts.enable = true; in your NixOS / Home Manager config"
+
 	var checks []doctorCheck
 	checkFont := func(family string, required bool, hint string) {
+		if isNixOS {
+			hint = nixFontHint
+		}
 		if !hasFcList {
 			checks = append(checks, doctorCheck{
 				Section: section,
@@ -918,7 +937,7 @@ func checkFonts(section string) []doctorCheck {
 	}
 
 	checkFont("Google Sans Flex", true, "Install matus-shell-git (bundles font in /usr/share/fonts/matus/) or copy quickshell/assets/fonts/GoogleSansFlex.ttf to ~/.local/share/fonts/ and run fc-cache -f")
-	checkFont("Material Symbols Rounded", true, "Install AUR package ttf-material-symbols-variable and run fc-cache -f")
+	checkFont("Material Symbols Rounded", true, "Install ttf-material-symbols-variable (AUR) or pkgs.material-symbols (Nix) and run fc-cache -f")
 	checkFont("JetBrainsMono Nerd Font", false, "Install ttf-jetbrains-mono-nerd (Arch) or pkgs.nerd-fonts.jetbrains-mono (Nix) and run fc-cache -f")
 	checkFont("Noto Color Emoji", false, "Install noto-fonts-emoji (Arch) or pkgs.noto-fonts-color-emoji (Nix) and run fc-cache -f")
 	checkFont("Titan One", false, "Optional clock font — copy quickshell/assets/fonts/TitanOne-Regular.ttf to ~/.local/share/fonts/ and run fc-cache -f")

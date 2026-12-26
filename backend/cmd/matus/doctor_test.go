@@ -352,6 +352,7 @@ func TestCheckArchDepNonArchAndM3Shapes(t *testing.T) {
 		dep         archDep
 		installed   map[string]string
 		hasPacman   bool
+		isNixOS     bool
 		qmlPaths    []string
 		wantStatus  checkStatus
 		wantMissing bool
@@ -407,11 +408,38 @@ func TestCheckArchDepNonArchAndM3Shapes(t *testing.T) {
 			wantStatus:  statusOK,
 			wantMissing: false,
 		},
+		{
+			name: "NixOS missing host service dep emits nixHint",
+			dep: archDep{
+				pkg:     "gnome-keyring",
+				bin:     "definitely-not-a-real-binary-matus-test",
+				purpose: "secrets/keyring service",
+				nixHint: "Enable services.gnome.gnome-keyring.enable = true; in your NixOS config",
+			},
+			hasPacman:   false,
+			isNixOS:     true,
+			wantStatus:  statusWarn,
+			wantMissing: true,
+			wantHintSub: "services.gnome.gnome-keyring.enable = true;",
+		},
+		{
+			name: "non-NixOS missing dep does not emit nixHint",
+			dep: archDep{
+				pkg:     "gnome-keyring",
+				bin:     "definitely-not-a-real-binary-matus-test",
+				purpose: "secrets/keyring service",
+				nixHint: "Enable services.gnome.gnome-keyring.enable = true; in your NixOS config",
+			},
+			hasPacman:   false,
+			isNixOS:     false,
+			wantStatus:  statusWarn,
+			wantMissing: true,
+		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			res := checkArchDep("Core Packages", tc.dep, tc.installed, tc.hasPacman, tc.qmlPaths)
+			res := checkArchDep("Core Packages", tc.dep, tc.installed, tc.hasPacman, tc.isNixOS, tc.qmlPaths)
 			if res.skipped != tc.wantSkipped {
 				t.Fatalf("skipped = %v; want %v (chk=%+v)", res.skipped, tc.wantSkipped, res.check)
 			}
@@ -426,6 +454,9 @@ func TestCheckArchDepNonArchAndM3Shapes(t *testing.T) {
 			}
 			if tc.wantHintSub != "" && !strings.Contains(res.check.Hint, tc.wantHintSub) {
 				t.Fatalf("hint = %q; want substring %q", res.check.Hint, tc.wantHintSub)
+			}
+			if tc.wantHintSub == "" && !tc.isNixOS && tc.dep.nixHint != "" && res.check.Hint != "" {
+				t.Fatalf("unexpected hint %q on non-NixOS", res.check.Hint)
 			}
 		})
 	}
