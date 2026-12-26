@@ -15,8 +15,22 @@ import (
 	"matus/internal/cli/dots"
 	"matus/internal/cli/hostenv"
 	"matus/internal/cli/tui"
-	"matus/internal/supervisor"
 )
+
+// RuntimeInfo holds daemon/runtime state injected from cmd/matus so
+// internal/cli/doctor stays decoupled from daemon subsystems.
+type RuntimeInfo struct {
+	QSTargetArgs []string
+	Running      bool
+	PID          int
+	SocketPath   string
+}
+
+// Options configures doctor.Execute.
+type Options struct {
+	Version     string
+	RuntimeInfo func() RuntimeInfo
+}
 
 type checkStatus string
 
@@ -127,7 +141,7 @@ var themeArchDeps = []archDep{
 	{pkg: "yamis-icon-theme-git", aliases: []string{"yamis-icon-theme"}, aur: true, purpose: "YAMIS icon theme"},
 }
 
-func Execute(args []string, version string) int {
+func Execute(args []string, opts Options) int {
 	var jsonOut bool
 	var noColor bool
 
@@ -143,23 +157,24 @@ func Execute(args []string, version string) int {
 		}
 	}
 
+	run := func() doctorReport { return runDoctor(opts.RuntimeInfo) }
 	useTUI := !jsonOut && !noColor && tui.ShouldUseColor(os.Stdout)
 	var report doctorReport
 	if useTUI {
 		var cancelled bool
-		report, cancelled = runDoctorScanTUI(version, runDoctor)
+		report, cancelled = runDoctorScanTUI(opts.Version, run)
 		if cancelled {
 			return 130
 		}
 		fmt.Print(renderDoctorReportTUI(report))
 	} else {
-		report = runDoctor()
+		report = run()
 		if jsonOut {
 			enc := json.NewEncoder(os.Stdout)
 			enc.SetIndent("", "  ")
 			_ = enc.Encode(report)
 		} else {
-			printDoctorReport(report, version)
+			printDoctorReport(report, opts.Version)
 		}
 	}
 
@@ -402,7 +417,7 @@ func missingStatus(required bool) checkStatus {
 	return statusWarn
 }
 
-func runDoctor() doctorReport {
+func runDoctor(getRuntime func() RuntimeInfo) doctorReport {
 	report := doctorReport{}
 	env := hostenv.Detect()
 
@@ -441,7 +456,7 @@ func runDoctor() doctorReport {
 	recordDep(secFonts, themeArchDeps)
 
 	// 5. Shell & Runtime
-	report.Checks = append(report.Checks, checkRuntime("Shell & Runtime")...)
+	report.Checks = append(report.Checks, checkRuntime("Shell & Runtime", getRuntime)...)
 
 	// 6. Dotfiles (installed components' optional_deps)
 	dotfileChecks, dotfileMissingPkgs, dotfileMissingCompIDs := checkInstalledDotfiles("Dotfiles", env)
@@ -778,10 +793,13 @@ func checkFonts(section string, isNixOS bool) []doctorCheck {
 	return checks
 }
 
-func checkRuntime(section string) []doctorCheck {
+func checkRuntime(section string, getRuntime func() RuntimeInfo) []doctorCheck {
 	var checks []doctorCheck
-	mgr := supervisor.NewManager()
-	target := mgr.QSTargetArgs()
+	var rt RuntimeInfo
+	if getRuntime != nil {
+		rt = getRuntime()
+	}
+	target := rt.QSTargetArgs
 	var shellDir string
 	shellPath := resolveShellQMLPath(target)
 	if shellPath != "" {
@@ -812,8 +830,8 @@ func checkRuntime(section string) []doctorCheck {
 		checks = append(checks, checkCompiledShaders(section, shellDir))
 	}
 
-	if st := mgr.Status(); st.Running {
-		sockPath := st.SocketPath
+	if rt.Running {
+		sockPath := rt.SocketPath
 		conn, err := net.DialTimeout("unix", sockPath, 1*time.Second)
 		if err == nil {
 			_ = conn.Close()
@@ -821,14 +839,14 @@ func checkRuntime(section string) []doctorCheck {
 				Section: section,
 				Name:    "matus-daemon",
 				Status:  statusOK,
-				Detail:  fmt.Sprintf("running (PID %d, socket %s)", st.PID, sockPath),
+				Detail:  fmt.Sprintf("running (PID %d, socket %s)", rt.PID, sockPath),
 			})
 		} else {
 			checks = append(checks, doctorCheck{
 				Section: section,
 				Name:    "matus-daemon",
 				Status:  statusWarn,
-				Detail:  fmt.Sprintf("PID %d alive, but socket %s unreachable", st.PID, sockPath),
+				Detail:  fmt.Sprintf("PID %d alive, but socket %s unreachable", rt.PID, sockPath),
 				Hint:    "Run 'matus restart' to recover the daemon",
 			})
 		}

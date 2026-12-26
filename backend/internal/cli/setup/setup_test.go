@@ -8,6 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"matus/internal/cli/dots"
+	"matus/internal/cli/hostenv"
 )
 
 func TestBuildSystemUpdateArgs(t *testing.T) {
@@ -373,10 +374,12 @@ func TestSetupTUIMissingDepsView(t *testing.T) {
 				selected:    map[string]bool{"fish": true},
 				missingDeps: map[string][]string{"fish": {"starship"}},
 				stage:       stageMissingDeps,
-				hasPacman:   tc.hasPacman,
-				aurHelper:   tc.aurHelper,
-				isNixOS:     tc.isNixOS,
-				width:       76,
+				env: &hostenv.Snapshot{
+					HasPacman: tc.hasPacman,
+					AURHelper: tc.aurHelper,
+					IsNixOS:   tc.isNixOS,
+				},
+				width: 76,
 			}
 			v := m.View()
 			flat := strings.Join(strings.Fields(strings.ReplaceAll(v, "│", " ")), " ")
@@ -384,6 +387,36 @@ func TestSetupTUIMissingDepsView(t *testing.T) {
 				if !strings.Contains(flat, want) {
 					t.Errorf("missingDeps view missing %q:\n%s", want, v)
 				}
+			}
+		})
+	}
+}
+
+func TestFormatOptionalInstallCmd(t *testing.T) {
+	tests := []struct {
+		name   string
+		helper string
+		pkgs   []string
+		want   string
+	}{
+		{
+			name:   "with paru helper",
+			helper: "paru",
+			pkgs:   []string{"starship", "eza"},
+			want:   "paru -S --needed starship eza",
+		},
+		{
+			name:   "without helper uses placeholder",
+			helper: "",
+			pkgs:   []string{"starship"},
+			want:   "<paru|yay> -S --needed starship",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := formatOptionalInstallCmd(tc.helper, tc.pkgs); got != tc.want {
+				t.Errorf("formatOptionalInstallCmd(%q, %v) = %q, want %q", tc.helper, tc.pkgs, got, tc.want)
 			}
 		})
 	}

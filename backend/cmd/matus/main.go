@@ -102,8 +102,22 @@ func depVersion(bin string, args ...string) string {
 	return f[0] + " " + f[1]
 }
 
+func runtimeInfo() doctor.RuntimeInfo {
+	mgr := supervisor.NewManager()
+	st := mgr.Status()
+	return doctor.RuntimeInfo{
+		QSTargetArgs: mgr.QSTargetArgs(),
+		Running:      st.Running,
+		PID:          st.PID,
+		SocketPath:   st.SocketPath,
+	}
+}
+
 func handleDoctor(args []string) {
-	if code := doctor.Execute(args, version); code != 0 {
+	if code := doctor.Execute(args, doctor.Options{
+		Version:     version,
+		RuntimeInfo: runtimeInfo,
+	}); code != 0 {
 		os.Exit(code)
 	}
 }
@@ -125,6 +139,8 @@ func setupOptions() setup.Options {
 		Version:       version,
 		IsNixInstall:  isNixInstall(),
 		RestartDaemon: func() { handleRestart(nil) },
+		DaemonRunning: func() bool { return supervisor.NewManager().Status().Running },
+		RuntimeInfo:   runtimeInfo,
 	}
 }
 

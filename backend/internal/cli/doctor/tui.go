@@ -12,7 +12,7 @@ import (
 // logo, animated spinner, and sliding progress bar, then returns the report
 // and whether the user cancelled with ctrl+c.
 func runDoctorScanTUI(ver string, run func() doctorReport) (doctorReport, bool) {
-	res, cancelled, runErr := tui.RunSpinner(tui.SpinnerConfig[doctorReport]{
+	res, cancelled, _ := tui.RunSpinner(tui.SpinnerConfig[doctorReport]{
 		Title:         "MATUSHELL DOCTOR",
 		Subtitle:      "environment & dependency check",
 		RunningStatus: "Scanning system dependencies…",
@@ -36,13 +36,7 @@ func runDoctorScanTUI(ver string, run func() doctorReport) (doctorReport, bool) 
 	}, func() (doctorReport, error) {
 		return run(), nil
 	})
-	if runErr != nil {
-		return res, cancelled
-	}
-	if cancelled {
-		return res, true
-	}
-	return res, false
+	return res, cancelled
 }
 
 // renderDoctorReportTUI renders the doctor check sections, install hints, and

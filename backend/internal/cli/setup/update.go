@@ -9,7 +9,6 @@ import (
 	"matus/internal/cli/dots"
 	"matus/internal/cli/hostenv"
 	"matus/internal/cli/tui"
-	"matus/internal/supervisor"
 )
 
 const UpdateHelp = `Usage:
@@ -110,7 +109,7 @@ func RunUpdate(args []string, opts Options) int {
 	if env.HasPacman {
 		pkgName, _ = env.MatusPackage()
 	}
-	daemonRunning := supervisor.NewManager().Status().Running
+	daemonRunning := opts.DaemonRunning != nil && opts.DaemonRunning()
 
 	var plan UpdatePlan
 	if !env.HasPacman || skipPkg || wantDots != "" {
@@ -154,6 +153,9 @@ func RunUpdate(args []string, opts Options) int {
 				fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "Package upgrade failed:"), err)
 				return 1
 			}
+			// Re-probe installed packages so the dots step sees anything
+			// newly installed by the package upgrade.
+			env = hostenv.Detect()
 		}
 	}
 
@@ -195,7 +197,7 @@ func RunUpdate(args []string, opts Options) int {
 			return 1
 		}
 		if confirmed && len(chosen) > 0 {
-			if code := applyAndReport(resolvedDir, chosen, env, opts.Version, dryRun, noInstallDeps); code != 0 {
+			if code := applyAndReport(resolvedDir, chosen, env, opts, dryRun, noInstallDeps); code != 0 {
 				return code
 			}
 		}

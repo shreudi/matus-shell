@@ -33,6 +33,15 @@ type Options struct {
 	Version       string
 	IsNixInstall  bool
 	RestartDaemon func()
+	DaemonRunning func() bool
+	RuntimeInfo   func() doctor.RuntimeInfo
+}
+
+func (o Options) doctorOptions() doctor.Options {
+	return doctor.Options{
+		Version:     o.Version,
+		RuntimeInfo: o.RuntimeInfo,
+	}
 }
 
 func setupUsageError(cmd, format string, args ...any) int {
@@ -119,7 +128,7 @@ func RunSetup(args []string, opts Options) int {
 			}
 			installDeps = confirmed
 		}
-		return runTapesInstall(resolvedDir, manifest, env, opts.Version, dryRun, noInstallDeps, installDeps)
+		return runTapesInstall(resolvedDir, manifest, env, opts, dryRun, noInstallDeps, installDeps)
 	}
 
 	manifest, err := dots.LoadManifest(resolvedDir)
@@ -173,7 +182,7 @@ func RunSetup(args []string, opts Options) int {
 			return 0
 		}
 		if useTapes {
-			return runTapesInstall(resolvedDir, manifest, env, opts.Version, dryRun, noInstallDeps, true)
+			return runTapesInstall(resolvedDir, manifest, env, opts, dryRun, noInstallDeps, true)
 		}
 		if len(chosen) == 0 {
 			fmt.Println(tui.Paint("\033[2m", "Setup cancelled."))
@@ -181,10 +190,10 @@ func RunSetup(args []string, opts Options) int {
 		}
 	}
 
-	return applyAndReport(resolvedDir, chosen, env, opts.Version, dryRun, noInstallDeps)
+	return applyAndReport(resolvedDir, chosen, env, opts, dryRun, noInstallDeps)
 }
 
-func runTapesInstall(resolvedDir string, manifest *dots.Manifest, env *hostenv.Snapshot, version string, dryRun, noInstallDeps, installDeps bool) int {
+func runTapesInstall(resolvedDir string, manifest *dots.Manifest, env *hostenv.Snapshot, opts Options, dryRun, noInstallDeps, installDeps bool) int {
 	if _, err := dots.FindTapesBin(); err != nil {
 		if dryRun {
 			fmt.Println(tui.Paint("\033[36m", "[dry-run]"), "tapes not found; would install via:", dots.TapesInstallCmd)
@@ -235,7 +244,7 @@ func runTapesInstall(resolvedDir string, manifest *dots.Manifest, env *hostenv.S
 	if !dryRun {
 		reloadHyprlandFinal()
 		fmt.Printf("\n%s %s\n", tui.Paint("\033[36m", "◆"), tui.Paint("\033[1m", "Running matus doctor…"))
-		exitCode := doctor.Execute(nil, version)
+		exitCode := doctor.Execute(nil, opts.doctorOptions())
 		printDiscordInvite()
 		if exitCode != 0 {
 			return exitCode
@@ -271,6 +280,13 @@ func printMissingOptionalDepsHint(pkgs, compIDs []string, isNixOS bool) {
 	}
 }
 
+func formatOptionalInstallCmd(helper string, pkgs []string) string {
+	if helper == "" {
+		helper = "<paru|yay>"
+	}
+	return fmt.Sprintf("%s -S --needed %s", helper, strings.Join(pkgs, " "))
+}
+
 func handleMissingOptionalDeps(chosen []dots.Component, env *hostenv.Snapshot, dryRun, noInstallDeps bool) {
 	if env == nil {
 		env = hostenv.Detect()
@@ -287,14 +303,9 @@ func handleMissingOptionalDeps(chosen []dots.Component, env *hostenv.Snapshot, d
 
 	if dryRun {
 		if env.HasPacman {
-			helper := env.AURHelper
-			if helper == "" {
-				helper = "<paru|yay>"
-			}
-			fmt.Printf("\n%s Would run: %s -S --needed %s\n",
+			fmt.Printf("\n%s Would run: %s\n",
 				tui.Paint("\033[36m", "[dry-run]"),
-				helper,
-				strings.Join(pkgs, " "),
+				formatOptionalInstallCmd(env.AURHelper, pkgs),
 			)
 		} else {
 			printMissingOptionalDepsHint(pkgs, compIDs, env.IsNixOS)
@@ -304,23 +315,20 @@ func handleMissingOptionalDeps(chosen []dots.Component, env *hostenv.Snapshot, d
 
 	if env.HasPacman {
 		helper := env.AURHelper
+		installCmd := formatOptionalInstallCmd(helper, pkgs)
 		if noInstallDeps {
-			if helper == "" {
-				helper = "<paru|yay>"
-			}
 			fmt.Printf("\n%s\n", tui.Paint("\033[1;33m", "Optional packages for selected dotfiles:"))
 			fmt.Printf("  %s %s\n", tui.Paint("\033[33m", "•"), strings.Join(pkgs, ", "))
-			fmt.Printf("  %s %s -S --needed %s\n",
+			fmt.Printf("  %s %s\n",
 				tui.Paint("\033[2m", "install:"),
-				helper,
-				strings.Join(pkgs, " "),
+				installCmd,
 			)
 			return
 		}
 		if helper == "" {
 			fmt.Fprintf(os.Stderr, "\n%s No AUR helper (paru/yay) found on $PATH; install optional dotfile packages manually:\n",
 				tui.PaintErr("\033[33m", "⚠"))
-			fmt.Fprintf(os.Stderr, "  <paru|yay> -S --needed %s\n", strings.Join(pkgs, " "))
+			fmt.Fprintf(os.Stderr, "  %s\n", installCmd)
 			return
 		}
 		cmdArgs := append([]string{"-S", "--needed"}, pkgs...)
@@ -338,10 +346,9 @@ func handleMissingOptionalDeps(chosen []dots.Component, env *hostenv.Snapshot, d
 				helper,
 				err,
 			)
-			fmt.Fprintf(os.Stderr, "  %s %s -S --needed %s\n",
+			fmt.Fprintf(os.Stderr, "  %s %s\n",
 				tui.PaintErr("\033[2m", "retry:"),
-				helper,
-				strings.Join(pkgs, " "),
+				installCmd,
 			)
 		}
 		return
@@ -350,8 +357,8 @@ func handleMissingOptionalDeps(chosen []dots.Component, env *hostenv.Snapshot, d
 	printMissingOptionalDepsHint(pkgs, compIDs, env.IsNixOS)
 }
 
-func applyAndReport(dotsDir string, chosen []dots.Component, env *hostenv.Snapshot, version string, dryRun, noInstallDeps bool) int {
-	opts := dots.ApplyOptions{
+func applyAndReport(dotsDir string, chosen []dots.Component, env *hostenv.Snapshot, opts Options, dryRun, noInstallDeps bool) int {
+	applyOpts := dots.ApplyOptions{
 		DryRun:     dryRun,
 		BackupRoot: dots.DefaultBackupRoot(),
 	}
@@ -359,14 +366,14 @@ func applyAndReport(dotsDir string, chosen []dots.Component, env *hostenv.Snapsh
 	var summary ApplySummary
 	if tui.IsTTY(os.Stdout) {
 		var err error
-		summary, err = RunApplyTUI(dotsDir, chosen, opts)
+		summary, err = RunApplyTUI(dotsDir, chosen, applyOpts)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "%s %v\n", tui.PaintErr("\033[1;31m", "TUI error:"), err)
 			return 1
 		}
 	} else {
 		for _, c := range chosen {
-			res := dots.ApplyComponent(dotsDir, c, opts)
+			res := dots.ApplyComponent(dotsDir, c, applyOpts)
 			summary.Record(res)
 			if res.Err != nil {
 				fmt.Fprintf(os.Stderr, "  %s %s: %v\n", tui.PaintErr("\033[31m", "✗"), c.Name, res.Err)
@@ -412,7 +419,7 @@ func applyAndReport(dotsDir string, chosen []dots.Component, env *hostenv.Snapsh
 			reloadHyprlandFinal()
 		}
 		fmt.Printf("\n%s %s\n", tui.Paint("\033[36m", "◆"), tui.Paint("\033[1m", "Running matus doctor…"))
-		exitCode := doctor.Execute(nil, version)
+		exitCode := doctor.Execute(nil, opts.doctorOptions())
 		printDiscordInvite()
 		if exitCode != 0 {
 			return exitCode

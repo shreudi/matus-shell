@@ -80,9 +80,7 @@ type setupModel struct {
 	selected         map[string]bool
 	changed          map[string]bool
 	missingDeps      map[string][]string
-	hasPacman        bool
-	aurHelper        string
-	isNixOS          bool
+	env              *hostenv.Snapshot
 	cursor           int
 	methodCursor     int
 	stage            setupStage
@@ -90,7 +88,6 @@ type setupModel struct {
 	useTapes         bool
 	onlyMissingDeps  bool
 	width            int
-	height           int
 	confirmed        bool
 	cancelled        bool
 }
@@ -132,9 +129,7 @@ func runSetupTUI(dotsDir string, m *dots.Manifest, preselect map[string]bool, ch
 		selected:         sel,
 		changed:          changed,
 		missingDeps:      missing,
-		hasPacman:        env.HasPacman,
-		aurHelper:        env.AURHelper,
-		isNixOS:          env.IsNixOS,
+		env:              env,
 		stage:            startStage,
 		showMethodPicker: showMethodPicker,
 		width:            tui.DefaultWidth,
@@ -183,9 +178,7 @@ func RunMissingDepsTUI(dotsDir string, components []dots.Component, title string
 		components:      components,
 		selected:        sel,
 		missingDeps:     missing,
-		hasPacman:       env.HasPacman,
-		aurHelper:       env.AURHelper,
-		isNixOS:         env.IsNixOS,
+		env:             env,
 		stage:           stageMissingDeps,
 		onlyMissingDeps: true,
 		width:           tui.DefaultWidth,
@@ -206,7 +199,6 @@ func (m setupModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width = tui.ClampWidth(msg.Width - 2)
-		m.height = msg.Height
 	case tea.KeyMsg:
 		switch msg.String() {
 		case "ctrl+c", "q":
@@ -500,13 +492,17 @@ func (m setupModel) View() string {
 				tui.StyleMuted.Render("(needed by: "+strings.Join(info.ComponentNames, ", ")+")"),
 			))
 		}
+		env := m.env
+		if env == nil {
+			env = &hostenv.Snapshot{}
+		}
 		var note string
 		switch {
-		case m.hasPacman && m.aurHelper != "":
-			note = fmt.Sprintf("Will auto-install via %s -S --needed after applying dotfiles.", m.aurHelper)
-		case m.isNixOS:
+		case env.HasPacman && env.AURHelper != "":
+			note = fmt.Sprintf("Will auto-install via %s -S --needed after applying dotfiles.", env.AURHelper)
+		case env.IsNixOS:
 			note = "On NixOS, add these via programs.matus-shell.dots.components = [ ... ];"
-		case m.hasPacman:
+		case env.HasPacman:
 			note = "No AUR helper found — install manually via <paru|yay> -S --needed."
 		default:
 			note = "Install these manually via your distro's package manager."
