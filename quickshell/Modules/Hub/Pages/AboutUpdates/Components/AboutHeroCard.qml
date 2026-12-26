@@ -18,13 +18,13 @@ Rectangle {
     property var tone: null
 
     readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
-    readonly property string _shellStatus: MatusAboutService.shellInfo.status || "unknown"
-    readonly property string _dotsStatus: MatusAboutService.dotsInfo.found ? (MatusAboutService.dotsInfo.status || "unknown") : ""
-    readonly property bool _hasShellUpdate: root._shellStatus === "outdated"
-    readonly property bool _hasDotsUpdate: Boolean(MatusAboutService.dotsInfo.found) && root._dotsStatus === "outdated"
+    readonly property string _shellStatus: MatusAboutService.shellInfo.status || MatusAboutService.statusUnknown
+    readonly property string _dotsStatus: MatusAboutService.dotsInfo.found ? (MatusAboutService.dotsInfo.status || MatusAboutService.statusUnknown) : ""
+    readonly property bool _hasShellUpdate: root._shellStatus === MatusAboutService.statusOutdated
+    readonly property bool _hasDotsUpdate: Boolean(MatusAboutService.dotsInfo.found) && root._dotsStatus === MatusAboutService.statusOutdated
     readonly property bool _hasUpdate: root._hasShellUpdate || root._hasDotsUpdate
-    readonly property bool _shellUnknown: root._shellStatus !== "up_to_date" && root._shellStatus !== "outdated"
-    readonly property bool _dotsUnknown: Boolean(MatusAboutService.dotsInfo.found) && root._dotsStatus !== "up_to_date" && root._dotsStatus !== "outdated"
+    readonly property bool _shellUnknown: root._shellStatus !== MatusAboutService.statusUpToDate && root._shellStatus !== MatusAboutService.statusOutdated
+    readonly property bool _dotsUnknown: Boolean(MatusAboutService.dotsInfo.found) && root._dotsStatus !== MatusAboutService.statusUpToDate && root._dotsStatus !== MatusAboutService.statusOutdated
     readonly property bool _hasUnknown: MatusAboutService.checkedRemote && (root._shellUnknown || root._dotsUnknown)
     readonly property bool _allUnknown: MatusAboutService.checkedRemote && root._shellUnknown && (!MatusAboutService.dotsInfo.found || root._dotsUnknown)
     readonly property bool _emblemHovered: logoMark.hovered || emblemArea.containsMouse
@@ -39,10 +39,7 @@ Rectangle {
             return MatusAboutService.matusVersion
         return "dev"
     }
-    readonly property string _installMethodText: {
-        const m = MatusAboutService.shellInfo.installMethod || ""
-        return m !== "" ? m : ""
-    }
+    readonly property string _installMethodText: MatusAboutService.shellInfo.installMethod || ""
     readonly property string _statusLabel: {
         if (MatusAboutService.checkingRemote)
             return "Checking for updates…"
@@ -80,10 +77,10 @@ Rectangle {
         if (MatusAboutService.checkingRemote || !MatusAboutService.checkedRemote || root._allUnknown)
             return 0.0
         let total = 1
-        let ok = root._shellStatus === "up_to_date" ? 1 : 0
+        let ok = root._shellStatus === MatusAboutService.statusUpToDate ? 1 : 0
         if (MatusAboutService.dotsInfo.found) {
             total += 1
-            if (root._dotsStatus === "up_to_date")
+            if (root._dotsStatus === MatusAboutService.statusUpToDate)
                 ok += 1
         }
         return ok / total

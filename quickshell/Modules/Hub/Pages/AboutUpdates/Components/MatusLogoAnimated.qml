@@ -15,6 +15,7 @@ Item {
     property bool autoReveal: true
     readonly property alias hovered: hoverArea.containsMouse
 
+    // Inlined two-path geometry from quickshell/assets/icons/matus-logo.svg for independent glyph animation
     // Tight crop of viewBox 0..1024 around glyph-0 (248..572) and glyph-1 (521..775), y: 318..706
     readonly property real _contentWidth: 530
     readonly property real _contentHeight: 392

@@ -10,6 +10,10 @@ import qs.Services
 Item {
     id: root
 
+    readonly property string statusUpToDate: "up_to_date"
+    readonly property string statusOutdated: "outdated"
+    readonly property string statusUnknown: "unknown"
+
     property bool loaded: false
     property bool checkingRemote: false
     property bool checkedRemote: false
@@ -150,10 +154,10 @@ Item {
         return Qt.formatDateTime(parsed, "MMM d, HH:mm")
     }
 
-    function _isSameLocalTarget(prev: var, next: var, isFoundCheck: bool): bool {
+    function _isSameLocalTarget(prev: var, next: var, checkFound: bool): bool {
         if (!prev || !next)
             return false
-        if (isFoundCheck && Boolean(prev.found) !== Boolean(next.found))
+        if (checkFound && Boolean(prev.found) !== Boolean(next.found))
             return false
         if (prev.localCommit !== next.localCommit || prev.dirty !== next.dirty)
             return false
@@ -163,15 +167,15 @@ Item {
     }
 
     function _hasRemoteResult(info: var): bool {
-        return Boolean(info && (info.remoteCommit || (info.status && info.status !== "unknown")))
+        return Boolean(info && (info.remoteCommit || (info.status && info.status !== root.statusUnknown)))
     }
 
-    function _preserveRemoteInfo(prev: var, next: var, isFoundCheck: bool): var {
+    function _preserveRemoteInfo(prev: var, next: var, checkFound: bool): var {
         if (!next)
             return prev || ({})
         if (!prev)
             return next
-        if (!root._isSameLocalTarget(prev, next, isFoundCheck))
+        if (!root._isSameLocalTarget(prev, next, checkFound))
             return next
         if (!root._hasRemoteResult(prev))
             return next

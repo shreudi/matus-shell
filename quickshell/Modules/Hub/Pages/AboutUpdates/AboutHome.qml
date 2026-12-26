@@ -13,9 +13,9 @@ HubPageBase {
     function _statusBadgeText(info: var): string {
         if (!MatusAboutService.checkedRemote || !info)
             return ""
-        if (info.status === "outdated")
+        if (info.status === MatusAboutService.statusOutdated)
             return "Update available"
-        if (info.status === "up_to_date")
+        if (info.status === MatusAboutService.statusUpToDate)
             return "Up to date"
         return ""
     }
@@ -23,9 +23,9 @@ HubPageBase {
     function _statusBadgeIcon(info: var): string {
         if (!MatusAboutService.checkedRemote || !info)
             return ""
-        if (info.status === "outdated")
+        if (info.status === MatusAboutService.statusOutdated)
             return "upgrade"
-        if (info.status === "up_to_date")
+        if (info.status === MatusAboutService.statusUpToDate)
             return "check_circle"
         return ""
     }
@@ -169,7 +169,7 @@ HubPageBase {
         mono: true
         badgeText: root._statusBadgeText(MatusAboutService.shellInfo)
         badgeIcon: root._statusBadgeIcon(MatusAboutService.shellInfo)
-        badgeHighlight: MatusAboutService.shellInfo.status === "outdated"
+        badgeHighlight: MatusAboutService.shellInfo.status === MatusAboutService.statusOutdated
     }
 
     AboutSpecRow {
@@ -180,7 +180,7 @@ HubPageBase {
         mono: MatusAboutService.dotsInfo.found ?? false
         badgeText: MatusAboutService.dotsInfo.found ? root._statusBadgeText(MatusAboutService.dotsInfo) : ""
         badgeIcon: MatusAboutService.dotsInfo.found ? root._statusBadgeIcon(MatusAboutService.dotsInfo) : ""
-        badgeHighlight: Boolean(MatusAboutService.dotsInfo.found) && MatusAboutService.dotsInfo.status === "outdated"
+        badgeHighlight: Boolean(MatusAboutService.dotsInfo.found) && MatusAboutService.dotsInfo.status === MatusAboutService.statusOutdated
     }
 
     AboutSpecRow {
@@ -195,7 +195,7 @@ HubPageBase {
         tone: root.tone
         iconName: "window"
         label: "Hyprland"
-        value: MatusAboutService.dependencyVersion("hyprland")
+        value: MatusAboutService.dependencyVersion("hyprctl")
         mono: true
     }
 
