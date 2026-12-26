@@ -17,7 +17,7 @@ Rectangle {
 
     property var tone: null
 
-    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("about")
+    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
     readonly property string _shellStatus: MatusAboutService.shellInfo.status || "unknown"
     readonly property string _dotsStatus: MatusAboutService.dotsInfo.found ? (MatusAboutService.dotsInfo.status || "unknown") : ""
     readonly property bool _hasShellUpdate: root._shellStatus === "outdated"

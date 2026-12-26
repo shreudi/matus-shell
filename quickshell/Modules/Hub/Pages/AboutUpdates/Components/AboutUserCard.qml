@@ -15,7 +15,7 @@ Rectangle {
 
     property var tone: null
 
-    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("about")
+    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
     readonly property int _avatarSize: Math.round(58 * Theming.paddingMultiplier)
     readonly property int _ringPad: Math.max(2, Math.round(2 * Theming.paddingMultiplier))
 

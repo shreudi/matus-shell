@@ -19,7 +19,7 @@ MatusConnectedRect {
     property string badgeIcon: ""
     property bool badgeHighlight: false
 
-    readonly property var _hubTone: root.effTone ?? HubRegistry.cardTone("about")
+    readonly property var _hubTone: root.effTone ?? HubRegistry.cardTone("style")
 
     Layout.fillWidth: true
     implicitHeight: Math.max(Theming.rowHeightSlim, rowContent.implicitHeight + Math.round(18 * Theming.paddingMultiplier))

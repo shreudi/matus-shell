@@ -15,7 +15,7 @@ GridLayout {
 
     property var tone: null
 
-    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("about")
+    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
     readonly property string _distroDisplayUrl: root._cleanUrl(MatusAboutService.distroHomeUrl)
 
     function _cleanUrl(raw: string): string {
@@ -126,7 +126,7 @@ GridLayout {
         property string subtitle: ""
         property var links: []
 
-        readonly property var _tone: card.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("about")
+        readonly property var _tone: card.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
 
         implicitHeight: cardCol.implicitHeight + Math.round(28 * Theming.paddingMultiplier)
         radius: Math.round(20 * Theming.radiusMultiplier)
