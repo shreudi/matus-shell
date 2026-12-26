@@ -631,8 +631,134 @@ func isPkgInstalledWithMap(pkg string, installedPkgs map[string]bool, hasPacman 
 			}
 		}
 	}
-	_, err := exec.LookPath(pkg)
-	return err == nil
+	if _, err := exec.LookPath(pkg); err == nil {
+		return true
+	}
+	return probeNonBinaryOptionalDep(pkg)
+}
+
+// probeNonBinaryOptionalDep detects non-binary dotfile dependencies (GTK themes,
+// Qt6 plugins, Python libraries) on non-Arch distros such as NixOS where pacman
+// is unavailable and exec.LookPath cannot find them.
+func probeNonBinaryOptionalDep(pkg string) bool {
+	base := strings.TrimSuffix(strings.TrimSuffix(pkg, "-bin"), "-git")
+	switch base {
+	case "adw-gtk-theme":
+		return hasGTKTheme("adw-gtk3") || hasGTKTheme("adw-gtk3-dark")
+	case "darkly":
+		return hasQt6Plugin("styles", "darkly")
+	case "qtengine":
+		return hasQt6Plugin("platformthemes", "qtengine")
+	case "python-materialyoucolor":
+		return hasPythonMaterialYouColor()
+	default:
+		return false
+	}
+}
+
+func hasGTKTheme(name string) bool {
+	var dirs []string
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		dirs = append(dirs,
+			filepath.Join(home, ".local", "share"),
+			filepath.Join(home, ".themes"),
+			filepath.Join(home, ".nix-profile", "share"),
+		)
+	}
+	if xdg := os.Getenv("XDG_DATA_DIRS"); xdg != "" {
+		dirs = append(dirs, filepath.SplitList(xdg)...)
+	}
+	if user := os.Getenv("USER"); user != "" {
+		dirs = append(dirs, filepath.Join("/etc/profiles/per-user", user, "share"))
+	}
+	dirs = append(dirs, "/run/current-system/sw/share", "/usr/local/share", "/usr/share")
+
+	for _, dir := range dirs {
+		if dir == "" {
+			continue
+		}
+		// ~/.themes/<name> vs <share>/themes/<name>
+		candidate := filepath.Join(dir, "themes", name)
+		if filepath.Base(dir) == ".themes" {
+			candidate = filepath.Join(dir, name)
+		}
+		if info, err := os.Stat(candidate); err == nil && info.IsDir() {
+			return true
+		}
+	}
+	return false
+}
+
+func hasQt6Plugin(subdir, needle string) bool {
+	var dirs []string
+	if qtPath := os.Getenv("QT_PLUGIN_PATH"); qtPath != "" {
+		dirs = append(dirs, filepath.SplitList(qtPath)...)
+	}
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		dirs = append(dirs, filepath.Join(home, ".nix-profile", "lib", "qt-6", "plugins"))
+	}
+	if user := os.Getenv("USER"); user != "" {
+		dirs = append(dirs, filepath.Join("/etc/profiles/per-user", user, "lib", "qt-6", "plugins"))
+	}
+	dirs = append(dirs,
+		"/run/current-system/sw/lib/qt-6/plugins",
+		"/usr/lib/qt6/plugins",
+		"/usr/lib64/qt6/plugins",
+	)
+
+	needleLower := strings.ToLower(needle)
+	for _, dir := range dirs {
+		if dir == "" {
+			continue
+		}
+		entries, err := os.ReadDir(filepath.Join(dir, subdir))
+		if err != nil {
+			continue
+		}
+		for _, e := range entries {
+			name := strings.ToLower(e.Name())
+			if strings.Contains(name, needleLower) && strings.HasSuffix(name, ".so") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func hasPythonMaterialYouColor() bool {
+	if py, err := exec.LookPath("python3"); err == nil {
+		if exec.Command(py, "-c", "import materialyoucolor").Run() == nil {
+			return true
+		}
+	}
+	// On NixOS, matugen is wrapped with a private python3 + materialyoucolor PATH prefix.
+	matugenPath, err := exec.LookPath("matugen")
+	if err != nil {
+		return false
+	}
+	data, err := os.ReadFile(matugenPath)
+	if err != nil || !strings.HasPrefix(string(data), "#!") {
+		return false
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		if !strings.Contains(line, "PATH") {
+			continue
+		}
+		for _, field := range strings.FieldsFunc(line, func(r rune) bool {
+			return r == '\'' || r == '"' || r == ':' || r == '=' || r == ' ' || r == '\t'
+		}) {
+			if !strings.HasPrefix(field, "/") {
+				continue
+			}
+			py := filepath.Join(field, "python3")
+			if info, err := os.Stat(py); err == nil && !info.IsDir() {
+				if exec.Command(py, "-c", "import materialyoucolor").Run() == nil {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // ChangedComponentsSince returns a map of component IDs whose source paths

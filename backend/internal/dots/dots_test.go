@@ -1182,3 +1182,74 @@ func TestSetupTUIMissingDepsTransitions(t *testing.T) {
 
 func keyEnter() tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyEnter} }
 func keyEsc() tea.KeyMsg   { return tea.KeyMsg{Type: tea.KeyEsc} }
+
+func TestProbeNonBinaryOptionalDep(t *testing.T) {
+	t.Run("adw-gtk-theme detected via XDG_DATA_DIRS", func(t *testing.T) {
+		tmp := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(tmp, "themes", "adw-gtk3"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("XDG_DATA_DIRS", tmp)
+		if !probeNonBinaryOptionalDep("adw-gtk-theme") {
+			t.Errorf("expected adw-gtk-theme to be detected")
+		}
+	})
+
+	t.Run("darkly and qtengine detected via QT_PLUGIN_PATH", func(t *testing.T) {
+		tmp := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(tmp, "styles"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Join(tmp, "platformthemes"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(tmp, "styles", "darkly6.so"), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(tmp, "platformthemes", "libqtengine.so"), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("QT_PLUGIN_PATH", tmp)
+
+		if !probeNonBinaryOptionalDep("darkly-bin") {
+			t.Errorf("expected darkly-bin to be detected")
+		}
+		if !probeNonBinaryOptionalDep("qtengine") {
+			t.Errorf("expected qtengine to be detected")
+		}
+	})
+
+	t.Run("python-materialyoucolor detected via wrapped matugen script", func(t *testing.T) {
+		tmp := t.TempDir()
+		pyDir := filepath.Join(tmp, "pybin")
+		binDir := filepath.Join(tmp, "bin")
+		if err := os.MkdirAll(pyDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(binDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		// Fake python3 that succeeds on `import materialyoucolor`
+		fakePy := filepath.Join(pyDir, "python3")
+		if err := os.WriteFile(fakePy, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		// Fake wrapped matugen script referencing pyDir in PATH
+		fakeMatugen := filepath.Join(binDir, "matugen")
+		wrapper := "#!/bin/sh\nexport PATH=\"" + pyDir + ":${PATH}\"\nexec /bin/true \"$@\"\n"
+		if err := os.WriteFile(fakeMatugen, []byte(wrapper), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		// Only binDir on PATH so global python3 is not found, forcing wrapper probe
+		t.Setenv("PATH", binDir)
+		if !probeNonBinaryOptionalDep("python-materialyoucolor") {
+			t.Errorf("expected python-materialyoucolor to be detected via wrapped matugen")
+		}
+	})
+
+	t.Run("unknown package returns false", func(t *testing.T) {
+		if probeNonBinaryOptionalDep("nonexistent-pkg-xyz") {
+			t.Errorf("expected false for unknown package")
+		}
+	})
+}
