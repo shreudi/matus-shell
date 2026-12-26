@@ -15,7 +15,7 @@ Rectangle {
 
     property var tone: null
 
-    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
+    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("about")
     readonly property int _avatarSize: Math.round(58 * Theming.paddingMultiplier)
     readonly property int _ringPad: Math.max(2, Math.round(2 * Theming.paddingMultiplier))
 
@@ -72,7 +72,7 @@ Rectangle {
                 height: root._avatarSize
                 radius: width / 2
                 color: Theming.scrim
-                opacity: pfpMA.containsMouse ? 0.35 : 0.0
+                opacity: pfpMA.containsMouse ? Theming.opacityScrim : 0.0
 
                 Behavior on opacity {
                     MatusAnim {
@@ -86,7 +86,7 @@ Rectangle {
                 anchors.centerIn: parent
                 text: "photo_camera"
                 font.pixelSize: Theming.iconSizeMd
-                color: Theming.surfaceOn
+                color: Theming.isDark ? Theming.surfaceOn : Theming.inverseOnSurface
                 opacity: pfpMA.containsMouse ? 1.0 : 0.0
                 visible: opacity > 0.01
 
@@ -140,7 +140,7 @@ Rectangle {
                     text: "•"
                     size: Theming.fontSizeSmaller
                     color: root.effTone.onVariant
-                    opacity: 0.6
+                    opacity: Theming.opacityHint
                 }
 
                 RowLayout {
@@ -178,6 +178,8 @@ Rectangle {
                 spacing: Math.round(7 * Theming.spacingMultiplier)
 
                 Image {
+                    id: distroLogoImg
+
                     visible: MatusSystemService.osLogoResolved && status === Image.Ready
                     Layout.preferredWidth: Math.round(18 * Theming.fontMultiplier)
                     Layout.preferredHeight: Math.round(18 * Theming.fontMultiplier)
@@ -189,7 +191,7 @@ Rectangle {
                 }
 
                 MatusIcon {
-                    visible: !MatusSystemService.osLogoResolved
+                    visible: distroLogoImg.status !== Image.Ready
                     text: "computer"
                     font.pixelSize: Math.round(16 * Theming.fontMultiplier)
                     color: root.effTone.acc

@@ -140,23 +140,54 @@ Item {
         return Qt.formatDateTime(parsed, "MMM d, HH:mm")
     }
 
+    function _preserveRemoteInfo(prev: var, next: var, isFoundCheck: bool): var {
+        if (!next)
+            return prev || ({})
+        if (!prev)
+            return next
+        if (isFoundCheck && Boolean(prev.found) !== Boolean(next.found))
+            return next
+        if (prev.localCommit !== next.localCommit || prev.dirty !== next.dirty)
+            return next
+        if (prev.packageVersion !== undefined && prev.packageVersion !== next.packageVersion)
+            return next
+        if (!prev.remoteCommit && (prev.status === "" || prev.status === "unknown"))
+            return next
+        return Object.assign({}, next, {
+            remoteCommit: prev.remoteCommit || "",
+            status: prev.status || next.status,
+            displayLine: prev.displayLine || next.displayLine
+        })
+    }
+
     function _applyPayload(data: var): void {
         if (!data)
             return
-        root.checkedRemote = Boolean(data.checkedRemote)
-        if (typeof data.checkedAt === "string")
-            root.checkedAt = data.checkedAt
+        const isRemote = Boolean(data.checkedRemote)
         if (data.system)
             root.system = data.system
         if (data.hardware)
             root.hardware = data.hardware
-        if (data.software)
-            root.software = data.software
-        root.loaded = true
-        if (data.checkedRemote) {
+        if (data.software) {
+            if (isRemote || !root.checkedRemote) {
+                root.software = data.software
+            } else {
+                const prevSw = root.software || ({})
+                const nextSw = data.software
+                root.software = Object.assign({}, nextSw, {
+                    shell: root._preserveRemoteInfo(prevSw.shell, nextSw.shell, false),
+                    dots: root._preserveRemoteInfo(prevSw.dots, nextSw.dots, true)
+                })
+            }
+        }
+        if (isRemote) {
+            root.checkedRemote = true
+            if (typeof data.checkedAt === "string")
+                root.checkedAt = data.checkedAt
             root.checkingRemote = false
             remoteTimeoutTimer.stop()
         }
+        root.loaded = true
     }
 
     Component.onCompleted: {

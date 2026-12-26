@@ -15,7 +15,7 @@ GridLayout {
 
     property var tone: null
 
-    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
+    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("about")
     readonly property string _distroDisplayUrl: root._cleanUrl(MatusAboutService.distroHomeUrl)
 
     function _cleanUrl(raw: string): string {
@@ -24,8 +24,6 @@ GridLayout {
         return raw.replace(/^https?:\/\//i, "").replace(/\/+$/, "")
     }
 
-    width: parent ? parent.width : 0
-    implicitWidth: parent ? parent.width : 0
     columns: width < Math.round(520 * Theming.paddingMultiplier) ? 1 : 3
     columnSpacing: Math.round(8 * Theming.spacingMultiplier)
     rowSpacing: Math.round(8 * Theming.spacingMultiplier)
@@ -128,7 +126,7 @@ GridLayout {
         property string subtitle: ""
         property var links: []
 
-        readonly property var _tone: card.tone ?? HubRegistry.cardTone("style")
+        readonly property var _tone: card.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("about")
 
         implicitHeight: cardCol.implicitHeight + Math.round(28 * Theming.paddingMultiplier)
         radius: Math.round(20 * Theming.radiusMultiplier)
@@ -152,6 +150,8 @@ GridLayout {
                     color: card._tone.bg
 
                     Image {
+                        id: cardLogoImg
+
                         visible: card.imageUrl !== "" && status === Image.Ready
                         anchors.centerIn: parent
                         width: Math.round(20 * Theming.fontMultiplier)
@@ -164,7 +164,7 @@ GridLayout {
                     }
 
                     MatusIcon {
-                        visible: card.imageUrl === ""
+                        visible: cardLogoImg.status !== Image.Ready
                         anchors.centerIn: parent
                         text: card.iconName
                         font.pixelSize: Theming.iconSize

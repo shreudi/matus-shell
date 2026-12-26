@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Layouts
 import qs.Core
 import qs.Services
 import qs.Modules.Hub.Components
@@ -35,7 +36,7 @@ HubPageBase {
 
     // Hero banner
     AboutHeroCard {
-        width: parent ? parent.width : 0
+        Layout.fillWidth: true
         tone: root.tone
     }
 
@@ -46,7 +47,7 @@ HubPageBase {
 
     // User profile card
     AboutUserCard {
-        width: parent ? parent.width : 0
+        Layout.fillWidth: true
         tone: root.tone
     }
 
@@ -194,7 +195,7 @@ HubPageBase {
         tone: root.tone
         iconName: "window"
         label: "Hyprland"
-        value: MatusAboutService.dependencyVersion("hyprland") || MatusAboutService.dependencyVersion("Hyprland")
+        value: MatusAboutService.dependencyVersion("hyprland")
         mono: true
     }
 
@@ -220,7 +221,7 @@ HubPageBase {
     }
 
     AboutLinksGrid {
-        width: parent ? parent.width : 0
+        Layout.fillWidth: true
         tone: root.tone
     }
 }

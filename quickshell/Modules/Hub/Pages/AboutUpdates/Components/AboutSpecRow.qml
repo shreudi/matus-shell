@@ -20,10 +20,9 @@ MatusConnectedRect {
     property string badgeIcon: ""
     property bool badgeHighlight: false
 
-    readonly property var _hubTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
+    readonly property var _hubTone: root.effTone ?? HubRegistry.cardTone("about")
 
-    width: parent ? parent.width : 200
-    implicitWidth: parent ? parent.width : 200
+    Layout.fillWidth: true
     implicitHeight: Math.max(Theming.rowHeightSlim, rowContent.implicitHeight + Math.round(18 * Theming.paddingMultiplier))
     color: root._hubTone.row
 

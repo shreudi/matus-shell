@@ -11,17 +11,21 @@ import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Hub
 
-// Centered expressive hero banner for the About Hub page: large spinning MaterialShape emblem with
-// snap-together animated Matus logo, unified version pill, M3E update status strip, and quick actions.
 Rectangle {
     id: root
 
     property var tone: null
 
-    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
-    readonly property bool _hasShellUpdate: (MatusAboutService.shellInfo.status || "") === "outdated"
-    readonly property bool _hasDotsUpdate: Boolean(MatusAboutService.dotsInfo.found) && (MatusAboutService.dotsInfo.status || "") === "outdated"
+    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("about")
+    readonly property string _shellStatus: MatusAboutService.shellInfo.status || "unknown"
+    readonly property string _dotsStatus: MatusAboutService.dotsInfo.found ? (MatusAboutService.dotsInfo.status || "unknown") : ""
+    readonly property bool _hasShellUpdate: root._shellStatus === "outdated"
+    readonly property bool _hasDotsUpdate: Boolean(MatusAboutService.dotsInfo.found) && root._dotsStatus === "outdated"
     readonly property bool _hasUpdate: root._hasShellUpdate || root._hasDotsUpdate
+    readonly property bool _shellUnknown: root._shellStatus !== "up_to_date" && root._shellStatus !== "outdated"
+    readonly property bool _dotsUnknown: Boolean(MatusAboutService.dotsInfo.found) && root._dotsStatus !== "up_to_date" && root._dotsStatus !== "outdated"
+    readonly property bool _hasUnknown: MatusAboutService.checkedRemote && (root._shellUnknown || root._dotsUnknown)
+    readonly property bool _allUnknown: MatusAboutService.checkedRemote && root._shellUnknown && (!MatusAboutService.dotsInfo.found || root._dotsUnknown)
     readonly property bool _emblemHovered: logoMark.hovered || emblemArea.containsMouse
 
     readonly property string _versionText: {
@@ -45,6 +49,10 @@ Rectangle {
             return "Not checked yet"
         if (root._hasUpdate)
             return "Update available"
+        if (root._allUnknown)
+            return "Unable to check updates"
+        if (root._hasUnknown)
+            return "Partially checked"
         return "Up to date"
     }
     readonly property string _statusMeta: {
@@ -61,16 +69,18 @@ Rectangle {
             return "schedule"
         if (root._hasUpdate)
             return "upgrade"
+        if (root._hasUnknown)
+            return "cloud_off"
         return "check_circle"
     }
     readonly property real _progressValue: {
-        if (MatusAboutService.checkingRemote || !MatusAboutService.checkedRemote)
+        if (MatusAboutService.checkingRemote || !MatusAboutService.checkedRemote || root._allUnknown)
             return 0.0
         let total = 1
-        let ok = root._hasShellUpdate ? 0 : 1
+        let ok = root._shellStatus === "up_to_date" ? 1 : 0
         if (MatusAboutService.dotsInfo.found) {
             total += 1
-            if (!root._hasDotsUpdate)
+            if (root._dotsStatus === "up_to_date")
                 ok += 1
         }
         return ok / total
@@ -356,7 +366,7 @@ Rectangle {
                         text: "•"
                         size: Theming.fontSizeSmallie
                         color: root.effTone.onVariant
-                        opacity: 0.65
+                        opacity: Theming.opacityHint
                     }
 
                     MatusText {
@@ -398,7 +408,7 @@ Rectangle {
                         text: root._statusIcon
                         fill: MatusAboutService.checkedRemote ? 1 : 0
                         font.pixelSize: Math.round(16 * Theming.fontMultiplier)
-                        color: (MatusAboutService.checkedRemote || MatusAboutService.checkingRemote) ? root.effTone.acc : root.effTone.onVariant
+                        color: (MatusAboutService.checkingRemote || (MatusAboutService.checkedRemote && !root._hasUnknown) || root._hasUpdate) ? root.effTone.acc : root.effTone.onVariant
                     }
 
                     MatusText {
@@ -424,7 +434,7 @@ Rectangle {
                     id: progressTrack
 
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.max(6, Math.round(7 * Theming.paddingMultiplier))
+                    Layout.preferredHeight: Math.round(7 * Theming.paddingMultiplier)
                     clip: true
 
                     MatusProgressIndicator {
@@ -433,7 +443,7 @@ Rectangle {
                         progressColor: root.effTone.acc
                         trackColor: Theming.withAlpha(root.effTone.on, 0.14)
                         thickness: parent.height
-                        showStopIndicator: !MatusAboutService.checkingRemote && (!MatusAboutService.checkedRemote || root._hasUpdate)
+                        showStopIndicator: !MatusAboutService.checkingRemote && (!MatusAboutService.checkedRemote || root._hasUpdate || root._hasUnknown)
                         gapSize: Math.round(4 * Theming.paddingMultiplier)
                         animate: true
                         animationDuration: MatusMotion.durationMedium2

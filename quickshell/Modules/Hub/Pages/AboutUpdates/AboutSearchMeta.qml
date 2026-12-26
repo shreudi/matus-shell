@@ -57,7 +57,7 @@ Singleton {
         {
             route: "about",
             section: "ABOUT",
-            title: "About & System",
+            title: "About & Updates",
             subtitle: "System overview, hardware specs, shell version, and user profile",
             keywords: "about system overview user account profile avatar session username hostname uptime version commit shell dots update updates check hardware cpu gpu memory ram storage kernel firmware distro os specs github links docs",
             controlType: "nav",
