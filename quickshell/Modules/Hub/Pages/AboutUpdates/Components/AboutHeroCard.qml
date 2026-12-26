@@ -56,6 +56,8 @@ Rectangle {
         return "Up to date"
     }
     readonly property string _statusMeta: {
+        if (MatusAboutService.updateError !== "")
+            return MatusAboutService.updateError
         if (MatusAboutService.checkingRemote)
             return "Querying origin"
         if (MatusAboutService.lastCheckedText !== "")
@@ -424,7 +426,9 @@ Rectangle {
                     MatusText {
                         text: root._statusMeta
                         size: Theming.fontSizeSmallest
-                        color: root.effTone.onVariant
+                        color: MatusAboutService.updateError !== "" ? Theming.error : root.effTone.onVariant
+                        elide: Text.ElideRight
+                        Layout.maximumWidth: Math.round(220 * Theming.paddingMultiplier)
                     }
                 }
 
@@ -476,7 +480,7 @@ Rectangle {
             }
         }
 
-        // Centered action buttons with crisp primary/secondary tonal hierarchy
+        // Centered action buttons with accent shifting to Update when outdated (stable order)
         RowLayout {
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Math.round(2 * Theming.spacingMultiplier)
@@ -489,9 +493,20 @@ Rectangle {
                 enabled: !MatusAboutService.checkingRemote
                 iconName: "refresh"
                 text: MatusAboutService.checkingRemote ? "Checking…" : "Check for updates"
-                customColor: root.effTone.acc
-                customTextColor: root.effTone.accOn
+                customColor: root._hasUpdate ? root.effTone.well : root.effTone.acc
+                customTextColor: root._hasUpdate ? root.effTone.on : root.effTone.accOn
                 onClicked: MatusAboutService.checkForUpdates()
+            }
+
+            MatusButton {
+                size: MatusButton.Size.M
+                tone: root.effTone
+                restRadius: Math.round(20 * Theming.radiusMultiplier)
+                iconName: "upgrade"
+                text: "Update"
+                customColor: root._hasUpdate ? root.effTone.acc : root.effTone.well
+                customTextColor: root._hasUpdate ? root.effTone.accOn : root.effTone.on
+                onClicked: MatusAboutService.runUpdate()
             }
 
             MatusButton {

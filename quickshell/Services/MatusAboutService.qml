@@ -14,6 +14,7 @@ Item {
     property bool checkingRemote: false
     property bool checkedRemote: false
     property string checkedAt: ""
+    property string updateError: ""
     property bool copied: false
 
     property var system: ({})
@@ -59,6 +60,15 @@ Item {
         if (!sent) {
             root.checkingRemote = false
             remoteTimeoutTimer.stop()
+        }
+    }
+
+    function runUpdate(): void {
+        root.updateError = ""
+        const sent = MatusDaemonService.send("run_update", {})
+        if (!sent) {
+            root.updateError = "Daemon disconnected"
+            updateErrorResetTimer.restart()
         }
     }
 
@@ -216,6 +226,16 @@ Item {
         MatusDaemonService.subscribe("about_info", function (data) {
             root._applyPayload(data)
         })
+        MatusDaemonService.subscribe("update_started", function (data) {
+            if (!data || data.ok) {
+                root.updateError = ""
+                updateErrorResetTimer.stop()
+                return
+            }
+            root.updateError = data.error || "Could not launch update terminal"
+            updateErrorResetTimer.restart()
+            MatusLogger.warn("About", "Failed to launch update: " + root.updateError)
+        })
         MatusDaemonService.subscribeConnected(function () {
             if (root.checkingRemote) {
                 root.checkingRemote = false
@@ -244,5 +264,13 @@ Item {
         interval: 2000
         repeat: false
         onTriggered: root.copied = false
+    }
+
+    Timer {
+        id: updateErrorResetTimer
+
+        interval: 6000
+        repeat: false
+        onTriggered: root.updateError = ""
     }
 }
