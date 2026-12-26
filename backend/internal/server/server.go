@@ -2,7 +2,6 @@ package server
 
 import (
 	"bufio"
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,7 +12,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"matus/internal/about"
 	"matus/internal/logger"
 )
 
@@ -76,7 +74,6 @@ type Server struct {
 	clientSnap atomic.Pointer[[]*clientConn]
 	handlers   map[string]ActionHandler
 	handlersMu sync.RWMutex
-	aboutCfg   atomic.Pointer[about.Config]
 	quit       chan struct{}
 	wg         sync.WaitGroup
 	closed     bool
@@ -85,54 +82,17 @@ type Server struct {
 
 // New creates a new Unix socket server instance.
 func New(socketPath string) *Server {
-	s := &Server{
+	return &Server{
 		socketPath: socketPath,
 		clients:    make(map[net.Conn]*clientConn),
 		handlers:   make(map[string]ActionHandler),
 		quit:       make(chan struct{}),
 	}
-	s.registerAboutHandler()
-	return s
 }
 
-// SetAboutConfig stores build metadata used by the built-in get_about_info handler.
-func (s *Server) SetAboutConfig(cfg about.Config) {
-	c := cfg
-	s.aboutCfg.Store(&c)
-}
-
-func (s *Server) registerAboutHandler() {
-	s.RegisterHandler("get_about_info", func(client net.Conn, raw []byte) error {
-		var req struct {
-			CheckRemote bool `json:"checkRemote"`
-		}
-		if len(raw) > 0 {
-			if err := json.Unmarshal(raw, &req); err != nil {
-				return fmt.Errorf("invalid get_about_info payload: %w", err)
-			}
-		}
-		reqID := RequestID(raw)
-		var cfg about.Config
-		if p := s.aboutCfg.Load(); p != nil {
-			cfg = *p
-		}
-		s.Go(func() {
-			ctx, cancel := context.WithCancel(context.Background())
-			defer cancel()
-			go func() {
-				select {
-				case <-s.quit:
-					cancel()
-				case <-ctx.Done():
-				}
-			}()
-			info := about.Collect(ctx, cfg, req.CheckRemote)
-			if err := s.ReplyWithID(client, reqID, "about_info", info); err != nil {
-				logger.Debugf("Server", "Failed to send about_info reply: %v", err)
-			}
-		})
-		return nil
-	})
+// Done returns a channel that is closed when Close begins server shutdown.
+func (s *Server) Done() <-chan struct{} {
+	return s.quit
 }
 
 // RegisterHandler registers a callback for a specific incoming action name.

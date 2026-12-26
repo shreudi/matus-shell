@@ -594,7 +594,7 @@ func parseRunFlags(args []string, allowForce bool) (runOptions, error) {
 
 func startDaemonServices(socketPath string) (func(), error) {
 	srv := server.New(socketPath)
-	srv.SetAboutConfig(aboutConfig())
+	about.New(srv, aboutConfig())
 	if err := srv.Start(); err != nil {
 		logger.Errorf("Main", "Failed to start socket server: %v", err)
 		return nil, err
