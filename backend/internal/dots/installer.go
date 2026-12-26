@@ -421,13 +421,63 @@ func moveTapesToBackup(tapesRoot, backupRoot string) ([]tapeBackup, error) {
 	return moved, nil
 }
 
-// ApplyWithTapes runs `tapes install -n matus` if tapes is already installed on
-// $PATH, moving any existing ~/.tapes/matus or legacy ~/.tapes/matushell into
-// <DefaultBackupRoot>/tapes-<name> first.
-func ApplyWithTapes(dotsDir string, dryRun bool) ([]string, error) {
-	tapesBin, err := exec.LookPath("tapes")
+const (
+	// TapesInstallURL is the upstream install script for tapes.
+	TapesInstallURL = "https://raw.githubusercontent.com/futurekismo-oss/tapes/main/install.sh"
+	// TapesInstallCmd is the shell command used to auto-install tapes.
+	TapesInstallCmd = "curl -fsSL " + TapesInstallURL + " | bash"
+)
+
+// FindTapesBin returns the path to the tapes binary, checking $PATH first and
+// then common install locations used by the upstream install script.
+func FindTapesBin() (string, error) {
+	if p, err := exec.LookPath("tapes"); err == nil {
+		return p, nil
+	}
+	for _, candidate := range []string{
+		ExpandHome("~/.local/bin/tapes"),
+		"/usr/local/bin/tapes",
+	} {
+		if info, err := os.Stat(candidate); err == nil && !info.IsDir() && info.Mode()&0111 != 0 {
+			return candidate, nil
+		}
+	}
+	return "", exec.ErrNotFound
+}
+
+// InstallTapes downloads and installs tapes via the upstream curl|bash script.
+// Uses inherited stdio so sudo or NixOS confirmation prompts remain interactive.
+func InstallTapes() (string, error) {
+	if _, err := exec.LookPath("curl"); err != nil {
+		return "", fmt.Errorf("curl is required to auto-install tapes: %w", err)
+	}
+	if _, err := exec.LookPath("bash"); err != nil {
+		return "", fmt.Errorf("bash is required to auto-install tapes: %w", err)
+	}
+	cmd := exec.Command("bash", "-o", "pipefail", "-c", TapesInstallCmd)
+	cmd.Stdin = os.Stdin
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	if err := cmd.Run(); err != nil {
+		return "", fmt.Errorf("tapes install script failed: %w", err)
+	}
+	bin, err := FindTapesBin()
 	if err != nil {
-		return nil, fmt.Errorf("tapes is not installed on $PATH (install tapes first or omit --with-tapes)")
+		return "", fmt.Errorf("tapes binary not found after running installer (checked $PATH, ~/.local/bin/tapes, /usr/local/bin/tapes)")
+	}
+	return bin, nil
+}
+
+// ApplyWithTapes runs `tapes install -n matus` using tapes found via
+// FindTapesBin, moving any existing ~/.tapes/matus or legacy ~/.tapes/matushell
+// into <DefaultBackupRoot>/tapes-<name> first.
+func ApplyWithTapes(dotsDir string, dryRun bool) ([]string, error) {
+	tapesBin, err := FindTapesBin()
+	if err != nil {
+		if dryRun {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("tapes is not installed on $PATH (run: %s)", TapesInstallCmd)
 	}
 	if dryRun {
 		return nil, nil

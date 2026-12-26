@@ -201,7 +201,7 @@ matus works on its own, so the [extra dotfiles](https://github.com/shreudi/matus
 
 ```bash
 matus setup                    # interactive TUI
-matus setup --with-tapes       # using tapes (if tapes on $PATH)
+matus setup --with-tapes       # using tapes (auto-installs if missing)
 ```
 
 If you prefer to skip `matus setup` and keep your own Hyprland config, add the layer rules and binds below manually.

@@ -22,7 +22,7 @@ into $HOME with automatic timestamped backups. Strictly user-space (no sudo).
 Options:
       --all               Install all default dotfile components non-interactively
       --only <ids>        Install specific comma-separated component IDs (e.g. hypr,matugen)
-      --with-tapes        Install all dots using 'tapes' (must already be on $PATH)
+      --with-tapes        Install all dots using 'tapes'
       --no-install-deps   Do not auto-install missing optional dotfile packages
 `
 
@@ -116,6 +116,22 @@ func handleSetup(args []string) {
 	)
 
 	if withTapes {
+		if _, err := dots.FindTapesBin(); err != nil {
+			if dryRun {
+				fmt.Println(ansiPaint("\033[36m", "[dry-run]"), "tapes not found; would install via:", dots.TapesInstallCmd)
+			} else {
+				fmt.Printf("%s %s\n",
+					ansiPaint("\033[36m", "◆"),
+					ansiPaint("\033[1m", "tapes not found — installing…"),
+				)
+				fmt.Printf("  %s %s\n", ansiPaint("\033[2m", "cmd:"), dots.TapesInstallCmd)
+				if _, err := dots.InstallTapes(); err != nil {
+					fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "Error:"), err)
+					os.Exit(1)
+				}
+			}
+		}
+
 		backups, err := dots.ApplyWithTapes(resolvedDir, dryRun)
 		for _, backupPath := range backups {
 			fmt.Printf("      %s %s\n", ansiPaint("\033[33m", "backup:"), backupPath)

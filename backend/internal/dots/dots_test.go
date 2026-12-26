@@ -1253,3 +1253,135 @@ func TestProbeNonBinaryOptionalDep(t *testing.T) {
 		}
 	})
 }
+
+func TestFindTapesBin(t *testing.T) {
+	t.Run("finds tapes on PATH", func(t *testing.T) {
+		tmp := t.TempDir()
+		binDir := filepath.Join(tmp, "bin")
+		if err := os.MkdirAll(binDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		fakeTapes := filepath.Join(binDir, "tapes")
+		if err := os.WriteFile(fakeTapes, []byte("#!/bin/sh\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("HOME", tmp)
+		t.Setenv("PATH", binDir)
+
+		got, err := FindTapesBin()
+		if err != nil {
+			t.Fatalf("FindTapesBin() err = %v", err)
+		}
+		if got != fakeTapes {
+			t.Errorf("FindTapesBin() = %q, want %q", got, fakeTapes)
+		}
+	})
+
+	t.Run("falls back to ~/.local/bin/tapes when absent from PATH", func(t *testing.T) {
+		tmp := t.TempDir()
+		localBin := filepath.Join(tmp, ".local", "bin")
+		if err := os.MkdirAll(localBin, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		fakeTapes := filepath.Join(localBin, "tapes")
+		if err := os.WriteFile(fakeTapes, []byte("#!/bin/sh\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("HOME", tmp)
+		t.Setenv("PATH", filepath.Join(tmp, "empty-bin"))
+
+		got, err := FindTapesBin()
+		if err != nil {
+			t.Fatalf("FindTapesBin() err = %v", err)
+		}
+		if got != fakeTapes {
+			t.Errorf("FindTapesBin() = %q, want %q", got, fakeTapes)
+		}
+	})
+
+	t.Run("returns error when not installed", func(t *testing.T) {
+		tmp := t.TempDir()
+		t.Setenv("HOME", tmp)
+		t.Setenv("PATH", filepath.Join(tmp, "empty-bin"))
+
+		if got, err := FindTapesBin(); err == nil {
+			t.Errorf("FindTapesBin() = %q, want error", got)
+		}
+	})
+}
+
+func TestInstallTapes(t *testing.T) {
+	t.Run("errors when curl is missing", func(t *testing.T) {
+		tmp := t.TempDir()
+		t.Setenv("HOME", tmp)
+		t.Setenv("PATH", filepath.Join(tmp, "empty-bin"))
+
+		if _, err := InstallTapes(); err == nil || !strings.Contains(err.Error(), "curl") {
+			t.Errorf("InstallTapes() err = %v, want curl missing error", err)
+		}
+	})
+
+	t.Run("runs curl piped to bash and finds installed binary", func(t *testing.T) {
+		tmp := t.TempDir()
+		binDir := filepath.Join(tmp, "bin")
+		if err := os.MkdirAll(binDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		bashPath, err := exec.LookPath("bash")
+		if err != nil {
+			t.Skip("bash not available")
+		}
+		if err := os.Symlink(bashPath, filepath.Join(binDir, "bash")); err != nil {
+			t.Fatal(err)
+		}
+		mkdirPath, err := exec.LookPath("mkdir")
+		if err != nil {
+			t.Skip("mkdir not available")
+		}
+		chmodPath, err := exec.LookPath("chmod")
+		if err != nil {
+			t.Skip("chmod not available")
+		}
+		fakeCurl := filepath.Join(binDir, "curl")
+		script := "#!/bin/sh\nprintf '%s\\n' '" + mkdirPath + " -p \"$HOME/.local/bin\" && printf \"#!/bin/sh\\n\" > \"$HOME/.local/bin/tapes\" && " + chmodPath + " +x \"$HOME/.local/bin/tapes\"'\n"
+		if err := os.WriteFile(fakeCurl, []byte(script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("HOME", tmp)
+		t.Setenv("PATH", binDir)
+
+		got, err := InstallTapes()
+		if err != nil {
+			t.Fatalf("InstallTapes() err = %v", err)
+		}
+		want := filepath.Join(tmp, ".local", "bin", "tapes")
+		if got != want {
+			t.Errorf("InstallTapes() = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("errors if installer exits 0 without creating binary", func(t *testing.T) {
+		tmp := t.TempDir()
+		binDir := filepath.Join(tmp, "bin")
+		if err := os.MkdirAll(binDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		bashPath, err := exec.LookPath("bash")
+		if err != nil {
+			t.Skip("bash not available")
+		}
+		if err := os.Symlink(bashPath, filepath.Join(binDir, "bash")); err != nil {
+			t.Fatal(err)
+		}
+		fakeCurl := filepath.Join(binDir, "curl")
+		if err := os.WriteFile(fakeCurl, []byte("#!/bin/sh\necho 'true'\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("HOME", tmp)
+		t.Setenv("PATH", binDir)
+
+		if _, err := InstallTapes(); err == nil || !strings.Contains(err.Error(), "not found") {
+			t.Errorf("InstallTapes() err = %v, want not found error", err)
+		}
+	})
+}
