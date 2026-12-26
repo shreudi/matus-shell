@@ -452,13 +452,7 @@ Singleton {
             shape: MaterialShape.Shape.VerySunny,
             hueType: "tertiary",
             variant: 2,
-            subpages: [
-                {
-                    slug: "about/updates",
-                    title: "System updates",
-                    iconName: "update"
-                }
-            ]
+            subpages: []
         }
     ]
 
@@ -564,8 +558,7 @@ Singleton {
             "plugins/manager": compPluginsManager,
 
             // About & Updates
-            "about": compAboutHome,
-            "about/updates": compAboutUpdates
+            "about": compAboutHome
         })
 
     function chapterBySlug(slug: string): var {
@@ -1225,13 +1218,5 @@ Singleton {
         id: compAboutHome
 
         AboutHome {}
-    }
-
-    Component {
-        id: compAboutUpdates
-
-        WipPage {
-            title: "System Updates"
-        }
     }
 }

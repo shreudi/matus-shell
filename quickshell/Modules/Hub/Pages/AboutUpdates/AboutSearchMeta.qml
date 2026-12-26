@@ -59,18 +59,9 @@ Singleton {
             section: "ABOUT",
             title: "About & System",
             subtitle: "System overview, hardware specs, shell version, and user profile",
-            keywords: "about system overview user account profile avatar session username hostname uptime version commit shell dots hardware cpu gpu memory ram storage kernel firmware distro os specs github links docs",
+            keywords: "about system overview user account profile avatar session username hostname uptime version commit shell dots update updates check hardware cpu gpu memory ram storage kernel firmware distro os specs github links docs",
             controlType: "nav",
             iconName: "info"
-        },
-        {
-            route: "about/updates",
-            section: "ABOUT",
-            title: "System updates",
-            subtitle: "Check for system and shell updates",
-            keywords: "update upgrade packages system software",
-            controlType: "nav",
-            iconName: "update"
         }
     ]
 }
