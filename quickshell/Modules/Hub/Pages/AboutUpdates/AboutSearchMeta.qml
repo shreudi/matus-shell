@@ -55,22 +55,13 @@ Singleton {
             iconName: "extension"
         },
         {
-            route: "about/updates",
+            route: "about",
             section: "ABOUT",
-            title: "System updates",
-            subtitle: "Check for system and shell updates",
-            keywords: "update upgrade packages system software",
+            title: "About & Updates",
+            subtitle: "System overview, hardware specs, shell version, and user profile",
+            keywords: "about system overview user account profile avatar session username hostname uptime version commit shell dots update updates check hardware cpu gpu memory ram storage kernel firmware distro os specs github links docs",
             controlType: "nav",
-            iconName: "update"
-        },
-        {
-            route: "about/account",
-            section: "ABOUT",
-            title: "User account",
-            subtitle: "Profile, avatar, and session info",
-            keywords: "user account profile avatar session username host uptime",
-            controlType: "nav",
-            iconName: "person"
+            iconName: "info"
         }
     ]
 }

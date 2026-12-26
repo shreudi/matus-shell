@@ -90,6 +90,11 @@ func New(socketPath string) *Server {
 	}
 }
 
+// Done returns a channel that is closed when Close begins server shutdown.
+func (s *Server) Done() <-chan struct{} {
+	return s.quit
+}
+
 // RegisterHandler registers a callback for a specific incoming action name.
 func (s *Server) RegisterHandler(action string, handler ActionHandler) {
 	s.handlersMu.Lock()

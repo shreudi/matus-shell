@@ -144,6 +144,14 @@ func GitHeadRev(dir string) string {
 // GitRemoteHeadRev queries the remote HEAD commit hash using `git ls-remote`
 // with a bounded timeout, returning "" when offline or unreachable.
 func GitRemoteHeadRev(dir, repoURL string, timeout time.Duration) string {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	return GitRemoteHeadRevContext(ctx, dir, repoURL)
+}
+
+// GitRemoteHeadRevContext queries the remote HEAD commit hash using
+// `git ls-remote`, honoring ctx for cancellation and deadlines.
+func GitRemoteHeadRevContext(ctx context.Context, dir, repoURL string) string {
 	if _, err := exec.LookPath("git"); err != nil {
 		return ""
 	}
@@ -151,8 +159,6 @@ func GitRemoteHeadRev(dir, repoURL string, timeout time.Duration) string {
 	if target == "" {
 		target = DefaultRepoURL
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
 
 	var cmd *exec.Cmd
 	if dir != "" {

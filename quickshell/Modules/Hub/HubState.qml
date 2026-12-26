@@ -105,7 +105,7 @@ QtObject {
     }
 
     function openUserAccount(): void {
-        openRoute("about/account")
+        openRoute("about")
     }
 
     // Stack Navigation API
