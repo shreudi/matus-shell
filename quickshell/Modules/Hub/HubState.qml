@@ -121,6 +121,9 @@ QtObject {
     }
 
     function closeSubPage(): void {
+        const ch = HubRegistry.chapterBySlug(currentChapterSlug)
+        if (viewMode === HubState.ViewMode.Chapter && ch && ch.hasOverview === false && subPageStack.length <= 1)
+            return
         subPageClosed()
         subPageStack.pop()
         if (viewMode === HubState.ViewMode.Chapter) {

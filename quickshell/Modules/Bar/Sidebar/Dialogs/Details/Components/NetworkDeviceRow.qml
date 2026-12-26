@@ -58,24 +58,25 @@ DeviceListRow {
         MatusText {
             visible: root.saved
             text: "\u2022"
-            color: root.isConnected ? Theming.primaryContainerOn : Theming.surfaceVariantOn
-            size: Theming.fontSizeSmall
+            color: root.isConnected ? root.mutedFgColor : root.mutedFgColor
+            size: root._hubStyled ? Theming.fontSizeSmallie : Theming.fontSizeSmall
         },
         MatusText {
             visible: root.saved
             text: "Saved"
-            color: root.isConnected ? Theming.primaryContainerOn : Theming.primary
-            size: Theming.fontSizeSmall
+            color: root.isConnected ? root.accentColor : root.accentColor
+            size: root._hubStyled ? Theming.fontSizeSmallie : Theming.fontSizeSmall
+            weight: root._hubStyled ? MatusText.Weight.Medium : MatusText.Weight.Regular
         },
         MatusText {
             text: "\u2022"
-            color: root.isConnected ? Theming.primaryContainerOn : Theming.surfaceVariantOn
-            size: Theming.fontSizeSmall
+            color: root.mutedFgColor
+            size: root._hubStyled ? Theming.fontSizeSmallie : Theming.fontSizeSmall
         },
         MatusText {
             text: root.signal + "%"
-            color: root.isConnected ? Theming.primaryContainerOn : Theming.surfaceVariantOn
-            size: Theming.fontSizeSmall
+            color: root.mutedFgColor
+            size: root._hubStyled ? Theming.fontSizeSmallie : Theming.fontSizeSmall
         }
     ]
 
@@ -83,26 +84,30 @@ DeviceListRow {
         MatusIcon {
             visible: !root.isConnected && root.saved && !root.isConnectingNetwork
             text: "bookmark"
-            color: Theming.primary
+            fill: root._hubStyled ? 1.0 : 0.0
+            color: root.accentColor
             font.pixelSize: Theming.iconSizeSm
             Layout.alignment: Qt.AlignVCenter
         },
         MatusIcon {
             visible: root.secured && !root.isConnected && !root.isConnectingNetwork
             text: "lock"
-            color: Theming.surfaceVariantOn
+            color: root.mutedFgColor
             font.pixelSize: Theming.iconSizeSm
             Layout.alignment: Qt.AlignVCenter
         },
         DeviceListActionIcon {
             visible: root.isConnected && !root.isConnectingNetwork
+            tone: root.effTone
             text: "link_off"
-            restColor: Theming.primaryContainerOn
+            restColor: root._hubStyled ? root.mutedFgColor : root.activeFgColor
             onClicked: root.disconnectRequested()
         },
         DeviceListActionIcon {
             visible: !root.isConnected && root.saved && !root.isConnectingNetwork
+            tone: root.effTone
             text: "delete"
+            restColor: root.mutedFgColor
             onClicked: root.forgetRequested()
         }
     ]

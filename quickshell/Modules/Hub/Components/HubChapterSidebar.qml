@@ -58,6 +58,7 @@ ColumnLayout {
     property var _collapsedIds: ({})
     // Chapter uses labelled category groups (vs one implicit untagged list)
     readonly property bool _grouped: root._groups.length > 0 && root._groups[0].name !== ""
+    readonly property bool _hasOverview: root.ch.hasOverview !== false
 
     onChapterSlugChanged: root._collapsedIds = ({})
 
@@ -161,6 +162,7 @@ ColumnLayout {
             // Overview pill — chains into the subpage list when the chapter has
             // no group tags; standalone above labelled category groups otherwise
             ChapterNavPill {
+                visible: root._hasOverview
                 subIdx: -1
                 isFirst: true
                 isLast: root._grouped || (root.ch.subpages ?? []).length === 0
@@ -314,7 +316,7 @@ ColumnLayout {
 
                                     subIdx: groupDelegate._startSubIdx + index
 
-                                    isFirst: index === 0 && (groupDelegate._groupId !== "" || root._activeSubIdx === -1)
+                                    isFirst: index === 0 && (groupDelegate._groupId !== "" || !root._hasOverview || root._activeSubIdx === -1)
                                     isLast: index === (groupDelegate._itemCount - 1)
                                     isActive: root._activeSubIdx === subIdx
                                     prevIsActive: index > 0 && root._activeSubIdx === (subIdx - 1)
