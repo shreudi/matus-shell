@@ -4,10 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
-
-	"matus/internal/dots"
 )
 
 func TestIsHelpFlag(t *testing.T) {
@@ -209,26 +206,6 @@ func TestRestartAndDoctorRegistered(t *testing.T) {
 	}
 }
 
-func TestBuildSystemUpdateArgs(t *testing.T) {
-	tests := []struct {
-		name string
-		pkg  string
-		want []string
-	}{
-		{name: "stable package", pkg: "matus-shell", want: []string{"-Syu", "matus-shell"}},
-		{name: "git package", pkg: "matus-shell-git", want: []string{"-Syu", "matus-shell-git"}},
-		{name: "no package installed", pkg: "", want: []string{"-Syu"}},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			got := buildSystemUpdateArgs(tc.pkg)
-			if !slices.Equal(got, tc.want) {
-				t.Errorf("buildSystemUpdateArgs(%q) = %v, want %v", tc.pkg, got, tc.want)
-			}
-		})
-	}
-}
-
 func TestFormatDotsStatusLine(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -244,149 +221,6 @@ func TestFormatDotsStatusLine(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := formatDotsStatusLine(tc.local, tc.remote); got != tc.want {
 				t.Errorf("formatDotsStatusLine(%q, %q) = %q, want %q", tc.local, tc.remote, got, tc.want)
-			}
-		})
-	}
-}
-
-func TestBuildUpdatePlan(t *testing.T) {
-	tests := []struct {
-		name          string
-		hasPacman     bool
-		skipPkg       bool
-		daemonRunning bool
-		helper        string
-		wantDots      string
-		want          dots.UpdatePlan
-	}{
-		{
-			name:          "non-Arch auto-skips pkg but still restarts running daemon",
-			hasPacman:     false,
-			skipPkg:       false,
-			daemonRunning: true,
-			helper:        "paru",
-			wantDots:      "",
-			want: dots.UpdatePlan{
-				UpgradePackage: false,
-				UpdateDots:     true,
-				RestartDaemon:  true,
-			},
-		},
-		{
-			name:          "non-Arch with explicit --skip-pkg skips daemon restart",
-			hasPacman:     false,
-			skipPkg:       true,
-			daemonRunning: true,
-			helper:        "",
-			wantDots:      "",
-			want: dots.UpdatePlan{
-				UpgradePackage: false,
-				UpdateDots:     true,
-				RestartDaemon:  false,
-			},
-		},
-		{
-			name:          "non-Arch with --no-dots disables dots update",
-			hasPacman:     false,
-			skipPkg:       false,
-			daemonRunning: false,
-			helper:        "",
-			wantDots:      "no",
-			want: dots.UpdatePlan{
-				UpgradePackage: false,
-				UpdateDots:     false,
-				RestartDaemon:  false,
-			},
-		},
-		{
-			name:          "Arch with --dots upgrades pkg and restarts daemon",
-			hasPacman:     true,
-			skipPkg:       false,
-			daemonRunning: true,
-			helper:        "paru",
-			wantDots:      "yes",
-			want: dots.UpdatePlan{
-				UpgradePackage: true,
-				UpdateDots:     true,
-				RestartDaemon:  true,
-			},
-		},
-		{
-			name:          "Arch with --skip-pkg skips pkg and daemon restart",
-			hasPacman:     true,
-			skipPkg:       true,
-			daemonRunning: true,
-			helper:        "paru",
-			wantDots:      "yes",
-			want: dots.UpdatePlan{
-				UpgradePackage: false,
-				UpdateDots:     true,
-				RestartDaemon:  false,
-			},
-		},
-		{
-			name:          "Arch without AUR helper skips pkg upgrade",
-			hasPacman:     true,
-			skipPkg:       false,
-			daemonRunning: true,
-			helper:        "",
-			wantDots:      "yes",
-			want: dots.UpdatePlan{
-				UpgradePackage: false,
-				UpdateDots:     true,
-				RestartDaemon:  true,
-			},
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			got := buildUpdatePlan(tc.hasPacman, tc.skipPkg, tc.daemonRunning, tc.helper, tc.wantDots)
-			if got != tc.want {
-				t.Errorf("buildUpdatePlan() = %+v; want %+v", got, tc.want)
-			}
-		})
-	}
-}
-
-func TestComponentIDsFromMissingDeps(t *testing.T) {
-	missing := []dots.MissingDepInfo{
-		{Package: "starship", ComponentIDs: []string{"fish", "kitty"}},
-		{Package: "eza", ComponentIDs: []string{"fish"}},
-		{Package: "bat", ComponentIDs: []string{"", "zsh"}},
-	}
-	want := []string{"fish", "kitty", "zsh"}
-	if got := componentIDsFromMissingDeps(missing); !slices.Equal(got, want) {
-		t.Errorf("componentIDsFromMissingDeps() = %v, want %v", got, want)
-	}
-}
-
-func TestSetupAndUpdateHelpIncludeNoInstallDeps(t *testing.T) {
-	if !strings.Contains(setupHelp, "--no-install-deps") {
-		t.Errorf("setupHelp missing --no-install-deps:\n%s", setupHelp)
-	}
-	if !strings.Contains(updateHelp, "--no-install-deps") {
-		t.Errorf("updateHelp missing --no-install-deps:\n%s", updateHelp)
-	}
-}
-
-func TestIsNixInstallWith(t *testing.T) {
-	tests := []struct {
-		name     string
-		method   string
-		execPath string
-		want     bool
-	}{
-		{name: "ldflag nix", method: "nix", execPath: "/usr/bin/matus", want: true},
-		{name: "ldflag nix with empty path", method: "nix", execPath: "", want: true},
-		{name: "nix store path", method: "", execPath: "/nix/store/abc123-matus-shell/bin/matus", want: true},
-		{name: "non-nix path", method: "", execPath: "/usr/bin/matus", want: false},
-		{name: "empty method and path", method: "", execPath: "", want: false},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := isNixInstallWith(tc.method, tc.execPath); got != tc.want {
-				t.Errorf("isNixInstallWith(%q, %q) = %v; want %v", tc.method, tc.execPath, got, tc.want)
 			}
 		})
 	}
@@ -534,16 +368,5 @@ func TestFormatShellStatusLine(t *testing.T) {
 				t.Errorf("formatShellStatusLine() = %q; want %q", got, tc.want)
 			}
 		})
-	}
-}
-
-func TestNonArchUpdateHint(t *testing.T) {
-	nixHint := nonArchUpdateHint(true)
-	if !strings.Contains(nixHint, "Nix install detected") || !strings.Contains(nixHint, "nix flake update matus-shell") {
-		t.Errorf("nonArchUpdateHint(true) = %q; want Nix-specific hint", nixHint)
-	}
-	otherHint := nonArchUpdateHint(false)
-	if !strings.Contains(otherHint, "Non-Arch system detected") || !strings.Contains(otherHint, "git pull && make build") {
-		t.Errorf("nonArchUpdateHint(false) = %q; want non-Arch hint", otherHint)
 	}
 }

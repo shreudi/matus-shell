@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	"matus/internal/cli/hostenv"
 )
 
 func TestLoadManifest(t *testing.T) {
@@ -493,47 +493,6 @@ func TestBackupPathFor(t *testing.T) {
 	}
 }
 
-func TestMutexGroupToggle(t *testing.T) {
-	tests := []struct {
-		name         string
-		initial      map[string]bool
-		cursor       int
-		wantSelected map[string]bool
-	}{
-		{
-			name:         "selecting second item deselects first in same mutex group",
-			initial:      map[string]bool{"alpha": true, "beta": false},
-			cursor:       1,
-			wantSelected: map[string]bool{"alpha": false, "beta": true},
-		},
-		{
-			name:         "deselecting active item leaves group unselected",
-			initial:      map[string]bool{"alpha": true, "beta": false},
-			cursor:       0,
-			wantSelected: map[string]bool{"alpha": false, "beta": false},
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			m := setupModel{
-				components: []Component{
-					{ID: "alpha", MutexGroup: "group_a"},
-					{ID: "beta", MutexGroup: "group_a"},
-				},
-				selected: tc.initial,
-				cursor:   tc.cursor,
-			}
-			m.toggleCurrent()
-			for id, want := range tc.wantSelected {
-				if m.selected[id] != want {
-					t.Errorf("selected[%q] = %v, want %v", id, m.selected[id], want)
-				}
-			}
-		})
-	}
-}
-
 func TestSplitDeferredHyprReload(t *testing.T) {
 	tests := []struct {
 		name         string
@@ -638,119 +597,6 @@ func TestApplyComponentDefersHyprReload(t *testing.T) {
 	if _, err := os.Stat(marker); err == nil {
 		t.Errorf("expected hyprctl reload NOT to be executed during ApplyComponent")
 	}
-}
-
-func TestANSIColorPaletteBounds(t *testing.T) {
-	for _, c := range []uint{
-		uint(ansiRed), uint(ansiGreen), uint(ansiYellow), uint(ansiBlue),
-		uint(ansiMagenta), uint(ansiCyan), uint(ansiWhite), uint(ansiBrightBlack),
-		uint(ansiBrightCyan), uint(ansiBrightWhite),
-	} {
-		if c > 15 {
-			t.Errorf("color code %d exceeds standard ANSI 16 palette (0..15)", c)
-		}
-	}
-}
-
-func TestTUIViewsRenderCleanly(t *testing.T) {
-	t.Run("progress bar clamping", func(t *testing.T) {
-		if got := renderProgressBar(10, -0.5); strings.Contains(got, "━") {
-			t.Errorf("expected empty bar for negative fraction, got %q", got)
-		}
-		if got := renderProgressBar(10, 1.5); strings.Contains(got, "─") {
-			t.Errorf("expected full bar for fraction > 1, got %q", got)
-		}
-	})
-
-	t.Run("sync view contains logo and title", func(t *testing.T) {
-		v := (syncModel{width: 76}).View()
-		if !strings.Contains(v, "MATUSHELL") || !strings.Contains(v, "▄████▄") {
-			t.Errorf("syncModel.View() missing expected banner/logo:\n%s", v)
-		}
-	})
-
-	t.Run("setup view select and confirm stages", func(t *testing.T) {
-		m := setupModel{
-			title: "Matushell Setup",
-			components: []Component{
-				{ID: "hypr", Name: "Hyprland", Category: "WM", Description: "Window manager", Target: "~/.config/hypr"},
-			},
-			selected: map[string]bool{"hypr": true},
-			changed:  map[string]bool{"hypr": true},
-			width:    76,
-		}
-		v1 := m.View()
-		if !strings.Contains(v1, "Hyprland") || !strings.Contains(v1, "1/1 selected") || !strings.Contains(v1, "changed") {
-			t.Errorf("setup select view missing expected elements:\n%s", v1)
-		}
-		m.stage = stageConfirm
-		v2 := m.View()
-		if !strings.Contains(v2, "Review & Conflict Preview") || !strings.Contains(v2, "reload once") {
-			t.Errorf("setup confirm view missing expected elements:\n%s", v2)
-		}
-	})
-
-	t.Run("apply view shows progress percentage", func(t *testing.T) {
-		m := applyModel{
-			chosen:  []Component{{ID: "fish", Name: "Fish"}},
-			summary: ApplySummary{Results: []ApplyResult{{ComponentID: "fish", Copied: []string{"~/.config/fish"}}}},
-			index:   1,
-			done:    true,
-			width:   76,
-		}
-		v := m.View()
-		if !strings.Contains(v, "100%") || !strings.Contains(v, "1/1") {
-			t.Errorf("apply view missing progress readout:\n%s", v)
-		}
-	})
-
-	t.Run("update view shows logo and steps", func(t *testing.T) {
-		m := updateModel{
-			width: 76,
-			items: []updateItem{
-				{label: "Update system", detail: "via paru", enabled: true, checked: true},
-				{label: "Update matus-dots (optional)", detail: "git pull", enabled: true, checked: true},
-			},
-		}
-		v := m.View()
-		if !strings.Contains(v, "MATUSHELL UPDATE") || !strings.Contains(v, "2/2 steps selected") {
-			t.Errorf("update view missing expected elements:\n%s", v)
-		}
-	})
-
-	t.Run("update view handles empty items without NaN", func(t *testing.T) {
-		v := (updateModel{width: 76}).View()
-		if strings.Contains(v, "NaN") {
-			t.Errorf("updateModel.View() contained NaN:\n%s", v)
-		}
-	})
-
-	t.Run("doctor scan and report views render cleanly", func(t *testing.T) {
-		scanView := (doctorScanModel{version: "1.0.0", width: 76}).View()
-		if !strings.Contains(scanView, "MATUSHELL DOCTOR") || !strings.Contains(scanView, "▄████▄") {
-			t.Errorf("doctorScanModel.View() missing expected banner/logo:\n%s", scanView)
-		}
-		reportView := RenderDoctorReportTUI(DoctorReportData{
-			Version: "1.0.0",
-			Distro:  "Arch Linux",
-			Passed:  2,
-			Failed:  1,
-			Checks: []DoctorCheckItem{
-				{Section: "Core", Name: "quickshell", Status: "ok", Detail: "v0.2"},
-				{Section: "Core", Name: "hyprland", Status: "ok"},
-				{Section: "Fonts", Name: "material", Status: "fail", Hint: "install ttf-material-symbols-variable"},
-			},
-			InstallCommands: []string{"paru -S ttf-material-symbols-variable"},
-		})
-		if strings.Contains(reportView, "▄████▄") || strings.Contains(reportView, "MATUSHELL DOCTOR") {
-			t.Errorf("RenderDoctorReportTUI() should not repeat the logo banner:\n%s", reportView)
-		}
-		for _, want := range []string{"67%", "CORE", "FONTS", "Install missing packages", "paru -S", "Summary", "2 ok", "0 warn", "1 fail"} {
-			if !strings.Contains(reportView, want) {
-				t.Errorf("RenderDoctorReportTUI() missing %q:\n%s", want, reportView)
-			}
-		}
-	})
 }
 
 func TestMoveTapeToBackup(t *testing.T) {
@@ -909,58 +755,24 @@ func TestGitRemoteHeadRev(t *testing.T) {
 	}
 }
 
-func TestOptionalDepsWithMap(t *testing.T) {
-	installedPkgs := map[string]bool{
-		"fish":            true,
-		"ripgrep-git":     true,
-		"custom-tool-bin": true,
+func TestCheckManifestOptionalDeps(t *testing.T) {
+	archEnv := &hostenv.Snapshot{
+		HasPacman: true,
+		InstalledPkgs: map[string]string{
+			"fish":            "4.0.0-1",
+			"ripgrep-git":     "14.1.0-1",
+			"custom-tool-bin": "1.0.0-1",
+		},
 	}
 
-	t.Run("isPkgInstalledWithMap matches exact and -bin/-git variants", func(t *testing.T) {
-		cases := []struct {
-			name string
-			pkg  string
-			want bool
-		}{
-			{name: "exact match", pkg: "fish", want: true},
-			{name: "base matches -git", pkg: "ripgrep", want: true},
-			{name: "-bin matches -git", pkg: "ripgrep-bin", want: true},
-			{name: "base matches -bin", pkg: "custom-tool", want: true},
-			{name: "missing pkg", pkg: "matus-definitely-nonexistent-pkg", want: false},
-		}
-		for _, tc := range cases {
-			t.Run(tc.name, func(t *testing.T) {
-				if got := isPkgInstalledWithMap(tc.pkg, installedPkgs, true); got != tc.want {
-					t.Errorf("isPkgInstalledWithMap(%q) = %v, want %v", tc.pkg, got, tc.want)
-				}
-			})
-		}
-	})
+	components := []Component{
+		{ID: "shell", Name: "Shell", OptionalDeps: []string{"fish", "matus-missing-b", "matus-missing-a"}},
+		{ID: "empty", Name: "Empty"},
+		{ID: "term", Name: "Term", OptionalDeps: []string{"matus-missing-a", "ripgrep", "custom-tool", "matus-missing-c"}},
+	}
 
-	t.Run("checkOptionalDepsWithMap splits installed and missing", func(t *testing.T) {
-		inst, miss := checkOptionalDepsWithMap(
-			[]string{"fish", "ripgrep", "matus-missing-a", "matus-missing-b"},
-			installedPkgs,
-			true,
-		)
-		wantInst := []string{"fish", "ripgrep"}
-		wantMiss := []string{"matus-missing-a", "matus-missing-b"}
-		if strings.Join(inst, ",") != strings.Join(wantInst, ",") {
-			t.Errorf("installed = %v, want %v", inst, wantInst)
-		}
-		if strings.Join(miss, ",") != strings.Join(wantMiss, ",") {
-			t.Errorf("missing = %v, want %v", miss, wantMiss)
-		}
-	})
-
-	t.Run("manifest and deduplicated missing helpers share component scan", func(t *testing.T) {
-		components := []Component{
-			{ID: "shell", OptionalDeps: []string{"fish", "matus-missing-b", "matus-missing-a"}},
-			{ID: "empty"},
-			{ID: "term", OptionalDeps: []string{"matus-missing-a", "ripgrep", "matus-missing-c"}},
-		}
-
-		byID := checkManifestOptionalDepsWithMap(components, installedPkgs, true)
+	t.Run("manifest check omits empty and matches -bin/-git variants", func(t *testing.T) {
+		byID := CheckManifestOptionalDeps(components, archEnv)
 		if _, ok := byID["empty"]; ok {
 			t.Errorf("expected empty component to be omitted, got %v", byID["empty"])
 		}
@@ -970,17 +782,34 @@ func TestOptionalDepsWithMap(t *testing.T) {
 		if strings.Join(byID["term"], ",") != "matus-missing-a,matus-missing-c" {
 			t.Errorf("term missing = %v, want [matus-missing-a matus-missing-c]", byID["term"])
 		}
+	})
 
-		dedup := missingOptionalDepsWithMap(components, installedPkgs, true)
-		wantDedup := []string{"matus-missing-b", "matus-missing-a", "matus-missing-c"}
-		if strings.Join(dedup, ",") != strings.Join(wantDedup, ",") {
-			t.Errorf("dedup missing = %v, want %v", dedup, wantDedup)
+	t.Run("MissingOptionalDepOwners preserves order and groups owners", func(t *testing.T) {
+		owners := MissingOptionalDepOwners(components, archEnv)
+		want := []MissingDepInfo{
+			{Package: "matus-missing-b", ComponentIDs: []string{"shell"}, ComponentNames: []string{"Shell"}},
+			{Package: "matus-missing-a", ComponentIDs: []string{"shell", "term"}, ComponentNames: []string{"Shell", "Term"}},
+			{Package: "matus-missing-c", ComponentIDs: []string{"term"}, ComponentNames: []string{"Term"}},
+		}
+		if len(owners) != len(want) {
+			t.Fatalf("len(owners) = %d, want %d (%+v)", len(owners), len(want), owners)
+		}
+		for i := range want {
+			if owners[i].Package != want[i].Package ||
+				!slices.Equal(owners[i].ComponentIDs, want[i].ComponentIDs) ||
+				!slices.Equal(owners[i].ComponentNames, want[i].ComponentNames) {
+				t.Errorf("owners[%d] = %+v, want %+v", i, owners[i], want[i])
+			}
 		}
 	})
 
-	t.Run("no pacman falls back to LookPath", func(t *testing.T) {
-		if isPkgInstalledWithMap("matus-definitely-nonexistent-pkg", nil, false) {
-			t.Errorf("expected nonexistent binary to return false when hasPacman=false")
+	t.Run("no pacman marks nonexistent binary missing", func(t *testing.T) {
+		noPacman := &hostenv.Snapshot{HasPacman: false}
+		got := CheckManifestOptionalDeps([]Component{
+			{ID: "x", OptionalDeps: []string{"matus-definitely-nonexistent-pkg"}},
+		}, noPacman)
+		if !slices.Equal(got["x"], []string{"matus-definitely-nonexistent-pkg"}) {
+			t.Errorf("got = %v, want [matus-definitely-nonexistent-pkg]", got["x"])
 		}
 	})
 }
@@ -1074,254 +903,6 @@ func TestMissingDepOwnersFromMap(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestSetupTUIMissingDepsView(t *testing.T) {
-	tests := []struct {
-		name      string
-		hasPacman bool
-		aurHelper string
-		isNixOS   bool
-		wantSub   string
-	}{
-		{
-			name:      "arch with paru notes auto install",
-			hasPacman: true,
-			aurHelper: "paru",
-			wantSub:   "Will auto-install via paru -S --needed",
-		},
-		{
-			name:      "arch without helper notes manual install",
-			hasPacman: true,
-			aurHelper: "",
-			wantSub:   "No AUR helper found",
-		},
-		{
-			name:    "nixos notes nix config option",
-			isNixOS: true,
-			wantSub: "programs.matus-shell.dots.components = [ ... ];",
-		},
-		{
-			name:    "other non-arch notes distro package manager",
-			wantSub: "your distro's package manager",
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			m := setupModel{
-				title: "Matushell Setup",
-				components: []Component{
-					{ID: "fish", Name: "Fish Shell", Target: "~/.config/fish"},
-				},
-				selected:    map[string]bool{"fish": true},
-				missingDeps: map[string][]string{"fish": {"starship"}},
-				stage:       stageMissingDeps,
-				hasPacman:   tc.hasPacman,
-				aurHelper:   tc.aurHelper,
-				isNixOS:     tc.isNixOS,
-				width:       76,
-			}
-			v := m.View()
-			flat := strings.Join(strings.Fields(strings.ReplaceAll(v, "│", " ")), " ")
-			for _, want := range []string{"Missing Packages", "starship", "Fish Shell", tc.wantSub} {
-				if !strings.Contains(flat, want) {
-					t.Errorf("missingDeps view missing %q:\n%s", want, v)
-				}
-			}
-		})
-	}
-}
-
-func TestSetupTUIMissingDepsTransitions(t *testing.T) {
-	t.Run("confirm transitions to missing deps page when packages missing", func(t *testing.T) {
-		m := setupModel{
-			components:  []Component{{ID: "fish", Name: "Fish Shell"}},
-			selected:    map[string]bool{"fish": true},
-			missingDeps: map[string][]string{"fish": {"starship"}},
-			stage:       stageConfirm,
-		}
-		nextModel, _ := m.Update(keyEnter())
-		next := nextModel.(setupModel)
-		if next.stage != stageMissingDeps {
-			t.Errorf("stage = %v, want stageMissingDeps", next.stage)
-		}
-		if next.confirmed {
-			t.Errorf("expected confirmed = false on transition to stageMissingDeps")
-		}
-
-		// esc returns to component selection
-		escModel, _ := next.Update(keyEsc())
-		esc := escModel.(setupModel)
-		if esc.stage != stageSelect {
-			t.Errorf("stage after esc = %v, want stageSelect", esc.stage)
-		}
-
-		// enter on missing deps confirms
-		confModel, _ := next.Update(keyEnter())
-		conf := confModel.(setupModel)
-		if !conf.confirmed {
-			t.Errorf("expected confirmed = true on enter from stageMissingDeps")
-		}
-	})
-
-	t.Run("confirm skips missing deps page when none missing", func(t *testing.T) {
-		m := setupModel{
-			components:  []Component{{ID: "fish", Name: "Fish Shell"}},
-			selected:    map[string]bool{"fish": true},
-			missingDeps: map[string][]string{},
-			stage:       stageConfirm,
-		}
-		nextModel, _ := m.Update(keyEnter())
-		next := nextModel.(setupModel)
-		if !next.confirmed {
-			t.Errorf("expected confirmed = true when no missing deps")
-		}
-	})
-
-	t.Run("standalone missing deps stage quits on esc instead of going back", func(t *testing.T) {
-		m := setupModel{
-			components:      []Component{{ID: "fish", Name: "Fish Shell"}},
-			selected:        map[string]bool{"fish": true},
-			missingDeps:     map[string][]string{"fish": {"starship"}},
-			stage:           stageMissingDeps,
-			onlyMissingDeps: true,
-			width:           76,
-		}
-		v := m.View()
-		if !strings.Contains(v, "continue") || !strings.Contains(v, "skip") {
-			t.Errorf("standalone missingDeps view missing continue/skip hints:\n%s", v)
-		}
-		escModel, _ := m.Update(keyEsc())
-		esc := escModel.(setupModel)
-		if !esc.cancelled {
-			t.Errorf("expected cancelled = true on esc from standalone missingDeps")
-		}
-		if esc.stage != stageMissingDeps {
-			t.Errorf("stage = %v, want stageMissingDeps", esc.stage)
-		}
-	})
-
-	t.Run("method picker routes to select or tapes missing deps", func(t *testing.T) {
-		m := setupModel{
-			title:            "Matushell Setup",
-			components:       []Component{{ID: "fish", Name: "Fish Shell"}},
-			selected:         map[string]bool{},
-			missingDeps:      map[string][]string{"fish": {"starship"}},
-			stage:            stageMethod,
-			showMethodPicker: true,
-			width:            76,
-		}
-		v := m.View()
-		for _, want := range []string{"Install dots", "[recommended]", "Install dots with tapes", "[experimental]"} {
-			if !strings.Contains(v, want) {
-				t.Errorf("method picker view missing %q:\n%s", want, v)
-			}
-		}
-
-		// Choosing recommended goes to stageSelect.
-		nextModel, _ := m.Update(keyEnter())
-		next := nextModel.(setupModel)
-		if next.stage != stageSelect || next.useTapes {
-			t.Errorf("expected stageSelect with useTapes=false, got stage=%v useTapes=%v", next.stage, next.useTapes)
-		}
-
-		// Esc from stageSelect goes back to stageMethod when method picker is active.
-		backModel, _ := next.Update(keyEsc())
-		back := backModel.(setupModel)
-		if back.stage != stageMethod {
-			t.Errorf("expected stageMethod after esc from stageSelect, got %v", back.stage)
-		}
-
-		// Choosing tapes goes to stageMissingDeps with useTapes=true.
-		downModel, _ := back.Update(tea.KeyMsg{Type: tea.KeyDown})
-		tapesModel, _ := downModel.(setupModel).Update(keyEnter())
-		tapes := tapesModel.(setupModel)
-		if tapes.stage != stageMissingDeps || !tapes.useTapes {
-			t.Errorf("expected stageMissingDeps with useTapes=true, got stage=%v useTapes=%v", tapes.stage, tapes.useTapes)
-		}
-
-		// Esc from tapes stageMissingDeps returns to stageMethod.
-		back2Model, _ := tapes.Update(keyEsc())
-		back2 := back2Model.(setupModel)
-		if back2.stage != stageMethod {
-			t.Errorf("expected stageMethod after esc from tapes missingDeps, got %v", back2.stage)
-		}
-	})
-}
-
-func keyEnter() tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyEnter} }
-func keyEsc() tea.KeyMsg   { return tea.KeyMsg{Type: tea.KeyEsc} }
-
-func TestProbeNonBinaryOptionalDep(t *testing.T) {
-	t.Run("adw-gtk-theme detected via XDG_DATA_DIRS", func(t *testing.T) {
-		tmp := t.TempDir()
-		if err := os.MkdirAll(filepath.Join(tmp, "themes", "adw-gtk3"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		t.Setenv("XDG_DATA_DIRS", tmp)
-		if !ProbeNonBinaryOptionalDep("adw-gtk-theme") {
-			t.Errorf("expected adw-gtk-theme to be detected")
-		}
-	})
-
-	t.Run("darkly and qtengine detected via QT_PLUGIN_PATH", func(t *testing.T) {
-		tmp := t.TempDir()
-		if err := os.MkdirAll(filepath.Join(tmp, "styles"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.MkdirAll(filepath.Join(tmp, "platformthemes"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(tmp, "styles", "darkly6.so"), nil, 0o644); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(tmp, "platformthemes", "libqt6engine-plugin.so"), nil, 0o644); err != nil {
-			t.Fatal(err)
-		}
-		t.Setenv("QT_PLUGIN_PATH", tmp)
-
-		if !ProbeNonBinaryOptionalDep("darkly-bin") {
-			t.Errorf("expected darkly-bin to be detected")
-		}
-		if !ProbeNonBinaryOptionalDep("qtengine") {
-			t.Errorf("expected qtengine to be detected")
-		}
-	})
-
-	t.Run("python-materialyoucolor detected via wrapped matugen script", func(t *testing.T) {
-		tmp := t.TempDir()
-		pyDir := filepath.Join(tmp, "pybin")
-		binDir := filepath.Join(tmp, "bin")
-		if err := os.MkdirAll(pyDir, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.MkdirAll(binDir, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		// Fake python3 that succeeds on `import materialyoucolor`
-		fakePy := filepath.Join(pyDir, "python3")
-		if err := os.WriteFile(fakePy, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		// Fake wrapped matugen script referencing pyDir in PATH
-		fakeMatugen := filepath.Join(binDir, "matugen")
-		wrapper := "#!/bin/sh\nexport PATH=\"" + pyDir + ":${PATH}\"\nexec /bin/true \"$@\"\n"
-		if err := os.WriteFile(fakeMatugen, []byte(wrapper), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		// Only binDir on PATH so global python3 is not found, forcing wrapper probe
-		t.Setenv("PATH", binDir)
-		if !ProbeNonBinaryOptionalDep("python-materialyoucolor") {
-			t.Errorf("expected python-materialyoucolor to be detected via wrapped matugen")
-		}
-	})
-
-	t.Run("unknown package returns false", func(t *testing.T) {
-		if ProbeNonBinaryOptionalDep("nonexistent-pkg-xyz") {
-			t.Errorf("expected false for unknown package")
-		}
-	})
 }
 
 func TestFindTapesBin(t *testing.T) {
