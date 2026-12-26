@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Widgets
 import qs.Core
 import qs.Services
 import qs.Components.Animations
@@ -110,7 +111,6 @@ Rectangle {
     implicitHeight: heroColumn.implicitHeight + Math.round(56 * Theming.paddingMultiplier)
     radius: Math.round(28 * Theming.radiusMultiplier)
     color: root.effTone.row
-    clip: true
 
     Component.onCompleted: {
         if (root.visible)
@@ -122,22 +122,29 @@ Rectangle {
             root._playReveal()
     }
 
-    // Subtle background watermark echo in the lower-right corner
-    MaterialShape {
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.rightMargin: Math.round(-60 * Theming.paddingMultiplier)
-        anchors.bottomMargin: Math.round(-66 * Theming.paddingMultiplier)
-        implicitSize: Math.round(220 * Theming.paddingMultiplier)
-        shape: MaterialShape.Shape.SoftBurst
-        color: Theming.withAlpha(root.effTone.acc, 0.045)
-        rotation: root._revealWatermarkRot + (root._emblemHovered ? 16 : 0)
+    // Rounded clip container keeps only the watermark out of the interactive subtree FBO
+    ClippingRectangle {
+        anchors.fill: parent
+        radius: root.radius
+        color: "transparent"
 
-        Behavior on rotation {
-            enabled: !emblemRevealAnim.running
+        // Subtle background watermark echo in the lower-right corner
+        MaterialShape {
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.rightMargin: Math.round(-60 * Theming.paddingMultiplier)
+            anchors.bottomMargin: Math.round(-66 * Theming.paddingMultiplier)
+            implicitSize: Math.round(220 * Theming.paddingMultiplier)
+            shape: MaterialShape.Shape.SoftBurst
+            color: Theming.withAlpha(root.effTone.acc, 0.045)
+            rotation: root._revealWatermarkRot + (root._emblemHovered ? 16 : 0)
 
-            MatusAnim {
-                type: MatusAnim.SlowSpatial
+            Behavior on rotation {
+                enabled: !emblemRevealAnim.running
+
+                MatusAnim {
+                    type: MatusAnim.SlowSpatial
+                }
             }
         }
     }
