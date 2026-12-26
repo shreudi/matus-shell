@@ -653,8 +653,15 @@ func checkDotfileDepsWithMap(section string, installedIDs []string, m *dots.Mani
 	for _, c := range m.Components {
 		byID[c.ID] = c
 	}
-	missingPkgSeen := make(map[string]bool)
-	missingCompSeen := make(map[string]bool)
+
+	type depGroup struct {
+		pkg       string
+		compIDs   []string
+		compNames []string
+		seenComp  map[string]bool
+	}
+	var order []string
+	groups := make(map[string]*depGroup)
 	for _, id := range installedIDs {
 		comp, ok := byID[id]
 		if !ok || len(comp.OptionalDeps) == 0 {
@@ -665,34 +672,50 @@ func checkDotfileDepsWithMap(section string, installedIDs []string, m *dots.Mani
 			compName = comp.ID
 		}
 		for _, pkg := range comp.OptionalDeps {
-			ver, installed := matchDotfileDep(pkg, installedPkgs, hasPacman)
-			if installed {
-				detail := fmt.Sprintf("needed by %s", compName)
-				if ver != "" {
-					detail = fmt.Sprintf("%s (needed by %s)", ver, compName)
-				}
-				checks = append(checks, doctorCheck{
-					Section: section,
-					Name:    pkg,
-					Status:  statusOK,
-					Detail:  detail,
-					Pkg:     pkg,
-				})
-			} else {
-				checks = append(checks, doctorCheck{
-					Section: section,
-					Name:    pkg,
-					Status:  statusWarn,
-					Detail:  fmt.Sprintf("missing (needed by %s)", compName),
-					Pkg:     pkg,
-				})
-				if !missingPkgSeen[pkg] {
-					missingPkgSeen[pkg] = true
-					missingPkgs = append(missingPkgs, pkg)
-				}
-				if !missingCompSeen[comp.ID] {
-					missingCompSeen[comp.ID] = true
-					missingCompIDs = append(missingCompIDs, comp.ID)
+			g, exists := groups[pkg]
+			if !exists {
+				g = &depGroup{pkg: pkg, seenComp: make(map[string]bool)}
+				groups[pkg] = g
+				order = append(order, pkg)
+			}
+			if !g.seenComp[comp.ID] {
+				g.seenComp[comp.ID] = true
+				g.compIDs = append(g.compIDs, comp.ID)
+				g.compNames = append(g.compNames, compName)
+			}
+		}
+	}
+
+	missingCompSeen := make(map[string]bool)
+	for _, pkg := range order {
+		g := groups[pkg]
+		neededBy := strings.Join(g.compNames, ", ")
+		ver, installed := matchDotfileDep(pkg, installedPkgs, hasPacman)
+		if installed {
+			detail := fmt.Sprintf("needed by %s", neededBy)
+			if ver != "" {
+				detail = fmt.Sprintf("%s (needed by %s)", ver, neededBy)
+			}
+			checks = append(checks, doctorCheck{
+				Section: section,
+				Name:    pkg,
+				Status:  statusOK,
+				Detail:  detail,
+				Pkg:     pkg,
+			})
+		} else {
+			checks = append(checks, doctorCheck{
+				Section: section,
+				Name:    pkg,
+				Status:  statusWarn,
+				Detail:  fmt.Sprintf("missing (needed by %s)", neededBy),
+				Pkg:     pkg,
+			})
+			missingPkgs = append(missingPkgs, pkg)
+			for _, compID := range g.compIDs {
+				if !missingCompSeen[compID] {
+					missingCompSeen[compID] = true
+					missingCompIDs = append(missingCompIDs, compID)
 				}
 			}
 		}

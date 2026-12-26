@@ -546,20 +546,17 @@ func TestCheckDotfileDepsWithMap(t *testing.T) {
 		true,
 	)
 
-	if len(checks) != 4 {
-		t.Fatalf("len(checks) = %d, want 4 (%+v)", len(checks), checks)
+	if len(checks) != 3 {
+		t.Fatalf("len(checks) = %d, want 3 (%+v)", len(checks), checks)
 	}
-	if checks[0].Section != "Dotfiles" || checks[0].Status != statusOK || !strings.Contains(checks[0].Detail, "Fish") {
+	if checks[0].Section != "Dotfiles" || checks[0].Status != statusOK || !strings.Contains(checks[0].Detail, "needed by Fish") {
 		t.Errorf("check[0] = %+v, want Dotfiles OK mentioning Fish", checks[0])
 	}
-	if checks[1].Section != "Dotfiles" || checks[1].Status != statusWarn || !strings.Contains(checks[1].Detail, "Fish") {
-		t.Errorf("check[1] = %+v, want Dotfiles WARN mentioning Fish", checks[1])
+	if checks[1].Section != "Dotfiles" || checks[1].Status != statusWarn || !strings.Contains(checks[1].Detail, "needed by Fish, Kitty") {
+		t.Errorf("check[1] = %+v, want Dotfiles WARN mentioning Fish, Kitty", checks[1])
 	}
-	if checks[2].Section != "Dotfiles" || checks[2].Status != statusWarn || !strings.Contains(checks[2].Detail, "Kitty") {
+	if checks[2].Section != "Dotfiles" || checks[2].Status != statusWarn || !strings.Contains(checks[2].Detail, "needed by Kitty") {
 		t.Errorf("check[2] = %+v, want Dotfiles WARN mentioning Kitty", checks[2])
-	}
-	if checks[3].Section != "Dotfiles" || checks[3].Status != statusWarn || !strings.Contains(checks[3].Detail, "Kitty") {
-		t.Errorf("check[3] = %+v, want Dotfiles WARN mentioning Kitty", checks[3])
 	}
 
 	wantMissingPkgs := []string{"starship-missing-test", "kitty-missing-test"}
