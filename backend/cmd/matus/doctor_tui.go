@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"matus/internal/tui"
+	"matus/internal/cli/tui"
 )
 
 // runDoctorScanTUI runs the diagnostic callback while showing the Matus ASCII

@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"matus/internal/dots"
-	"matus/internal/hostenv"
+	"matus/internal/cli/dots"
+	"matus/internal/cli/hostenv"
+	"matus/internal/cli/tui"
 	"matus/internal/supervisor"
-	"matus/internal/tui"
 )
 
 type checkStatus string

@@ -6,7 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"matus/internal/tui"
+	"matus/internal/cli/tui"
 )
 
 // UpdateTUIOptions configures the interactive `matus update` TUI.

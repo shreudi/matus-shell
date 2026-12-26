@@ -11,7 +11,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"matus/internal/hostenv"
+	"matus/internal/cli/hostenv"
 )
 
 func TestLoadManifest(t *testing.T) {

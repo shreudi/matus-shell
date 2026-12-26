@@ -9,7 +9,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"matus/internal/dots"
+	"matus/internal/cli/dots"
 )
 
 func TestIsHelpFlag(t *testing.T) {

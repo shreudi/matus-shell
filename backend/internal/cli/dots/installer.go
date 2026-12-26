@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"matus/internal/hostenv"
+	"matus/internal/cli/hostenv"
 )
 
 // ApplyOptions configures how dotfile components are installed.

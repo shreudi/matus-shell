@@ -16,10 +16,10 @@ import (
 	"time"
 
 	"matus/internal/cava"
+	"matus/internal/cli/dots"
+	"matus/internal/cli/hostenv"
 	"matus/internal/clipboard"
 	"matus/internal/display"
-	"matus/internal/dots"
-	"matus/internal/hostenv"
 	"matus/internal/hyprland"
 	"matus/internal/keyboard"
 	"matus/internal/logger"

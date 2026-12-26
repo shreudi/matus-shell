@@ -9,8 +9,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"matus/internal/hostenv"
-	"matus/internal/tui"
+	"matus/internal/cli/hostenv"
+	"matus/internal/cli/tui"
 )
 
 type applyTickMsg time.Time

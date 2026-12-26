@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"matus/internal/dots"
-	"matus/internal/hostenv"
+	"matus/internal/cli/dots"
+	"matus/internal/cli/hostenv"
 )
 
 func TestResolveShellQMLPath(t *testing.T) {
