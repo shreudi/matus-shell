@@ -6,13 +6,13 @@ import Quickshell
 import qs.Core
 import qs.Components.Shapes
 import qs.Modules.Hub.Components
+import qs.Modules.Hub.Pages.AboutUpdates
 import qs.Modules.Hub.Pages.BackgroundWidgets
 import qs.Modules.Hub.Pages.Bar
 import qs.Modules.Hub.Pages.Dock
 import qs.Modules.Hub.Pages.Lockscreen
 import qs.Modules.Hub.Pages.Services
 import qs.Modules.Hub.Pages.Style
-import qs.Modules.Hub.Pages.AboutUpdates.Subpages
 import qs.Modules.Hub.Pages.BackgroundWidgets.Subpages
 import qs.Modules.Hub.Pages.Bar.Subpages
 import qs.Modules.Hub.Pages.Services.Subpages
@@ -447,7 +447,7 @@ Singleton {
             slug: "about",
             number: "09",
             name: "About & Updates",
-            desc: "System updates, package manager status, shell versions, and user account.",
+            desc: "System overview, hardware specs, shell version, updates, and user profile.",
             iconName: "update",
             shape: MaterialShape.Shape.VerySunny,
             hueType: "tertiary",
@@ -457,11 +457,6 @@ Singleton {
                     slug: "about/updates",
                     title: "System updates",
                     iconName: "update"
-                },
-                {
-                    slug: "about/account",
-                    title: "User account",
-                    iconName: "person"
                 }
             ]
         }
@@ -570,8 +565,7 @@ Singleton {
 
             // About & Updates
             "about": compAboutHome,
-            "about/updates": compAboutUpdates,
-            "about/account": compUserAccountView
+            "about/updates": compAboutUpdates
         })
 
     function chapterBySlug(slug: string): var {
@@ -1230,9 +1224,7 @@ Singleton {
     Component {
         id: compAboutHome
 
-        WipPage {
-            title: "About & Updates"
-        }
+        AboutHome {}
     }
 
     Component {
@@ -1241,11 +1233,5 @@ Singleton {
         WipPage {
             title: "System Updates"
         }
-    }
-
-    Component {
-        id: compUserAccountView
-
-        UserAccountView {}
     }
 }

@@ -55,6 +55,15 @@ Singleton {
             iconName: "extension"
         },
         {
+            route: "about",
+            section: "ABOUT",
+            title: "About & System",
+            subtitle: "System overview, hardware specs, shell version, and user profile",
+            keywords: "about system overview user account profile avatar session username hostname uptime version commit shell dots hardware cpu gpu memory ram storage kernel firmware distro os specs github links docs",
+            controlType: "nav",
+            iconName: "info"
+        },
+        {
             route: "about/updates",
             section: "ABOUT",
             title: "System updates",
@@ -62,15 +71,6 @@ Singleton {
             keywords: "update upgrade packages system software",
             controlType: "nav",
             iconName: "update"
-        },
-        {
-            route: "about/account",
-            section: "ABOUT",
-            title: "User account",
-            subtitle: "Profile, avatar, and session info",
-            keywords: "user account profile avatar session username host uptime",
-            controlType: "nav",
-            iconName: "person"
         }
     ]
 }
