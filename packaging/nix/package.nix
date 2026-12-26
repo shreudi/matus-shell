@@ -43,20 +43,8 @@
     qt6.qtmultimedia
   ];
 
-  matugenPython = python3.withPackages (ps: [
-    ps.materialyoucolor
-  ]);
-
-  # Wrap matugen so its post_hook scripts (e.g. generate-term-colors.py) can
-  # import materialyoucolor without putting a conflicting python3 in the user's profile.
-  matugenWrapped = symlinkJoin {
-    name = "matugen-wrapped-${matugen.version or "unstable"}";
-    paths = [matugen];
-    nativeBuildInputs = [makeWrapper];
-    postBuild = ''
-      wrapProgram $out/bin/matugen \
-        --prefix PATH : "${lib.makeBinPath [matugenPython]}"
-    '';
+  matugenWrapped = (import ./dots.nix).mkMatugenWrapped {
+    inherit lib symlinkJoin makeWrapper matugen python3;
   };
 
   coreRuntimeDeps = [
