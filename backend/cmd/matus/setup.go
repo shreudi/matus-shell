@@ -230,6 +230,17 @@ func runTapesInstall(resolvedDir string, manifest *dots.Manifest, dryRun, noInst
 		fmt.Println(ansiPaint("\033[32m", "✓"), "Installed dots via tapes.")
 	}
 	if manifest != nil {
+		if !dryRun {
+			allIDs := make([]string, 0, len(manifest.Components))
+			for _, c := range manifest.Components {
+				allIDs = append(allIDs, c.ID)
+			}
+			prev := dots.LoadState()
+			_ = dots.SaveState(dots.State{
+				LastRev:      dots.GitHeadRev(resolvedDir),
+				InstalledIDs: dots.MergeStateIDs(prev.InstalledIDs, allIDs),
+			})
+		}
 		if installDeps {
 			handleMissingOptionalDeps(manifest.Components, dryRun, noInstallDeps)
 		} else {
