@@ -8,102 +8,8 @@ import (
 	"testing"
 
 	"matus/internal/dots"
+	"matus/internal/hostenv"
 )
-
-func TestParseOSReleaseAndIsArchDistro(t *testing.T) {
-	tests := []struct {
-		name     string
-		content  string
-		wantArch bool
-		wantName string
-	}{
-		{
-			name:     "Arch Linux",
-			content:  "NAME=\"Arch Linux\"\nPRETTY_NAME=\"Arch Linux\"\nID=arch\n",
-			wantArch: true,
-			wantName: "Arch Linux",
-		},
-		{
-			name:     "CachyOS via ID_LIKE",
-			content:  "PRETTY_NAME=\"CachyOS\"\nID=cachyos\nID_LIKE=arch\n",
-			wantArch: true,
-			wantName: "CachyOS",
-		},
-		{
-			name:     "EndeavourOS",
-			content:  "PRETTY_NAME=\"EndeavourOS\"\nID=endeavouros\nID_LIKE=\"arch\"\n",
-			wantArch: true,
-			wantName: "EndeavourOS",
-		},
-		{
-			name:     "Fedora is not Arch",
-			content:  "PRETTY_NAME=\"Fedora Linux 42\"\nID=fedora\n",
-			wantArch: false,
-			wantName: "Fedora Linux 42",
-		},
-		{
-			name:     "Ubuntu is not Arch",
-			content:  "PRETTY_NAME=\"Ubuntu 24.04\"\nID=ubuntu\nID_LIKE=debian\n",
-			wantArch: false,
-			wantName: "Ubuntu 24.04",
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			rel := parseOSRelease(tc.content)
-			if rel["PRETTY_NAME"] != tc.wantName {
-				t.Errorf("PRETTY_NAME = %q; want %q", rel["PRETTY_NAME"], tc.wantName)
-			}
-			if got := isArchDistro(rel); got != tc.wantArch {
-				t.Errorf("isArchDistro() = %v; want %v", got, tc.wantArch)
-			}
-		})
-	}
-}
-
-func TestIsNixOSDistro(t *testing.T) {
-	tests := []struct {
-		name    string
-		content string
-		want    bool
-	}{
-		{
-			name:    "NixOS lowercase ID",
-			content: "PRETTY_NAME=\"NixOS 25.05 (Warbler)\"\nID=nixos\n",
-			want:    true,
-		},
-		{
-			name:    "NixOS uppercase ID",
-			content: "ID=NixOS\n",
-			want:    true,
-		},
-		{
-			name:    "Arch Linux is not NixOS",
-			content: "PRETTY_NAME=\"Arch Linux\"\nID=arch\n",
-			want:    false,
-		},
-		{
-			name:    "Fedora is not NixOS",
-			content: "PRETTY_NAME=\"Fedora Linux 42\"\nID=fedora\n",
-			want:    false,
-		},
-		{
-			name:    "empty os-release is not NixOS",
-			content: "",
-			want:    false,
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			rel := parseOSRelease(tc.content)
-			if got := isNixOSDistro(rel); got != tc.want {
-				t.Errorf("isNixOSDistro() = %v; want %v", got, tc.want)
-			}
-		})
-	}
-}
 
 func TestResolveShellQMLPath(t *testing.T) {
 	envDir := t.TempDir()
@@ -170,48 +76,6 @@ func TestResolveShellQMLPath(t *testing.T) {
 	}
 }
 
-func TestParsePacmanQAndMatchArchPackage(t *testing.T) {
-	installed := parsePacmanQ("quickshell-git 0.2.0.r10-1\nhyprland 0.49.0-1\nmatugen-bin 3.0.0-1\n")
-
-	tests := []struct {
-		dep     archDep
-		wantPkg string
-		wantVer string
-		wantOK  bool
-	}{
-		{
-			dep:     archDep{pkg: "quickshell", aliases: []string{"quickshell-git"}},
-			wantPkg: "quickshell-git",
-			wantVer: "0.2.0.r10-1",
-			wantOK:  true,
-		},
-		{
-			dep:     archDep{pkg: "hyprland", aliases: []string{"hyprland-git"}},
-			wantPkg: "hyprland",
-			wantVer: "0.49.0-1",
-			wantOK:  true,
-		},
-		{
-			dep:     archDep{pkg: "matugen", aliases: []string{"matugen-bin", "matugen-git"}},
-			wantPkg: "matugen-bin",
-			wantVer: "3.0.0-1",
-			wantOK:  true,
-		},
-		{
-			dep:    archDep{pkg: "cava"},
-			wantOK: false,
-		},
-	}
-
-	for _, tc := range tests {
-		pkg, ver, ok := matchArchPackage(installed, tc.dep)
-		if ok != tc.wantOK || pkg != tc.wantPkg || ver != tc.wantVer {
-			t.Errorf("matchArchPackage(%s) = (%q, %q, %v); want (%q, %q, %v)",
-				tc.dep.pkg, pkg, ver, ok, tc.wantPkg, tc.wantVer, tc.wantOK)
-		}
-	}
-}
-
 func TestParseFontFamilies(t *testing.T) {
 	raw := "Google Sans Flex\nJetBrainsMono Nerd Font,JetBrainsMono NF\nMaterial Symbols Rounded\n"
 	got := parseFontFamilies(raw)
@@ -223,46 +87,6 @@ func TestParseFontFamilies(t *testing.T) {
 	}
 	if got["titan one"] {
 		t.Errorf("unexpected font family 'titan one'")
-	}
-}
-
-func TestFormatInstallHints(t *testing.T) {
-	tests := []struct {
-		name      string
-		pacman    []string
-		aur       []string
-		aurHelper string
-		want      []string
-	}{
-		{
-			name:      "both pacman and aur with paru",
-			pacman:    []string{"cava", "slurp"},
-			aur:       []string{"skwd-deck-bin"},
-			aurHelper: "paru",
-			want: []string{
-				"sudo pacman -S --needed cava slurp",
-				"paru -S --needed skwd-deck-bin",
-			},
-		},
-		{
-			name:      "aur without helper uses placeholder",
-			aur:       []string{"qt6-m3shapes-git"},
-			aurHelper: "",
-			want:      []string{"<paru|yay> -S --needed qt6-m3shapes-git"},
-		},
-		{
-			name: "nothing missing",
-			want: nil,
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			got := formatInstallHints(tc.pacman, tc.aur, tc.aurHelper)
-			if !slices.Equal(got, tc.want) {
-				t.Errorf("formatInstallHints() = %v; want %v", got, tc.want)
-			}
-		})
 	}
 }
 
@@ -439,7 +263,12 @@ func TestCheckArchDepNonArchAndM3Shapes(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			res := checkArchDep("Core Packages", tc.dep, tc.installed, tc.hasPacman, tc.isNixOS, tc.qmlPaths)
+			env := &hostenv.Snapshot{
+				HasPacman:     tc.hasPacman,
+				IsNixOS:       tc.isNixOS,
+				InstalledPkgs: tc.installed,
+			}
+			res := checkArchDep("Core Packages", tc.dep, env, tc.qmlPaths)
 			if res.skipped != tc.wantSkipped {
 				t.Fatalf("skipped = %v; want %v (chk=%+v)", res.skipped, tc.wantSkipped, res.check)
 			}
@@ -557,7 +386,7 @@ func TestLookPathArchDepBin(t *testing.T) {
 	}
 }
 
-func TestCheckDotfileDepsWithMap(t *testing.T) {
+func TestCheckDotfileDepsWithEnv(t *testing.T) {
 	manifest := &dots.Manifest{
 		Components: []dots.Component{
 			{ID: "fish", Name: "Fish", OptionalDeps: []string{"fish", "starship-missing-test"}},
@@ -565,16 +394,18 @@ func TestCheckDotfileDepsWithMap(t *testing.T) {
 			{ID: "empty", Name: "Empty"},
 		},
 	}
-	installedPkgs := map[string]string{
-		"fish": "4.0.0-1",
+	env := &hostenv.Snapshot{
+		HasPacman: true,
+		InstalledPkgs: map[string]string{
+			"fish": "4.0.0-1",
+		},
 	}
 
-	checks, missingPkgs, missingCompIDs := checkDotfileDepsWithMap(
+	checks, missingPkgs, missingCompIDs := checkDotfileDepsWithEnv(
 		"Dotfiles",
 		[]string{"fish", "kitty", "empty", "unknown"},
 		manifest,
-		installedPkgs,
-		true,
+		env,
 	)
 
 	if len(checks) != 3 {
@@ -597,26 +428,6 @@ func TestCheckDotfileDepsWithMap(t *testing.T) {
 	wantMissingCompIDs := []string{"fish", "kitty"}
 	if !slices.Equal(missingCompIDs, wantMissingCompIDs) {
 		t.Errorf("missingCompIDs = %v, want %v", missingCompIDs, wantMissingCompIDs)
-	}
-}
-
-func TestFormatNixOSComponentsSnippet(t *testing.T) {
-	tests := []struct {
-		name string
-		ids  []string
-		want string
-	}{
-		{name: "empty returns empty", ids: nil, want: ""},
-		{name: "single component", ids: []string{"kitty"}, want: `programs.matus-shell.dots.components = [ "kitty" ];`},
-		{name: "multiple components", ids: []string{"fish", "kitty"}, want: `programs.matus-shell.dots.components = [ "fish" "kitty" ];`},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := formatNixOSComponentsSnippet(tc.ids); got != tc.want {
-				t.Errorf("formatNixOSComponentsSnippet(%v) = %q, want %q", tc.ids, got, tc.want)
-			}
-		})
 	}
 }
 

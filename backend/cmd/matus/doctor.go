@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"matus/internal/dots"
+	"matus/internal/hostenv"
 	"matus/internal/supervisor"
 )
 
@@ -216,40 +217,6 @@ func shouldUseColor(f *os.File) bool {
 	return isTTY(f)
 }
 
-func parseOSRelease(data string) map[string]string {
-	out := map[string]string{}
-	for _, line := range strings.Split(data, "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		k, v, ok := strings.Cut(line, "=")
-		if !ok {
-			continue
-		}
-		v = strings.Trim(v, `"'`)
-		out[k] = v
-	}
-	return out
-}
-
-func isArchDistro(osRel map[string]string) bool {
-	id := strings.ToLower(osRel["ID"])
-	if id == "arch" || id == "archarm" || id == "endeavouros" || id == "cachyos" || id == "garuda" || id == "manjaro" {
-		return true
-	}
-	for _, like := range strings.Fields(strings.ToLower(osRel["ID_LIKE"])) {
-		if like == "arch" || like == "archlinux" {
-			return true
-		}
-	}
-	return false
-}
-
-func isNixOSDistro(osRel map[string]string) bool {
-	return strings.ToLower(osRel["ID"]) == "nixos"
-}
-
 func checkNixOSDconf(section string, lookPath func(string) (string, error)) *doctorCheck {
 	if _, err := lookPath("dconf"); err == nil {
 		return nil
@@ -261,31 +228,6 @@ func checkNixOSDconf(section string, lookPath func(string) (string, error)) *doc
 		Detail:  "dconf not found in PATH",
 		Hint:    "Enable programs.dconf.enable = true; in your NixOS config for live GTK/gsettings updates",
 	}
-}
-
-// parsePacmanQ parses `pacman -Q` output ("<name> <version>") into a map.
-func parsePacmanQ(output string) map[string]string {
-	pkgs := map[string]string{}
-	for _, line := range strings.Split(output, "\n") {
-		fields := strings.Fields(line)
-		if len(fields) >= 2 {
-			pkgs[fields[0]] = fields[1]
-		}
-	}
-	return pkgs
-}
-
-// matchArchPackage checks whether dep.pkg or any of its aliases is installed.
-func matchArchPackage(installed map[string]string, dep archDep) (pkgName, ver string, ok bool) {
-	if v, found := installed[dep.pkg]; found {
-		return dep.pkg, v, true
-	}
-	for _, alias := range dep.aliases {
-		if v, found := installed[alias]; found {
-			return alias, v, true
-		}
-	}
-	return "", "", false
 }
 
 // parseFontFamilies parses `fc-list : family` output into a lowercased set of family names.
@@ -300,15 +242,6 @@ func parseFontFamilies(output string) map[string]bool {
 		}
 	}
 	return families
-}
-
-func detectAURHelper() string {
-	for _, helper := range []string{"paru", "yay"} {
-		if _, err := exec.LookPath(helper); err == nil {
-			return helper
-		}
-	}
-	return ""
 }
 
 func isInGroup(groupName string) (bool, error) {
@@ -326,21 +259,6 @@ func isInGroup(groupName string) (bool, error) {
 		}
 	}
 	return false, nil
-}
-
-func formatInstallHints(missingPacman, missingAUR []string, aurHelper string) []string {
-	var cmds []string
-	if len(missingPacman) > 0 {
-		cmds = append(cmds, "sudo pacman -S --needed "+strings.Join(missingPacman, " "))
-	}
-	if len(missingAUR) > 0 {
-		helper := aurHelper
-		if helper == "" {
-			helper = "<paru|yay>"
-		}
-		cmds = append(cmds, helper+" -S --needed "+strings.Join(missingAUR, " "))
-	}
-	return cmds
 }
 
 func qmlModuleSearchPaths(qmlImportPathEnv, home, qtpathsOut string) []string {
@@ -408,9 +326,11 @@ func lookPathArchDepBin(dep archDep) (string, bool) {
 	return "", false
 }
 
-func checkArchDep(section string, dep archDep, installed map[string]string, hasPacman, isNixOS bool, qmlPaths []string) archDepResult {
+func checkArchDep(section string, dep archDep, env *hostenv.Snapshot, qmlPaths []string) archDepResult {
+	hasPacman := env != nil && env.HasPacman
+	isNixOS := env != nil && env.IsNixOS
 	if hasPacman {
-		if matched, ver, ok := matchArchPackage(installed, dep); ok {
+		if matched, ver, ok := env.MatchPackage(dep.pkg, dep.aliases...); ok {
 			detail := ver
 			if matched != dep.pkg {
 				detail = fmt.Sprintf("%s (%s)", ver, matched)
@@ -532,29 +452,22 @@ func missingStatus(required bool) checkStatus {
 
 func runDoctor() doctorReport {
 	report := doctorReport{}
+	env := hostenv.Detect()
 
 	// 1. System & Environment
-	hasPacman := checkEnvironment(&report)
-
-	// Single pacman -Q query for all Arch package checks
-	installedPkgs := map[string]string{}
-	if hasPacman {
-		if out, err := exec.Command("pacman", "-Q").Output(); err == nil {
-			installedPkgs = parsePacmanQ(string(out))
-		}
-	}
+	checkEnvironment(&report, env)
 
 	qmlPaths := defaultQMLModuleSearchPaths()
 	missingPacmanSet := map[string]bool{}
 	missingAURSet := map[string]bool{}
 	recordDep := func(section string, deps []archDep) {
 		for _, dep := range deps {
-			res := checkArchDep(section, dep, installedPkgs, hasPacman, report.IsNixOS, qmlPaths)
+			res := checkArchDep(section, dep, env, qmlPaths)
 			if res.skipped {
 				continue
 			}
 			report.Checks = append(report.Checks, res.check)
-			if res.missing && hasPacman {
+			if res.missing && env.HasPacman {
 				if dep.aur {
 					missingAURSet[dep.pkg] = true
 				} else {
@@ -579,7 +492,7 @@ func runDoctor() doctorReport {
 	report.Checks = append(report.Checks, checkRuntime("Shell & Runtime")...)
 
 	// 6. Dotfiles (installed components' optional_deps)
-	dotfileChecks, dotfileMissingPkgs, dotfileMissingCompIDs := checkInstalledDotfiles("Dotfiles", installedPkgs, hasPacman)
+	dotfileChecks, dotfileMissingPkgs, dotfileMissingCompIDs := checkInstalledDotfiles("Dotfiles", env)
 	report.Checks = append(report.Checks, dotfileChecks...)
 
 	// Tally counts & collect install commands
@@ -593,7 +506,7 @@ func runDoctor() doctorReport {
 			report.Failed++
 		}
 	}
-	if hasPacman {
+	if env.HasPacman {
 		for _, pkg := range dotfileMissingPkgs {
 			if !missingPacmanSet[pkg] && !missingAURSet[pkg] {
 				missingAURSet[pkg] = true
@@ -608,15 +521,15 @@ func runDoctor() doctorReport {
 	}
 	sort.Strings(report.MissingPacman)
 	sort.Strings(report.MissingAUR)
-	report.InstallCommands = formatInstallHints(report.MissingPacman, report.MissingAUR, report.AURHelper)
+	report.InstallCommands = hostenv.FormatInstallHints(report.MissingPacman, report.MissingAUR, report.AURHelper)
 	if report.IsNixOS && len(dotfileMissingCompIDs) > 0 {
-		report.InstallCommands = append(report.InstallCommands, formatNixOSComponentsSnippet(dotfileMissingCompIDs))
+		report.InstallCommands = append(report.InstallCommands, hostenv.FormatNixOSComponentsSnippet(dotfileMissingCompIDs))
 	}
 
 	return report
 }
 
-func checkInstalledDotfiles(section string, installedPkgs map[string]string, hasPacman bool) ([]doctorCheck, []string, []string) {
+func checkInstalledDotfiles(section string, env *hostenv.Snapshot) ([]doctorCheck, []string, []string) {
 	state := dots.LoadState()
 	if len(state.InstalledIDs) == 0 {
 		return nil, nil, nil
@@ -629,33 +542,10 @@ func checkInstalledDotfiles(section string, installedPkgs map[string]string, has
 	if err != nil {
 		return nil, nil, nil
 	}
-	return checkDotfileDepsWithMap(section, state.InstalledIDs, manifest, installedPkgs, hasPacman)
+	return checkDotfileDepsWithEnv(section, state.InstalledIDs, manifest, env)
 }
 
-func matchDotfileDep(pkg string, installedPkgs map[string]string, hasPacman bool) (ver string, ok bool) {
-	if hasPacman {
-		if v, found := installedPkgs[pkg]; found {
-			return v, true
-		}
-		base := strings.TrimSuffix(strings.TrimSuffix(pkg, "-bin"), "-git")
-		for _, variant := range []string{base, base + "-bin", base + "-git"} {
-			if variant != pkg {
-				if v, found := installedPkgs[variant]; found {
-					return v + " (" + variant + ")", true
-				}
-			}
-		}
-	}
-	if path, err := exec.LookPath(pkg); err == nil {
-		return path, true
-	}
-	if dots.ProbeNonBinaryOptionalDep(pkg) {
-		return "installed", true
-	}
-	return "", false
-}
-
-func checkDotfileDepsWithMap(section string, installedIDs []string, m *dots.Manifest, installedPkgs map[string]string, hasPacman bool) (checks []doctorCheck, missingPkgs []string, missingCompIDs []string) {
+func checkDotfileDepsWithEnv(section string, installedIDs []string, m *dots.Manifest, env *hostenv.Snapshot) (checks []doctorCheck, missingPkgs []string, missingCompIDs []string) {
 	if len(installedIDs) == 0 || m == nil {
 		return nil, nil, nil
 	}
@@ -700,7 +590,7 @@ func checkDotfileDepsWithMap(section string, installedIDs []string, m *dots.Mani
 	for _, pkg := range order {
 		g := groups[pkg]
 		neededBy := strings.Join(g.compNames, ", ")
-		ver, installed := matchDotfileDep(pkg, installedPkgs, hasPacman)
+		ver, installed := env.ProbeOptionalDep(pkg)
 		if installed {
 			detail := fmt.Sprintf("needed by %s", neededBy)
 			if ver != "" {
@@ -733,22 +623,16 @@ func checkDotfileDepsWithMap(section string, installedIDs []string, m *dots.Mani
 	return checks, missingPkgs, missingCompIDs
 }
 
-func checkEnvironment(report *doctorReport) bool {
+func checkEnvironment(report *doctorReport, env *hostenv.Snapshot) {
 	const secEnv = "System & Environment"
-	var osRel map[string]string
-	if data, err := os.ReadFile("/etc/os-release"); err == nil {
-		osRel = parseOSRelease(string(data))
-		report.Distro = osRel["PRETTY_NAME"]
-		if report.Distro == "" {
-			report.Distro = osRel["ID"]
-		}
-		report.IsArch = isArchDistro(osRel)
-		report.IsNixOS = isNixOSDistro(osRel)
+	if env != nil {
+		report.Distro = env.Distro
+		report.IsArch = env.IsArch
+		report.IsNixOS = env.IsNixOS
+		report.HasPacman = env.HasPacman
+		report.AURHelper = env.AURHelper
 	}
-
-	_, pacmanErr := exec.LookPath("pacman")
-	hasPacman := pacmanErr == nil
-	report.HasPacman = hasPacman
+	hasPacman := report.HasPacman
 
 	if report.IsArch && hasPacman {
 		report.Checks = append(report.Checks, doctorCheck{
@@ -789,7 +673,6 @@ func checkEnvironment(report *doctorReport) bool {
 	}
 
 	if hasPacman {
-		report.AURHelper = detectAURHelper()
 		if report.AURHelper != "" {
 			report.Checks = append(report.Checks, doctorCheck{
 				Section: secEnv,
@@ -887,8 +770,6 @@ func checkEnvironment(report *doctorReport) bool {
 			})
 		}
 	}
-
-	return hasPacman
 }
 
 func checkFonts(section string, isNixOS bool) []doctorCheck {

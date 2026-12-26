@@ -370,28 +370,6 @@ func TestSetupAndUpdateHelpIncludeNoInstallDeps(t *testing.T) {
 	}
 }
 
-func TestIsNixInstallWith(t *testing.T) {
-	tests := []struct {
-		name     string
-		method   string
-		execPath string
-		want     bool
-	}{
-		{name: "ldflag nix", method: "nix", execPath: "/usr/bin/matus", want: true},
-		{name: "ldflag nix with empty path", method: "nix", execPath: "", want: true},
-		{name: "nix store path", method: "", execPath: "/nix/store/abc123-matus-shell/bin/matus", want: true},
-		{name: "non-nix path", method: "", execPath: "/usr/bin/matus", want: false},
-		{name: "empty method and path", method: "", execPath: "", want: false},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := isNixInstallWith(tc.method, tc.execPath); got != tc.want {
-				t.Errorf("isNixInstallWith(%q, %q) = %v; want %v", tc.method, tc.execPath, got, tc.want)
-			}
-		})
-	}
-}
-
 func TestFormatShellStatusLine(t *testing.T) {
 	tests := []struct {
 		name        string

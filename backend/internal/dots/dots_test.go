@@ -10,6 +10,8 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"matus/internal/hostenv"
 )
 
 func TestLoadManifest(t *testing.T) {
@@ -909,58 +911,24 @@ func TestGitRemoteHeadRev(t *testing.T) {
 	}
 }
 
-func TestOptionalDepsWithMap(t *testing.T) {
-	installedPkgs := map[string]bool{
-		"fish":            true,
-		"ripgrep-git":     true,
-		"custom-tool-bin": true,
+func TestCheckManifestOptionalDeps(t *testing.T) {
+	archEnv := &hostenv.Snapshot{
+		HasPacman: true,
+		InstalledPkgs: map[string]string{
+			"fish":            "4.0.0-1",
+			"ripgrep-git":     "14.1.0-1",
+			"custom-tool-bin": "1.0.0-1",
+		},
 	}
 
-	t.Run("isPkgInstalledWithMap matches exact and -bin/-git variants", func(t *testing.T) {
-		cases := []struct {
-			name string
-			pkg  string
-			want bool
-		}{
-			{name: "exact match", pkg: "fish", want: true},
-			{name: "base matches -git", pkg: "ripgrep", want: true},
-			{name: "-bin matches -git", pkg: "ripgrep-bin", want: true},
-			{name: "base matches -bin", pkg: "custom-tool", want: true},
-			{name: "missing pkg", pkg: "matus-definitely-nonexistent-pkg", want: false},
-		}
-		for _, tc := range cases {
-			t.Run(tc.name, func(t *testing.T) {
-				if got := isPkgInstalledWithMap(tc.pkg, installedPkgs, true); got != tc.want {
-					t.Errorf("isPkgInstalledWithMap(%q) = %v, want %v", tc.pkg, got, tc.want)
-				}
-			})
-		}
-	})
+	components := []Component{
+		{ID: "shell", Name: "Shell", OptionalDeps: []string{"fish", "matus-missing-b", "matus-missing-a"}},
+		{ID: "empty", Name: "Empty"},
+		{ID: "term", Name: "Term", OptionalDeps: []string{"matus-missing-a", "ripgrep", "custom-tool", "matus-missing-c"}},
+	}
 
-	t.Run("checkOptionalDepsWithMap splits installed and missing", func(t *testing.T) {
-		inst, miss := checkOptionalDepsWithMap(
-			[]string{"fish", "ripgrep", "matus-missing-a", "matus-missing-b"},
-			installedPkgs,
-			true,
-		)
-		wantInst := []string{"fish", "ripgrep"}
-		wantMiss := []string{"matus-missing-a", "matus-missing-b"}
-		if strings.Join(inst, ",") != strings.Join(wantInst, ",") {
-			t.Errorf("installed = %v, want %v", inst, wantInst)
-		}
-		if strings.Join(miss, ",") != strings.Join(wantMiss, ",") {
-			t.Errorf("missing = %v, want %v", miss, wantMiss)
-		}
-	})
-
-	t.Run("manifest and deduplicated missing helpers share component scan", func(t *testing.T) {
-		components := []Component{
-			{ID: "shell", OptionalDeps: []string{"fish", "matus-missing-b", "matus-missing-a"}},
-			{ID: "empty"},
-			{ID: "term", OptionalDeps: []string{"matus-missing-a", "ripgrep", "matus-missing-c"}},
-		}
-
-		byID := checkManifestOptionalDepsWithMap(components, installedPkgs, true)
+	t.Run("manifest check omits empty and matches -bin/-git variants", func(t *testing.T) {
+		byID := CheckManifestOptionalDeps(components, archEnv)
 		if _, ok := byID["empty"]; ok {
 			t.Errorf("expected empty component to be omitted, got %v", byID["empty"])
 		}
@@ -970,17 +938,34 @@ func TestOptionalDepsWithMap(t *testing.T) {
 		if strings.Join(byID["term"], ",") != "matus-missing-a,matus-missing-c" {
 			t.Errorf("term missing = %v, want [matus-missing-a matus-missing-c]", byID["term"])
 		}
+	})
 
-		dedup := missingOptionalDepsWithMap(components, installedPkgs, true)
-		wantDedup := []string{"matus-missing-b", "matus-missing-a", "matus-missing-c"}
-		if strings.Join(dedup, ",") != strings.Join(wantDedup, ",") {
-			t.Errorf("dedup missing = %v, want %v", dedup, wantDedup)
+	t.Run("MissingOptionalDepOwners preserves order and groups owners", func(t *testing.T) {
+		owners := MissingOptionalDepOwners(components, archEnv)
+		want := []MissingDepInfo{
+			{Package: "matus-missing-b", ComponentIDs: []string{"shell"}, ComponentNames: []string{"Shell"}},
+			{Package: "matus-missing-a", ComponentIDs: []string{"shell", "term"}, ComponentNames: []string{"Shell", "Term"}},
+			{Package: "matus-missing-c", ComponentIDs: []string{"term"}, ComponentNames: []string{"Term"}},
+		}
+		if len(owners) != len(want) {
+			t.Fatalf("len(owners) = %d, want %d (%+v)", len(owners), len(want), owners)
+		}
+		for i := range want {
+			if owners[i].Package != want[i].Package ||
+				!slices.Equal(owners[i].ComponentIDs, want[i].ComponentIDs) ||
+				!slices.Equal(owners[i].ComponentNames, want[i].ComponentNames) {
+				t.Errorf("owners[%d] = %+v, want %+v", i, owners[i], want[i])
+			}
 		}
 	})
 
-	t.Run("no pacman falls back to LookPath", func(t *testing.T) {
-		if isPkgInstalledWithMap("matus-definitely-nonexistent-pkg", nil, false) {
-			t.Errorf("expected nonexistent binary to return false when hasPacman=false")
+	t.Run("no pacman marks nonexistent binary missing", func(t *testing.T) {
+		noPacman := &hostenv.Snapshot{HasPacman: false}
+		got := CheckManifestOptionalDeps([]Component{
+			{ID: "x", OptionalDeps: []string{"matus-definitely-nonexistent-pkg"}},
+		}, noPacman)
+		if !slices.Equal(got["x"], []string{"matus-definitely-nonexistent-pkg"}) {
+			t.Errorf("got = %v, want [matus-definitely-nonexistent-pkg]", got["x"])
 		}
 	})
 }
@@ -1252,77 +1237,6 @@ func TestSetupTUIMissingDepsTransitions(t *testing.T) {
 
 func keyEnter() tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyEnter} }
 func keyEsc() tea.KeyMsg   { return tea.KeyMsg{Type: tea.KeyEsc} }
-
-func TestProbeNonBinaryOptionalDep(t *testing.T) {
-	t.Run("adw-gtk-theme detected via XDG_DATA_DIRS", func(t *testing.T) {
-		tmp := t.TempDir()
-		if err := os.MkdirAll(filepath.Join(tmp, "themes", "adw-gtk3"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		t.Setenv("XDG_DATA_DIRS", tmp)
-		if !ProbeNonBinaryOptionalDep("adw-gtk-theme") {
-			t.Errorf("expected adw-gtk-theme to be detected")
-		}
-	})
-
-	t.Run("darkly and qtengine detected via QT_PLUGIN_PATH", func(t *testing.T) {
-		tmp := t.TempDir()
-		if err := os.MkdirAll(filepath.Join(tmp, "styles"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.MkdirAll(filepath.Join(tmp, "platformthemes"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(tmp, "styles", "darkly6.so"), nil, 0o644); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(tmp, "platformthemes", "libqt6engine-plugin.so"), nil, 0o644); err != nil {
-			t.Fatal(err)
-		}
-		t.Setenv("QT_PLUGIN_PATH", tmp)
-
-		if !ProbeNonBinaryOptionalDep("darkly-bin") {
-			t.Errorf("expected darkly-bin to be detected")
-		}
-		if !ProbeNonBinaryOptionalDep("qtengine") {
-			t.Errorf("expected qtengine to be detected")
-		}
-	})
-
-	t.Run("python-materialyoucolor detected via wrapped matugen script", func(t *testing.T) {
-		tmp := t.TempDir()
-		pyDir := filepath.Join(tmp, "pybin")
-		binDir := filepath.Join(tmp, "bin")
-		if err := os.MkdirAll(pyDir, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.MkdirAll(binDir, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		// Fake python3 that succeeds on `import materialyoucolor`
-		fakePy := filepath.Join(pyDir, "python3")
-		if err := os.WriteFile(fakePy, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		// Fake wrapped matugen script referencing pyDir in PATH
-		fakeMatugen := filepath.Join(binDir, "matugen")
-		wrapper := "#!/bin/sh\nexport PATH=\"" + pyDir + ":${PATH}\"\nexec /bin/true \"$@\"\n"
-		if err := os.WriteFile(fakeMatugen, []byte(wrapper), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		// Only binDir on PATH so global python3 is not found, forcing wrapper probe
-		t.Setenv("PATH", binDir)
-		if !ProbeNonBinaryOptionalDep("python-materialyoucolor") {
-			t.Errorf("expected python-materialyoucolor to be detected via wrapped matugen")
-		}
-	})
-
-	t.Run("unknown package returns false", func(t *testing.T) {
-		if ProbeNonBinaryOptionalDep("nonexistent-pkg-xyz") {
-			t.Errorf("expected false for unknown package")
-		}
-	})
-}
 
 func TestFindTapesBin(t *testing.T) {
 	t.Run("finds tapes on PATH", func(t *testing.T) {

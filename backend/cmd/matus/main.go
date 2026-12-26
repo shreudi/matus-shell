@@ -19,6 +19,7 @@ import (
 	"matus/internal/clipboard"
 	"matus/internal/display"
 	"matus/internal/dots"
+	"matus/internal/hostenv"
 	"matus/internal/hyprland"
 	"matus/internal/keyboard"
 	"matus/internal/logger"
@@ -140,23 +141,9 @@ func formatDotsVersion() string {
 	return formatDotsStatusLine(localRev, remoteRev)
 }
 
-func isNixInstallWith(method, execPath string) bool {
-	if method == "nix" {
-		return true
-	}
-	if execPath == "" {
-		return false
-	}
-	resolved := execPath
-	if eval, err := filepath.EvalSymlinks(execPath); err == nil {
-		resolved = eval
-	}
-	return strings.HasPrefix(resolved, "/nix/store/")
-}
-
 func isNixInstall() bool {
 	exe, _ := os.Executable()
-	return isNixInstallWith(installMethod, exe)
+	return hostenv.IsNixInstall(installMethod, exe)
 }
 
 func resolveLocalCommit(buildCommit string) string {
@@ -242,7 +229,7 @@ func formatShellVersion() string {
 	isNix := isNixInstall()
 	var pkgName, pkgVer string
 	if !isNix {
-		pkgName, pkgVer = detectMatusPackageInfo()
+		pkgName, pkgVer = hostenv.Detect().MatusPackage()
 	}
 	localCommit := resolveLocalCommit(commit)
 	var remoteRev string

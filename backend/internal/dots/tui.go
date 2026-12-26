@@ -9,6 +9,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"matus/internal/hostenv"
 )
 
 // Standard ANSI 16-color palette only (0..15) so user terminal themes are
@@ -351,27 +353,23 @@ type setupModel struct {
 	cancelled        bool
 }
 
-// SetupEnv carries host package-manager and distro info for the setup TUI.
-type SetupEnv struct {
-	HasPacman bool
-	AURHelper string
-	IsNixOS   bool
-}
-
 // RunSetupTUI launches an interactive Bubble Tea checklist for selecting dotfile
 // components and previewing conflicts before applying.
-func RunSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed map[string]bool, title string, env SetupEnv) ([]Component, bool, error) {
+func RunSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed map[string]bool, title string, env *hostenv.Snapshot) ([]Component, bool, error) {
 	chosen, _, confirmed, err := runSetupTUI(dotsDir, m, preselect, changed, title, env, false)
 	return chosen, confirmed, err
 }
 
 // RunSetupChoiceTUI launches the setup TUI starting at the install-method
 // picker ("Install dots (recommended)" vs "Install dots with tapes (experimental)").
-func RunSetupChoiceTUI(dotsDir string, m *Manifest, title string, env SetupEnv) ([]Component, bool, bool, error) {
+func RunSetupChoiceTUI(dotsDir string, m *Manifest, title string, env *hostenv.Snapshot) ([]Component, bool, bool, error) {
 	return runSetupTUI(dotsDir, m, nil, nil, title, env, true)
 }
 
-func runSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed map[string]bool, title string, env SetupEnv, showMethodPicker bool) ([]Component, bool, bool, error) {
+func runSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed map[string]bool, title string, env *hostenv.Snapshot, showMethodPicker bool) ([]Component, bool, bool, error) {
+	if env == nil {
+		env = hostenv.Detect()
+	}
 	sel := make(map[string]bool, len(m.Components))
 	for _, c := range m.Components {
 		if preselect != nil {
@@ -380,7 +378,7 @@ func runSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed
 			sel[c.ID] = c.Default
 		}
 	}
-	missing := CheckManifestOptionalDeps(m.Components)
+	missing := CheckManifestOptionalDeps(m.Components, env)
 	startStage := stageSelect
 	if showMethodPicker {
 		startStage = stageMethod
@@ -425,12 +423,15 @@ func runSetupTUI(dotsDir string, m *Manifest, preselect map[string]bool, changed
 // RunMissingDepsTUI shows only the missing-packages review stage using the
 // same view as RunSetupTUI. Returns (true, nil) immediately if nothing is
 // missing or the user presses enter; returns (false, nil) if skipped via esc/q.
-func RunMissingDepsTUI(dotsDir string, components []Component, title string, env SetupEnv) (bool, error) {
+func RunMissingDepsTUI(dotsDir string, components []Component, title string, env *hostenv.Snapshot) (bool, error) {
+	if env == nil {
+		env = hostenv.Detect()
+	}
 	sel := make(map[string]bool, len(components))
 	for _, c := range components {
 		sel[c.ID] = true
 	}
-	missing := CheckManifestOptionalDeps(components)
+	missing := CheckManifestOptionalDeps(components, env)
 	if len(MissingDepOwnersFromMap(components, missing)) == 0 {
 		return true, nil
 	}

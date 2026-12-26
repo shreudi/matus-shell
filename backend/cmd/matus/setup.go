@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"matus/internal/dots"
+	"matus/internal/hostenv"
 	"matus/internal/supervisor"
 )
 
@@ -115,6 +116,8 @@ func handleSetup(args []string) {
 		ansiPaint("\033[2m", resolvedDir),
 	)
 
+	env := hostenv.Detect()
+
 	if withTapes {
 		manifest, err := dots.LoadManifest(resolvedDir)
 		if err != nil {
@@ -125,14 +128,14 @@ func handleSetup(args []string) {
 		}
 		installDeps := true
 		if !dryRun && isTTY(os.Stdout) && manifest != nil {
-			confirmed, err := dots.RunMissingDepsTUI(resolvedDir, manifest.Components, "Matushell Setup", detectSetupEnv())
+			confirmed, err := dots.RunMissingDepsTUI(resolvedDir, manifest.Components, "Matushell Setup", env)
 			if err != nil {
 				fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "TUI error:"), err)
 				os.Exit(1)
 			}
 			installDeps = confirmed
 		}
-		runTapesInstall(resolvedDir, manifest, dryRun, noInstallDeps, installDeps)
+		runTapesInstall(resolvedDir, manifest, env, dryRun, noInstallDeps, installDeps)
 		return
 	}
 
@@ -177,7 +180,7 @@ func handleSetup(args []string) {
 			useTapes  bool
 			confirmed bool
 		)
-		chosen, useTapes, confirmed, err = dots.RunSetupChoiceTUI(resolvedDir, manifest, "Matushell Setup", detectSetupEnv())
+		chosen, useTapes, confirmed, err = dots.RunSetupChoiceTUI(resolvedDir, manifest, "Matushell Setup", env)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "TUI error:"), err)
 			os.Exit(1)
@@ -187,7 +190,7 @@ func handleSetup(args []string) {
 			return
 		}
 		if useTapes {
-			runTapesInstall(resolvedDir, manifest, dryRun, noInstallDeps, true)
+			runTapesInstall(resolvedDir, manifest, env, dryRun, noInstallDeps, true)
 			return
 		}
 		if len(chosen) == 0 {
@@ -196,10 +199,10 @@ func handleSetup(args []string) {
 		}
 	}
 
-	applyAndReport(resolvedDir, chosen, dryRun, noInstallDeps)
+	applyAndReport(resolvedDir, chosen, env, dryRun, noInstallDeps)
 }
 
-func runTapesInstall(resolvedDir string, manifest *dots.Manifest, dryRun, noInstallDeps, installDeps bool) {
+func runTapesInstall(resolvedDir string, manifest *dots.Manifest, env *hostenv.Snapshot, dryRun, noInstallDeps, installDeps bool) {
 	if _, err := dots.FindTapesBin(); err != nil {
 		if dryRun {
 			fmt.Println(ansiPaint("\033[36m", "[dry-run]"), "tapes not found; would install via:", dots.TapesInstallCmd)
@@ -242,7 +245,7 @@ func runTapesInstall(resolvedDir string, manifest *dots.Manifest, dryRun, noInst
 			})
 		}
 		if installDeps {
-			handleMissingOptionalDeps(manifest.Components, dryRun, noInstallDeps)
+			handleMissingOptionalDeps(manifest.Components, env, dryRun, noInstallDeps)
 		} else {
 			fmt.Println(ansiPaint("\033[2m", "Skipped optional package installation."))
 		}
@@ -320,27 +323,26 @@ func handleUpdate(args []string) {
 		}
 	}
 
-	_, pacmanErr := exec.LookPath("pacman")
-	hasPacman := pacmanErr == nil
-	if !hasPacman && !skipPkg {
+	env := hostenv.Detect()
+	if !env.HasPacman && !skipPkg {
 		fmt.Printf("%s %s\n",
 			ansiPaint("\033[36m", "◆"),
 			nonArchUpdateHint(isNixInstall()),
 		)
 	}
 
-	if helper == "" && hasPacman {
-		helper = detectAURHelper()
+	if helper == "" && env.HasPacman {
+		helper = env.AURHelper
 	}
 	pkgName := ""
-	if hasPacman {
-		pkgName = detectMatusPackage()
+	if env.HasPacman {
+		pkgName, _ = env.MatusPackage()
 	}
 	daemonRunning := supervisor.NewManager().Status().Running
 
 	var plan dots.UpdatePlan
-	if !hasPacman || skipPkg || wantDots != "" {
-		plan = buildUpdatePlan(hasPacman, skipPkg, daemonRunning, helper, wantDots)
+	if !env.HasPacman || skipPkg || wantDots != "" {
+		plan = buildUpdatePlan(env.HasPacman, skipPkg, daemonRunning, helper, wantDots)
 	} else {
 		var confirmed bool
 		var err error
@@ -415,13 +417,13 @@ func handleUpdate(args []string) {
 			preselect = nil
 		}
 
-		chosen, confirmed, err := dots.RunSetupTUI(resolvedDir, manifest, preselect, changed, "Matushell Dots Update", detectSetupEnv())
+		chosen, confirmed, err := dots.RunSetupTUI(resolvedDir, manifest, preselect, changed, "Matushell Dots Update", env)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "%s %v\n", ansiPaintErr("\033[1;31m", "TUI error:"), err)
 			os.Exit(1)
 		}
 		if confirmed && len(chosen) > 0 {
-			applyAndReport(resolvedDir, chosen, dryRun, noInstallDeps)
+			applyAndReport(resolvedDir, chosen, env, dryRun, noInstallDeps)
 		}
 	}
 
@@ -429,17 +431,6 @@ func handleUpdate(args []string) {
 		fmt.Printf("%s %s\n", ansiPaint("\033[36m", "◆"), ansiPaint("\033[1m", "Restarting matus daemon…"))
 		handleRestart(nil)
 	}
-}
-
-func formatNixOSComponentsSnippet(componentIDs []string) string {
-	if len(componentIDs) == 0 {
-		return ""
-	}
-	quoted := make([]string, len(componentIDs))
-	for i, id := range componentIDs {
-		quoted[i] = fmt.Sprintf(`"%s"`, id)
-	}
-	return fmt.Sprintf("programs.matus-shell.dots.components = [ %s ];", strings.Join(quoted, " "))
 }
 
 func componentIDsFromMissingDeps(missing []dots.MissingDepInfo) []string {
@@ -456,23 +447,11 @@ func componentIDsFromMissingDeps(missing []dots.MissingDepInfo) []string {
 	return ids
 }
 
-func detectSetupEnv() dots.SetupEnv {
-	var env dots.SetupEnv
-	if _, err := exec.LookPath("pacman"); err == nil {
-		env.HasPacman = true
-		env.AURHelper = detectAURHelper()
-	}
-	if data, err := os.ReadFile("/etc/os-release"); err == nil {
-		env.IsNixOS = isNixOSDistro(parseOSRelease(string(data)))
-	}
-	return env
-}
-
 func printMissingOptionalDepsHint(pkgs, compIDs []string, isNixOS bool) {
 	fmt.Printf("\n%s\n", ansiPaint("\033[1;33m", "Optional packages for selected dotfiles:"))
 	fmt.Printf("  %s %s\n", ansiPaint("\033[33m", "•"), strings.Join(pkgs, ", "))
 	if isNixOS {
-		fmt.Printf("  %s %s\n", ansiPaint("\033[2m", "nixos:"), formatNixOSComponentsSnippet(compIDs))
+		fmt.Printf("  %s %s\n", ansiPaint("\033[2m", "nixos:"), hostenv.FormatNixOSComponentsSnippet(compIDs))
 		if slices.Contains(compIDs, "matugen") {
 			fmt.Printf("  %s programs.dconf.enable = true; # required for live gsettings updates (apply-gtk.sh)\n", ansiPaint("\033[2m", "nixos:"))
 		}
@@ -481,8 +460,11 @@ func printMissingOptionalDepsHint(pkgs, compIDs []string, isNixOS bool) {
 	}
 }
 
-func handleMissingOptionalDeps(chosen []dots.Component, dryRun, noInstallDeps bool) {
-	missing := dots.MissingOptionalDepOwners(chosen)
+func handleMissingOptionalDeps(chosen []dots.Component, env *hostenv.Snapshot, dryRun, noInstallDeps bool) {
+	if env == nil {
+		env = hostenv.Detect()
+	}
+	missing := dots.MissingOptionalDepOwners(chosen, env)
 	if len(missing) == 0 {
 		return
 	}
@@ -491,7 +473,6 @@ func handleMissingOptionalDeps(chosen []dots.Component, dryRun, noInstallDeps bo
 		pkgs = append(pkgs, m.Package)
 	}
 	compIDs := componentIDsFromMissingDeps(missing)
-	env := detectSetupEnv()
 
 	if dryRun {
 		if env.HasPacman {
@@ -558,7 +539,7 @@ func handleMissingOptionalDeps(chosen []dots.Component, dryRun, noInstallDeps bo
 	printMissingOptionalDepsHint(pkgs, compIDs, env.IsNixOS)
 }
 
-func applyAndReport(dotsDir string, chosen []dots.Component, dryRun, noInstallDeps bool) {
+func applyAndReport(dotsDir string, chosen []dots.Component, env *hostenv.Snapshot, dryRun, noInstallDeps bool) {
 	opts := dots.ApplyOptions{
 		DryRun:     dryRun,
 		BackupRoot: dots.DefaultBackupRoot(),
@@ -613,7 +594,7 @@ func applyAndReport(dotsDir string, chosen []dots.Component, dryRun, noInstallDe
 		os.Exit(1)
 	}
 
-	handleMissingOptionalDeps(chosen, dryRun, noInstallDeps)
+	handleMissingOptionalDeps(chosen, env, dryRun, noInstallDeps)
 
 	if !dryRun {
 		if summary.NeedsHyprReload {
@@ -646,34 +627,6 @@ func reloadHyprlandFinal() {
 		return
 	}
 	fmt.Printf("  %s Hyprland reloaded cleanly\n", ansiPaint("\033[32m", "✓"))
-}
-
-// detectMatusPackage checks pacman for the installed Matushell package name,
-// supporting both stable (matus-shell) and git (matus-shell-git) variants.
-func detectMatusPackage() string {
-	name, _ := detectMatusPackageInfo()
-	return name
-}
-
-// detectMatusPackageInfo returns the installed Matushell package name and
-// pacman version string, or ("", "") when neither package is installed.
-func detectMatusPackageInfo() (name, ver string) {
-	pacman, err := exec.LookPath("pacman")
-	if err != nil {
-		return "", ""
-	}
-	for _, candidate := range []string{"matus-shell", "matus-shell-git"} {
-		out, err := exec.Command(pacman, "-Q", candidate).Output()
-		if err != nil {
-			continue
-		}
-		fields := strings.Fields(string(out))
-		if len(fields) >= 2 {
-			return fields[0], fields[1]
-		}
-		return candidate, ""
-	}
-	return "", ""
 }
 
 func buildSystemUpdateArgs(pkgName string) []string {

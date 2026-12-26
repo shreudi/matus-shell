@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"matus/internal/hostenv"
 )
 
 // ApplyOptions configures how dotfile components are installed.
@@ -530,28 +532,27 @@ func ApplyWithTapes(dotsDir string, dryRun bool) ([]string, error) {
 	return backups, nil
 }
 
-// CheckOptionalDeps checks which optional Arch packages are installed.
-// Queries `pacman -Q` at most once and matches common -git/-bin variants.
-func CheckOptionalDeps(deps []string) (installed []string, missing []string) {
-	if len(deps) == 0 {
-		return nil, nil
+// CheckManifestOptionalDeps checks optional_deps for all components using the
+// provided hostenv snapshot (detecting one if env is nil).
+func CheckManifestOptionalDeps(components []Component, env *hostenv.Snapshot) map[string][]string {
+	if env == nil {
+		env = hostenv.Detect()
 	}
-	pkgs, hasPacman := queryInstalledPacmanPkgs()
-	return checkOptionalDepsWithMap(deps, pkgs, hasPacman)
-}
-
-// CheckManifestOptionalDeps checks optional_deps for all components using a
-// single `pacman -Q` invocation.
-func CheckManifestOptionalDeps(components []Component) map[string][]string {
-	pkgs, hasPacman := queryInstalledPacmanPkgs()
-	return checkManifestOptionalDepsWithMap(components, pkgs, hasPacman)
-}
-
-func checkManifestOptionalDepsWithMap(components []Component, pkgs map[string]bool, hasPacman bool) map[string][]string {
 	out := make(map[string][]string, len(components))
-	forEachMissingOptionalDep(components, pkgs, hasPacman, func(id string, miss []string) {
-		out[id] = miss
-	})
+	for _, c := range components {
+		if len(c.OptionalDeps) == 0 {
+			continue
+		}
+		var miss []string
+		for _, pkg := range c.OptionalDeps {
+			if _, ok := env.ProbeOptionalDep(pkg); !ok {
+				miss = append(miss, pkg)
+			}
+		}
+		if len(miss) > 0 {
+			out[c.ID] = miss
+		}
+	}
 	return out
 }
 
@@ -564,13 +565,8 @@ type MissingDepInfo struct {
 
 // MissingOptionalDepOwners returns missing optional_deps across components,
 // preserving first-seen package order and listing each component ID/name that needs it.
-func MissingOptionalDepOwners(components []Component) []MissingDepInfo {
-	pkgs, hasPacman := queryInstalledPacmanPkgs()
-	return missingOptionalDepOwnersWithMap(components, pkgs, hasPacman)
-}
-
-func missingOptionalDepOwnersWithMap(components []Component, pkgs map[string]bool, hasPacman bool) []MissingDepInfo {
-	return MissingDepOwnersFromMap(components, checkManifestOptionalDepsWithMap(components, pkgs, hasPacman))
+func MissingOptionalDepOwners(components []Component, env *hostenv.Snapshot) []MissingDepInfo {
+	return MissingDepOwnersFromMap(components, CheckManifestOptionalDeps(components, env))
 }
 
 // MissingDepOwnersFromMap builds an ordered list of missing packages and the
@@ -605,210 +601,6 @@ func MissingDepOwnersFromMap(components []Component, missingByID map[string][]st
 		}
 	}
 	return out
-}
-
-// MissingOptionalDeps returns the deduplicated list of missing optional_deps
-// across the given components, preserving first-seen order.
-func MissingOptionalDeps(components []Component) []string {
-	pkgs, hasPacman := queryInstalledPacmanPkgs()
-	return missingOptionalDepsWithMap(components, pkgs, hasPacman)
-}
-
-func missingOptionalDepsWithMap(components []Component, pkgs map[string]bool, hasPacman bool) []string {
-	seen := make(map[string]bool)
-	var missing []string
-	forEachMissingOptionalDep(components, pkgs, hasPacman, func(_ string, miss []string) {
-		for _, pkg := range miss {
-			if !seen[pkg] {
-				seen[pkg] = true
-				missing = append(missing, pkg)
-			}
-		}
-	})
-	return missing
-}
-
-func forEachMissingOptionalDep(components []Component, pkgs map[string]bool, hasPacman bool, fn func(id string, miss []string)) {
-	for _, c := range components {
-		if len(c.OptionalDeps) == 0 {
-			continue
-		}
-		_, miss := checkOptionalDepsWithMap(c.OptionalDeps, pkgs, hasPacman)
-		if len(miss) > 0 {
-			fn(c.ID, miss)
-		}
-	}
-}
-
-func queryInstalledPacmanPkgs() (map[string]bool, bool) {
-	if _, err := exec.LookPath("pacman"); err != nil {
-		return nil, false
-	}
-	out, err := exec.Command("pacman", "-Q").Output()
-	if err != nil {
-		return nil, false
-	}
-	pkgs := make(map[string]bool)
-	for _, line := range strings.Split(string(out), "\n") {
-		fields := strings.Fields(line)
-		if len(fields) >= 1 {
-			pkgs[fields[0]] = true
-		}
-	}
-	return pkgs, true
-}
-
-func checkOptionalDepsWithMap(deps []string, installedPkgs map[string]bool, hasPacman bool) (installed []string, missing []string) {
-	for _, pkg := range deps {
-		if isPkgInstalledWithMap(pkg, installedPkgs, hasPacman) {
-			installed = append(installed, pkg)
-		} else {
-			missing = append(missing, pkg)
-		}
-	}
-	return installed, missing
-}
-
-func isPkgInstalledWithMap(pkg string, installedPkgs map[string]bool, hasPacman bool) bool {
-	if hasPacman {
-		if installedPkgs[pkg] {
-			return true
-		}
-		base := strings.TrimSuffix(strings.TrimSuffix(pkg, "-bin"), "-git")
-		for _, variant := range []string{base, base + "-bin", base + "-git"} {
-			if variant != pkg && installedPkgs[variant] {
-				return true
-			}
-		}
-	}
-	if _, err := exec.LookPath(pkg); err == nil {
-		return true
-	}
-	return ProbeNonBinaryOptionalDep(pkg)
-}
-
-// ProbeNonBinaryOptionalDep detects non-binary dotfile dependencies (GTK themes,
-// Qt6 plugins, Python libraries) on non-Arch distros such as NixOS where pacman
-// is unavailable and exec.LookPath cannot find them.
-func ProbeNonBinaryOptionalDep(pkg string) bool {
-	base := strings.TrimSuffix(strings.TrimSuffix(pkg, "-bin"), "-git")
-	switch base {
-	case "adw-gtk-theme":
-		return hasGTKTheme("adw-gtk3") || hasGTKTheme("adw-gtk3-dark")
-	case "darkly":
-		return hasQt6Plugin("styles", "darkly")
-	case "qtengine":
-		return hasQt6Plugin("platformthemes", "qt6engine") || hasQt6Plugin("platformthemes", "qtengine")
-	case "python-materialyoucolor":
-		return hasPythonMaterialYouColor()
-	default:
-		return false
-	}
-}
-
-func hasGTKTheme(name string) bool {
-	var dirs []string
-	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		dirs = append(dirs,
-			filepath.Join(home, ".local", "share"),
-			filepath.Join(home, ".themes"),
-			filepath.Join(home, ".nix-profile", "share"),
-		)
-	}
-	if xdg := os.Getenv("XDG_DATA_DIRS"); xdg != "" {
-		dirs = append(dirs, filepath.SplitList(xdg)...)
-	}
-	if user := os.Getenv("USER"); user != "" {
-		dirs = append(dirs, filepath.Join("/etc/profiles/per-user", user, "share"))
-	}
-	dirs = append(dirs, "/run/current-system/sw/share", "/usr/local/share", "/usr/share")
-
-	for _, dir := range dirs {
-		if dir == "" {
-			continue
-		}
-		// ~/.themes/<name> vs <share>/themes/<name>
-		candidate := filepath.Join(dir, "themes", name)
-		if filepath.Base(dir) == ".themes" {
-			candidate = filepath.Join(dir, name)
-		}
-		if info, err := os.Stat(candidate); err == nil && info.IsDir() {
-			return true
-		}
-	}
-	return false
-}
-
-func hasQt6Plugin(subdir, needle string) bool {
-	var dirs []string
-	if qtPath := os.Getenv("QT_PLUGIN_PATH"); qtPath != "" {
-		dirs = append(dirs, filepath.SplitList(qtPath)...)
-	}
-	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		dirs = append(dirs, filepath.Join(home, ".nix-profile", "lib", "qt-6", "plugins"))
-	}
-	if user := os.Getenv("USER"); user != "" {
-		dirs = append(dirs, filepath.Join("/etc/profiles/per-user", user, "lib", "qt-6", "plugins"))
-	}
-	dirs = append(dirs,
-		"/run/current-system/sw/lib/qt-6/plugins",
-		"/usr/lib/qt6/plugins",
-		"/usr/lib64/qt6/plugins",
-	)
-
-	needleLower := strings.ToLower(needle)
-	for _, dir := range dirs {
-		if dir == "" {
-			continue
-		}
-		entries, err := os.ReadDir(filepath.Join(dir, subdir))
-		if err != nil {
-			continue
-		}
-		for _, e := range entries {
-			name := strings.ToLower(e.Name())
-			if strings.Contains(name, needleLower) && strings.HasSuffix(name, ".so") {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func hasPythonMaterialYouColor() bool {
-	if py, err := exec.LookPath("python3"); err == nil {
-		if exec.Command(py, "-c", "import materialyoucolor").Run() == nil {
-			return true
-		}
-	}
-	// On NixOS, matugen is wrapped with a private python3 + materialyoucolor PATH prefix.
-	matugenPath, err := exec.LookPath("matugen")
-	if err != nil {
-		return false
-	}
-	data, err := os.ReadFile(matugenPath)
-	if err != nil || !strings.HasPrefix(string(data), "#!") {
-		return false
-	}
-	for _, line := range strings.Split(string(data), "\n") {
-		if !strings.Contains(line, "PATH") {
-			continue
-		}
-		for _, field := range strings.FieldsFunc(line, func(r rune) bool {
-			return r == '\'' || r == '"' || r == ':' || r == '=' || r == ' ' || r == '\t'
-		}) {
-			if !strings.HasPrefix(field, "/") {
-				continue
-			}
-			py := filepath.Join(field, "python3")
-			if info, err := os.Stat(py); err == nil && !info.IsDir() {
-				if exec.Command(py, "-c", "import materialyoucolor").Run() == nil {
-					return true
-				}
-			}
-		}
-	}
-	return false
 }
 
 // ChangedComponentsSince returns a map of component IDs whose source paths
