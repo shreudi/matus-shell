@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"matus/internal/about"
 )
 
 func startTestServer(t *testing.T) (*Server, string) {
@@ -404,6 +406,44 @@ func TestServerActionHandler(t *testing.T) {
 		}
 	case <-time.After(1 * time.Second):
 		t.Fatal("Timed out waiting for action handler to execute")
+	}
+}
+
+func TestServerGetAboutInfo(t *testing.T) {
+	srv, sockPath := startTestServer(t)
+	srv.SetAboutConfig(about.Config{
+		Version:       "9.9.9",
+		Commit:        "abc1234567890",
+		InstallMethod: "source",
+	})
+
+	raw, err := Call(sockPath, "get_about_info", map[string]any{"checkRemote": false}, 5*time.Second)
+	if err != nil {
+		t.Fatalf("Call(get_about_info) failed: %v", err)
+	}
+
+	var msg struct {
+		Type string     `json:"type"`
+		ID   string     `json:"req_id"`
+		Data about.Info `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &msg); err != nil {
+		t.Fatalf("unmarshal failed: %v (raw: %s)", err, string(raw))
+	}
+	if msg.Type != "about_info" {
+		t.Errorf("got type %q, want %q", msg.Type, "about_info")
+	}
+	if msg.ID == "" {
+		t.Errorf("expected non-empty correlation id")
+	}
+	if msg.Data.CheckedRemote {
+		t.Errorf("expected checkedRemote=false")
+	}
+	if msg.Data.Software.MatusVersion != "9.9.9" {
+		t.Errorf("got matusVersion %q, want %q", msg.Data.Software.MatusVersion, "9.9.9")
+	}
+	if msg.Data.Hardware.GPUs == nil {
+		t.Errorf("expected non-nil hardware.gpus")
 	}
 }
 

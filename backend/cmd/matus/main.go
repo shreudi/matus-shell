@@ -2,22 +2,21 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime/debug"
 	"strconv"
 	"strings"
-	"sync"
 	"syscall"
 	"time"
 
+	"matus/internal/about"
 	"matus/internal/cava"
 	"matus/internal/cli/doctor"
-	"matus/internal/cli/dots"
 	"matus/internal/cli/hostenv"
 	"matus/internal/cli/setup"
 	"matus/internal/clipboard"
@@ -90,18 +89,6 @@ func resolveWallpaperPath(path string) string {
 	return trimmed
 }
 
-func depVersion(bin string, args ...string) string {
-	out, err := exec.Command(bin, args...).Output()
-	if err != nil {
-		return bin + " not found"
-	}
-	f := strings.Fields(strings.SplitN(string(out), "\n", 2)[0])
-	if len(f) < 2 {
-		return strings.TrimSpace(string(out))
-	}
-	return f[0] + " " + f[1]
-}
-
 func runtimeInfo() doctor.RuntimeInfo {
 	mgr := supervisor.NewManager()
 	st := mgr.Status()
@@ -145,10 +132,23 @@ func setupOptions() setup.Options {
 }
 
 func handleVersion(args []string) {
-	if len(args) > 0 {
-		usageError("version", "unknown argument %q", args[0])
+	jsonOut := false
+	for _, arg := range args {
+		switch arg {
+		case "--json":
+			jsonOut = true
+		default:
+			usageError("version", "unknown argument %q", arg)
+		}
 	}
-	printVersion()
+	if jsonOut {
+		info := about.Collect(context.Background(), aboutConfig(), true)
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(info)
+		return
+	}
+	about.PrintVersion(aboutConfig())
 }
 
 func handleClipnotify(args []string) {
@@ -158,156 +158,19 @@ func handleClipnotify(args []string) {
 	clipboard.HandleClipNotify()
 }
 
-func shortRev(rev string) string {
-	if len(rev) > 7 {
-		return rev[:7]
-	}
-	return rev
-}
-
-func formatDotsStatusLine(localRev, remoteRev string) string {
-	return fmt.Sprintf("matus-dots %s%s", shortRev(localRev), commitStatusSuffix(localRev, remoteRev))
-}
-
-func formatDotsVersion() string {
-	dir, _, err := dots.ResolveDotsDir("", false)
-	var localRev string
-	if err == nil {
-		localRev = dots.GitHeadRev(dir)
-	}
-	if localRev == "" {
-		localRev = dots.LoadState().LastRev
-	}
-	if localRev == "" {
-		return "matus-dots not found"
-	}
-	remoteRev := dots.GitRemoteHeadRev(dir, dots.DefaultRepoURL, 3*time.Second)
-	return formatDotsStatusLine(localRev, remoteRev)
-}
-
 func isNixInstall() bool {
 	exe, _ := os.Executable()
 	return hostenv.IsNixInstall(installMethod, exe)
 }
 
-func resolveLocalCommit(buildCommit string) string {
-	if buildCommit != "" {
-		return buildCommit
+func aboutConfig() about.Config {
+	return about.Config{
+		Version:           version,
+		Commit:            commit,
+		InstallMethod:     installMethod,
+		MatusShellRepoURL: matusShellRepoURL,
+		IsNixInstall:      isNixInstall(),
 	}
-	info, ok := debug.ReadBuildInfo()
-	if !ok {
-		return ""
-	}
-	var rev string
-	var modified bool
-	for _, s := range info.Settings {
-		switch s.Key {
-		case "vcs.revision":
-			rev = strings.TrimSpace(s.Value)
-		case "vcs.modified":
-			modified = s.Value == "true"
-		}
-	}
-	if rev == "" {
-		return ""
-	}
-	if modified {
-		return rev + "-dirty"
-	}
-	return rev
-}
-
-func displayShortCommit(rev string) string {
-	if rev == "" {
-		return ""
-	}
-	if strings.HasSuffix(rev, "-dirty") {
-		base := strings.TrimSuffix(rev, "-dirty")
-		return shortRev(base) + "-dirty"
-	}
-	return shortRev(rev)
-}
-
-func commitStatusSuffix(localCommit, remoteRev string) string {
-	if remoteRev == "" {
-		return ""
-	}
-	cleanLocal := strings.TrimSuffix(localCommit, "-dirty")
-	if cleanLocal == "" || cleanLocal == "unstable" {
-		return ""
-	}
-	localShort := shortRev(cleanLocal)
-	remoteShort := shortRev(remoteRev)
-	if localShort == remoteShort || strings.HasPrefix(remoteRev, cleanLocal) || strings.HasPrefix(cleanLocal, remoteRev) {
-		return " (up to date)"
-	}
-	return fmt.Sprintf(" (outdated, latest %s)", remoteShort)
-}
-
-func formatShellStatusLine(isNix bool, pkgName, pkgVer, buildVer, localCommit, remoteRev string) string {
-	suffix := commitStatusSuffix(localCommit, remoteRev)
-	if isNix {
-		rev := displayShortCommit(localCommit)
-		if rev == "" {
-			if buildVer != "" && buildVer != "unstable" {
-				rev = buildVer
-			} else {
-				rev = "unstable"
-			}
-		}
-		return fmt.Sprintf("matus-shell nix %s%s", rev, suffix)
-	}
-	if pkgName != "" {
-		if pkgVer != "" {
-			return fmt.Sprintf("matus-shell %s %s%s", pkgName, pkgVer, suffix)
-		}
-		return fmt.Sprintf("matus-shell %s%s", pkgName, suffix)
-	}
-	if localCommit == "" {
-		return "matus-shell source/local"
-	}
-	return fmt.Sprintf("matus-shell source/local %s%s", displayShortCommit(localCommit), suffix)
-}
-
-func formatShellVersion() string {
-	isNix := isNixInstall()
-	var pkgName, pkgVer string
-	if !isNix {
-		pkgName, pkgVer = hostenv.Detect().MatusPackage()
-	}
-	localCommit := resolveLocalCommit(commit)
-	var remoteRev string
-	cleanLocal := strings.TrimSuffix(localCommit, "-dirty")
-	if cleanLocal != "" && cleanLocal != "unstable" {
-		remoteRev = dots.GitRemoteHeadRev("", matusShellRepoURL, 3*time.Second)
-	}
-	return formatShellStatusLine(isNix, pkgName, pkgVer, version, localCommit, remoteRev)
-}
-
-func printVersion() {
-	var (
-		shellLine string
-		dotsLine  string
-		wg        sync.WaitGroup
-	)
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		shellLine = formatShellVersion()
-	}()
-	go func() {
-		defer wg.Done()
-		dotsLine = formatDotsVersion()
-	}()
-	wg.Wait()
-
-	fmt.Printf("matus %s\n", version)
-	fmt.Println(shellLine)
-	fmt.Println(dotsLine)
-	fmt.Println(depVersion("qs", "--version"))
-	fmt.Println(depVersion("hyprctl", "version"))
-	fmt.Println(depVersion("matugen", "--version"))
-	fmt.Println(depVersion("skwd-walld", "--version"))
 }
 
 type command struct {
@@ -437,10 +300,13 @@ Targets:
 `
 
 const versionHelp = `Usage:
-  matus version
+  matus version [options]
 
 Print the matus version and the versions of its hard dependencies
 (qs, hyprctl, matugen, skwd-walld).
+
+Options:
+      --json          Output full system, hardware, and version info as JSON
 `
 
 const helpHelp = `Usage:
@@ -640,7 +506,7 @@ func main() {
 		if len(os.Args) > 2 {
 			usageError("version", "unknown argument %q", os.Args[2])
 		}
-		printVersion()
+		about.PrintVersion(aboutConfig())
 		return
 	}
 
@@ -728,6 +594,7 @@ func parseRunFlags(args []string, allowForce bool) (runOptions, error) {
 
 func startDaemonServices(socketPath string) (func(), error) {
 	srv := server.New(socketPath)
+	srv.SetAboutConfig(aboutConfig())
 	if err := srv.Start(); err != nil {
 		logger.Errorf("Main", "Failed to start socket server: %v", err)
 		return nil, err
