@@ -1,0 +1,191 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell
+import qs.Core
+import qs.Services
+
+// System overview, hardware specs, and shell/dots version info backed by the Go daemon (matus).
+Item {
+    id: root
+
+    property bool loaded: false
+    property bool checkingRemote: false
+    property bool checkedRemote: false
+    property string checkedAt: ""
+    property bool copied: false
+
+    property var system: ({})
+    property var hardware: ({})
+    property var software: ({})
+
+    readonly property string hostname: (root.system && root.system.hostname) ? root.system.hostname : MatusSystemService.hostname
+    readonly property string device: (root.system && root.system.device) ? root.system.device : ""
+    readonly property string distro: (root.system && root.system.distro) ? root.system.distro : MatusSystemService.distroName
+    readonly property string distroId: (root.system && root.system.distroId) ? root.system.distroId : MatusSystemService.distroId
+    readonly property string distroHomeUrl: (root.system && root.system.distroHomeUrl) ? root.system.distroHomeUrl : ""
+    readonly property string distroDocsUrl: (root.system && root.system.distroDocsUrl) ? root.system.distroDocsUrl : ""
+    readonly property string distroBugsUrl: (root.system && root.system.distroBugsUrl) ? root.system.distroBugsUrl : ""
+    readonly property string kernel: (root.system && root.system.kernel) ? root.system.kernel : ""
+    readonly property string firmware: (root.system && root.system.firmware) ? root.system.firmware : ""
+
+    readonly property string cpu: (root.hardware && root.hardware.cpu) ? root.hardware.cpu : ""
+    readonly property var gpus: (root.hardware && Array.isArray(root.hardware.gpus)) ? root.hardware.gpus : []
+    readonly property string memoryFormatted: (root.hardware && root.hardware.memoryFormatted) ? root.hardware.memoryFormatted : ""
+    readonly property string storageFormatted: (root.hardware && root.hardware.storageFormatted) ? root.hardware.storageFormatted : ""
+
+    readonly property string matusVersion: (root.software && root.software.matusVersion) ? root.software.matusVersion : ""
+    readonly property var shellInfo: (root.software && root.software.shell) ? root.software.shell : ({})
+    readonly property var dotsInfo: (root.software && root.software.dots) ? root.software.dots : ({})
+    readonly property var dependencies: (root.software && Array.isArray(root.software.dependencies)) ? root.software.dependencies : []
+
+    readonly property string lastCheckedText: root._formatCheckedAt(root.checkedAt)
+
+    function refreshLocal(): void {
+        MatusDaemonService.send("get_about_info", {
+            "checkRemote": false
+        })
+    }
+
+    function checkForUpdates(): void {
+        if (root.checkingRemote)
+            return
+        root.checkingRemote = true
+        remoteTimeoutTimer.restart()
+        const sent = MatusDaemonService.send("get_about_info", {
+            "checkRemote": true
+        })
+        if (!sent) {
+            root.checkingRemote = false
+            remoteTimeoutTimer.stop()
+        }
+    }
+
+    function dependencyVersion(key: string): string {
+        const target = (key || "").toLowerCase()
+        const list = root.dependencies
+        for (let i = 0; i < list.length; i++) {
+            const item = list[i]
+            if (!item)
+                continue
+            const bin = (item.binary || "").toLowerCase()
+            const name = (item.name || "").toLowerCase()
+            if (bin === target || name === target)
+                return item.version || ""
+        }
+        return ""
+    }
+
+    function copySystemInfo(): void {
+        const lines = []
+        lines.push("# Matushell System Info")
+        lines.push("")
+        lines.push("## System")
+        lines.push("- Hostname: " + (root.hostname || "Unknown"))
+        if (root.device)
+            lines.push("- Device: " + root.device)
+        lines.push("- Distro: " + (root.distro || "Unknown"))
+        if (root.kernel)
+            lines.push("- Kernel: " + root.kernel)
+        if (root.firmware)
+            lines.push("- Firmware: " + root.firmware)
+        lines.push("- Uptime: " + MatusSystemService.uptimeString)
+
+        lines.push("")
+        lines.push("## Hardware")
+        if (root.cpu)
+            lines.push("- CPU: " + root.cpu)
+        if (root.gpus.length === 1) {
+            lines.push("- GPU: " + root.gpus[0])
+        } else {
+            for (let i = 0; i < root.gpus.length; i++)
+                lines.push("- GPU " + (i + 1) + ": " + root.gpus[i])
+        }
+        if (root.memoryFormatted)
+            lines.push("- Memory: " + root.memoryFormatted)
+        if (root.storageFormatted)
+            lines.push("- Storage: " + root.storageFormatted)
+
+        lines.push("")
+        lines.push("## Software & Versions")
+        if (root.matusVersion)
+            lines.push("- matus: " + root.matusVersion)
+        if (root.shellInfo.displayLine)
+            lines.push("- matus-shell: " + root.shellInfo.displayLine)
+        if (root.dotsInfo.found && root.dotsInfo.displayLine)
+            lines.push("- matus-dots: " + root.dotsInfo.displayLine)
+        for (let i = 0; i < root.dependencies.length; i++) {
+            const dep = root.dependencies[i]
+            if (dep && dep.name)
+                lines.push("- " + dep.name + ": " + (dep.version || "Not found"))
+        }
+
+        Quickshell.clipboardText = lines.join("\n")
+        root.copied = true
+        copiedResetTimer.restart()
+        MatusLogger.log("About", "Copied system summary to clipboard")
+    }
+
+    function _formatCheckedAt(iso: string): string {
+        if (!iso)
+            return ""
+        const parsed = new Date(iso)
+        if (isNaN(parsed.getTime()))
+            return ""
+        const now = new Date()
+        const sameDay = parsed.getFullYear() === now.getFullYear() && parsed.getMonth() === now.getMonth() && parsed.getDate() === now.getDate()
+        if (sameDay)
+            return Qt.formatTime(parsed, "HH:mm")
+        return Qt.formatDateTime(parsed, "MMM d, HH:mm")
+    }
+
+    function _applyPayload(data: var): void {
+        if (!data)
+            return
+        root.checkedRemote = Boolean(data.checkedRemote)
+        if (typeof data.checkedAt === "string")
+            root.checkedAt = data.checkedAt
+        if (data.system)
+            root.system = data.system
+        if (data.hardware)
+            root.hardware = data.hardware
+        if (data.software)
+            root.software = data.software
+        root.loaded = true
+        if (data.checkedRemote) {
+            root.checkingRemote = false
+            remoteTimeoutTimer.stop()
+        }
+    }
+
+    Component.onCompleted: {
+        MatusDaemonService.subscribe("about_info", function (data) {
+            root._applyPayload(data)
+        })
+        MatusDaemonService.subscribeConnected(function () {
+            root.refreshLocal()
+        })
+    }
+
+    Timer {
+        id: remoteTimeoutTimer
+
+        interval: 20000
+        repeat: false
+        onTriggered: {
+            if (root.checkingRemote) {
+                root.checkingRemote = false
+                MatusLogger.warn("About", "Remote update check timed out")
+            }
+        }
+    }
+
+    Timer {
+        id: copiedResetTimer
+
+        interval: 2000
+        repeat: false
+        onTriggered: root.copied = false
+    }
+}
