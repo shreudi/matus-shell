@@ -34,8 +34,10 @@ StackView {
         root._currentSubSlug = slug
 
         const stackDepth = root.hubState?.subPageStack?.length ?? 1
+        const ch = HubRegistry.chapterBySlug(root.chapterSlug)
+        const hasOverview = ch?.hasOverview !== false
 
-        if (root.depth > 1 && stackDepth <= 1) {
+        if ((hasOverview ? root.depth > 1 : root.depth >= 1) && stackDepth <= 1) {
             // Sibling subpage switch: replace the current subpage directly without flashing home
             replace(page, immediate ? StackView.Immediate : StackView.ReplaceTransition)
         } else {
@@ -56,10 +58,15 @@ StackView {
             return
         if (root.chapterSlug !== "" && root.hubState.currentChapterSlug !== root.chapterSlug)
             return
-        const overviewComp = HubRegistry.componentForRoute(root.chapterSlug)
-        if (!overviewComp)
-            return
-        const stackItems = [overviewComp]
+        const ch = HubRegistry.chapterBySlug(root.chapterSlug)
+        const hasOverview = ch?.hasOverview !== false
+        const stackItems = []
+        if (hasOverview) {
+            const overviewComp = HubRegistry.componentForRoute(root.chapterSlug)
+            if (!overviewComp)
+                return
+            stackItems.push(overviewComp)
+        }
         const stackSlugs = root.hubState.subPageStack ?? []
         for (let i = 0; i < stackSlugs.length; i++) {
             const slug = stackSlugs[i]
@@ -68,6 +75,14 @@ StackView {
                 stackItems.push(comp)
                 root._currentSubSlug = slug
             }
+        }
+        if (stackItems.length === 0) {
+            const fallbackSlug = ch?.defaultSubpage || (ch?.subpages?.[0]?.slug ?? root.chapterSlug)
+            const fallbackComp = HubRegistry.componentForRoute(fallbackSlug)
+            if (!fallbackComp)
+                return
+            stackItems.push(fallbackComp)
+            root._currentSubSlug = fallbackSlug
         }
 
         if (stackItems.length === 1) {

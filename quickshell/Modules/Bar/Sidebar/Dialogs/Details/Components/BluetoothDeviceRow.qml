@@ -18,6 +18,13 @@ DeviceListRow {
     property bool isPaired: true
     property string busyStatus: ""
 
+    readonly property int batteryPercent: {
+        if (!root.modelData || !root.modelData.batteryAvailable)
+            return -1
+        const b = root.modelData.battery
+        return Math.round(b <= 1 ? b * 100 : b)
+    }
+
     readonly property string subtitleText: {
         if (root.isBusy) {
             if (root.busyStatus === "pairing")
@@ -26,7 +33,7 @@ DeviceListRow {
             return "Connecting..."
         }
         if (root.isConnected)
-            return "Connected"
+            return root.batteryPercent >= 0 ? ("Connected \u2022 " + root.batteryPercent + "%") : "Connected"
 
         return root.isPaired ? "Saved" : "Available"
     }
@@ -53,19 +60,22 @@ DeviceListRow {
     trailingChildren: [
         DeviceListActionIcon {
             visible: root.isConnected && !root.isBusy
+            tone: root.effTone
             text: "link_off"
-            restColor: Theming.primaryContainerOn
+            restColor: root._hubStyled ? root.mutedFgColor : root.activeFgColor
             onClicked: root.disconnectRequested()
         },
         DeviceListActionIcon {
             visible: root.isPaired && !root.isConnected && !root.isBusy
+            tone: root.effTone
             text: "delete"
+            restColor: root.mutedFgColor
             onClicked: root.forgetRequested()
         },
         MatusIcon {
             visible: !root.isPaired && !root.isBusy
             text: "add_circle_outline"
-            color: Theming.primary
+            color: root.accentColor
             font.pixelSize: Theming.iconSizeSm
             Layout.alignment: Qt.AlignVCenter
         }

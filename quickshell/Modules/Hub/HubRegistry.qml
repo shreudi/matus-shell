@@ -15,6 +15,7 @@ import qs.Modules.Hub.Pages.Services
 import qs.Modules.Hub.Pages.Style
 import qs.Modules.Hub.Pages.BackgroundWidgets.Subpages
 import qs.Modules.Hub.Pages.Bar.Subpages
+import qs.Modules.Hub.Pages.Devices.Subpages
 import qs.Modules.Hub.Pages.Services.Subpages
 import qs.Modules.Hub.Pages.Style.Subpages
 
@@ -403,6 +404,8 @@ Singleton {
             shape: MaterialShape.Shape.Clover8Leaf,
             hueType: "tertiary",
             variant: 0,
+            hasOverview: false,
+            defaultSubpage: "devices/network",
             subpages: [
                 {
                     slug: "devices/display",
@@ -614,12 +617,14 @@ Singleton {
             return null
 
         if (parts.length === 1) {
+            const hasOverview = chapter.hasOverview !== false
+            const landingSlug = !hasOverview ? (chapter.defaultSubpage || (chapter.subpages && chapter.subpages.length > 0 ? chapter.subpages[0].slug : "")) : ""
             return {
                 isHome: false,
                 chapterSlug: chapterSlug,
                 chapter: chapter,
-                subPageSlug: "",
-                subPage: null,
+                subPageSlug: landingSlug,
+                subPage: landingSlug !== "" ? root.subPageBySlug(chapterSlug, landingSlug) : null,
                 action: "",
                 param: ""
             }
@@ -1159,9 +1164,7 @@ Singleton {
     Component {
         id: compDevicesHome
 
-        WipPage {
-            title: "System & Devices"
-        }
+        NetworkSettings {}
     }
 
     Component {
@@ -1175,25 +1178,19 @@ Singleton {
     Component {
         id: compDevicesNetwork
 
-        WipPage {
-            title: "Network Settings"
-        }
+        NetworkSettings {}
     }
 
     Component {
         id: compDevicesConnected
 
-        WipPage {
-            title: "Connected Devices"
-        }
+        ConnectedDevicesSettings {}
     }
 
     Component {
         id: compDevicesAudio
 
-        WipPage {
-            title: "Audio Settings"
-        }
+        AudioSettings {}
     }
 
     // Plugins page components

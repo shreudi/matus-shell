@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.Core
 import qs.Services
 import qs.Components.Animations
@@ -15,9 +16,21 @@ Rectangle {
     id: root
 
     property var bar: null
+    property var tone: null
+    property Component headerComponent: null
+    property bool scrollableHeader: false
+    property Component footerComponent: null
+    property bool showScanRail: false
     property string pendingForgetAddress: ""
     property bool progressVisible: false
     property bool manualScan: false
+
+    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? null
+    readonly property var _popupBar: root.bar ?? (QsWindow.window?.screen ? ({
+                "screen": QsWindow.window.screen
+            }) : (Quickshell.screens.length > 0 ? ({
+                    "screen": Quickshell.screens[0]
+                }) : null))
 
     // Reads `connected` directly so per-device flips re-evaluate even when ScriptModel keeps identity.
     readonly property var _savedDevices: {
@@ -48,7 +61,8 @@ Rectangle {
         if (MatusBluetoothService.hasTerminalStatus)
             MatusBluetoothService.connectionStatus = ""
         if (!MatusBluetoothService.btEnabled) {
-            offCookie.triggerLeap()
+            if (root.effTone === null)
+                offCookie.triggerLeap()
             return
         }
         // Discovery kept running while warm — revive visuals only
@@ -112,7 +126,8 @@ Rectangle {
         function onBtEnabledChanged() {
             if (!MatusBluetoothService.btEnabled) {
                 MatusBluetoothService.stopDiscovery()
-                offCookie.triggerLeap()
+                if (root.effTone === null)
+                    offCookie.triggerLeap()
             } else {
                 discoveryDelay.restart()
             }
@@ -141,11 +156,39 @@ Rectangle {
     // Main layout container
     ColumnLayout {
         anchors.fill: parent
-        anchors.topMargin: Theming.spacingMd
+        anchors.topMargin: root.headerComponent !== null ? 0 : Theming.spacingMd
         anchors.bottomMargin: Theming.spacingMd
-        anchors.leftMargin: Theming.spacingSm
-        anchors.rightMargin: Theming.spacingSm
+        anchors.leftMargin: root.headerComponent !== null ? 0 : Theming.spacingSm
+        anchors.rightMargin: root.headerComponent !== null ? 0 : Theming.spacingSm
         spacing: Theming.spacingSm
+
+        // Optional pinned page header (used when scrollableHeader is false)
+        Loader {
+            visible: root.headerComponent !== null && !root.scrollableHeader
+            active: root.headerComponent !== null && !root.scrollableHeader
+            Layout.fillWidth: true
+            Layout.leftMargin: Theming.spacingMd
+            Layout.rightMargin: Theming.spacingMd
+            sourceComponent: root.headerComponent
+        }
+
+        // Optional scan progress rail below header
+        Item {
+            visible: root.showScanRail
+            Layout.fillWidth: true
+            Layout.leftMargin: Theming.spacingMd
+            Layout.rightMargin: Theming.spacingMd
+            implicitHeight: Math.max(scanRail.barHeight, 1)
+
+            MatusLoadingIndicator {
+                id: scanRail
+
+                anchors.fill: parent
+                running: root.progressVisible || MatusBluetoothService.discovering
+                indicatorColor: root.effTone ? root.effTone.acc : Theming.primary
+                trackColor: root.effTone ? root.effTone.well : Theming.secondaryContainer
+            }
+        }
 
         // Scrollable device list
         MatusFadeFlickable {
@@ -154,18 +197,29 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             contentWidth: width
-            contentHeight: devicesColumn.implicitHeight
+            contentHeight: devicesColumn.implicitHeight + (root.scrollableHeader ? Math.round(12 * Theming.paddingMultiplier) : 0)
             interactive: contentHeight > height
             boundsBehavior: Flickable.StopAtBounds
-            fadeTop: false
+            fadeTop: root.scrollableHeader
 
             // Inset so hover-scaled rows stay inside the clip bounds
             Column {
                 id: devicesColumn
 
-                x: Theming.spacing
-                width: parent.width - 2 * Theming.spacing
+                x: root.headerComponent !== null ? Theming.spacingMd : Theming.spacing
+                y: root.scrollableHeader ? Math.round(4 * Theming.paddingMultiplier) : 0
+                width: parent.width - 2 * x
                 spacing: Theming.spacingMd
+
+                // Optional scrollable page header (Hub Settings)
+                Loader {
+                    id: scrollableHeaderLoader
+
+                    visible: root.headerComponent !== null && root.scrollableHeader
+                    active: root.headerComponent !== null && root.scrollableHeader
+                    width: parent.width
+                    sourceComponent: root.headerComponent
+                }
 
                 // Saved devices section — connected device listed first
                 Column {
@@ -174,6 +228,7 @@ Rectangle {
                     spacing: 2 * Theming.spacingXs
 
                     DeviceListSectionHeader {
+                        tone: root.effTone
                         label: "Saved devices"
                     }
 
@@ -183,6 +238,7 @@ Rectangle {
                         model: root._savedDevices
 
                         delegate: BluetoothDeviceRow {
+                            tone: root.effTone
                             deviceName: modelData.name || modelData.deviceName || modelData.address || "Unknown Device"
                             deviceIcon: MatusBluetoothService.getDeviceIcon(modelData)
                             first: index === 0
@@ -210,11 +266,12 @@ Rectangle {
 
                 // Available devices section (nearby, discovery only)
                 Column {
-                    visible: MatusBluetoothService.discovering
+                    visible: MatusBluetoothService.btEnabled && MatusBluetoothService.discovering
                     width: parent.width
                     spacing: 2 * Theming.spacingXs
 
                     DeviceListSectionHeader {
+                        tone: root.effTone
                         label: "Available devices"
                         interactive: true
                         onClicked: {
@@ -223,12 +280,26 @@ Rectangle {
                         }
                     }
 
+                    MatusText {
+                        visible: availableRepeater.count === 0
+                        width: parent.width
+                        topPadding: Theming.spacingSm
+                        bottomPadding: Theming.spacingSm
+                        leftPadding: Theming.spacingSm
+                        text: "Nothing new found yet. Put the other device in pairing mode."
+                        color: root.effTone ? root.effTone.onVariant : Theming.surfaceVariantOn
+                        size: Theming.fontSizeSmaller
+                        opacity: Theming.opacityHint
+                        wrapMode: Text.WordWrap
+                    }
+
                     Repeater {
                         id: availableRepeater
 
                         model: MatusBluetoothService.availableDevicesModel
 
                         delegate: BluetoothDeviceRow {
+                            tone: root.effTone
                             deviceName: modelData.name || modelData.deviceName || modelData.address || "Unknown Device"
                             deviceIcon: MatusBluetoothService.getDeviceIcon(modelData)
                             first: index === 0
@@ -254,7 +325,7 @@ Rectangle {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: "No devices found"
-                    color: Theming.surfaceVariantOn
+                    color: root.effTone ? root.effTone.onVariant : Theming.surfaceVariantOn
                     size: Theming.fontSizeSmaller
                     opacity: Theming.opacityHint
                 }
@@ -269,6 +340,7 @@ Rectangle {
                         id: rescanButton
 
                         anchors.centerIn: parent
+                        tone: root.effTone
                         size: MatusButton.Size.S
                         iconName: "refresh"
                         text: "Rescan"
@@ -280,11 +352,19 @@ Rectangle {
                     }
                 }
 
-                // BT-off placeholder with cookie animation
-                Item {
-                    visible: !MatusBluetoothService.btEnabled
+                // Optional footer controls (e.g. Discoverable / Pairable in Hub)
+                Loader {
+                    visible: root.footerComponent !== null
+                    active: root.footerComponent !== null
                     width: parent.width
-                    height: visible ? devicesFlickable.height : 0
+                    sourceComponent: root.footerComponent
+                }
+
+                // BT-off placeholder with cookie animation (Sidebar only; Hub hero card shows off state)
+                Item {
+                    visible: root.effTone === null && !MatusBluetoothService.btEnabled
+                    width: parent.width
+                    height: visible ? Math.max(Math.round(240 * Theming.paddingMultiplier), devicesFlickable.height - (scrollableHeaderLoader.visible ? scrollableHeaderLoader.height + devicesColumn.spacing : 0)) : 0
 
                     MaterialStateCookie {
                         id: offCookie
@@ -312,7 +392,7 @@ Rectangle {
     MatusConfirmPopup {
         id: confirmPopup
 
-        bar: root.bar
+        bar: root._popupBar
         confirmColor: Theming.error
         confirmTextColor: Theming.errorOn
         onConfirmed: {
@@ -326,6 +406,7 @@ Rectangle {
 
     // Connection status bar
     ConnectionStateBar {
+        tone: root.effTone
         isError: root.errorStatuses.includes(MatusBluetoothService.connectionStatus)
         statusText: MatusBluetoothService.btEnabled ? root.statusMessages[MatusBluetoothService.connectionStatus] ?? "" : ""
     }

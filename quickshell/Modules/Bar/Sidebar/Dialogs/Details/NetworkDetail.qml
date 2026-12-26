@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.Core
 import qs.Services
 import qs.Components.Animations
@@ -15,6 +16,12 @@ Rectangle {
     id: root
 
     property var bar: null
+    property var tone: null
+    property Component headerComponent: null
+    property bool scrollableHeader: false
+    property bool hideEmptyAvailable: false
+    property bool showScanRail: false
+    property bool showWifiWhileEthernet: false
     property string pendingPasswordSsid: ""
     property string pendingPasswordBssid: ""
     property string pendingEnterpriseSsid: ""
@@ -24,7 +31,14 @@ Rectangle {
     property int _savedNetworkCount: 0
     property int _availableNetworkCount: 0
 
-    readonly property bool showEthernet: MatusNetworkService.ethernetConnected
+    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? null
+    readonly property var _popupBar: root.bar ?? (QsWindow.window?.screen ? ({
+                "screen": QsWindow.window.screen
+            }) : (Quickshell.screens.length > 0 ? ({
+                    "screen": Quickshell.screens[0]
+                }) : null))
+    readonly property bool showEthernet: MatusNetworkService.ethernetConnected && !root.showWifiWhileEthernet
+    readonly property bool _showWifiList: (!root.showEthernet) && MatusNetworkService.wifiEnabled
 
     readonly property var statusMessages: ({
             "invalid_password": "Wrong password",
@@ -49,7 +63,8 @@ Rectangle {
         if (root.showEthernet)
             return
         if (!MatusNetworkService.wifiEnabled) {
-            offCookie.triggerLeap()
+            if (root.effTone === null)
+                offCookie.triggerLeap()
             return
         }
         root.scanStarted = true
@@ -134,26 +149,66 @@ Rectangle {
     // Main layout container
     ColumnLayout {
         anchors.fill: parent
-        anchors.topMargin: Theming.spacingMd
+        anchors.topMargin: root.headerComponent !== null ? 0 : Theming.spacingMd
         anchors.bottomMargin: Theming.spacingMd
-        anchors.leftMargin: Theming.spacingSm
-        anchors.rightMargin: Theming.spacingSm
+        anchors.leftMargin: root.headerComponent !== null ? 0 : Theming.spacingSm
+        anchors.rightMargin: root.headerComponent !== null ? 0 : Theming.spacingSm
         spacing: Theming.spacingSm
+
+        // Optional pinned page header (Sidebar / Wi-Fi off fallback)
+        Loader {
+            id: headerLoader
+
+            visible: root.headerComponent !== null && !(root.scrollableHeader && root._showWifiList)
+            active: root.headerComponent !== null && !(root.scrollableHeader && root._showWifiList)
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignTop
+            Layout.leftMargin: Theming.spacingMd + Theming.spacingSm
+            Layout.rightMargin: Theming.spacingMd + Theming.spacingSm
+            Layout.topMargin: Math.round(4 * Theming.paddingMultiplier)
+            sourceComponent: root.headerComponent
+        }
+
+        // Keeps the pinned header top-aligned in Hub when Wi-Fi list and off-cookie are hidden
+        Item {
+            visible: headerLoader.visible && !root._showWifiList && !(root.effTone === null && !root.showEthernet && !MatusNetworkService.wifiEnabled) && !root.showEthernet
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+        }
+
+        // Optional scan progress rail below header
+        Item {
+            visible: root.showScanRail
+            Layout.fillWidth: true
+            Layout.leftMargin: Theming.spacingMd + Theming.spacingSm
+            Layout.rightMargin: Theming.spacingMd + Theming.spacingSm
+            implicitHeight: Math.max(scanRail.barHeight, 1)
+
+            MatusLoadingIndicator {
+                id: scanRail
+
+                anchors.fill: parent
+                running: root.progressVisible || MatusNetworkService.isScanning
+                indicatorColor: root.effTone ? root.effTone.acc : Theming.primary
+                trackColor: root.effTone ? root.effTone.well : Theming.secondaryContainer
+            }
+        }
 
         // Virtualized Wi-Fi list
         ListView {
             id: networkList
 
-            visible: !root.showEthernet && MatusNetworkService.wifiEnabled
+            visible: root._showWifiList
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: Theming.spacing
-            Layout.rightMargin: Theming.spacing
+            Layout.leftMargin: root.headerComponent !== null ? Theming.spacingMd : Theming.spacing
+            Layout.rightMargin: root.headerComponent !== null ? Theming.spacingMd : Theming.spacing
             model: MatusNetworkService.wifiNetworks
             boundsBehavior: Flickable.StopAtBounds
             interactive: contentHeight > height
             spacing: 2 * Theming.spacingXs
             clip: true
+            header: (root.headerComponent !== null && root.scrollableHeader) ? scrollableHeaderComp : null
             section.property: "savedSection"
             section.criteria: ViewSection.FullString
 
@@ -173,6 +228,7 @@ Rectangle {
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.topMargin: sectionHeader._topGap
+                    tone: root.effTone
                     label: sectionHeader.section === "true" ? "Saved networks" : "Available networks"
                     interactive: sectionHeader.section === "false" && !MatusNetworkService.isScanning
                     onClicked: {
@@ -187,7 +243,7 @@ Rectangle {
 
             layer.effect: MatusFadeEffect {
                 view: networkList
-                fadeTop: false
+                fadeTop: root.scrollableHeader
             }
 
             delegate: Item {
@@ -212,6 +268,7 @@ Rectangle {
                     anchors.right: parent.right
                     anchors.leftMargin: Theming.spacingSm
                     anchors.rightMargin: Theming.spacingSm
+                    tone: root.effTone
                     index: networkDelegate.index
                     ssid: networkDelegate.ssid
                     signal: networkDelegate.signal
@@ -237,7 +294,28 @@ Rectangle {
                 }
             }
 
-            footer: root._availableNetworkCount === 0 ? emptyAvailableNetworks : null
+            footer: (root._availableNetworkCount === 0 && (!root.hideEmptyAvailable || MatusNetworkService.isScanning)) ? emptyAvailableNetworks : null
+
+            Component {
+                id: scrollableHeaderComp
+
+                Item {
+                    width: networkList.width
+                    implicitHeight: scHeaderLoader.implicitHeight + Math.round(14 * Theming.paddingMultiplier)
+
+                    Loader {
+                        id: scHeaderLoader
+
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.topMargin: Math.round(4 * Theming.paddingMultiplier)
+                        anchors.leftMargin: Theming.spacingSm
+                        anchors.rightMargin: Theming.spacingSm
+                        sourceComponent: root.headerComponent
+                    }
+                }
+            }
 
             Component {
                 id: emptyAvailableNetworks
@@ -252,6 +330,7 @@ Rectangle {
                     }
 
                     DeviceListSectionHeader {
+                        tone: root.effTone
                         label: "Available networks"
                         interactive: !MatusNetworkService.isScanning
                         onClicked: {
@@ -268,7 +347,7 @@ Rectangle {
                         bottomPadding: Theming.spacing
                         leftPadding: Theming.spacing
                         text: "No networks found"
-                        color: Theming.surfaceVariantOn
+                        color: root.effTone ? root.effTone.onVariant : Theming.surfaceVariantOn
                         size: Theming.fontSizeSmaller
                         opacity: Theming.opacityHint
                     }
@@ -282,6 +361,7 @@ Rectangle {
                             id: rescanButton
 
                             anchors.centerIn: parent
+                            tone: root.effTone
                             isModified: true
                             iconName: "refresh"
                             onClicked: {
@@ -299,9 +379,9 @@ Rectangle {
             }
         }
 
-        // Wi-Fi off placeholder with cookie animation
+        // Wi-Fi off placeholder with cookie animation (Sidebar only; Hub hero card shows off state)
         Item {
-            visible: !root.showEthernet && !MatusNetworkService.wifiEnabled
+            visible: root.effTone === null && !root.showEthernet && !MatusNetworkService.wifiEnabled
             Layout.fillWidth: true
             Layout.fillHeight: true
 
@@ -338,7 +418,7 @@ Rectangle {
                 MatusIcon {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "settings_ethernet"
-                    color: MatusNetworkService.ethernetConnected ? Theming.primary : Theming.surfaceVariantOn
+                    color: MatusNetworkService.ethernetConnected ? (root.effTone ? root.effTone.acc : Theming.primary) : Theming.surfaceVariantOn
                     font.pixelSize: Theming.iconSizeXXl
                     opacity: MatusNetworkService.ethernetConnected ? 1 : Theming.opacityHint
                 }
@@ -385,10 +465,10 @@ Rectangle {
     MatusConfirmPopup {
         id: wifiPasswordPopup
 
-        bar: root.bar
+        bar: root._popupBar
         mode: MatusConfirmPopup.Mode.Password
-        confirmColor: Theming.primary
-        confirmTextColor: Theming.primaryOn
+        confirmColor: root.effTone ? root.effTone.acc : Theming.primary
+        confirmTextColor: root.effTone ? root.effTone.accOn : Theming.primaryOn
         title: "Wi-Fi Password"
         subtitle: root.pendingPasswordSsid
         inputLabel: "Password"
@@ -406,10 +486,10 @@ Rectangle {
     MatusConfirmPopup {
         id: wifiEnterprisePopup
 
-        bar: root.bar
+        bar: root._popupBar
         mode: MatusConfirmPopup.Mode.Credentials
-        confirmColor: Theming.primary
-        confirmTextColor: Theming.primaryOn
+        confirmColor: root.effTone ? root.effTone.acc : Theming.primary
+        confirmTextColor: root.effTone ? root.effTone.accOn : Theming.primaryOn
         title: "Wi-Fi Login"
         subtitle: root.pendingEnterpriseSsid
         identityLabel: "Identity"
@@ -428,7 +508,7 @@ Rectangle {
     MatusConfirmPopup {
         id: confirmPopup
 
-        bar: root.bar
+        bar: root._popupBar
         confirmColor: Theming.error
         confirmTextColor: Theming.errorOn
         onConfirmed: {
@@ -463,7 +543,8 @@ Rectangle {
             if (!MatusNetworkService.wifiEnabled) {
                 if (MatusNetworkService.isScanning)
                     MatusNetworkService.stopScan()
-                offCookie.triggerLeap()
+                if (root.effTone === null)
+                    offCookie.triggerLeap()
             } else if (!root.showEthernet) {
                 MatusNetworkService.scanWifi()
             }
@@ -491,6 +572,7 @@ Rectangle {
 
     // Connection status bar overlay
     ConnectionStateBar {
+        tone: root.effTone
         isError: root.errorStatuses.includes(MatusNetworkService.connectionStatus)
         statusText: root.statusMessages[MatusNetworkService.connectionStatus] ?? ""
     }

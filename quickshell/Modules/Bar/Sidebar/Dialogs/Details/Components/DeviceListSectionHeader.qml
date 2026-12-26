@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.Core
 import qs.Components.Visual
 
@@ -11,6 +12,9 @@ Item {
 
     property string label: ""
     property bool interactive: false
+    property var tone: null
+
+    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? null
 
     signal clicked
 
@@ -25,7 +29,7 @@ Item {
         anchors.left: parent.left
         anchors.leftMargin: Theming.spacingSm
         text: root.label
-        color: Theming.primary
+        color: root.effTone ? root.effTone.acc : Theming.primary
         size: Math.round(12 * Theming.fontMultiplier)
         weight: MatusText.Weight.DemiBold
         opacity: Theming.opacityNearFull
@@ -40,7 +44,7 @@ Item {
         anchors.top: parent.top
         anchors.topMargin: Theming.spacingSm
         text: "refresh"
-        color: Theming.primary
+        color: root.effTone ? root.effTone.acc : Theming.primary
         font.pixelSize: Theming.iconSizeSm
     }
 
