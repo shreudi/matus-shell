@@ -150,12 +150,46 @@ MatusConnectedRect {
                 Layout.alignment: Qt.AlignVCenter
             }
 
+            // Hub mode: check badge sized to match trailing action buttons
+            Item {
+                visible: root.active && !root.busy && root._hubStyled
+                Layout.preferredWidth: Math.round(36 * Theming.paddingMultiplier)
+                Layout.preferredHeight: Math.round(36 * Theming.paddingMultiplier)
+                Layout.alignment: Qt.AlignVCenter
+
+                MaterialShape {
+                    anchors.fill: parent
+                    shape: MaterialShape.Shape.Clover4Leaf
+                    color: root.accentColor
+
+                    Behavior on color {
+                        MatusColorAnim {
+                            type: MatusAnim.FastEffects
+                        }
+                    }
+                }
+
+                MatusIcon {
+                    anchors.centerIn: parent
+                    text: "check"
+                    color: root.accentOnColor
+                    font.pixelSize: Math.round(18 * Theming.fontMultiplier)
+                    font.bold: true
+
+                    Behavior on color {
+                        MatusColorAnim {
+                            type: MatusAnim.FastEffects
+                        }
+                    }
+                }
+            }
+
+            // Sidebar mode: compact check icon
             MatusIcon {
-                visible: root.active && !root.busy
+                visible: root.active && !root.busy && !root._hubStyled
                 text: "check_circle"
-                fill: root._hubStyled ? 1.0 : 0.0
-                color: root._hubStyled ? root.accentColor : root.activeFgColor
-                font.pixelSize: root._hubStyled ? Math.round(20 * Theming.fontMultiplier) : Theming.iconSizeSm
+                color: root.activeFgColor
+                font.pixelSize: Theming.iconSizeSm
                 Layout.alignment: Qt.AlignVCenter
             }
         }
