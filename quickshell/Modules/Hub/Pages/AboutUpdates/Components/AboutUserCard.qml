@@ -19,7 +19,6 @@ Rectangle {
     readonly property int _avatarSize: Math.round(58 * Theming.paddingMultiplier)
     readonly property int _ringPad: Math.max(2, Math.round(2 * Theming.paddingMultiplier))
 
-    implicitWidth: parent ? parent.width : 0
     implicitHeight: userRow.implicitHeight + Math.round(28 * Theming.paddingMultiplier)
     radius: Math.round(20 * Theming.radiusMultiplier)
     color: root.effTone.row

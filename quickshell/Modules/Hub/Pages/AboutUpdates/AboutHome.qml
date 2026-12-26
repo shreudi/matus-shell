@@ -187,7 +187,7 @@ HubPageBase {
         tone: root.tone
         iconName: "widgets"
         label: "Quickshell"
-        value: MatusAboutService.dependencyVersion("qs") || MatusAboutService.dependencyVersion("quickshell")
+        value: MatusAboutService.dependencyVersion("qs")
         mono: true
     }
 

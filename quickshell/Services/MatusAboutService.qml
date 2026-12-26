@@ -140,18 +140,30 @@ Item {
         return Qt.formatDateTime(parsed, "MMM d, HH:mm")
     }
 
+    function _isSameLocalTarget(prev: var, next: var, isFoundCheck: bool): bool {
+        if (!prev || !next)
+            return false
+        if (isFoundCheck && Boolean(prev.found) !== Boolean(next.found))
+            return false
+        if (prev.localCommit !== next.localCommit || prev.dirty !== next.dirty)
+            return false
+        if (prev.packageVersion !== next.packageVersion || prev.packageName !== next.packageName || prev.installMethod !== next.installMethod)
+            return false
+        return true
+    }
+
+    function _hasRemoteResult(info: var): bool {
+        return Boolean(info && (info.remoteCommit || (info.status && info.status !== "unknown")))
+    }
+
     function _preserveRemoteInfo(prev: var, next: var, isFoundCheck: bool): var {
         if (!next)
             return prev || ({})
         if (!prev)
             return next
-        if (isFoundCheck && Boolean(prev.found) !== Boolean(next.found))
+        if (!root._isSameLocalTarget(prev, next, isFoundCheck))
             return next
-        if (prev.localCommit !== next.localCommit || prev.dirty !== next.dirty)
-            return next
-        if (prev.packageVersion !== undefined && prev.packageVersion !== next.packageVersion)
-            return next
-        if (!prev.remoteCommit && (prev.status === "" || prev.status === "unknown"))
+        if (!root._hasRemoteResult(prev))
             return next
         return Object.assign({}, next, {
             remoteCommit: prev.remoteCommit || "",
@@ -174,10 +186,20 @@ Item {
             } else {
                 const prevSw = root.software || ({})
                 const nextSw = data.software
+                const nextShell = root._preserveRemoteInfo(prevSw.shell, nextSw.shell, false)
+                const nextDots = root._preserveRemoteInfo(prevSw.dots, nextSw.dots, true)
+                const shellInvalidated = Boolean(prevSw.shell && nextSw.shell) && !root._isSameLocalTarget(prevSw.shell, nextSw.shell, false)
+                const dotsPresent = Boolean(nextDots && nextDots.found)
+                const dotsInvalidated = Boolean(prevSw.dots && nextSw.dots) && !root._isSameLocalTarget(prevSw.dots, nextSw.dots, true)
                 root.software = Object.assign({}, nextSw, {
-                    shell: root._preserveRemoteInfo(prevSw.shell, nextSw.shell, false),
-                    dots: root._preserveRemoteInfo(prevSw.dots, nextSw.dots, true)
+                    shell: nextShell,
+                    dots: nextDots
                 })
+                // Reset remote check metadata when local updates invalidated every checked component.
+                if ((shellInvalidated || dotsInvalidated) && !root._hasRemoteResult(nextShell) && (!dotsPresent || !root._hasRemoteResult(nextDots))) {
+                    root.checkedRemote = false
+                    root.checkedAt = ""
+                }
             }
         }
         if (isRemote) {
@@ -195,6 +217,10 @@ Item {
             root._applyPayload(data)
         })
         MatusDaemonService.subscribeConnected(function () {
+            if (root.checkingRemote) {
+                root.checkingRemote = false
+                remoteTimeoutTimer.stop()
+            }
             root.refreshLocal()
         })
     }

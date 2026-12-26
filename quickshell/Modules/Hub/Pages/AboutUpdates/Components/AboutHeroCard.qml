@@ -105,7 +105,6 @@ Rectangle {
         logoMark.playReveal()
     }
 
-    implicitWidth: parent ? parent.width : 0
     implicitHeight: heroColumn.implicitHeight + Math.round(56 * Theming.paddingMultiplier)
     radius: Math.round(28 * Theming.radiusMultiplier)
     color: root.effTone.row
@@ -336,9 +335,9 @@ Rectangle {
 
             Rectangle {
                 Layout.alignment: Qt.AlignHCenter
-                height: Math.round(30 * Theming.paddingMultiplier)
+                implicitHeight: Math.round(30 * Theming.paddingMultiplier)
                 implicitWidth: versionRow.implicitWidth + Math.round(24 * Theming.paddingMultiplier)
-                radius: height / 2
+                radius: implicitHeight / 2
                 color: root.effTone.well
 
                 RowLayout {
