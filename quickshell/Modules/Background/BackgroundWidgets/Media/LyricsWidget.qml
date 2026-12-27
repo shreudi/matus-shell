@@ -75,7 +75,7 @@ Item {
     }
 
     readonly property real _outerBorderWidth: MatusWidgetRegistry.resolveBorderWidth(MatusConfig.backgroundWidgets.showBorders, MatusConfig.backgroundWidgets.borderWidth)
-    readonly property color _cardBorderColor: MatusWidgetRegistry.resolveBorderColor(MatusConfig.backgroundWidgets.borderColorRole, root.backgroundType)
+    readonly property color _cardBorderColor: MatusWidgetRegistry.resolveBorderColor(MatusConfig.backgroundWidgets.borderColorRole, MatusConfig.backgroundWidgets.borderOpacity)
 
     readonly property real _cornerRadius: 26
 

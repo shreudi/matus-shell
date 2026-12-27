@@ -27,6 +27,10 @@ Singleton {
     // Explicit M3 border color role options for global background widget borders
     readonly property var widgetBorderColorRoles: [
         {
+            "role": "outlineVariant",
+            "label": "Outline variant"
+        },
+        {
             "role": "outline",
             "label": "Outline"
         },
@@ -45,6 +49,14 @@ Singleton {
         {
             "role": "surfaceOn",
             "label": "On surface"
+        },
+        {
+            "role": "primaryContainer",
+            "label": "Primary cont."
+        },
+        {
+            "role": "surfaceContainerHighest",
+            "label": "Surface high"
         }
     ]
 
@@ -727,19 +739,13 @@ Singleton {
     }
 
     function resolveBorderWidth(showBorders: bool, width: real): real {
-        return showBorders ? Math.max(1, Math.min(4, Math.round(width))) : 0
+        return showBorders ? Math.max(1, Math.min(6, Math.round(width))) : 0
     }
 
-    function resolveBorderColor(role: string, style: string): color {
-        var r = role || "adaptive"
-        if (root.isExplicitBorderColorRole(r))
-            return Theming.withAlpha(Theming.roleColor(r), r === "outline" ? 0.45 : 0.55)
-        var s = root.normalizeWidgetStyle(style)
-        if (s === "material" || s === "default")
-            return Theming.withAlpha(Theming.outline, 0.45)
-        if (s === "blur")
-            return Theming.withAlpha(Theming.primary, 0.32)
-        return Theming.withAlpha(Theming.surfaceOn, 0.14)
+    function resolveBorderColor(role: string, opacity: real): color {
+        var r = root.isExplicitBorderColorRole(role) ? role : "primary"
+        var alpha = Math.max(0.0, Math.min(1.0, opacity))
+        return Theming.withAlpha(Theming.resolveShellBorderColor(r), alpha)
     }
 
     function widgetStyleIndex(style) {

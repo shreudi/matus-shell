@@ -45,12 +45,12 @@ Item {
     readonly property color onSurface: root.isMaterial ? root.bgColorOn : Theming.surfaceOn
     readonly property real dimOpacity: 0.65
 
-    // Global border override with preset-matched or explicit M3 border colors
-    readonly property string _borderColorRole: MatusConfig.backgroundWidgets.borderColorRole || "adaptive"
+    // Global border override with explicit M3 border colour, thickness, and opacity
+    readonly property string _borderColorRole: MatusConfig.backgroundWidgets.borderColorRole || "primary"
     readonly property bool showBorders: MatusConfig.backgroundWidgets.showBorders
     readonly property real outerBorderWidth: MatusWidgetRegistry.resolveBorderWidth(root.showBorders, MatusConfig.backgroundWidgets.borderWidth)
     readonly property real cardBorderWidth: root.showBorders ? 1 : 0
-    readonly property color cardBorderColor: MatusWidgetRegistry.resolveBorderColor(root._borderColorRole, root.normalizedStyle)
+    readonly property color cardBorderColor: MatusWidgetRegistry.resolveBorderColor(root._borderColorRole, MatusConfig.backgroundWidgets.borderOpacity)
 
     // Global soft drop shadow tokens
     readonly property bool showShadows: MatusConfig.backgroundWidgets.showShadows

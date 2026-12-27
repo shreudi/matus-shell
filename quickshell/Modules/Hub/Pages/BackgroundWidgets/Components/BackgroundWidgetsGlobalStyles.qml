@@ -8,6 +8,7 @@ import qs.Components.Animations
 import qs.Components.Buttons
 import qs.Components.Rows
 import qs.Components.Visual
+import qs.Modules.Hub.Components
 
 // Shared global style preset and border customization controls for background widgets
 ColumnLayout {
@@ -23,7 +24,7 @@ ColumnLayout {
     ])
     readonly property var _borderColorRoles: MatusWidgetRegistry.widgetBorderColorRoles
     readonly property bool _bordersEnabled: MatusConfig.backgroundWidgets.showBorders
-    readonly property string _activeBorderColorRole: MatusConfig.backgroundWidgets.borderColorRole || "adaptive"
+    readonly property string _activeBorderColorRole: MatusWidgetRegistry.isExplicitBorderColorRole(MatusConfig.backgroundWidgets.borderColorRole) ? MatusConfig.backgroundWidgets.borderColorRole : "primary"
 
     // Holds the selector on the target preset while batch config writes land,
     // so the highlight does not flap through "Custom" after intermediate writes.
@@ -81,7 +82,7 @@ ColumnLayout {
     }
 
     function _applyBorderColorRole(role: string) {
-        var prevRole = MatusConfig.backgroundWidgets.borderColorRole || "adaptive"
+        var prevRole = root._activeBorderColorRole
         if (prevRole === role)
             return
         if (MatusEditMode.active) {
@@ -94,14 +95,19 @@ ColumnLayout {
         MatusLogger.log("Set", "Global widget border color role: " + role)
     }
 
-    function _checkColorForRole(role: string): color {
-        if (role === "primary")
-            return Theming.primaryOn
-        if (role === "secondary")
-            return Theming.secondaryOn
-        if (role === "tertiary")
-            return Theming.tertiaryOn
-        return Theming.surface
+    function _applyBorderOpacity(opacity: real) {
+        var nextOpacity = Math.round(opacity * 100) / 100
+        var prevOpacity = MatusConfig.backgroundWidgets.borderOpacity
+        if (Math.abs(prevOpacity - nextOpacity) < 0.001)
+            return
+        if (MatusEditMode.active) {
+            MatusEditMode.historyPush({
+                undo: () => MatusConfig.commitPathValue("backgroundWidgets.borderOpacity", prevOpacity),
+                redo: () => MatusConfig.commitPathValue("backgroundWidgets.borderOpacity", nextOpacity)
+            })
+        }
+        MatusConfig.commitPathValue("backgroundWidgets.borderOpacity", nextOpacity)
+        MatusLogger.log("Set", "Global widget border opacity: " + nextOpacity)
     }
 
     spacing: Math.round(2 * Theming.spacingMultiplier)
@@ -161,101 +167,91 @@ ColumnLayout {
         title: "Border thickness"
         subtitle: "Outer widget frame width (inner cards stay 1 px)"
         minValue: 1
-        maxValue: 4
+        maxValue: 6
         stepSize: 1
         unit: " px"
         defaultValue: 1
-        value: Math.max(1, Math.min(4, Math.round(MatusConfig.backgroundWidgets.borderWidth)))
+        value: Math.max(1, Math.min(6, Math.round(MatusConfig.backgroundWidgets.borderWidth)))
     }
 
-    // Border color role picker: adaptive Auto pill + M3 swatch circles
-    MatusConnectedRow {
+    // Border opacity
+    MatusSliderRow {
         Layout.fillWidth: true
         visible: root._bordersEnabled
         last: true
         tone: root.tone
-        interactive: false
-        active: true
-        iconName: "palette"
-        title: "Border color"
-        subtitle: "Auto matches each style preset, or pick an explicit theme role"
+        iconName: "opacity"
+        title: "Border opacity"
+        subtitle: "Transparency of the widget border outline"
+        minValue: 5
+        maxValue: 100
+        unit: "%"
+        defaultValue: 32
+        value: Math.round(MatusConfig.backgroundWidgets.borderOpacity * 100)
+        onSliderValueChanged: function (newValue) {
+            root._applyBorderOpacity(Math.round(newValue) / 100)
+        }
+        onResetClicked: root._applyBorderOpacity(0.32)
+    }
 
-        rightChildren: [
-            Row {
-                spacing: Math.round(6 * Theming.spacingMultiplier)
+    // Border colour swatch grid matching shell surface borders
+    HubIllustratorCard {
+        Layout.fillWidth: true
+        Layout.topMargin: Math.round(6 * Theming.spacingMultiplier)
+        visible: root._bordersEnabled
+        tone: root.tone
+        icon: "palette"
+        title: "Border colour"
+        subtitle: root._borderColorRoles.find(role => role.role === root._activeBorderColorRole)?.label ?? "Primary"
 
-                MatusChip {
-                    anchors.verticalCenter: parent.verticalCenter
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 4
+            columnSpacing: Math.round(10 * Theming.spacingMultiplier)
+            rowSpacing: Math.round(10 * Theming.spacingMultiplier)
+
+            Repeater {
+                model: root._borderColorRoles
+
+                delegate: GridTile {
+                    id: borderSwatchTile
+
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.round(84 * Theming.paddingMultiplier)
                     tone: root.tone
-                    size: MatusChip.Size.S
-                    text: "Auto"
-                    active: root._activeBorderColorRole === "adaptive"
-                    onClicked: root._applyBorderColorRole("adaptive")
-                }
+                    active: root._activeBorderColorRole === modelData.role
+                    onClicked: {
+                        MatusSoundService.playUi("ui-click")
+                        root._applyBorderColorRole(modelData.role)
+                    }
 
-                Repeater {
-                    model: root._borderColorRoles
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: Math.round(4 * Theming.spacingMultiplier)
 
-                    delegate: Item {
-                        id: swatchItem
-
-                        required property var modelData
-
-                        readonly property bool _selected: root._activeBorderColorRole === swatchItem.modelData.role
-                        readonly property color _swatchColor: Theming.roleColor(swatchItem.modelData.role)
-                        readonly property color _checkColor: root._checkColorForRole(swatchItem.modelData.role)
-
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Math.round(28 * Theming.paddingMultiplier)
-                        height: width
-                        scale: swatchMa.containsPress ? 0.92 : (swatchMa.containsMouse ? 1.08 : 1.0)
-
-                        Behavior on scale {
-                            MatusAnim {
-                                type: MatusAnim.FastSpatial
-                            }
+                        MatusColorSwatch {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            colors: [Theming.resolveShellBorderColor(borderSwatchTile.modelData.role)]
                         }
 
-                        // Outer selection halo
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: width / 2
-                            color: "transparent"
-                            border.width: swatchItem._selected ? Math.max(2, Math.round(2 * Theming.paddingMultiplier)) : 0
-                            border.color: Theming.withAlpha(Theming.surfaceOn, 0.72)
-                        }
+                        MatusText {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: borderSwatchTile.modelData.label
+                            size: Theming.fontSizeSmallest
+                            weight: MatusText.Weight.Medium
+                            color: borderSwatchTile.active ? root.tone.accOn : root.tone.on
 
-                        // Theme color swatch circle
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: Math.round(22 * Theming.paddingMultiplier)
-                            height: width
-                            radius: width / 2
-                            color: swatchItem._swatchColor
-
-                            MatusIcon {
-                                anchors.centerIn: parent
-                                visible: swatchItem._selected
-                                text: "check"
-                                font.pixelSize: Math.round(14 * Theming.fontMultiplier)
-                                color: swatchItem._checkColor
-                            }
-                        }
-
-                        MouseArea {
-                            id: swatchMa
-
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                MatusSoundService.playUi("ui-click")
-                                root._applyBorderColorRole(swatchItem.modelData.role)
+                            Behavior on color {
+                                MatusColorAnim {
+                                    type: MatusAnim.FastEffects
+                                }
                             }
                         }
                     }
                 }
             }
-        ]
+        }
     }
 }

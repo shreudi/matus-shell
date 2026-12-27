@@ -57,20 +57,35 @@ Singleton {
             iconName: "line_weight",
             configKey: "backgroundWidgets.borderWidth",
             from: 1,
-            to: 4,
+            to: 6,
             unit: " px",
             defaultValue: 1
         },
         {
             route: "widgets",
             section: "GLOBAL STYLES",
-            title: "Border color",
-            subtitle: "Auto matches each style preset, or pick an explicit theme role",
-            keywords: "widget border color role adaptive auto outline primary secondary tertiary surfaceOn",
+            title: "Border opacity",
+            subtitle: "Transparency of the widget border outline",
+            keywords: "widget border opacity alpha transparency outline",
+            controlType: "slider",
+            iconName: "opacity",
+            configKey: "backgroundWidgets.borderOpacity",
+            from: 0.05,
+            to: 1.0,
+            step: 0.01,
+            unit: "%",
+            defaultValue: 0.32
+        },
+        {
+            route: "widgets",
+            section: "GLOBAL STYLES",
+            title: "Border colour",
+            subtitle: "Theme palette role used for widget outlines",
+            keywords: "widget border color colour role outline primary secondary tertiary surfaceOn",
             controlType: "option",
             iconName: "palette",
             configKey: "backgroundWidgets.borderColorRole",
-            options: ["adaptive", "outline", "primary", "secondary", "tertiary", "surfaceOn"]
+            options: ["outlineVariant", "outline", "primary", "secondary", "tertiary", "surfaceOn", "primaryContainer", "surfaceContainerHighest"]
         },
         {
             route: "widgets/cookie-clock",

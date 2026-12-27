@@ -1018,7 +1018,8 @@ Item {
                 property bool alwaysShowGrid: true
                 property bool showBorders: false
                 property int borderWidth: 1
-                property string borderColorRole: "adaptive"
+                property string borderColorRole: "primary"
+                property real borderOpacity: 0.32
                 property bool showShadows: false
 
                 property JsonObject clock: JsonObject {
