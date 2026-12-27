@@ -43,6 +43,7 @@ Item {
     readonly property bool dockAtStart: root.dockPosition === "top" || root.dockPosition === "left"
     readonly property int frameInset: (MatusConfig.bar.mode === "connected" ? MatusConfig.bar.connectedFrameThickness : 0) + (MatusConfig.dock.mode === "float" ? MatusConfig.dock.floatEdgeMargin : 0)
     readonly property bool launcherActive: Boolean(_activeLauncherLoader.item && _activeLauncherLoader.item.isOpen)
+    readonly property bool morphLauncherActive: _morphLauncherActive
     readonly property real roundedCornerRadius: MatusConfig.dock.roundCornerRadius
     readonly property bool reveal: {
         if (MatusLockService.locked || MatusLockService.lockPending)
