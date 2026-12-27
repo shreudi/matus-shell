@@ -3,23 +3,18 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
-import Quickshell
-import Quickshell.Widgets
 import qs.Core
 import qs.Services
 import qs.Components.Animations
 import qs.Components.Buttons
 import qs.Components.Shapes
 import qs.Components.Visual
-import qs.Modules.Hub
+import qs.Modules.Hub.Components
 
 // Expressive hero status and orbiting-device card for the Connected devices subpage
-Rectangle {
+HubHeroCard {
     id: root
 
-    property var tone: null
-
-    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("devices")
     readonly property bool _btOn: MatusBluetoothService.btEnabled
     readonly property bool _discovering: MatusBluetoothService.discovering
     readonly property bool _scanActive: root.visible && root._discovering
@@ -62,89 +57,19 @@ Rectangle {
         return "Connected devices"
     }
 
-    readonly property bool _cardInteractive: MatusBluetoothService.available
     property real _orbitPhase: 0.0
 
     signal toggleScanRequested
 
     implicitHeight: contentRow.implicitHeight + Math.round(44 * Theming.paddingMultiplier)
-    radius: Math.round(28 * Theming.radiusMultiplier)
-    color: root.effTone.row
-    scale: root._cardInteractive ? (cardMouse.pressed ? 0.99 : (cardMouse.containsMouse ? 1.005 : 1.0)) : 1.0
-    transformOrigin: Item.Center
-
-    Behavior on scale {
-        MatusAnim {
-            type: MatusAnim.FastSpatial
-        }
-    }
-
-    // Hover overlay
-    Rectangle {
-        anchors.fill: parent
-        radius: root.radius
-        visible: root._cardInteractive && cardMouse.containsMouse
-        color: Theming.withAlpha(root.effTone.on, Theming.opacityHover)
-    }
-
-    // Click ripple
-    MatusRipple {
-        id: cardRipple
-
-        anchors.fill: parent
-        cornerRadius: root.radius
-        clip: true
-        rippleColor: root.effTone.acc
-        enabled: root._cardInteractive
-    }
-
-    // Whole-card click toggles Bluetooth (sits behind interactive buttons & switch)
-    MouseArea {
-        id: cardMouse
-
-        anchors.fill: parent
-        hoverEnabled: root._cardInteractive
-        enabled: root._cardInteractive
-        cursorShape: root._cardInteractive ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onPressed: mouse => cardRipple.triggerRipple(mouse.x, mouse.y)
-        onClicked: {
-            MatusSoundService.playUi(root._btOn ? "ui-toggle-off" : "ui-toggle-on")
-            MatusBluetoothService.toggle()
-        }
-    }
-
-    // Clipped corner watermark + integrated bottom discovery rail
-    ClippingRectangle {
-        anchors.fill: parent
-        radius: root.radius
-        color: "transparent"
-
-        MaterialShape {
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.rightMargin: Math.round(-48 * Theming.paddingMultiplier)
-            anchors.bottomMargin: Math.round(-54 * Theming.paddingMultiplier)
-            implicitSize: Math.round(180 * Theming.paddingMultiplier)
-            shape: MaterialShape.Shape.Cookie12Sided
-            color: Theming.withAlpha(root.effTone.acc, root._btOn ? 0.055 : 0.025)
-            rotation: root._orbitPhase * 40
-
-            Behavior on color {
-                MatusColorAnim {
-                    type: MatusAnim.FastEffects
-                }
-            }
-        }
-
-        MatusLoadingIndicator {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            barHeight: Math.round(4 * Theming.paddingMultiplier)
-            running: root._discovering && root._btOn
-            indicatorColor: root.effTone.acc
-            trackColor: Theming.withAlpha(root.effTone.acc, 0.14)
-        }
+    interactive: MatusBluetoothService.available
+    watermarkShape: MaterialShape.Shape.Cookie12Sided
+    watermarkActive: root._btOn
+    watermarkRotation: root._orbitPhase * 40
+    loading: root._discovering && root._btOn
+    onClicked: {
+        MatusSoundService.playUi(root._btOn ? "ui-toggle-off" : "ui-toggle-on")
+        MatusBluetoothService.toggle()
     }
 
     // Gentle pulse/spin animation while discovering (strictly gated on visible)

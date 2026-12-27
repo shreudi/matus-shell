@@ -2,25 +2,21 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Networking
-import Quickshell.Widgets
 import qs.Core
 import qs.Services
 import qs.Components.Animations
 import qs.Components.Buttons
 import qs.Components.Shapes
 import qs.Components.Visual
-import qs.Modules.Hub
+import qs.Modules.Hub.Components
 
 // Expressive hero status and control card for the Network & Wi-Fi subpage
-Rectangle {
+HubHeroCard {
     id: root
 
-    property var tone: null
     property bool scanning: MatusNetworkService.isScanning
 
-    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("devices")
     readonly property bool _wifiOn: MatusNetworkService.wifiEnabled
     readonly property bool _wifiConn: MatusNetworkService.wifiConnected
     readonly property bool _ethConn: MatusNetworkService.ethernetConnected
@@ -87,7 +83,6 @@ Rectangle {
         return MaterialShape.Shape.Circle
     }
 
-    readonly property bool _cardInteractive: MatusNetworkService.wifiAvailable
     property real _pulsePhase: 0.0
 
     signal scanRequested
@@ -95,83 +90,14 @@ Rectangle {
     signal disconnectRequested
 
     implicitHeight: contentRow.implicitHeight + Math.round(44 * Theming.paddingMultiplier)
-    radius: Math.round(28 * Theming.radiusMultiplier)
-    color: root.effTone.row
-    scale: root._cardInteractive ? (cardMouse.pressed ? 0.99 : (cardMouse.containsMouse ? 1.005 : 1.0)) : 1.0
-    transformOrigin: Item.Center
-
-    Behavior on scale {
-        MatusAnim {
-            type: MatusAnim.FastSpatial
-        }
-    }
-
-    // Hover overlay
-    Rectangle {
-        anchors.fill: parent
-        radius: root.radius
-        visible: root._cardInteractive && cardMouse.containsMouse
-        color: Theming.withAlpha(root.effTone.on, Theming.opacityHover)
-    }
-
-    // Click ripple
-    MatusRipple {
-        id: cardRipple
-
-        anchors.fill: parent
-        cornerRadius: root.radius
-        clip: true
-        rippleColor: root.effTone.acc
-        enabled: root._cardInteractive
-    }
-
-    // Whole-card click toggles Wi-Fi (sits behind interactive buttons & switch)
-    MouseArea {
-        id: cardMouse
-
-        anchors.fill: parent
-        hoverEnabled: root._cardInteractive
-        enabled: root._cardInteractive
-        cursorShape: root._cardInteractive ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onPressed: mouse => cardRipple.triggerRipple(mouse.x, mouse.y)
-        onClicked: {
-            MatusSoundService.playUi(root._wifiOn ? "ui-toggle-off" : "ui-toggle-on")
-            MatusNetworkService.toggleWifi()
-        }
-    }
-
-    // Clipped corner watermark + integrated bottom scan progress rail
-    ClippingRectangle {
-        anchors.fill: parent
-        radius: root.radius
-        color: "transparent"
-
-        MaterialShape {
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.rightMargin: Math.round(-48 * Theming.paddingMultiplier)
-            anchors.bottomMargin: Math.round(-54 * Theming.paddingMultiplier)
-            implicitSize: Math.round(180 * Theming.paddingMultiplier)
-            shape: MaterialShape.Shape.SoftBurst
-            color: Theming.withAlpha(root.effTone.acc, root._wifiOn ? 0.055 : 0.025)
-            rotation: root._pulsePhase * 45
-
-            Behavior on color {
-                MatusColorAnim {
-                    type: MatusAnim.FastEffects
-                }
-            }
-        }
-
-        MatusLoadingIndicator {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            barHeight: Math.round(4 * Theming.paddingMultiplier)
-            running: root.scanning && root._wifiOn
-            indicatorColor: root.effTone.acc
-            trackColor: Theming.withAlpha(root.effTone.acc, 0.14)
-        }
+    interactive: MatusNetworkService.wifiAvailable
+    watermarkShape: MaterialShape.Shape.SoftBurst
+    watermarkActive: root._wifiOn
+    watermarkRotation: root._pulsePhase * 45
+    loading: root.scanning && root._wifiOn
+    onClicked: {
+        MatusSoundService.playUi(root._wifiOn ? "ui-toggle-off" : "ui-toggle-on")
+        MatusNetworkService.toggleWifi()
     }
 
     // Gentle radar rotation while scanning (strictly gated on visible)

@@ -2,18 +2,16 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Widgets
 import qs.Core
 import qs.Services
 import qs.Components.Animations
 import qs.Components.Shapes
 import qs.Components.Sliders
 import qs.Components.Visual
-import qs.Modules.Hub
+import qs.Modules.Hub.Components
 
 // Expressive hero volume card with sound-bar sculpture and live M3 slider
-Rectangle {
+HubHeroCard {
     id: root
 
     property string title: "Output"
@@ -23,11 +21,8 @@ Rectangle {
     property int volume: 0
     property bool muted: false
     property bool isHero: true
-    property int watermarkShape: MaterialShape.Shape.Clover8Leaf
     property var barWeights: [0.48, 0.85, 1.0, 0.72, 0.42]
-    property var tone: null
 
-    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("devices")
     readonly property bool _active: !root.muted && root.volume > 0
     readonly property real _normVol: root._active ? Math.max(0.0, Math.min(1.0, root.volume / 100.0)) : 0.0
 
@@ -35,75 +30,17 @@ Rectangle {
     signal volumeModified(int value)
 
     implicitHeight: contentRow.implicitHeight + Math.round((root.isHero ? 40 : 28) * Theming.paddingMultiplier)
-    radius: Math.round((root.isHero ? 28 : 22) * Theming.radiusMultiplier)
-    color: root.effTone.row
+    cornerRadius: root.isHero ? 28 : 22
+    watermarkVisible: root.isHero
+    watermarkShape: MaterialShape.Shape.Clover8Leaf
+    watermarkSize: 176
+    watermarkActive: root._active
+    watermarkRotation: root._normVol * 25
+    animateWatermarkRotation: true
     z: slider.pressed ? 2 : 0
-    scale: root.enabled ? (cardMouse.pressed ? 0.99 : (cardMouse.containsMouse ? 1.005 : 1.0)) : 1.0
-    transformOrigin: Item.Center
-
-    Behavior on scale {
-        MatusAnim {
-            type: MatusAnim.FastSpatial
-        }
-    }
-
-    // Hover overlay
-    Rectangle {
-        anchors.fill: parent
-        radius: root.radius
-        visible: root.enabled && cardMouse.containsMouse
-        color: Theming.withAlpha(root.effTone.on, Theming.opacityHover)
-    }
-
-    // Click ripple
-    MatusRipple {
-        id: cardRipple
-
-        anchors.fill: parent
-        cornerRadius: root.radius
-        clip: true
-        rippleColor: root.effTone.acc
-        enabled: root.enabled
-    }
-
-    // Whole-card click toggles mute (sits behind slider & emblem button)
-    MouseArea {
-        id: cardMouse
-
-        anchors.fill: parent
-        hoverEnabled: root.enabled
-        enabled: root.enabled
-        cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onPressed: mouse => cardRipple.triggerRipple(mouse.x, mouse.y)
-        onClicked: {
-            MatusSoundService.playUi(root.muted ? "ui-toggle-on" : "ui-toggle-off")
-            root.muteToggled()
-        }
-    }
-
-    // Clipped background watermark for the hero output card
-    ClippingRectangle {
-        visible: root.isHero
-        anchors.fill: parent
-        radius: root.radius
-        color: "transparent"
-
-        MaterialShape {
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.rightMargin: Math.round(-48 * Theming.paddingMultiplier)
-            anchors.bottomMargin: Math.round(-54 * Theming.paddingMultiplier)
-            implicitSize: Math.round(176 * Theming.paddingMultiplier)
-            shape: root.watermarkShape
-            color: Theming.withAlpha(root.effTone.acc, root._active ? 0.055 : 0.025)
-            rotation: root._normVol * 25
-
-            Behavior on rotation {
-                MatusAnim {
-                    type: MatusAnim.DefaultSpatial
-                }
-            }
-        }
+    onClicked: {
+        MatusSoundService.playUi(root.muted ? "ui-toggle-on" : "ui-toggle-off")
+        root.muteToggled()
     }
 
     RowLayout {
