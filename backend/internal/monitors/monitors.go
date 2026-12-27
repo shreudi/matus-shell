@@ -140,7 +140,9 @@ func (s *Service) handleGet(client net.Conn, raw []byte) error {
 			logger.Warnf("Monitors", "get_monitors reply failed: %v", err)
 		}
 		confirm := s.ConfirmState()
-		_ = s.srv.Reply(client, "monitors_confirm", confirm)
+		if err := s.srv.Reply(client, "monitors_confirm", confirm); err != nil {
+			logger.Warnf("Monitors", "get_monitors confirm reply failed: %v", err)
+		}
 	})
 	return nil
 }
@@ -285,6 +287,10 @@ func (s *Service) Apply(incoming []MonitorSpec) error {
 	}
 
 	s.mu.Lock()
+	wasPending := s.pending
+	prevBefore := cloneSpecs(s.before)
+	prevTried := cloneSpecs(s.tried)
+	prevSeconds := s.seconds
 	if !s.pending {
 		before := make(map[string]MonitorSpec, len(current))
 		for _, m := range current {
@@ -317,7 +323,11 @@ func (s *Service) Apply(incoming []MonitorSpec) error {
 		if name == "" {
 			continue
 		}
-		base := merged[name]
+		base, ok := merged[name]
+		if !ok {
+			logger.Warnf("Monitors", "Ignoring apply request for unknown monitor %q", name)
+			continue
+		}
 		base.Output = name
 		if req.Mode != "" {
 			base.Mode = req.Mode
@@ -383,6 +393,25 @@ func (s *Service) Apply(incoming []MonitorSpec) error {
 	script := BuildEvalScript(toApply)
 	if script != "" {
 		if _, err := s.backend.Query("eval " + script); err != nil {
+			s.mu.Lock()
+			var resumeStop chan struct{}
+			if s.tickStop == tickStop {
+				close(s.tickStop)
+				s.tickStop = nil
+				s.pending = wasPending
+				s.before = prevBefore
+				s.tried = prevTried
+				s.seconds = prevSeconds
+				if wasPending && s.seconds > 0 && !s.closed {
+					resumeStop = make(chan struct{})
+					s.tickStop = resumeStop
+					s.wg.Add(1)
+				}
+			}
+			s.mu.Unlock()
+			if resumeStop != nil {
+				go s.runConfirmTimer(resumeStop)
+			}
 			return fmt.Errorf("apply eval: %w", err)
 		}
 	}
@@ -390,8 +419,15 @@ func (s *Service) Apply(incoming []MonitorSpec) error {
 	s.broadcastConfirm(ConfirmPayload{Active: true, SecondsLeft: confirmDuration})
 	s.broadcastState()
 
-	s.wg.Add(1)
-	go s.runConfirmTimer(tickStop)
+	s.mu.Lock()
+	startTimer := !s.closed && s.tickStop == tickStop
+	if startTimer {
+		s.wg.Add(1)
+	}
+	s.mu.Unlock()
+	if startTimer {
+		go s.runConfirmTimer(tickStop)
+	}
 	return nil
 }
 
@@ -434,10 +470,6 @@ func (s *Service) Confirm() error {
 		s.mu.Unlock()
 		return nil
 	}
-	if s.tickStop != nil {
-		close(s.tickStop)
-		s.tickStop = nil
-	}
 	next := cloneSpecs(s.overrides)
 	for name, spec := range s.tried {
 		next[name] = cloneSpec(spec)
@@ -450,6 +482,10 @@ func (s *Service) Confirm() error {
 	}
 
 	s.mu.Lock()
+	if s.tickStop != nil {
+		close(s.tickStop)
+		s.tickStop = nil
+	}
 	s.overrides = next
 	s.pending = false
 	s.before = nil
@@ -499,37 +535,18 @@ func (s *Service) Revert() error {
 // ResetMonitor removes a single monitor override from shell-override.lua and reloads Hyprland.
 func (s *Service) ResetMonitor(name string) error {
 	s.mu.Lock()
-	if s.tickStop != nil {
-		close(s.tickStop)
-		s.tickStop = nil
-	}
-	s.pending = false
-	s.before = nil
-	s.tried = nil
-	s.seconds = 0
 	next := cloneSpecs(s.overrides)
+	s.mu.Unlock()
 	delete(next, name)
-	s.mu.Unlock()
-
-	if err := writeAtomic(s.backend.OverrideAt, SerializeOverrideLua(next)); err != nil {
-		return err
-	}
-
-	s.mu.Lock()
-	s.overrides = next
-	s.mu.Unlock()
-
-	if _, err := s.backend.Query("reload"); err != nil {
-		logger.Warnf("Monitors", "reload after reset_monitor failed: %v", err)
-	}
-
-	s.broadcastConfirm(ConfirmPayload{Active: false, SecondsLeft: 0})
-	s.broadcastState()
-	return nil
+	return s.resetWith(next, "reset_monitor")
 }
 
 // ResetAll removes all monitor overrides from shell-override.lua and reloads Hyprland.
 func (s *Service) ResetAll() error {
+	return s.resetWith(map[string]MonitorSpec{}, "reset_all_monitors")
+}
+
+func (s *Service) resetWith(next map[string]MonitorSpec, label string) error {
 	s.mu.Lock()
 	if s.tickStop != nil {
 		close(s.tickStop)
@@ -539,7 +556,6 @@ func (s *Service) ResetAll() error {
 	s.before = nil
 	s.tried = nil
 	s.seconds = 0
-	next := map[string]MonitorSpec{}
 	s.mu.Unlock()
 
 	if err := writeAtomic(s.backend.OverrideAt, SerializeOverrideLua(next)); err != nil {
@@ -551,7 +567,7 @@ func (s *Service) ResetAll() error {
 	s.mu.Unlock()
 
 	if _, err := s.backend.Query("reload"); err != nil {
-		logger.Warnf("Monitors", "reload after reset_all_monitors failed: %v", err)
+		logger.Warnf("Monitors", "reload after %s failed: %v", label, err)
 	}
 
 	s.broadcastConfirm(ConfirmPayload{Active: false, SecondsLeft: 0})
@@ -587,6 +603,14 @@ func (s *Service) scheduleRefresh() {
 		s.debounce.Stop()
 	}
 	s.debounce = time.AfterFunc(eventDebounce, func() {
+		s.mu.Lock()
+		if s.closed {
+			s.mu.Unlock()
+			return
+		}
+		s.wg.Add(1)
+		s.mu.Unlock()
+		defer s.wg.Done()
 		s.broadcastState()
 	})
 	s.mu.Unlock()
@@ -614,9 +638,13 @@ func (s *Service) watchEventsLoop() {
 			continue
 		}
 
+		done := make(chan struct{})
 		go func() {
-			<-s.stopCh
-			_ = conn.Close()
+			select {
+			case <-s.stopCh:
+				_ = conn.Close()
+			case <-done:
+			}
 		}()
 
 		scanner := bufio.NewScanner(conn)
@@ -628,6 +656,7 @@ func (s *Service) watchEventsLoop() {
 				s.scheduleRefresh()
 			}
 		}
+		close(done)
 		_ = conn.Close()
 
 		s.sleepOrStop(reconnectBackoff)

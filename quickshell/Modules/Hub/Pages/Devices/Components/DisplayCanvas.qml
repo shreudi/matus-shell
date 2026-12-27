@@ -354,7 +354,7 @@ Rectangle {
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     cache: false
-                    sourceSize: Qt.size(Math.max(1, Math.round(parent.width * Screen.devicePixelRatio)), Math.max(1, Math.round(parent.height * Screen.devicePixelRatio)))
+                    sourceSize: Qt.size(Math.round(512 * Screen.devicePixelRatio), Math.round(288 * Screen.devicePixelRatio))
                     opacity: screen.chosen ? 0.78 : (hover.hovered ? 0.54 : 0.36)
 
                     Behavior on opacity {

@@ -11,7 +11,7 @@ import (
 )
 
 var (
-	monitorEntryRe = regexp.MustCompile(`\["([^"]+)"\]\s*=\s*\{([^}]*)\}`)
+	monitorEntryRe = regexp.MustCompile(`\["((?:\\.|[^"\\])*)"\]\s*=\s*\{([^}]*)\}`)
 	luaFieldStrRe  = regexp.MustCompile(`([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*"((?:\\.|[^"\\])*)"`)
 	luaFieldBoolRe = regexp.MustCompile(`([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(true|false)`)
 	luaFieldNumRe  = regexp.MustCompile(`([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(-?\d+(?:\.\d+)?)`)
@@ -45,10 +45,10 @@ func quoteLua(s string) string {
 	return b.String()
 }
 
+var luaUnescaper = strings.NewReplacer(`\\`, `\`, `\"`, `"`)
+
 func unquoteLua(s string) string {
-	s = strings.ReplaceAll(s, `\"`, `"`)
-	s = strings.ReplaceAll(s, `\\`, `\`)
-	return s
+	return luaUnescaper.Replace(s)
 }
 
 func formatLuaFloat(v float64) string {

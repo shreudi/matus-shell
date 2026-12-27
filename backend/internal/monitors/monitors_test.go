@@ -1,6 +1,7 @@
 package monitors
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -262,5 +263,180 @@ func TestApplyConfirmRevertAndReset(t *testing.T) {
 	mu.Unlock()
 	if !foundReload {
 		t.Fatalf("expected full reload command after ResetMonitor")
+	}
+}
+
+func TestQuoteUnquoteLuaRoundTrip(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+	}{
+		{name: "plain", in: "DP-3"},
+		{name: "quote", in: `foo"bar`},
+		{name: "backslash", in: `foo\bar`},
+		{name: "escaped backslash before quote", in: `foo\"bar`},
+		{name: "trailing backslash", in: `foo\`},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			quoted := quoteLua(tc.in)
+			inner := strings.TrimSuffix(strings.TrimPrefix(quoted, `"`), `"`)
+			if got := unquoteLua(inner); got != tc.in {
+				t.Fatalf("round-trip %q -> %q -> %q, want %q", tc.in, quoted, got, tc.in)
+			}
+		})
+	}
+}
+
+func TestApplyEvalFailureRollsBackState(t *testing.T) {
+	mockJSON := `[{"name":"DP-3","model":"24G11ZE","width":1920,"height":1080,"refreshRate":200,"x":0,"y":0,"scale":1,"transform":0,"disabled":false,"currentFormat":"XRGB8888","mirrorOf":"none","colorManagementPreset":"srgb","availableModes":["1920x1080@200.00Hz"],"hardwareDetails":{"hdr":false,"bt2020":false,"vrrCapable":false}}]`
+	svc := newWithBackend(nil, Backend{
+		OverrideAt: filepath.Join(t.TempDir(), "shell-override.lua"),
+		Query: func(cmd string) ([]byte, error) {
+			switch cmd {
+			case "repl return tostring(MATUSHELL_OVERRIDE or 0)":
+				return []byte("1"), nil
+			case "j/monitors all":
+				return []byte(mockJSON), nil
+			default:
+				return nil, errors.New("eval boom")
+			}
+		},
+	}, false)
+	defer svc.Close()
+
+	err := svc.Apply([]MonitorSpec{{Output: "DP-3", Mode: "1920x1080@200.00"}})
+	if err == nil {
+		t.Fatal("expected Apply to return eval error")
+	}
+	if cs := svc.ConfirmState(); cs.Active || cs.SecondsLeft != 0 {
+		t.Fatalf("expected inactive confirm state after rollback, got %+v", cs)
+	}
+}
+
+func TestApplyEvalFailureWhilePendingResumesTimer(t *testing.T) {
+	mockJSON := `[{"name":"DP-3","model":"24G11ZE","width":1920,"height":1080,"refreshRate":200,"x":0,"y":0,"scale":1,"transform":0,"disabled":false,"currentFormat":"XRGB8888","mirrorOf":"none","colorManagementPreset":"srgb","availableModes":["1920x1080@200.00Hz"],"hardwareDetails":{"hdr":false,"bt2020":false,"vrrCapable":false}}]`
+	failEval := false
+	svc := newWithBackend(nil, Backend{
+		OverrideAt: filepath.Join(t.TempDir(), "shell-override.lua"),
+		Query: func(cmd string) ([]byte, error) {
+			switch cmd {
+			case "repl return tostring(MATUSHELL_OVERRIDE or 0)":
+				return []byte("1"), nil
+			case "j/monitors all":
+				return []byte(mockJSON), nil
+			default:
+				if failEval {
+					return nil, errors.New("eval boom")
+				}
+				return []byte("ok"), nil
+			}
+		},
+	}, false)
+	defer svc.Close()
+
+	if err := svc.Apply([]MonitorSpec{{Output: "DP-3", Mode: "1920x1080@200.00"}}); err != nil {
+		t.Fatalf("initial Apply failed: %v", err)
+	}
+	failEval = true
+	if err := svc.Apply([]MonitorSpec{{Output: "DP-3", Mode: "1920x1080@200.00", Position: "100x0"}}); err == nil {
+		t.Fatal("expected second Apply to return eval error")
+	}
+	if cs := svc.ConfirmState(); !cs.Active || cs.SecondsLeft <= 0 {
+		t.Fatalf("expected pending state preserved after second Apply failure, got %+v", cs)
+	}
+	svc.mu.Lock()
+	hasTimer := svc.tickStop != nil
+	svc.mu.Unlock()
+	if !hasTimer {
+		t.Fatal("expected revert timer resumed after second Apply eval failure")
+	}
+}
+
+func TestConfirmWriteFailureKeepsPending(t *testing.T) {
+	tmpDir := t.TempDir()
+	badPath := filepath.Join(tmpDir, "blocker")
+	if err := os.WriteFile(badPath, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Using a regular file as a parent directory forces writeAtomic to fail.
+	overrideFile := filepath.Join(badPath, "shell-override.lua")
+	mockJSON := `[{"name":"DP-3","model":"24G11ZE","width":1920,"height":1080,"refreshRate":200,"x":0,"y":0,"scale":1,"transform":0,"disabled":false,"currentFormat":"XRGB8888","mirrorOf":"none","colorManagementPreset":"srgb","availableModes":["1920x1080@200.00Hz"],"hardwareDetails":{"hdr":false,"bt2020":false,"vrrCapable":false}}]`
+
+	svc := newWithBackend(nil, Backend{
+		OverrideAt: overrideFile,
+		Query: func(cmd string) ([]byte, error) {
+			switch cmd {
+			case "repl return tostring(MATUSHELL_OVERRIDE or 0)":
+				return []byte("1"), nil
+			case "j/monitors all":
+				return []byte(mockJSON), nil
+			default:
+				return []byte("ok"), nil
+			}
+		},
+	}, false)
+	defer svc.Close()
+
+	if err := svc.Apply([]MonitorSpec{{Output: "DP-3", Mode: "1920x1080@200.00"}}); err != nil {
+		t.Fatalf("Apply failed: %v", err)
+	}
+	if err := svc.Confirm(); err == nil {
+		t.Fatal("expected Confirm to fail when override path is unwritable")
+	}
+	if cs := svc.ConfirmState(); !cs.Active {
+		t.Fatalf("expected pending state to remain active after Confirm write failure, got %+v", cs)
+	}
+	svc.mu.Lock()
+	hasTimer := svc.tickStop != nil
+	svc.mu.Unlock()
+	if !hasTimer {
+		t.Fatal("expected revert timer to stay alive after Confirm write failure")
+	}
+}
+
+func TestResetAllAndUnsupportedApply(t *testing.T) {
+	tmpDir := t.TempDir()
+	overrideFile := filepath.Join(tmpDir, "shell-override.lua")
+
+	supported := "0"
+	reloaded := false
+	svc := newWithBackend(nil, Backend{
+		OverrideAt: overrideFile,
+		Query: func(cmd string) ([]byte, error) {
+			switch cmd {
+			case "repl return tostring(MATUSHELL_OVERRIDE or 0)":
+				return []byte(supported), nil
+			case "reload":
+				reloaded = true
+				return []byte("ok"), nil
+			default:
+				return []byte("ok"), nil
+			}
+		},
+	}, false)
+	defer svc.Close()
+
+	if err := svc.Apply([]MonitorSpec{{Output: "DP-3", Mode: "1920x1080@200.00"}}); err == nil {
+		t.Fatal("expected Apply to fail when MATUSHELL_OVERRIDE is unsupported")
+	}
+
+	svc.mu.Lock()
+	svc.overrides = map[string]MonitorSpec{"DP-3": {Output: "DP-3", Mode: "1920x1080@200.00"}}
+	svc.mu.Unlock()
+
+	if err := svc.ResetAll(); err != nil {
+		t.Fatalf("ResetAll failed: %v", err)
+	}
+	if !reloaded {
+		t.Fatal("expected full reload after ResetAll")
+	}
+	data, err := os.ReadFile(overrideFile)
+	if err != nil {
+		t.Fatalf("expected override file after ResetAll: %v", err)
+	}
+	if strings.Contains(string(data), `["DP-3"]`) {
+		t.Fatalf("expected overrides cleared after ResetAll:\n%s", string(data))
 	}
 }

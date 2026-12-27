@@ -40,10 +40,21 @@ HubPageBase {
     readonly property bool _dirty: {
         if (!root._draft || !root._live || root._draft.length !== root._live.length)
             return false
+        const liveByName = {}
+        for (let i = 0; i < root._live.length; i++) {
+            const lm = root._live[i]
+            if (lm && lm.name)
+                liveByName[lm.name] = MatusMonitorService.toSpec(lm)
+        }
         for (let i = 0; i < root._draft.length; i++) {
-            const d = MatusMonitorService.toSpec(root._draft[i])
-            const l = MatusMonitorService.toSpec(root._live[i])
-            if (JSON.stringify(d) !== JSON.stringify(l))
+            const dm = root._draft[i]
+            if (!dm || !dm.name)
+                continue
+            const l = liveByName[dm.name]
+            if (!l)
+                return true
+            const d = MatusMonitorService.toSpec(dm)
+            if (d.mode !== l.mode || d.position !== l.position || d.scale !== l.scale || d.transform !== l.transform || d.disabled !== l.disabled || d.mirror !== l.mirror || d.vrr !== l.vrr || d.bitdepth !== l.bitdepth || d.cm !== l.cm || d.sdrBrightness !== l.sdrBrightness || d.sdrSaturation !== l.sdrSaturation)
                 return true
         }
         return false
@@ -139,6 +150,11 @@ HubPageBase {
     Component.onCompleted: {
         MatusMonitorService.refresh()
         root._syncFromLive()
+        if (root._confirmActive) {
+            draftFab.expanded = false
+            root._awaitingSync = false
+            confirmPopup.show()
+        }
     }
 
     Connections {
@@ -174,6 +190,8 @@ HubPageBase {
             }
             onLayoutChanged: nextMonitors => root._draft = nextMonitors
             onToggleEnabledRequested: (name, enabled) => {
+                if (!root._controlsEnabled)
+                    return
                 const updated = root._draft.map(o => o.name === name ? Object.assign({}, o, {
                         on: enabled,
                         mirror: enabled ? o.mirror : ""
@@ -323,7 +341,6 @@ HubPageBase {
                 tone: root.tone
                 first: true
                 last: false
-                opacity: 1.0
                 implicitHeight: resCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
 
                 ColumnLayout {
@@ -433,7 +450,6 @@ HubPageBase {
                 tone: root.tone
                 first: false
                 last: false
-                opacity: 1.0
                 implicitHeight: hzCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
 
                 ColumnLayout {
@@ -468,12 +484,7 @@ HubPageBase {
                                 color: root.tone.acc
                                 size: Math.round(24 * Theming.fontMultiplier)
                                 weight: MatusText.Weight.Bold
-                                axes: ({
-                                        "wght": 650,
-                                        "wdth": 100,
-                                        "ROND": 100,
-                                        "opsz": Math.min(144, Math.max(6, hzReadout.size))
-                                    })
+                                axes: Theming.fontAxesBold
                                 font.features: ({
                                         "tnum": 1
                                     })
@@ -530,7 +541,6 @@ HubPageBase {
                 tone: root.tone
                 first: false
                 last: false
-                opacity: 1.0
                 implicitHeight: scaleCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
 
                 ColumnLayout {
@@ -587,7 +597,6 @@ HubPageBase {
                 tone: root.tone
                 first: false
                 last: true
-                opacity: 1.0
                 implicitHeight: rotCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
 
                 ColumnLayout {
@@ -650,7 +659,6 @@ HubPageBase {
                 tone: root.tone
                 first: true
                 last: false
-                opacity: 1.0
                 implicitHeight: vrrCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
 
                 ColumnLayout {
@@ -701,7 +709,6 @@ HubPageBase {
                 tone: root.tone
                 first: false
                 last: false
-                opacity: 1.0
                 iconName: "gradient"
                 title: "10-bit colour"
                 subtitle: "Smoother gradients when supported by display and cable"
@@ -718,7 +725,6 @@ HubPageBase {
                 tone: root.tone
                 first: false
                 last: false
-                opacity: 1.0
                 iconName: "hdr_on"
                 title: "HDR"
                 subtitle: "High dynamic range highlights. Automatically turns on 10-bit colour."
@@ -743,7 +749,6 @@ HubPageBase {
                 tone: root.tone
                 first: false
                 last: !root._isHdr
-                opacity: 1.0
                 implicitHeight: cmCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
 
                 ColumnLayout {
@@ -766,7 +771,7 @@ HubPageBase {
                         spacing: Math.round(8 * Theming.spacingMultiplier)
 
                         Repeater {
-                            model: ["srgb", "wide", "edid", "hdr", "hdredid"]
+                            model: (root._m?.canHdr ?? false) ? ["srgb", "wide", "edid", "hdr", "hdredid"] : ["srgb", "wide", "edid"]
 
                             MatusButton {
                                 required property string modelData
@@ -793,7 +798,6 @@ HubPageBase {
                 tone: root.tone
                 first: false
                 last: false
-                opacity: 1.0
                 iconName: "wb_sunny"
                 title: "SDR brightness"
                 subtitle: "Brightness level for standard content inside HDR mode"
@@ -813,7 +817,6 @@ HubPageBase {
                 tone: root.tone
                 first: false
                 last: true
-                opacity: 1.0
                 iconName: "palette"
                 title: "SDR-in-HDR saturation"
                 subtitle: "Saturation multiplier for SDR windows while HDR is active"
