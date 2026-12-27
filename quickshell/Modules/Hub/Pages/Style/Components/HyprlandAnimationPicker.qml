@@ -17,6 +17,8 @@ MatusConnectedRect {
     property string currentProfile: "m3-expressive"
     property bool isOverridden: false
 
+    property string _pendingHoverProfile: ""
+
     readonly property var _profiles: [
         {
             id: "m3-expressive",
@@ -55,6 +57,16 @@ MatusConnectedRect {
     signal resetClicked
 
     implicitHeight: contentCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
+
+    Timer {
+        id: hoverDebounce
+
+        interval: MatusMotion.durationShort2
+        onTriggered: {
+            if (root._pendingHoverProfile !== "")
+                root.profileHovered(root._pendingHoverProfile)
+        }
+    }
 
     ColumnLayout {
         id: contentCol
@@ -210,11 +222,21 @@ MatusConnectedRect {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onEntered: root.profileHovered(card.modelData.id)
+                        onEntered: {
+                            root._pendingHoverProfile = card.modelData.id
+                            hoverDebounce.restart()
+                        }
+                        onExited: {
+                            if (root._pendingHoverProfile === card.modelData.id) {
+                                root._pendingHoverProfile = ""
+                                hoverDebounce.stop()
+                            }
+                        }
                         onPressed: mouse => ripple.triggerRipple(mouse.x, mouse.y)
                         onReleased: ripple.fadeRipple()
                         onCanceled: ripple.fadeRipple()
                         onClicked: {
+                            hoverDebounce.stop()
                             if (!card.selected)
                                 root.profileSelected(card.modelData.id)
                         }

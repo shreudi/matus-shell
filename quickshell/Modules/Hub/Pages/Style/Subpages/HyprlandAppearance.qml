@@ -290,9 +290,9 @@ HubPageBase {
                 MatusWindowsService.patch({
                     animationProfile: profileId
                 }, true)
-                previewCard.play(profileId, "")
+                previewCard.play(profileId, "", "all")
             }
-            onProfileHovered: profileId => previewCard.play(profileId, "")
+            onProfileHovered: profileId => previewCard.play(profileId, "", "all")
             onResetClicked: MatusWindowsService.resetField("animationProfile")
         }
 
@@ -343,7 +343,7 @@ HubPageBase {
                         MatusWindowsService.patch({
                             workspaceStyle: styleId
                         }, true)
-                        previewCard.play("", styleId)
+                        previewCard.play("", styleId, "workspace")
                     }
                 }
             }
