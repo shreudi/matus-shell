@@ -104,7 +104,7 @@ HubPageBase {
     BarComponents.BarConnectedStyleIllustrator {
         visible: MatusConfig.bar.mode === "connected"
         tone: root.tone
-        shape: MatusConfig.bar.connectedShape
+        connectedShape: MatusConfig.bar.connectedShape
         onShapeSelected: function (shape) {
             MatusConfig.bar.connectedShape = shape
             MatusLogger.log("Set", "Bar connected shape: " + shape)

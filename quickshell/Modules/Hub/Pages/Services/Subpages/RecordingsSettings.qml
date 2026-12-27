@@ -21,65 +21,49 @@ HubPageBase {
     }
 
     // Framerate option grid
-    MatusConnectedRect {
-        tone: root.tone
-
+    HubIllustratorCard {
         Layout.fillWidth: true
-        implicitHeight: fpsContent.implicitHeight + Theming.spacingLg
+        tone: root.tone
+        icon: "animation"
+        title: "Framerate"
+        subtitle: "Frames per second of new recordings"
 
-        ColumnLayout {
-            id: fpsContent
-
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.margins: Math.round(14 * Theming.paddingMultiplier)
-            spacing: Math.round(10 * Theming.spacingMultiplier)
-
-            HubIllustratorHeader {
-                icon: "animation"
-                title: "Framerate"
-                subtitle: "Frames per second of new recordings"
-                tone: root.tone
-            }
-
-            HubOptionGrid {
-                Layout.fillWidth: true
-                tone: root.tone
-                columns: 5
-                tileHeight: Math.round(76 * Theming.paddingMultiplier)
-                currentValue: MatusConfig.services.recording.fps > 0 ? String(MatusConfig.services.recording.fps) : "0"
-                model: [
-                    {
-                        "label": "30 fps",
-                        "value": "30",
-                        "icon": "speed"
-                    },
-                    {
-                        "label": "60 fps",
-                        "value": "60",
-                        "icon": "speed"
-                    },
-                    {
-                        "label": "90 fps",
-                        "value": "90",
-                        "icon": "speed"
-                    },
-                    {
-                        "label": "120 fps",
-                        "value": "120",
-                        "icon": "speed"
-                    },
-                    {
-                        "label": "Match Display",
-                        "value": "0",
-                        "icon": "monitor"
-                    }
-                ]
-                onSelected: function (value) {
-                    MatusConfig.services.recording.fps = parseInt(value)
-                    MatusLogger.log("Set", "Recording fps: " + (MatusConfig.services.recording.fps > 0 ? MatusConfig.services.recording.fps : "match display"))
+        HubOptionGrid {
+            Layout.fillWidth: true
+            tone: root.tone
+            columns: 5
+            tileHeight: Math.round(76 * Theming.paddingMultiplier)
+            currentValue: MatusConfig.services.recording.fps > 0 ? String(MatusConfig.services.recording.fps) : "0"
+            model: [
+                {
+                    "label": "30 fps",
+                    "value": "30",
+                    "icon": "speed"
+                },
+                {
+                    "label": "60 fps",
+                    "value": "60",
+                    "icon": "speed"
+                },
+                {
+                    "label": "90 fps",
+                    "value": "90",
+                    "icon": "speed"
+                },
+                {
+                    "label": "120 fps",
+                    "value": "120",
+                    "icon": "speed"
+                },
+                {
+                    "label": "Match Display",
+                    "value": "0",
+                    "icon": "monitor"
                 }
+            ]
+            onSelected: function (value) {
+                MatusConfig.services.recording.fps = parseInt(value)
+                MatusLogger.log("Set", "Recording fps: " + (MatusConfig.services.recording.fps > 0 ? MatusConfig.services.recording.fps : "match display"))
             }
         }
     }

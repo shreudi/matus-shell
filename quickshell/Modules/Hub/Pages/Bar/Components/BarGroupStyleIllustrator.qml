@@ -6,17 +6,12 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import qs.Core
-import qs.Components.Rows
-import qs.Modules.Hub
 import qs.Modules.Bar.Components
 import qs.Modules.Hub.Components
 
-MatusConnectedRect {
+HubIllustratorCard {
     id: root
 
-    property var tone: null
-
-    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
     // Effective per-section styles — unified sections share the master style.
     readonly property string _leftStyle: MatusConfig.bar.unifyGroupStyle ? MatusConfig.bar.groupStyle : MatusConfig.bar.leftGroupStyle
     readonly property string _middleStyle: MatusConfig.bar.unifyGroupStyle ? MatusConfig.bar.groupStyle : MatusConfig.bar.middleGroupStyle
@@ -25,80 +20,69 @@ MatusConnectedRect {
     signal styleSelected(string style)
 
     Layout.fillWidth: true
-    implicitHeight: Math.round(360 * Theming.paddingMultiplier)
-    color: root.effTone.row
+    icon: "widgets"
+    title: "Group style"
+    subtitle: MatusConfig.bar.unifyGroupStyle ? GroupStyles.subtitle(root._leftStyle) : "Mixed styles across sections"
 
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: Math.round(14 * Theming.paddingMultiplier)
-        spacing: Math.round(10 * Theming.spacingMultiplier)
+    // Group chrome preview rendered with the real MatusBarGroup slots, so
+    // seam radii and chrome rules can never drift from the actual bar.
+    ClippingRectangle {
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        Layout.preferredHeight: Math.round(190 * Theming.paddingMultiplier)
+        Layout.minimumHeight: Math.round(160 * Theming.paddingMultiplier)
+        radius: Math.round(12 * Theming.radiusMultiplier)
+        color: root.effTone.bg
 
-        HubIllustratorHeader {
-            icon: "widgets"
-            title: "Group style"
-            subtitle: MatusConfig.bar.unifyGroupStyle ? GroupStyles.subtitle(root._leftStyle) : "Mixed styles across sections"
-            tone: root.effTone
-        }
+        Row {
+            anchors.centerIn: parent
+            spacing: Math.round(24 * Theming.spacingMultiplier)
 
-        // Group chrome preview rendered with the real MatusBarGroup slots, so
-        // seam radii and chrome rules can never drift from the actual bar.
-        ClippingRectangle {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.minimumHeight: Math.round(160 * Theming.paddingMultiplier)
-            radius: Math.round(12 * Theming.radiusMultiplier)
-            color: root.effTone.bg
+            GroupRow {
+                kind: "left"
+                groupStyle: root._leftStyle
+                colorRole: MatusConfig.bar.unifyGroupColors ? MatusConfig.bar.groupColor : MatusConfig.bar.leftGroupColor
+            }
 
-            Row {
-                anchors.centerIn: parent
-                spacing: Math.round(24 * Theming.spacingMultiplier)
+            GroupRow {
+                kind: "middle"
+                groupStyle: root._middleStyle
+                colorRole: MatusConfig.bar.unifyGroupColors ? MatusConfig.bar.groupColor : MatusConfig.bar.middleGroupColor
+            }
 
-                GroupRow {
-                    kind: "left"
-                    groupStyle: root._leftStyle
-                    colorRole: MatusConfig.bar.unifyGroupColors ? MatusConfig.bar.groupColor : MatusConfig.bar.leftGroupColor
-                }
-
-                GroupRow {
-                    kind: "middle"
-                    groupStyle: root._middleStyle
-                    colorRole: MatusConfig.bar.unifyGroupColors ? MatusConfig.bar.groupColor : MatusConfig.bar.middleGroupColor
-                }
-
-                GroupRow {
-                    kind: "right"
-                    groupStyle: root._rightStyle
-                    colorRole: MatusConfig.bar.unifyGroupColors ? MatusConfig.bar.groupColor : MatusConfig.bar.rightGroupColor
-                }
+            GroupRow {
+                kind: "right"
+                groupStyle: root._rightStyle
+                colorRole: MatusConfig.bar.unifyGroupColors ? MatusConfig.bar.groupColor : MatusConfig.bar.rightGroupColor
             }
         }
+    }
 
-        HubOptionGrid {
-            Layout.fillWidth: true
-            tone: root.effTone
-            columns: 3
-            tileHeight: Math.round(76 * Theming.paddingMultiplier)
-            currentValue: MatusConfig.bar.groupStyle
-            model: [
-                {
-                    "label": "Pills",
-                    "value": "pills",
-                    "icon": "crop_3_2"
-                },
-                {
-                    "label": "Segmented",
-                    "value": "segmented",
-                    "icon": "view_column"
-                },
-                {
-                    "label": "None",
-                    "value": "none",
-                    "icon": "block"
-                }
-            ]
-            onSelected: function (value) {
-                root.styleSelected(value)
+    HubOptionGrid {
+        Layout.fillWidth: true
+        tone: root.effTone
+        columns: 3
+        tileHeight: Math.round(76 * Theming.paddingMultiplier)
+        currentValue: MatusConfig.bar.groupStyle
+        model: [
+            {
+                "label": "Pills",
+                "value": "pills",
+                "icon": "crop_3_2"
+            },
+            {
+                "label": "Segmented",
+                "value": "segmented",
+                "icon": "view_column"
+            },
+            {
+                "label": "None",
+                "value": "none",
+                "icon": "block"
             }
+        ]
+        onSelected: function (value) {
+            root.styleSelected(value)
         }
     }
 
