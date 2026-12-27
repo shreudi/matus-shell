@@ -170,7 +170,7 @@ ColumnLayout {
         to: 4
         stepSize: 1
         suffix: " px"
-        defaultValue: 1
+        defaultValue: 2
         value: Math.max(1, Math.min(4, Math.round(MatusConfig.backgroundWidgets.borderWidth)))
     }
 

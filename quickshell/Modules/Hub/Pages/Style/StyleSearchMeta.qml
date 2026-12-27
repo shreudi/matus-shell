@@ -405,7 +405,7 @@ Singleton {
             to: 4,
             step: 1,
             unit: " px",
-            defaultValue: 1
+            defaultValue: 2
         },
         {
             route: "style/appearance",

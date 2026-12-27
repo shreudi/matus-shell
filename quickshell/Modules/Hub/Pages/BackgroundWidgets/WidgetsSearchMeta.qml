@@ -59,7 +59,7 @@ Singleton {
             from: 1,
             to: 4,
             unit: " px",
-            defaultValue: 1
+            defaultValue: 2
         },
         {
             route: "widgets",

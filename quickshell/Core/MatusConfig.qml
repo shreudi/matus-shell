@@ -934,7 +934,7 @@ Item {
                 property real baseTransparency: 1.0
                 property real layerTransparency: 1.0
                 property bool shellBorderEnabled: false
-                property int shellBorderWidth: 1
+                property int shellBorderWidth: 2
                 property string shellBorderColor: "primary"
                 property real shellBorderOpacity: 0.3
                 property string popoutMode: "connected"
@@ -1017,7 +1017,7 @@ Item {
                 property bool enabled: true
                 property bool alwaysShowGrid: true
                 property bool showBorders: false
-                property int borderWidth: 1
+                property int borderWidth: 2
                 property string borderColorRole: "primary"
                 property real borderOpacity: 0.3
                 property bool showShadows: false

@@ -382,7 +382,7 @@ HubPageBase {
         subtitle: "Outline stroke width on shell surfaces"
         iconName: "line_weight"
         configKey: "appearance.shellBorderWidth"
-        defaultValue: 1
+        defaultValue: 2
         value: Math.max(1, Math.min(4, Math.round(MatusConfig.appearance.shellBorderWidth)))
         from: 1
         to: 4
