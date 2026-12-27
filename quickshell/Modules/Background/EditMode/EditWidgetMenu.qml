@@ -66,7 +66,7 @@ Item {
         scale: 0.82
         transformOrigin: Item.Center
 
-        // Background + shadow (group-opacity FBO when translucent)
+        // Background + shadow (group-opacity FBO when translucent; bypassed in Liquid Glass mode)
         Item {
             id: menuBg
 
@@ -74,16 +74,24 @@ Item {
 
             anchors.fill: parent
             anchors.margins: -menuBg._shadowMargin
-            opacity: Theming.shellSurfaceOpacity
-            layer.enabled: root.visible && Theming.shellSurfaceOpacity < 0.999
+            opacity: Theming.liquidGlassActive ? 1.0 : Theming.shellSurfaceOpacity
+            layer.enabled: root.visible && !Theming.liquidGlassActive && Theming.shellSurfaceOpacity < 0.999
 
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: menuBg._shadowMargin
                 radius: Theming.radiusLg
-                color: Theming.surface
+                color: Theming.liquidGlassActive ? "transparent" : Theming.surface
 
                 MatusShellShadow {}
+
+                MatusLiquidGlass {
+                    anchors.fill: parent
+                    visible: Theming.liquidGlassActive
+                    radius: Theming.radiusLg
+                    screenX: root.x
+                    screenY: root.y
+                }
             }
         }
 

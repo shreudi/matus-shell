@@ -67,7 +67,23 @@ layout(std140, binding = 0) uniform buf {
     vec4 link0; vec4 link1; vec4 link2; vec4 link3;
     vec4 link4; vec4 link5; vec4 link6; vec4 link7;
     vec4 link8; vec4 link9; vec4 link10; vec4 link11;
+#ifdef FIELD_LIQUID
+    // xy: window origin on screen; zw: screen size.
+    vec4 scene;
+    // x: bevel (px); y: depth (px); z: 1 - 1 / ior; w: dispersion.
+    vec4 lens;
+    // x: dome bulge; y: adaptive clash veil; z: glass tint opacity; w: 1 when backdrop is ready.
+    vec4 dome;
+    // Top-lit cut-glass specular edge highlight color; a: sheen multiplier.
+    vec4 sheen;
+    // x: upward-facing edge light; y: edge line elsewhere; z: line width (px); w: device px.
+    vec4 edgeGlass;
+#endif
 } u;
+
+#ifdef FIELD_LIQUID
+layout(binding = 1) uniform sampler2D backdrop;
+#endif
 
 const float FAR = 1e8;
 
@@ -148,6 +164,37 @@ float nearnessOf(float d) {
     return exp(-clamp(d, -700.0, 700.0) / max(u.extent.z, 1.0));
 }
 
+#ifdef FIELD_LIQUID
+// Outward unit normal for a rounded box matching roundedBox().
+vec2 boxOut(vec2 p, vec2 centre, vec2 halfSize, float radius) {
+    vec2 d = p - centre;
+    float r = min(radius, min(halfSize.x, halfSize.y));
+    vec2 q = abs(d) - (halfSize - r);
+    vec2 g = q.x > 0.0 && q.y > 0.0 ? q : (q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+    return g / max(length(g), 1e-6) * vec2(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0);
+}
+
+vec2 bodyOut(vec2 p, vec4 s, vec4 corners) {
+    vec2 d = p - s.xy;
+    float r = d.y < 0.0 ? (d.x < 0.0 ? corners.x : corners.y) : (d.x < 0.0 ? corners.w : corners.z);
+    return boxOut(p, s.xy, s.zw, r);
+}
+
+float bendWeight(float d) {
+    return exp2(-max(d, 0.0) * 0.25);
+}
+
+vec3 seenAt(vec2 at, float level) {
+    return textureLod(backdrop, 1.0 - abs(1.0 - mod(at, 2.0)), level).rgb;
+}
+
+float ign(vec2 p) {
+    return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+}
+
+#define SEAM(C, H) { vec2 c_ = C; vec2 h_ = H; float d_ = roundedBox(p, c_, h_, 0.0); if (d_ < deeper) { deeper = d_; seamCentre = c_; seamHalf = h_; } }
+#endif
+
 void main() {
     vec2 p = u.viewport.xy + qt_TexCoord0 * max(u.viewport.zw, vec2(1.0));
     float united = FAR * 10.0;
@@ -162,6 +209,13 @@ void main() {
     float frameDistance = FAR * 10.0;
     float shadowFrameDist = FAR * 10.0;
     float shadowUnited = FAR * 10.0;
+#ifdef FIELD_LIQUID
+    vec2 frameOut = vec2(0.0);
+    vec2 out_ = vec2(0.0, -1.0);
+    float thick = 0.0;
+    float thickWeight = 1e-5;
+    vec2 swell = vec2(0.0);
+#endif
     if (u.field.y > 0.5) {
         // Jelly slap: a closing panel flattening into the band pushes it inward
         // at the junction (depth from the panel's own spring), then the spring's
@@ -178,6 +232,18 @@ void main() {
         frameDistance = -roundedBox(p, u.frameBounds.xy, u.frameBounds.zw, u.field.w) + dentOffset;
         united = frameDistance;
         shadowFrameDist = frameDistance;
+#ifdef FIELD_LIQUID
+        frameOut = -boxOut(p, u.frameBounds.xy, u.frameBounds.zw, u.field.w);
+        out_ = frameOut;
+        float w = bendWeight(frameDistance);
+        float loX = u.frameBounds.x - u.frameBounds.z;
+        float loY = u.frameBounds.y - u.frameBounds.w;
+        float hiX = u.screen.x - (u.frameBounds.x + u.frameBounds.z);
+        float hiY = u.screen.y - (u.frameBounds.y + u.frameBounds.w);
+        float bandMax = max(max(loX, loY), max(hiX, hiY));
+        thick += w * max(0.5 * bandMax, 1.0);
+        thickWeight += w;
+#endif
 
         // Offscreen frame edges sit at -2 / screen+2 so connected drawers and islands can
         // fuse into them with smooth-union fillets, but an offscreen edge has no visible
@@ -217,6 +283,18 @@ void main() {
             continue;
         vec4 link = linkAt(i);
         float d = shapeDistance(i, s, p);
+#ifdef FIELD_LIQUID
+        vec2 bodyDir = vec2(0.0, -1.0);
+        if (d < max(24.0, link.x + 2.0)) {
+            bodyDir = bodyOut(p, s, cornersAt(i));
+            if (d < united)
+                out_ = bodyDir;
+            float bw = bendWeight(d);
+            thick += bw * min(s.z, s.w);
+            swell += bw * (s.xy - p);
+            thickWeight += bw;
+        }
+#endif
         united = min(united, d);
         // Synthetic offscreen edge shapes (e.g. drawerEdge, islandEdge) stay in `united`
         // for smooth-union fillets, but have no visible pixels so they must not cast shadows.
@@ -242,7 +320,17 @@ void main() {
                 float other = joinedAt(name, p, frameDistance);
                 if (other > FAR)
                     continue;
+#ifdef FIELD_LIQUID
+                float jd = smoothUnion(other, d, k);
+                if (jd < united) {
+                    float h = clamp(0.5 + 0.5 * (other - d) / k, 0.0, 1.0);
+                    vec2 otherDir = name < -0.5 ? frameOut : bodyOut(p, shapeAt(int(name + 0.5) - 1), cornersAt(int(name + 0.5) - 1));
+                    out_ = mix(otherDir, bodyDir, h);
+                }
+                united = min(united, jd);
+#else
                 united = min(united, smoothUnion(other, d, k));
+#endif
                 if (shadowMargin > 0.0 && !offscreen) {
                     if (name < -0.5) {
                         shadowUnited = min(shadowUnited, smoothUnion(shadowFrameDist, d, k));
@@ -267,6 +355,11 @@ void main() {
     // Derivatives at the top level, before the extent early-out: inside a branch that
     // differs between neighbours they are undefined.
     float aa = max(fwidth(united), 0.001);
+#ifdef FIELD_LIQUID
+    vec2 dp = vec2(dFdx(p.x), dFdy(p.y));
+    dp = vec2(abs(dp.x) > 1e-6 ? dp.x : 1.0, abs(dp.y) > 1e-6 ? dp.y : 1.0);
+    vec2 unitedSlope = vec2(dFdx(united), dFdy(united)) / dp;
+#endif
     if (united > drawExtent) {
         fragColor = vec4(0.0);
         return;
@@ -274,6 +367,88 @@ void main() {
 
     float coverage = 1.0 - smoothstep(-aa, aa, united);
     float matFloat = (blendMaterials && nearSum > 0.0001) ? clamp(matSum / nearSum, 0.0, 1.0) : 0.0;
+#ifdef FIELD_LIQUID
+    float inner = united;
+    if (u.field.y > 0.5 && united < 0.0) {
+        vec2 fLo = u.frameBounds.xy - u.frameBounds.zw;
+        vec2 fHi = u.frameBounds.xy + u.frameBounds.zw;
+        float deeper = united;
+        vec2 seamCentre = p;
+        vec2 seamHalf = vec2(1.0);
+        float under = 32.0;
+        for (int i = 0; i < count; ++i) {
+            vec4 lk = linkAt(i);
+            if (lk.y > -0.5 && lk.z > -0.5)
+                continue;
+            vec4 sh = shapeAt(i);
+            if (sh.z <= 0.0 || sh.w <= 0.0)
+                continue;
+            vec2 a = sh.xy - sh.zw;
+            vec2 b = sh.xy + sh.zw;
+            vec4 cs = cornersAt(i);
+            float r = max(max(cs.x, cs.y), max(cs.z, cs.w));
+            float k = max(0.0, lk.x);
+            float c = min(r, 0.25 * k + 1.5);
+            float e = sqrt(max(0.0, r * r - (r - c) * (r - c)));
+            vec2 run = min(sh.zw, sh.zw - r + e);
+            if (sh.w > r + 0.5) {
+                if (abs(a.x - fLo.x) < 3.0)
+                    SEAM(vec2((fLo.x - under + a.x + r) * 0.5, sh.y), vec2((a.x + r - fLo.x + under) * 0.5, run.y));
+                if (abs(b.x - fHi.x) < 3.0)
+                    SEAM(vec2((b.x - r + fHi.x + under) * 0.5, sh.y), vec2((fHi.x + under - b.x + r) * 0.5, run.y));
+            }
+            if (sh.z > r + 0.5) {
+                if (abs(a.y - fLo.y) < 3.0)
+                    SEAM(vec2(sh.x, (fLo.y - under + a.y + r) * 0.5), vec2(run.x, (a.y + r - fLo.y + under) * 0.5));
+                if (abs(b.y - fHi.y) < 3.0)
+                    SEAM(vec2(sh.x, (b.y - r + fHi.y + under) * 0.5), vec2(run.x, (fHi.y + under - b.y + r) * 0.5));
+            }
+        }
+        out_ = mix(out_, boxOut(p, seamCentre, seamHalf, 0.0), smoothstep(2.0, 5.0, united - deeper));
+        inner = mix(united, deeper, smoothstep(2.0, 5.0, united - deeper));
+    }
+    vec3 paint = mix(u.tint.rgb, u.floatTint.rgb, matFloat);
+    float srcAlpha = coverage;
+    if (u.dome.w > 0.5 && coverage > 0.0) {
+        vec2 sceneAt = clamp((p + u.scene.xy) / max(u.scene.zw, vec2(1.0)), 0.0, 1.0);
+        float bevel = clamp(thick / thickWeight, 1.0, max(u.lens.x, 1.0));
+        float depthHere = u.lens.y * bevel / max(u.lens.x, 1.0);
+        float rise = 1.0 - clamp(max(-inner, 0.0) / bevel, 0.0, 1.0);
+        float tangent = rise * inversesqrt(max(1.0 - rise * rise, 4e-6));
+        float throw_ = min(tangent * u.lens.z, 1.0) * rise * rise * depthHere;
+        vec2 bend = (swell / thickWeight * u.dome.x + out_ / max(length(out_), 1e-4) * throw_) / max(u.scene.zw, vec2(1.0));
+        float packed_ = (tangent * u.lens.z < 1.0 ? u.lens.z * (rise * rise * pow(max(1.0 - rise * rise, 4e-3), -1.5) + 2.0 * rise * tangent)
+            : 2.0 * rise) * depthHere / bevel;
+        float level = clamp(log2(max(packed_, 1.0)), 0.0, 4.0);
+        float apart = u.lens.w / (1.0 + 0.5 * packed_);
+        vec3 behind = seenAt(sceneAt + bend, level);
+        if (apart > 0.0) {
+            behind.r = seenAt(sceneAt + bend * (1.0 - apart), level).r;
+            behind.b = seenAt(sceneAt + bend * (1.0 + apart), level).b;
+        }
+        const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
+        float clash = clamp(abs(dot(behind, luma) - dot(paint, luma)) * 2.0 - 0.35, 0.0, 1.0);
+        float frostTint = min(u.dome.z * (1.0 + u.dome.y * clash), max(u.dome.z, 0.76));
+        paint = mix(behind, paint, frostTint) + (ign(gl_FragCoord.xy) - 0.5) / 255.0;
+    }
+    if (u.border.x > 0.0 && u.border.y > 0.0 && united < aa) {
+        float borderAa = max(aa * 0.5, 0.001);
+        float innerEdge = smoothstep(-u.border.x - borderAa, -u.border.x + borderAa, united);
+        float borderMix = innerEdge * u.border.y * u.borderColor.a;
+        paint = mix(paint, u.borderColor.rgb, borderMix);
+    }
+    vec3 outRgb = paint * srcAlpha;
+    float outAlpha = srcAlpha;
+    if (u.dome.w > 0.5 && coverage > 0.0) {
+        float depth = -united;
+        float facing = clamp(-unitedSlope.y / max(length(unitedSlope), 1e-4), 0.0, 1.0);
+        float px = max(u.edgeGlass.w, 0.05);
+        float lip = coverage * (1.0 - smoothstep((u.edgeGlass.z - 0.5) * px, (u.edgeGlass.z + 0.5) * px, depth));
+        float seal = lip * mix(u.edgeGlass.y, u.edgeGlass.x, facing * facing) * u.sheen.a;
+        outRgb = u.sheen.rgb * seal + outRgb * (1.0 - seal);
+        outAlpha = seal + outAlpha * (1.0 - seal);
+    }
+#else
     float srcAlpha = coverage * mix(1.0, u.blend.x, matFloat);
     vec3 paint = mix(u.tint.rgb, u.floatTint.rgb, matFloat);
     if (u.border.x > 0.0 && u.border.y > 0.0 && united < aa) {
@@ -284,6 +459,7 @@ void main() {
     }
     vec3 outRgb = paint * srcAlpha;
     float outAlpha = srcAlpha;
+#endif
 
     float sDist = shadowUnited;
     if (shadowMargin > 0.0 && sDist < shadowMargin && (sDist > -aa || srcAlpha < 0.999)) {

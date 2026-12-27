@@ -880,6 +880,10 @@ Item {
         return "file://" + posterPathFor(path)
     }
 
+    function wallpaperUrlForScreen(screen) {
+        return stillImageUrl
+    }
+
     // Recomputes stillImageUrl
     function refreshStillImageUrl(force) {
         var p = resolvedPath()

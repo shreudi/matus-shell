@@ -43,7 +43,48 @@ Item {
         return notchJelly.matrixFor(root.width, root._islandHeight, true, root.islandAtTop)
     }
 
+    property real _pillSceneX: 0
+    property real _pillSceneY: 0
+    property real _notchSceneX: 0
+    property real _notchSceneY: 0
+
+    function _syncSceneOrigins(): void {
+        if (!Theming.liquidGlassActive || !root.visible)
+            return
+        const content = root.Window.window ? root.Window.window.contentItem : null
+        if (!content)
+            return
+        if (root.isPill) {
+            const p = pillShape.mapToItem(content, 0, 0)
+            if (Math.abs(p.x - root._pillSceneX) > 0.5)
+                root._pillSceneX = p.x
+            if (Math.abs(p.y - root._pillSceneY) > 0.5)
+                root._pillSceneY = p.y
+        } else if (root.isNotch && MatusConfig.bar.mode !== "connected") {
+            const n = notchField.mapToItem(content, 0, 0)
+            if (Math.abs(n.x - root._notchSceneX) > 0.5)
+                root._notchSceneX = n.x
+            if (Math.abs(n.y - root._notchSceneY) > 0.5)
+                root._notchSceneY = n.y
+        }
+    }
+
     anchors.fill: parent
+
+    onVisibleChanged: {
+        if (root.visible)
+            root._syncSceneOrigins()
+    }
+
+    Component.onCompleted: root._syncSceneOrigins()
+
+    Connections {
+        function onAfterAnimating() {
+            root._syncSceneOrigins()
+        }
+
+        target: root.Window.window
+    }
 
     // Feed height directly (ungated) so grow reads as opening and shrink as closing.
     MatusJelly {
@@ -62,14 +103,14 @@ Item {
         height: Math.max(root.height, root.maxHeight) + 2 * root.shadowMargin
         anchors.centerIn: parent
 
-        // Pill mode: group-opacity FBO flattens opaque fill + shadow
+        // Pill mode: group-opacity FBO flattens opaque fill + shadow (bypassed in Liquid Glass mode)
         Item {
             id: pillGroup
 
             visible: root.isPill
             anchors.fill: parent
-            opacity: MatusConfig.bar.island.transparent ? Theming.shellSurfaceOpacity : 1.0
-            layer.enabled: visible && MatusConfig.bar.island.transparent && Theming.shellSurfaceOpacity < 0.999
+            opacity: (!Theming.liquidGlassActive && MatusConfig.bar.island.transparent) ? Theming.shellSurfaceOpacity : 1.0
+            layer.enabled: visible && !Theming.liquidGlassActive && MatusConfig.bar.island.transparent && Theming.shellSurfaceOpacity < 0.999
 
             Rectangle {
                 id: pillShape
@@ -78,10 +119,18 @@ Item {
                 width: root.width > 0 ? root.width : (root.bar && root.bar.dynamicIsland ? root.bar.dynamicIsland.currentWidth : 0)
                 height: root.height > 0 ? root.height : (root.bar && root.bar.dynamicIsland ? root.bar.dynamicIsland.currentHeight : 0)
                 radius: root.effectiveRadius
-                color: Theming.surface
+                color: Theming.liquidGlassActive ? "transparent" : Theming.surface
 
                 MatusShellShadow {
                     active: root.isPill
+                }
+
+                MatusLiquidGlass {
+                    anchors.fill: parent
+                    visible: Theming.liquidGlassActive && root.isPill
+                    radius: pillShape.radius
+                    screenX: root._pillSceneX
+                    screenY: root._pillSceneY
                 }
 
                 Behavior on radius {
@@ -112,8 +161,8 @@ Item {
             visible: root.isNotch && MatusConfig.bar.mode !== "connected"
             tint: Theming.surface
             floatTint: Theming.surface
-            opacity: MatusConfig.bar.island.transparent ? Theming.shellSurfaceOpacity : 1.0
-            layer.enabled: visible && MatusConfig.bar.island.transparent && Theming.shellSurfaceOpacity < 0.999
+            opacity: (!Theming.liquidGlassActive && MatusConfig.bar.island.transparent) ? Theming.shellSurfaceOpacity : 1.0
+            layer.enabled: visible && !Theming.liquidGlassActive && MatusConfig.bar.island.transparent && Theming.shellSurfaceOpacity < 0.999
             shadowEnabled: MatusConfig.appearance.shadowsEnabled
             shadowRadius: Theming.shellShadowBlurMax
             shadowColor: Theming.shellShadowColor
@@ -121,6 +170,9 @@ Item {
             borderWidth: Theming.shellBorderWidth
             borderColor: Theming.shellBorderBaseColor
             borderOpacity: MatusConfig.bar.island.transparent ? Theming.shellBorderLayerOpacity : Theming.shellBorderOpacity
+            liquidGlass: Theming.liquidGlassActive
+            sceneOrigin: Qt.point(root._notchSceneX, root._notchSceneY)
+            sceneSize: Qt.size(root.Window.window ? root.Window.window.width : 0, root.Window.window ? root.Window.window.height : 0)
             smoothing: 14
             shapes: {
                 const islandWidth = root.width > 0 ? root.width : (root.bar && root.bar.dynamicIsland ? root.bar.dynamicIsland.currentWidth : 0)

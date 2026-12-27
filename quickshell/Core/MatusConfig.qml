@@ -333,8 +333,8 @@ Item {
     }
 
     function updateHyprlandLayerRules() {
-        // OLED mode forces every surface opaque, so no blur/ignore_alpha rules.
-        var isTransparent = !appearance.oledMode && appearance.baseTransparency > 0 && appearance.baseTransparency < 1.0
+        // OLED mode and Liquid Glass render opaque surfaces (Liquid Glass refracts directly at alpha 1).
+        var isTransparent = !appearance.oledMode && appearance.surfaceStyle !== "liquid" && appearance.baseTransparency > 0 && appearance.baseTransparency < 1.0
         var effectiveBlur = appearance.blurEnabled && isTransparent
         var ignoreVal = Math.max(0, appearance.baseTransparency - 0.03).toFixed(2)
         var luaScript = "hl.layer_rule({ name = 'matushell-blur', match = { namespace = '^matushell:.*' }, blur = " + (effectiveBlur ? "true" : "false") + " }); "
@@ -401,6 +401,11 @@ Item {
         }
 
         function onBlurEnabledChanged() {
+            if (root.configLoaded)
+                root.updateHyprlandLayerRules()
+        }
+
+        function onSurfaceStyleChanged() {
             if (root.configLoaded)
                 root.updateHyprlandLayerRules()
         }
@@ -933,12 +938,29 @@ Item {
                 property int screenCornerRadius: 23
                 property real baseTransparency: 1.0
                 property real layerTransparency: 1.0
+                property string surfaceStyle: "material"
+                property string liquidGlassPreset: "liquid"
                 property bool shellBorderEnabled: false
                 property int shellBorderWidth: 2
                 property string shellBorderColor: "primary"
                 property real shellBorderOpacity: 0.3
                 property string popoutMode: "connected"
                 property int popoutRoundCornerSize: 24
+
+                onSurfaceStyleChanged: {
+                    if (surfaceStyle !== "material" && surfaceStyle !== "liquid") {
+                        MatusLogger.error("Cfg", "appearance.surfaceStyle '" + surfaceStyle + "' invalid, reset to material")
+                        surfaceStyle = "material"
+                    }
+                }
+
+                onLiquidGlassPresetChanged: {
+                    const valid = ["liquid", "clear", "soft", "frosted", "drop"]
+                    if (valid.indexOf(liquidGlassPreset) === -1) {
+                        MatusLogger.error("Cfg", "appearance.liquidGlassPreset '" + liquidGlassPreset + "' invalid, reset to liquid")
+                        liquidGlassPreset = "liquid"
+                    }
+                }
 
                 onPopoutRoundCornerSizeChanged: {
                     const clamped = Math.max(0, Math.min(40, popoutRoundCornerSize))

@@ -59,8 +59,9 @@ Item {
     // Inert concaved background silhouette with decoupled shadow (gotchas §23)
     Item {
         anchors.fill: parent
+        visible: !Theming.liquidGlassActive
         opacity: Theming.shellSurfaceOpacity
-        layer.enabled: root.visible && MatusConfig.appearance.shadowsEnabled
+        layer.enabled: !Theming.liquidGlassActive && root.visible && MatusConfig.appearance.shadowsEnabled
         layer.smooth: true
 
         layer.effect: MultiEffect {
@@ -95,6 +96,38 @@ Item {
                     "corner": MatusConcavedRect.CornerEnum.TopLeft
                 }
             ]
+        }
+    }
+
+    // Zero-FBO shadow + Liquid Glass body when Liquid Glass mode is active
+    Item {
+        x: root._filletSize
+        y: 0
+        width: root._bodyWidth
+        height: root.height
+        visible: Theming.liquidGlassActive
+
+        Rectangle {
+            anchors.fill: parent
+            color: "transparent"
+            topLeftRadius: 0
+            topRightRadius: 0
+            bottomLeftRadius: root._filletSize
+            bottomRightRadius: root._filletSize
+
+            MatusShellShadow {
+                active: Theming.liquidGlassActive
+            }
+        }
+
+        MatusLiquidGlass {
+            anchors.fill: parent
+            topLeftRadius: 0
+            topRightRadius: 0
+            bottomLeftRadius: root._filletSize
+            bottomRightRadius: root._filletSize
+            screenX: root.x + root._filletSize
+            screenY: root.y
         }
     }
 

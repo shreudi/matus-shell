@@ -1,6 +1,10 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
+import qs.Core
+import qs.Services
+import qs.Components.Visual
 
 // Single-pass SDF blob field for the unified shell chrome silhouettes.
 Item {
@@ -29,6 +33,11 @@ Item {
     property real borderWidth: 0
     property color borderColor: "transparent"
     property real borderOpacity: 0
+    property bool liquidGlass: false
+    property bool providesBackdrop: false
+    property point sceneOrigin: Qt.point(0, 0)
+    property size sceneSize: Qt.size(0, 0)
+    property Item backdropOverride: null
     readonly property int capacity: 12
     readonly property real reach: smoothing + 2
 
@@ -39,10 +48,20 @@ Item {
     property bool _dentsDirty: false
     property bool _layoutDirty: true
     property int _activeQuadCount: 0
+    property Item _lentBackdrop: null
     readonly property int _poolSize: 24
     readonly property real _shadowMargin: (root.shadowEnabled && root.shadowRadius > 0 && root.shadowOpacity > 0) ? Math.ceil(root.shadowRadius) : 0
     readonly property real _pad: root.reach + root._shadowMargin
     readonly property bool _blendMaterials: root.floatAlpha < 0.999 || Math.abs(root.tint.r - root.floatTint.r) > 0.001 || Math.abs(root.tint.g - root.floatTint.g) > 0.001 || Math.abs(root.tint.b - root.floatTint.b) > 0.001
+    readonly property Item _windowHost: root.QsWindow?.contentItem ?? null
+    readonly property var _windowScreen: root.QsWindow?.window?.screen ?? null
+    readonly property string _wallpaperUrl: root.liquidGlass ? MatusWallpaperService.wallpaperUrlForScreen(root._windowScreen) : ""
+    readonly property Item _sharedBackdrop: (root.liquidGlass && root.visible && !root.providesBackdrop && root.backdropOverride === null) ? MatusGlassBackdrops.find(root._windowHost) : null
+    readonly property Item _backdropSource: root.backdropOverride !== null ? root.backdropOverride : (root._sharedBackdrop !== null ? root._sharedBackdrop : backdropLoader.item)
+    readonly property bool _backdropReady: root.liquidGlass && (root._backdropSource?.ready ?? false)
+    readonly property real _screenW: root.sceneSize.width > 0 ? root.sceneSize.width : (root._windowScreen?.width ?? Math.max(1, root.width))
+    readonly property real _screenH: root.sceneSize.height > 0 ? root.sceneSize.height : (root._windowScreen?.height ?? Math.max(1, root.height))
+    readonly property real _devicePx: 1 / Math.max(0.5, root.QsWindow?.window?.devicePixelRatio ?? Screen.devicePixelRatio)
     readonly property vector4d _fieldVec: Qt.vector4d(root.smoothing, root.framed ? 1 : 0, root.outerRadius, root.frameRadius)
     readonly property vector4d _tintVec: Qt.vector4d(root.tint.r, root.tint.g, root.tint.b, 1)
     readonly property vector4d _floatTintVec: Qt.vector4d(root.floatTint.r, root.floatTint.g, root.floatTint.b, 1)
@@ -51,6 +70,11 @@ Item {
     readonly property vector4d _shadowColorVec: Qt.vector4d(root.shadowColor.r, root.shadowColor.g, root.shadowColor.b, root.shadowColor.a)
     readonly property vector4d _borderVec: (root.borderWidth > 0 && root.borderOpacity > 0) ? Qt.vector4d(root.borderWidth, root.borderOpacity, 0, 0) : Qt.vector4d(0, 0, 0, 0)
     readonly property vector4d _borderColorVec: Qt.vector4d(root.borderColor.r, root.borderColor.g, root.borderColor.b, root.borderColor.a)
+    readonly property vector4d _sceneVec: Qt.vector4d(root.sceneOrigin.x, root.sceneOrigin.y, Math.max(1, root._screenW), Math.max(1, root._screenH))
+    readonly property vector4d _lensVec: Qt.vector4d(Theming.liquidBevel, Theming.liquidDepth, Theming.liquidStrength, Theming.liquidDispersion)
+    readonly property vector4d _domeVec: Qt.vector4d(Theming.liquidBulge, Theming.liquidAdapt, Theming.liquidTint, root._backdropReady ? 1 : 0)
+    readonly property vector4d _sheenVec: Qt.vector4d(Theming.liquidEdgeColor.r, Theming.liquidEdgeColor.g, Theming.liquidEdgeColor.b, Theming.liquidEdgeColor.a * Theming.liquidRim)
+    readonly property vector4d _edgeGlassVec: Qt.vector4d(Theming.liquidEdgeLight, Theming.liquidEdgeLine, 1.0, root._devicePx)
 
     function _cornersEqual(a: var, b: var): bool {
         if (a === b)
@@ -540,12 +564,49 @@ Item {
         root._flushShapes(true)
     }
 
+    Component.onDestruction: {
+        if (root._lentBackdrop)
+            MatusGlassBackdrops.unregister(root._lentBackdrop)
+    }
+
     Connections {
         function onAfterAnimating() {
             root._flushShapes(false)
         }
 
         target: root.Window.window
+    }
+
+    Loader {
+        id: backdropLoader
+
+        active: root.liquidGlass && root.visible && root.backdropOverride === null && (root.providesBackdrop || root._sharedBackdrop === null) && root._wallpaperUrl !== ""
+        onItemChanged: {
+            if (!root.providesBackdrop)
+                return
+            if (backdropLoader.item)
+                MatusGlassBackdrops.register(root._windowHost, backdropLoader.item)
+            else
+                MatusGlassBackdrops.unregister(root._lentBackdrop)
+            root._lentBackdrop = backdropLoader.item
+        }
+
+        sourceComponent: MatusGlassSource {
+            active: root.liquidGlass && root.visible
+            preblur: true
+            screen: root._windowScreen
+            wallpaperUrl: root._wallpaperUrl
+            blurMax: Theming.liquidBlurMax
+        }
+    }
+
+    Item {
+        id: noBackdrop
+
+        width: 1
+        height: 1
+        visible: false
+        layer.enabled: false
     }
 
     // Disjoint quad pool covering only active frame strips and shapes.
@@ -611,10 +672,16 @@ Item {
             property vector4d link9: Qt.vector4d(0, 0, 0, 0)
             property vector4d link10: Qt.vector4d(0, 0, 0, 0)
             property vector4d link11: Qt.vector4d(0, 0, 0, 0)
+            property vector4d scene: root._sceneVec
+            property vector4d lens: root._lensVec
+            property vector4d dome: root._domeVec
+            property vector4d sheen: root._sheenVec
+            property vector4d edgeGlass: root._edgeGlassVec
+            property var backdrop: (root._backdropReady && root._backdropSource !== null && root._backdropSource.texture !== null) ? root._backdropSource.texture : noBackdrop
 
             visible: root.visible && index < root._activeQuadCount
             blending: true
-            fragmentShader: Qt.resolvedUrl("../../Shaders/qsb/blobfield.frag.qsb")
+            fragmentShader: Qt.resolvedUrl(root.liquidGlass ? "../../Shaders/qsb/blobfield_liquid.frag.qsb" : "../../Shaders/qsb/blobfield.frag.qsb")
         }
     }
 }

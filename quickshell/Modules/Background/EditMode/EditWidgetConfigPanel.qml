@@ -125,7 +125,7 @@ Item {
         scale: 0.82
         transformOrigin: Item.Center
 
-        // Panel background + shadow (group-opacity FBO when translucent)
+        // Panel background + shadow (group-opacity FBO when translucent; bypassed in Liquid Glass mode)
         Item {
             id: panelBg
 
@@ -133,14 +133,14 @@ Item {
 
             anchors.fill: parent
             anchors.margins: -panelBg._shadowMargin
-            opacity: Theming.shellSurfaceOpacity
-            layer.enabled: root.visible && Theming.shellSurfaceOpacity < 0.999
+            opacity: Theming.liquidGlassActive ? 1.0 : Theming.shellSurfaceOpacity
+            layer.enabled: root.visible && !Theming.liquidGlassActive && Theming.shellSurfaceOpacity < 0.999
 
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: panelBg._shadowMargin
                 radius: MatusEditMode.cardRadius
-                color: Theming.surface
+                color: Theming.liquidGlassActive ? "transparent" : Theming.surface
 
                 MatusShellShadow {
                     active: root.opacity > 0.05
@@ -148,6 +148,14 @@ Item {
                     color: Theming.withAlpha(Theming.shellShadowColor, Theming.shellShadowOpacity * root.opacity)
                     blur: Math.round(30 * Theming.paddingMultiplier * root.opacity)
                     spread: Math.round(10 * Theming.paddingMultiplier * root.opacity)
+                }
+
+                MatusLiquidGlass {
+                    anchors.fill: parent
+                    visible: Theming.liquidGlassActive
+                    radius: MatusEditMode.cardRadius
+                    screenX: root.x
+                    screenY: root.y
                 }
             }
         }

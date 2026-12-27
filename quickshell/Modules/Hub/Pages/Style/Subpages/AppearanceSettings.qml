@@ -15,6 +15,67 @@ HubPageBase {
 
     property string _selectedTransparencyPreset: ""
 
+    readonly property bool _isLiquidMode: MatusConfig.appearance.surfaceStyle === "liquid"
+    readonly property var surfaceStyleOptions: [
+        {
+            "label": "Material",
+            "value": "material",
+            "desc": "Tonal surface + compositor blur",
+            "icon": "layers",
+            "restShape": MaterialShape.Shape.Cookie4Sided,
+            "morphShape": MaterialShape.Shape.Cookie9Sided
+        },
+        {
+            "label": "Liquid Glass",
+            "value": "liquid",
+            "desc": "Refractive lens over wallpaper",
+            "icon": "water_drop",
+            "restShape": MaterialShape.Shape.Circle,
+            "morphShape": MaterialShape.Shape.SoftBurst
+        }
+    ]
+    readonly property var liquidGlassPresets: [
+        {
+            "label": "Liquid Glass",
+            "value": "liquid",
+            "desc": "Balanced lens",
+            "icon": "water_drop",
+            "restShape": MaterialShape.Shape.Circle,
+            "morphShape": MaterialShape.Shape.SoftBurst
+        },
+        {
+            "label": "Clear",
+            "value": "clear",
+            "desc": "Crisp refraction",
+            "icon": "lens_blur",
+            "restShape": MaterialShape.Shape.Cookie6Sided,
+            "morphShape": MaterialShape.Shape.Cookie9Sided
+        },
+        {
+            "label": "Soft",
+            "value": "soft",
+            "desc": "Dreamy diffusion",
+            "icon": "blur_on",
+            "restShape": MaterialShape.Shape.Cookie4Sided,
+            "morphShape": MaterialShape.Shape.Cookie12Sided
+        },
+        {
+            "label": "Frosted",
+            "value": "frosted",
+            "desc": "Matte glass",
+            "icon": "ac_unit",
+            "restShape": MaterialShape.Shape.Cookie9Sided,
+            "morphShape": MaterialShape.Shape.Sunny
+        },
+        {
+            "label": "Drop",
+            "value": "drop",
+            "desc": "Deep bevel",
+            "icon": "bubble_chart",
+            "restShape": MaterialShape.Shape.Cookie7Sided,
+            "morphShape": MaterialShape.Shape.SoftBurst
+        }
+    ]
     readonly property var transparencyPresets: [
         {
             "label": "Frosted glass",
@@ -64,6 +125,18 @@ HubPageBase {
     }
     readonly property bool isCustomTransparency: currentTransparencyPreset === "custom"
 
+    function applySurfaceStyle(style) {
+        if (style !== "material" && style !== "liquid")
+            return
+        MatusConfig.appearance.surfaceStyle = style
+        // Auto-nudge opaque inner layers down so cards don't appear solid over glass.
+        if (style === "liquid" && MatusConfig.appearance.layerTransparency >= 0.999) {
+            MatusConfig.appearance.layerTransparency = 0.35
+            MatusLogger.log("Set", "Auto-nudged layer transparency to 0.35 for Liquid Glass")
+        }
+        MatusLogger.log("Set", "Surface style: " + style)
+    }
+
     function applyTransparencyPreset(preset) {
         _selectedTransparencyPreset = preset
         if (preset === "frosted") {
@@ -102,11 +175,13 @@ HubPageBase {
         HubToggleCard {
             Layout.fillWidth: true
             tone: root.tone
+            enabled: !root._isLiquidMode
+            opacity: root._isLiquidMode ? Theming.opacityDisabled : 1.0
             iconName: "blur_on"
             restShape: MaterialShape.Shape.Cookie9Sided
             morphShape: MaterialShape.Shape.Cookie12Sided
             title: "Background blur"
-            subtitle: "Blur shell surfaces (may reduce performance)"
+            subtitle: root._isLiquidMode ? "Bypassed while Liquid Glass is active" : "Blur shell surfaces (may reduce performance)"
             checked: MatusConfig.appearance.blurEnabled
             onToggled: function (checked) {
                 MatusConfig.appearance.blurEnabled = checked
@@ -260,17 +335,66 @@ HubPageBase {
         defaultValue: 23
     }
 
-    // Section 4: Transparency
+    // Section 4: Surface Style & Transparency
     HubSectionHeader {
         first: false
-        text: "Transparency"
+        text: root._isLiquidMode ? "Surface Style" : "Transparency"
     }
 
-    // Transparency Preset Chooser Grid
+    // Material vs Liquid Glass mode chooser
+    HubIllustratorCard {
+        id: surfaceStyleCard
+
+        Layout.fillWidth: true
+        tone: root.tone
+        showHeader: false
+
+        HubOptionGrid {
+            Layout.fillWidth: true
+            tone: surfaceStyleCard.effTone
+            columns: 2
+            tileHeight: Math.round(96 * Theming.paddingMultiplier)
+            currentValue: MatusConfig.appearance.surfaceStyle
+            model: root.surfaceStyleOptions
+            useShapeIcon: true
+            onSelected: function (value) {
+                root.applySurfaceStyle(value)
+            }
+        }
+    }
+
+    // Liquid Glass Preset Chooser (visible only in Liquid Glass mode)
+    HubIllustratorCard {
+        id: liquidPresetCard
+
+        Layout.fillWidth: true
+        visible: root._isLiquidMode
+        tone: root.tone
+        icon: "water_drop"
+        title: "Liquid Glass preset"
+        subtitle: MatusConfig.appearance.oledMode ? "OLED mode overrides glass with pure black surfaces" : "Tune refraction depth, blur, and bevel sheen"
+
+        HubOptionGrid {
+            Layout.fillWidth: true
+            tone: liquidPresetCard.effTone
+            columns: 5
+            tileHeight: Math.round(96 * Theming.paddingMultiplier)
+            currentValue: MatusConfig.appearance.liquidGlassPreset
+            model: root.liquidGlassPresets
+            useShapeIcon: true
+            onSelected: function (value) {
+                MatusConfig.appearance.liquidGlassPreset = value
+                MatusLogger.log("Set", "Liquid glass preset: " + value)
+            }
+        }
+    }
+
+    // Transparency Preset Chooser Grid (Material mode only)
     HubIllustratorCard {
         id: transparencyCard
 
         Layout.fillWidth: true
+        visible: !root._isLiquidMode
         tone: root.tone
         showHeader: false
 
@@ -288,13 +412,13 @@ HubPageBase {
         }
     }
 
-    // Custom slider rows only visible when "custom" option is active
+    // Custom slider rows only visible when "custom" option is active in Material mode
     MatusSliderRow {
         id: baseTransparencySlider
 
         connected: true
         Layout.fillWidth: true
-        visible: root.isCustomTransparency
+        visible: !root._isLiquidMode && root.isCustomTransparency
         title: "Base transparency"
         subtitle: "Status bar, launcher, and panel backgrounds"
         iconName: "dashboard"
@@ -323,9 +447,9 @@ HubPageBase {
 
         connected: true
         Layout.fillWidth: true
-        visible: root.isCustomTransparency
+        visible: root._isLiquidMode || root.isCustomTransparency
         title: "Layers transparency"
-        subtitle: "Pills, buttons, and row interface backgrounds"
+        subtitle: root._isLiquidMode ? "Inner cards, pills, and rows over Liquid Glass" : "Pills, buttons, and row interface backgrounds"
         iconName: "layers"
         mode: MatusSliderRow.Mode.Title
         revealActive: root.revealActive
@@ -336,13 +460,15 @@ HubPageBase {
         unit: "%"
         defaultValue: 100
         onSliderValueChanged: function (newValue) {
-            root._selectedTransparencyPreset = "custom"
+            if (!root._isLiquidMode)
+                root._selectedTransparencyPreset = "custom"
             MatusConfig.appearance.layerTransparency = Math.round(newValue) / 100
             MatusLogger.log("Set", "Layers transparency: " + MatusConfig.appearance.layerTransparency)
         }
         onResetClicked: {
-            root._selectedTransparencyPreset = "custom"
-            MatusConfig.appearance.layerTransparency = 1.0
+            if (!root._isLiquidMode)
+                root._selectedTransparencyPreset = "custom"
+            MatusConfig.appearance.layerTransparency = root._isLiquidMode ? 0.35 : 1.0
             MatusLogger.log("Set", "Layers transparency reset to " + MatusConfig.appearance.layerTransparency)
         }
     }

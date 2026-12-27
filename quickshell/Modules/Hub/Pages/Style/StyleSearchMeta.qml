@@ -336,6 +336,30 @@ Singleton {
         },
         {
             route: "style/appearance",
+            section: "SURFACE STYLE",
+            title: "Surface style",
+            subtitle: "Switch between Material surfaces and Liquid Glass",
+            keywords: "surface style material liquid glass lens refraction",
+            controlType: "option",
+            iconName: "water_drop",
+            configKey: "appearance.surfaceStyle",
+            options: ["material", "liquid"],
+            defaultValue: "material"
+        },
+        {
+            route: "style/appearance",
+            section: "SURFACE STYLE",
+            title: "Liquid Glass preset",
+            subtitle: "Liquid Glass, Clear, Soft, Frosted, or Drop lens preset",
+            keywords: "liquid glass preset clear soft frosted drop refraction bevel blur",
+            controlType: "option",
+            iconName: "lens_blur",
+            configKey: "appearance.liquidGlassPreset",
+            options: ["liquid", "clear", "soft", "frosted", "drop"],
+            defaultValue: "liquid"
+        },
+        {
+            route: "style/appearance",
             section: "TRANSPARENCY",
             title: "Transparency preset",
             subtitle: "Frosted glass, subtle, or opaque surface presets",

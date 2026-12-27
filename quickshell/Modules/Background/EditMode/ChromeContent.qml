@@ -1,11 +1,16 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import qs.Core
+import qs.Services
+import qs.Components.Visual
 
 // Chrome visuals host; input is gated by EditModeChromeWindow's mask
 Item {
     id: root
+
+    property Item _lentBackdrop: null
 
     readonly property alias toolbarItem: toolbar
     readonly property alias drawerItem: drawer
@@ -13,6 +18,36 @@ Item {
     readonly property alias panelItem: widgetConfigPanel
     readonly property real progress: MatusEditMode.progress
     readonly property var _cardTransform: MatusEditMode.currentTransform
+    readonly property Item _windowHost: root.QsWindow?.contentItem ?? null
+    readonly property var _windowScreen: root.QsWindow?.window?.screen ?? null
+    readonly property string _wallpaperUrl: Theming.liquidGlassActive ? MatusWallpaperService.wallpaperUrlForScreen(root._windowScreen) : ""
+
+    Component.onDestruction: {
+        if (root._lentBackdrop)
+            MatusGlassBackdrops.unregister(root._lentBackdrop)
+    }
+
+    // Shared clear mipmapped backdrop for EditMode toolbar, menu, and config panel
+    Loader {
+        id: sharedGlassLoader
+
+        active: Theming.liquidGlassActive && root.visible && root._wallpaperUrl !== ""
+        onItemChanged: {
+            if (sharedGlassLoader.item)
+                MatusGlassBackdrops.register(root._windowHost, sharedGlassLoader.item)
+            else
+                MatusGlassBackdrops.unregister(root._lentBackdrop)
+            root._lentBackdrop = sharedGlassLoader.item
+        }
+
+        sourceComponent: MatusGlassSource {
+            active: Theming.liquidGlassActive && root.visible
+            preblur: false
+            screen: root._windowScreen
+            wallpaperUrl: root._wallpaperUrl
+            blurMax: Theming.liquidBlurMax
+        }
+    }
 
     // Widget catalog sidebar on the left of the card
     EditModeDrawer {

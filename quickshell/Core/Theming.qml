@@ -107,8 +107,69 @@ Item {
 
     readonly property color barGroupColor: resolveBarGroupColor(MatusConfig.bar.groupColor)
 
+    // Liquid Glass surface mode and iNiR-matched lens recipe tokens (OLED always overrides to solid black).
+    readonly property bool liquidGlassActive: !oledMode && MatusConfig.appearance.surfaceStyle === "liquid"
+    readonly property string liquidGlassPreset: MatusConfig.appearance.liquidGlassPreset
+    readonly property var _liquidFactory: ({
+            "blur": 13,
+            "tint": 0,
+            "bevel": 64,
+            "depth": 210,
+            "ior": 152,
+            "dispersion": 40,
+            "bulge": 5,
+            "adapt": 35,
+            "rim": 100
+        })
+    readonly property var _liquidPresets: ({
+            "liquid": ({}),
+            "clear": {
+                "blur": 4,
+                "tint": 16,
+                "adapt": 60
+            },
+            "soft": {
+                "blur": 30,
+                "tint": 44,
+                "dispersion": 20
+            },
+            "frosted": {
+                "blur": 48,
+                "tint": 54,
+                "depth": 140,
+                "dispersion": 0,
+                "bulge": 0
+            },
+            "drop": {
+                "blur": 8,
+                "bevel": 96,
+                "depth": 260,
+                "ior": 170,
+                "bulge": 9
+            }
+        })
+    readonly property var _liquidRecipe: Object.assign({}, _liquidFactory, _liquidPresets[liquidGlassPreset] ?? ({}))
+    readonly property real liquidBlur: _liquidRecipe.blur
+    readonly property int liquidAutoTintPercent: isDark ? 30 : 36
+    readonly property int liquidTintPercent: _liquidRecipe.tint > 0 ? _liquidRecipe.tint : liquidAutoTintPercent
+    readonly property real liquidTint: liquidTintPercent / 100.0
+    readonly property real liquidBevel: _liquidRecipe.bevel
+    readonly property real liquidDepth: _liquidRecipe.depth
+    readonly property real liquidIor: _liquidRecipe.ior / 100.0
+    readonly property real liquidStrength: 1.0 - 1.0 / liquidIor
+    readonly property real liquidDispersion: _liquidRecipe.dispersion / 100.0
+    readonly property real liquidBulge: _liquidRecipe.bulge / 100.0
+    readonly property real liquidAdapt: _liquidRecipe.adapt / 100.0
+    readonly property real liquidRim: _liquidRecipe.rim / 100.0
+    readonly property color liquidRimColor: isDark ? withAlpha(primaryFixed, 0.14) : withAlpha(onPrimaryFixedVariant, 0.11)
+    readonly property real liquidEdgeLight: 0.14
+    readonly property real liquidEdgeLine: 0.0
+    readonly property color liquidEdgeColor: Qt.rgba(1, 1, 1, 1)
+    readonly property real liquidBlurMax: liquidBlur
+    readonly property real liquidBlurAmount: liquidBlur > 0 ? 1.0 : 0.0
+
     // Item-opacity form for shared shellBackground layer; color-alpha form for standalone surfaces.
-    readonly property real shellSurfaceOpacity: oledMode ? 1.0 : MatusConfig.appearance.baseTransparency
+    readonly property real shellSurfaceOpacity: (oledMode || liquidGlassActive) ? 1.0 : MatusConfig.appearance.baseTransparency
     readonly property color shellSurface: withAlpha(surface, shellSurfaceOpacity)
 
     readonly property var shellBorderColorRoles: [

@@ -57,6 +57,10 @@ PanelWindow {
     readonly property int _toolbarPadding: Math.round(6 * Theming.paddingMultiplier)
     readonly property int _toolbarSpacing: Math.round(8 * Theming.spacingMultiplier)
     readonly property int _toolbarH: root._toolbarBtnHeight + root._toolbarPadding * 2
+    readonly property real _screenW: root.screen ? root.screen.width : 1920
+    readonly property real _screenH: root.screen ? root.screen.height : 1080
+    readonly property real _windowScreenX: root._flipRight ? (root._screenW - root.width) : 0
+    readonly property real _windowScreenY: root._screenH - root._edgeMargin - root.height
 
     signal saveRequested
     signal editRequested
@@ -167,8 +171,17 @@ PanelWindow {
                     anchors.fill: parent
                     anchors.margins: root._borderWidth
                     radius: Math.max(0, Theming.radiusLg - root._borderWidth)
-                    color: Theming.surfaceContainer
-                    opacity: Theming.shellSurfaceOpacity
+                    color: Theming.liquidGlassActive ? "transparent" : Theming.surfaceContainer
+                    opacity: Theming.liquidGlassActive ? 1.0 : Theming.shellSurfaceOpacity
+
+                    MatusLiquidGlass {
+                        anchors.fill: parent
+                        visible: Theming.liquidGlassActive
+                        radius: imageCardBg.radius
+                        tint: Theming.surfaceContainer
+                        screenX: root._windowScreenX + card.x + root._borderWidth
+                        screenY: root._windowScreenY + card.y + root._borderWidth
+                    }
                 }
 
                 ClippingRectangle {
@@ -211,8 +224,17 @@ PanelWindow {
 
                     anchors.fill: parent
                     radius: height / 2
-                    color: Theming.surfaceContainer
-                    opacity: Theming.shellSurfaceOpacity
+                    color: Theming.liquidGlassActive ? "transparent" : Theming.surfaceContainer
+                    opacity: Theming.liquidGlassActive ? 1.0 : Theming.shellSurfaceOpacity
+
+                    MatusLiquidGlass {
+                        anchors.fill: parent
+                        visible: Theming.liquidGlassActive
+                        radius: toolbarBg.radius
+                        tint: Theming.surfaceContainer
+                        screenX: root._windowScreenX + card.x
+                        screenY: root._windowScreenY + card.y + root._previewH + root._borderWidth * 2 + root._cardSpacing
+                    }
                 }
 
                 RowLayout {

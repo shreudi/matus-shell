@@ -56,6 +56,11 @@ for frag in "$SHADERS_DIR/frag"/*.frag; do
     out="$SHADERS_DIR/qsb/$base.frag.qsb"
     echo "Compiling $base.frag -> $base.frag.qsb"
     "$QSB" --glsl "100 es,120,150" --hlsl 100 --msl 12 -o "$out" "$frag"
+    if [ "$base" = "blobfield" ]; then
+        liquid_out="$SHADERS_DIR/qsb/blobfield_liquid.frag.qsb"
+        echo "Compiling $base.frag (-DFIELD_LIQUID) -> blobfield_liquid.frag.qsb"
+        "$QSB" --glsl "100 es,120,150" --hlsl 100 --msl 12 -D FIELD_LIQUID -o "$liquid_out" "$frag"
+    fi
 done
 
 echo "Done."

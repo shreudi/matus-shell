@@ -145,7 +145,7 @@ Item {
                     }
                 }
 
-                // Background + shadow (group-opacity FBO when translucent)
+                // Background + shadow (group-opacity FBO when translucent; bypassed in Liquid Glass mode)
                 Item {
                     id: bgGroup
 
@@ -153,18 +153,27 @@ Item {
 
                     anchors.fill: parent
                     anchors.margins: -bgGroup._shadowMargin
-                    opacity: Theming.shellSurfaceOpacity
-                    layer.enabled: root.visible && Theming.shellSurfaceOpacity < 0.999
+                    opacity: Theming.liquidGlassActive ? 1.0 : Theming.shellSurfaceOpacity
+                    layer.enabled: root.visible && !Theming.liquidGlassActive && Theming.shellSurfaceOpacity < 0.999
 
                     Rectangle {
                         id: bgRect
 
                         anchors.fill: parent
                         anchors.margins: bgGroup._shadowMargin
-                        color: root.surfaceColor
+                        color: Theming.liquidGlassActive ? "transparent" : root.surfaceColor
                         radius: Theming.radiusLg
 
                         MatusShellShadow {}
+
+                        MatusLiquidGlass {
+                            anchors.fill: parent
+                            visible: Theming.liquidGlassActive
+                            radius: Theming.radiusLg
+                            tint: root.surfaceColor
+                            screenX: centeringContainer.x + animatedWrapper.x
+                            screenY: centeringContainer.y + animatedWrapper.y
+                        }
                     }
                 }
 

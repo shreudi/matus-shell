@@ -138,9 +138,9 @@ Item {
     Item {
         id: shellBackground
 
-        // Single group-opacity fade; opaque 1.0 allocates zero FBOs.
-        opacity: Theming.shellSurfaceOpacity
-        layer.enabled: Theming.shellSurfaceOpacity < 0.999
+        // Single group-opacity fade; opaque 1.0 and Liquid Glass allocate zero FBOs.
+        opacity: Theming.liquidGlassActive ? 1.0 : Theming.shellSurfaceOpacity
+        layer.enabled: !Theming.liquidGlassActive && Theming.shellSurfaceOpacity < 0.999
         anchors.fill: parent
 
         BarBackgrounds.BarBackground {
@@ -209,6 +209,8 @@ Item {
             borderWidth: Theming.shellBorderWidth
             borderColor: Theming.shellBorderBaseColor
             borderOpacity: Theming.shellBorderLayerOpacity
+            liquidGlass: Theming.liquidGlassActive
+            providesBackdrop: true
             dents: root._strongestDents()
             shapeDent: popoutBg.fieldFeed.shapeDent
             shapes: {
