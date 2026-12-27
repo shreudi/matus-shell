@@ -121,8 +121,8 @@ Item {
     property bool popupRegistered: false
 
     // Background geometry for the unified shell SDF union
-    readonly property real bgX: isSideOpen ? ((root.barOrientation === BarGeometry.Orientation.Vertical && root.barEdge === BarGeometry.Edge.Start) ? (popoutHost.x + root.shadowMargin) : (popoutHost.x + root.shadowMargin + popupWidth - bgWidth)) : (popoutHost.x + root.shadowMargin + (!root.isConnected && (!root.isOpen || root.floatScaleSync) ? (root.popupWidth - root.bgWidth) / 2 : 0))
-    readonly property real bgY: isSideOpen ? (popoutHost.y + root.shadowMargin) : ((root.barOrientation === BarGeometry.Orientation.Horizontal && root.barEdge === BarGeometry.Edge.End) ? (bar ? (root.isConnected ? (bar.geometry.startPos - bgHeight) : (bar.geometry.startPos - Theming.barPadding - bgHeight)) : 0) : (popoutHost.y + (isConnected ? 0 : root.shadowMargin)))
+    readonly property real bgX: isSideOpen ? ((root.barOrientation === BarGeometry.Orientation.Vertical && root.barEdge === BarGeometry.Edge.Start) ? (popoutHost.x + root.shadowMargin) : (popoutHost.x + root.shadowMargin + popupWidth - bgWidth)) : (popoutHost.x + root.shadowMargin + (!root.isConnected && (!root.isOpen || root.floatScaleSync) ? root._floatBgOffsetX : 0))
+    readonly property real bgY: isSideOpen ? (popoutHost.y + root.shadowMargin + (!root.isConnected && !root.isOpen ? root._floatBgOffsetY : 0)) : ((root.barOrientation === BarGeometry.Orientation.Horizontal && root.barEdge === BarGeometry.Edge.End) ? (bar ? (root.isConnected ? (bar.geometry.startPos - bgHeight) : (bar.geometry.startPos - Theming.barPadding - bgHeight)) : 0) : (popoutHost.y + (isConnected ? 0 : root.shadowMargin)))
     readonly property real bgWidth: !root.isConnected ? (root.isOpen ? (root.floatScaleSync ? root.popupWidth * root._floatOpenScale : root.popupWidth) : root.popupWidth * root._floatCloseScale) : (isSideOpen ? (popupWidth + sideCornerSize) * contentSpatialProgress : (popupWidth + connectionPadding))
     readonly property real bgHeight: !root.isConnected ? (root.isOpen ? (root.floatScaleSync ? root.contentHeight * root._floatOpenScale : (root.effectiveFloatHeroHeight + (root.contentHeight - root.effectiveFloatHeroHeight) * root.contentSpatialProgress)) : (root.contentHeight * root.contentSpatialProgress)) : (isSideOpen ? (contentHeight + connectionPadding) : (contentHeight + bottomCornerSize) * contentSpatialProgress)
 
@@ -142,9 +142,13 @@ Item {
     readonly property real _floatOpenRamp: Math.max(0, Math.min(1, (root.contentSpatialProgress - 0.35) / 0.65))
     readonly property real _floatOpenScale: 0.94 + 0.06 * root._floatOpenRamp
     readonly property real _floatOpenInwardSettle: 16 * Theming.paddingMultiplier * (1 - root._floatOpenRamp)
+    property real _floatAnchorX: root.popupWidth / 2
+    property real _floatAnchorY: root.contentHeight / 2
     readonly property real _floatCloseScale: Math.max(0, Math.min(1, root.bgHeight / Math.max(1, root.contentHeight)))
-    readonly property real _floatOriginX: root.isSideOpen ? (root.barEdge === BarGeometry.Edge.Start ? 0 : contentSlot.width) : contentSlot.width / 2
-    readonly property real _floatOriginY: root.isSideOpen ? 0 : ((root._isBottomBar && !(root.isOpen && root.floatScaleSync)) ? contentSlot.height : 0)
+    readonly property real _floatBgOffsetX: (root.popupWidth - root.bgWidth) * (root.popupWidth > 0 ? root._floatAnchorX / root.popupWidth : 0.5)
+    readonly property real _floatBgOffsetY: (root.contentHeight - root.bgHeight) * (root.contentHeight > 0 ? root._floatAnchorY / root.contentHeight : 0.5)
+    readonly property real _floatOriginX: root.isSideOpen ? (root.barEdge === BarGeometry.Edge.Start ? 0 : contentSlot.width) : root._floatAnchorX
+    readonly property real _floatOriginY: root.isSideOpen ? (root.isOpen ? 0 : root._floatAnchorY) : ((root._isBottomBar && !(root.isOpen && root.floatScaleSync)) ? contentSlot.height : 0)
 
     signal closeRequested
     signal closeFinished
@@ -266,10 +270,25 @@ Item {
         return isSideOpen ? targetAlong() : targetAcross()
     }
 
+    function _updateFloatAnchor() {
+        if (root.isAnchored && root.effectiveAnchorWidget && root.effectiveAnchorWidget.QsWindow) {
+            const w = root.effectiveAnchorWidget
+            const pos = w.QsWindow.mapFromItem(w, 0, 0)
+            const cx = pos.x + w.width / 2
+            const cy = pos.y + w.height / 2
+            root._floatAnchorX = Math.max(0, Math.min(root.popupWidth, cx - (popoutHost.x + root.shadowMargin)))
+            root._floatAnchorY = Math.max(0, Math.min(root.contentHeight, cy - (popoutHost.y + root.shadowMargin)))
+        } else {
+            root._floatAnchorX = root.popupWidth / 2
+            root._floatAnchorY = root.contentHeight / 2
+        }
+    }
+
     function reanchor() {
         if (isOpen && popoutHost.visible && bar) {
             popoutHost.x = Math.round(computeTargetX())
             popoutHost.y = Math.round(computeTargetY())
+            root._updateFloatAnchor()
         }
     }
 
@@ -285,6 +304,7 @@ Item {
 
         popoutHost.x = Math.round(computeTargetX())
         popoutHost.y = Math.round(computeTargetY())
+        root._updateFloatAnchor()
 
         registerPopup()
 
@@ -486,9 +506,9 @@ Item {
                 id: animatedWrapper
 
                 x: !root.isConnected ? (root.floatScaleSync && root.isOpen && !root.isSideOpen ? (root.shadowMargin + (root.popupWidth - root.bgWidth) / 2) : root.shadowMargin) : (root.isSideOpen ? ((root.barOrientation === BarGeometry.Orientation.Vertical && root.barEdge === BarGeometry.Edge.Start) ? root.shadowMargin : (root.shadowMargin + root.popupWidth * (1 - root.contentSpatialProgress))) : root.shadowMargin)
-                y: !root.isConnected ? (root._isBottomBar ? (root.shadowMargin + Math.max(0, root.contentHeight - root.bgHeight)) : root.shadowMargin) : (root.isSideOpen ? root.shadowMargin : ((root.barOrientation === BarGeometry.Orientation.Horizontal && root.barEdge === BarGeometry.Edge.End) ? ((root.isConnected ? 0 : root.shadowMargin) + root.contentHeight * (1 - root.contentSpatialProgress)) : (root.isConnected ? 0 : root.shadowMargin)))
+                y: !root.isConnected ? ((root._isBottomBar && root.isOpen) ? (root.shadowMargin + Math.max(0, root.contentHeight - root.bgHeight)) : root.shadowMargin) : (root.isSideOpen ? root.shadowMargin : ((root.barOrientation === BarGeometry.Orientation.Horizontal && root.barEdge === BarGeometry.Edge.End) ? ((root.isConnected ? 0 : root.shadowMargin) + root.contentHeight * (1 - root.contentSpatialProgress)) : (root.isConnected ? 0 : root.shadowMargin)))
                 width: !root.isConnected ? root.popupWidth : (root.isSideOpen ? Math.max(0, root.popupWidth * root.contentSpatialProgress) : root.popupWidth + root.connectionPadding)
-                height: !root.isConnected ? Math.max(0, root.bgHeight) : (root.isSideOpen ? Math.max(0, root.contentHeight + root.connectionPadding) : Math.max(0, root.contentHeight * root.contentSpatialProgress))
+                height: !root.isConnected ? (root.isOpen ? Math.max(0, root.bgHeight) : root.contentHeight) : (root.isSideOpen ? Math.max(0, root.contentHeight + root.connectionPadding) : Math.max(0, root.contentHeight * root.contentSpatialProgress))
 
                 transform: Translate {
                     x: root.isConnected ? 0 : root.floatOffsetX
@@ -518,8 +538,8 @@ Item {
                     x: root.isSideOpen ? 0 : (root.isConnected && (root.isRight || root.doubleRoundedCorners) ? root.roundedCornerRadius : 0)
                     y: root.isSideOpen ? (root.isConnected && (root.isDockedBottom || root.doubleRoundedCorners) ? root.roundedCornerRadius : 0) : 0
                     width: !root.isConnected ? root.popupWidth : (root.isSideOpen ? Math.max(0, root.popupWidth * root.contentSpatialProgress) : root.popupWidth)
-                    height: !root.isConnected ? Math.max(0, root.bgHeight) : (root.isSideOpen ? root.contentHeight : Math.max(0, root.contentHeight * root.contentSpatialProgress))
-                    clip: root.isConnected || (!root.isOpen && root.contentSpatialProgress < 1)
+                    height: !root.isConnected ? (root.isOpen ? Math.max(0, root.bgHeight) : root.contentHeight) : (root.isSideOpen ? root.contentHeight : Math.max(0, root.contentHeight * root.contentSpatialProgress))
+                    clip: root.isConnected || (root.isOpen && root.contentSpatialProgress < 1)
 
                     // Frosted content host while sliding
                     FrostMorph {
