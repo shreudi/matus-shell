@@ -1,0 +1,229 @@
+package windows
+
+import (
+	"path/filepath"
+	"slices"
+	"sync"
+	"testing"
+
+	"matus/internal/hyproverride"
+)
+
+func boolp(v bool) *bool      { return &v }
+func intp(v int) *int         { return &v }
+func f64p(v float64) *float64 { return &v }
+func strp(v string) *string   { return &v }
+
+func TestGetDefaultsAndMergedOverrides(t *testing.T) {
+	overridePath := filepath.Join(t.TempDir(), "shell-override.lua")
+	if _, err := hyproverride.Update(overridePath, func(cfg *hyproverride.Config) error {
+		cfg.Windows = hyproverride.WindowsSpec{
+			Rounding: intp(24),
+			Blur:     &hyproverride.BlurSpec{Size: intp(14)},
+		}
+		return nil
+	}); err != nil {
+		t.Fatalf("seed override: %v", err)
+	}
+
+	svc := newWithBackend(nil, Backend{
+		OverrideAt: overridePath,
+		Query: func(cmd string) ([]byte, error) {
+			if cmd == "repl return tostring(MATUSHELL_OVERRIDE or 0)" {
+				return []byte("1"), nil
+			}
+			return []byte("ok"), nil
+		},
+	})
+
+	res := svc.Get()
+	if !res.OverrideActive {
+		t.Fatalf("expected overrideActive true")
+	}
+	if !res.HasOverrides {
+		t.Fatalf("expected hasOverrides true")
+	}
+	if res.Defaults.Rounding != 18 {
+		t.Fatalf("defaults.rounding = %d, want 18", res.Defaults.Rounding)
+	}
+	if res.State.Rounding != 24 {
+		t.Fatalf("state.rounding = %d, want 24", res.State.Rounding)
+	}
+	if res.State.Blur.Size != 14 {
+		t.Fatalf("state.blur.size = %d, want 14", res.State.Blur.Size)
+	}
+	if res.State.Blur.Passes != res.Defaults.Blur.Passes {
+		t.Fatalf("state.blur.passes = %d, want default %d", res.State.Blur.Passes, res.Defaults.Blur.Passes)
+	}
+	if res.Overrides.Rounding == nil || *res.Overrides.Rounding != 24 {
+		t.Fatalf("unexpected overrides.rounding: %v", res.Overrides.Rounding)
+	}
+}
+
+func TestSetLiveKeywordsAndReload(t *testing.T) {
+	overridePath := filepath.Join(t.TempDir(), "shell-override.lua")
+
+	// Seed a monitor so we verify sibling sections are preserved.
+	if _, err := hyproverride.Update(overridePath, func(cfg *hyproverride.Config) error {
+		cfg.Monitors["DP-1"] = hyproverride.MonitorSpec{Output: "DP-1", Mode: "2560x1440@144.00", Position: "0x0"}
+		return nil
+	}); err != nil {
+		t.Fatalf("seed monitors: %v", err)
+	}
+
+	var mu sync.Mutex
+	var cmds []string
+	svc := newWithBackend(nil, Backend{
+		OverrideAt: overridePath,
+		Query: func(cmd string) ([]byte, error) {
+			mu.Lock()
+			cmds = append(cmds, cmd)
+			mu.Unlock()
+			if cmd == "repl return tostring(MATUSHELL_OVERRIDE or 0)" {
+				return []byte("1"), nil
+			}
+			return []byte("ok"), nil
+		},
+	})
+
+	if err := svc.Set(hyproverride.WindowsSpec{
+		Rounding:      intp(12),
+		ActiveOpacity: f64p(0.95),
+		Blur:          &hyproverride.BlurSpec{Size: intp(8), Enabled: boolp(false)},
+		Dwindle:       &hyproverride.DwindleSpec{PreserveSplit: boolp(false)},
+	}); err != nil {
+		t.Fatalf("Set live keywords failed: %v", err)
+	}
+
+	if !slices.Contains(cmds, "reload") {
+		t.Fatalf("expected reload command in %v", cmds)
+	}
+
+	// Profile/style change must trigger reload.
+	cmds = nil
+	if err := svc.Set(hyproverride.WindowsSpec{
+		AnimationProfile: strp("simple"),
+	}); err != nil {
+		t.Fatalf("Set reload failed: %v", err)
+	}
+	if !slices.Contains(cmds, "reload") {
+		t.Fatalf("expected reload command in %v", cmds)
+	}
+
+	// Verify sibling monitor preserved and previous windows overrides retained.
+	cfg, err := hyproverride.Load(overridePath)
+	if err != nil {
+		t.Fatalf("Load failed: %v", err)
+	}
+	if _, ok := cfg.Monitors["DP-1"]; !ok {
+		t.Fatalf("expected DP-1 preserved")
+	}
+	if cfg.Windows.Rounding == nil || *cfg.Windows.Rounding != 12 {
+		t.Fatalf("expected rounding 12 retained, got %v", cfg.Windows.Rounding)
+	}
+	if cfg.Windows.AnimationProfile == nil || *cfg.Windows.AnimationProfile != "simple" {
+		t.Fatalf("expected animationProfile simple, got %v", cfg.Windows.AnimationProfile)
+	}
+}
+
+func TestSetRejectedWhenOverrideInactive(t *testing.T) {
+	overridePath := filepath.Join(t.TempDir(), "shell-override.lua")
+	svc := newWithBackend(nil, Backend{
+		OverrideAt: overridePath,
+		Query: func(cmd string) ([]byte, error) {
+			return []byte("0"), nil
+		},
+	})
+
+	if err := svc.Set(hyproverride.WindowsSpec{Rounding: intp(10)}); err == nil {
+		t.Fatalf("expected error when MATUSHELL_OVERRIDE is inactive")
+	}
+}
+
+func TestResetFieldsAndAll(t *testing.T) {
+	overridePath := filepath.Join(t.TempDir(), "shell-override.lua")
+	if _, err := hyproverride.Update(overridePath, func(cfg *hyproverride.Config) error {
+		cfg.Monitors["DP-1"] = hyproverride.MonitorSpec{Output: "DP-1", Mode: "1920x1080@60.00", Position: "0x0"}
+		cfg.Windows = hyproverride.WindowsSpec{
+			Rounding: intp(24),
+			GapsIn:   intp(8),
+			Blur:     &hyproverride.BlurSpec{Size: intp(16)},
+			Dwindle:  &hyproverride.DwindleSpec{PreserveSplit: boolp(false), SmartSplit: boolp(true)},
+		}
+		return nil
+	}); err != nil {
+		t.Fatalf("seed override: %v", err)
+	}
+
+	var cmds []string
+	svc := newWithBackend(nil, Backend{
+		OverrideAt: overridePath,
+		Query: func(cmd string) ([]byte, error) {
+			cmds = append(cmds, cmd)
+			return []byte("ok"), nil
+		},
+	})
+
+	if err := svc.Reset([]string{"rounding", "blur.size", "dwindle.preserveSplit"}); err != nil {
+		t.Fatalf("partial Reset failed: %v", err)
+	}
+
+	cfg, err := hyproverride.Load(overridePath)
+	if err != nil {
+		t.Fatalf("Load after partial Reset failed: %v", err)
+	}
+	if cfg.Windows.Rounding != nil {
+		t.Fatalf("expected rounding cleared")
+	}
+	if cfg.Windows.Blur != nil {
+		t.Fatalf("expected empty blur subtable pruned, got %+v", cfg.Windows.Blur)
+	}
+	if cfg.Windows.Dwindle == nil || cfg.Windows.Dwindle.PreserveSplit != nil || cfg.Windows.Dwindle.SmartSplit == nil {
+		t.Fatalf("expected only dwindle.preserveSplit cleared, got %+v", cfg.Windows.Dwindle)
+	}
+	if cfg.Windows.GapsIn == nil || *cfg.Windows.GapsIn != 8 {
+		t.Fatalf("expected gapsIn retained")
+	}
+	if !slices.Contains(cmds, "reload") {
+		t.Fatalf("expected reload after partial Reset")
+	}
+
+	if err := svc.Reset([]string{"nonexistent.field"}); err == nil {
+		t.Fatalf("expected error on unknown field")
+	}
+
+	cmds = nil
+	if err := svc.Reset(nil); err != nil {
+		t.Fatalf("full Reset failed: %v", err)
+	}
+	cfg, err = hyproverride.Load(overridePath)
+	if err != nil {
+		t.Fatalf("Load after full Reset failed: %v", err)
+	}
+	if !cfg.Windows.IsEmpty() {
+		t.Fatalf("expected windows cleared after full Reset, got %+v", cfg.Windows)
+	}
+	if _, ok := cfg.Monitors["DP-1"]; !ok {
+		t.Fatalf("expected monitors preserved after full Reset")
+	}
+	if !slices.Contains(cmds, "reload") {
+		t.Fatalf("expected reload after full Reset")
+	}
+}
+
+func TestReload(t *testing.T) {
+	var cmds []string
+	svc := newWithBackend(nil, Backend{
+		OverrideAt: filepath.Join(t.TempDir(), "shell-override.lua"),
+		Query: func(cmd string) ([]byte, error) {
+			cmds = append(cmds, cmd)
+			return []byte("ok"), nil
+		},
+	})
+	if err := svc.Reload(); err != nil {
+		t.Fatalf("Reload failed: %v", err)
+	}
+	if !slices.Contains(cmds, "reload") {
+		t.Fatalf("expected reload command in %v", cmds)
+	}
+}

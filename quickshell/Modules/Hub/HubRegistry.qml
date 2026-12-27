@@ -54,6 +54,11 @@ Singleton {
                     slug: "style/appearance",
                     title: "Appearance",
                     iconName: "text_format"
+                },
+                {
+                    slug: "style/hyprland-appearance",
+                    title: "Hyprland",
+                    iconName: "window"
                 }
             ]
         },
@@ -484,6 +489,7 @@ Singleton {
             "style/wallpaper": compWallpaperSettings,
             "style/theme": compThemeSettings,
             "style/appearance": compAppearanceSettings,
+            "style/hyprland-appearance": compHyprlandAppearanceSettings,
 
             // Background Widgets
             "widgets": compBackgroundWidgetsHome,
@@ -805,6 +811,12 @@ Singleton {
         id: compAppearanceSettings
 
         AppearanceSettings {}
+    }
+
+    Component {
+        id: compHyprlandAppearanceSettings
+
+        HyprlandAppearance {}
     }
 
     // Background Widgets page components

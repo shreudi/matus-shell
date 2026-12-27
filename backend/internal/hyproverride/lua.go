@@ -260,6 +260,286 @@ func formatCursorTable(c CursorSpec, indent string, multiline bool) string {
 	return start + strings.Join(fields, sep) + end
 }
 
+func formatLuaSubtable(indent string, multiline bool, addFields func(add func(k, v string))) string {
+	sep := ", "
+	fieldIndent := ""
+	start := "{ "
+	end := " }"
+	if multiline {
+		sep = ",\n"
+		fieldIndent = indent + "    "
+		start = "{\n"
+		end = "\n" + indent + "}"
+	}
+
+	var fields []string
+	add := func(k, v string) {
+		fields = append(fields, fieldIndent+k+" = "+v)
+	}
+	addFields(add)
+	if len(fields) == 0 {
+		return "{}"
+	}
+	if multiline {
+		return start + strings.Join(fields, sep) + "," + end
+	}
+	return start + strings.Join(fields, sep) + end
+}
+
+func formatDwindleTable(d *DwindleSpec, indent string, multiline bool) string {
+	if d.IsEmpty() {
+		return "{}"
+	}
+	return formatLuaSubtable(indent, multiline, func(add func(k, v string)) {
+		if d.PreserveSplit != nil {
+			add("preserve_split", strconv.FormatBool(*d.PreserveSplit))
+		}
+		if d.SmartSplit != nil {
+			add("smart_split", strconv.FormatBool(*d.SmartSplit))
+		}
+		if d.SmartResizing != nil {
+			add("smart_resizing", strconv.FormatBool(*d.SmartResizing))
+		}
+	})
+}
+
+func formatMasterTable(m *MasterSpec, indent string, multiline bool) string {
+	if m.IsEmpty() {
+		return "{}"
+	}
+	return formatLuaSubtable(indent, multiline, func(add func(k, v string)) {
+		if m.Mfact != nil {
+			add("mfact", formatLuaFloat(round6(*m.Mfact)))
+		}
+		if m.Orientation != nil {
+			add("orientation", QuoteLua(*m.Orientation))
+		}
+		if m.NewStatus != nil {
+			add("new_status", QuoteLua(*m.NewStatus))
+		}
+	})
+}
+
+func formatScrollingTable(s *ScrollingSpec, indent string, multiline bool) string {
+	if s.IsEmpty() {
+		return "{}"
+	}
+	return formatLuaSubtable(indent, multiline, func(add func(k, v string)) {
+		if s.ColumnWidth != nil {
+			add("column_width", formatLuaFloat(round6(*s.ColumnWidth)))
+		}
+		if s.FullscreenOnOneColumn != nil {
+			add("fullscreen_on_one_column", strconv.FormatBool(*s.FullscreenOnOneColumn))
+		}
+		if s.FocusFitMethod != nil {
+			add("focus_fit_method", strconv.Itoa(*s.FocusFitMethod))
+		}
+		if s.FollowFocus != nil {
+			add("follow_focus", strconv.FormatBool(*s.FollowFocus))
+		}
+		if s.FollowMinVisible != nil {
+			add("follow_min_visible", formatLuaFloat(round6(*s.FollowMinVisible)))
+		}
+		if s.ExplicitColumnWidths != nil {
+			add("explicit_column_widths", QuoteLua(*s.ExplicitColumnWidths))
+		}
+		if s.Direction != nil {
+			add("direction", QuoteLua(*s.Direction))
+		}
+	})
+}
+
+func formatBlurTable(b *BlurSpec, indent string, multiline bool) string {
+	if b.IsEmpty() {
+		return "{}"
+	}
+	return formatLuaSubtable(indent, multiline, func(add func(k, v string)) {
+		if b.Enabled != nil {
+			add("enabled", strconv.FormatBool(*b.Enabled))
+		}
+		if b.Size != nil {
+			add("size", strconv.Itoa(*b.Size))
+		}
+		if b.Passes != nil {
+			add("passes", strconv.Itoa(*b.Passes))
+		}
+		if b.Xray != nil {
+			add("xray", strconv.FormatBool(*b.Xray))
+		}
+		if b.Special != nil {
+			add("special", strconv.FormatBool(*b.Special))
+		}
+		if b.Popups != nil {
+			add("popups", strconv.FormatBool(*b.Popups))
+		}
+		if b.InputMethods != nil {
+			add("input_methods", strconv.FormatBool(*b.InputMethods))
+		}
+		if b.Noise != nil {
+			add("noise", formatLuaFloat(round6(*b.Noise)))
+		}
+		if b.Brightness != nil {
+			add("brightness", formatLuaFloat(round6(*b.Brightness)))
+		}
+		if b.Contrast != nil {
+			add("contrast", formatLuaFloat(round6(*b.Contrast)))
+		}
+		if b.Vibrancy != nil {
+			add("vibrancy", formatLuaFloat(round6(*b.Vibrancy)))
+		}
+		if b.VibrancyDarkness != nil {
+			add("vibrancy_darkness", formatLuaFloat(round6(*b.VibrancyDarkness)))
+		}
+	})
+}
+
+func formatShadowTable(s *ShadowSpec, indent string, multiline bool) string {
+	if s.IsEmpty() {
+		return "{}"
+	}
+	return formatLuaSubtable(indent, multiline, func(add func(k, v string)) {
+		if s.Enabled != nil {
+			add("enabled", strconv.FormatBool(*s.Enabled))
+		}
+		if s.Range != nil {
+			add("range", strconv.Itoa(*s.Range))
+		}
+		if s.RenderPower != nil {
+			add("render_power", strconv.Itoa(*s.RenderPower))
+		}
+		if s.Offset != nil {
+			add("offset", QuoteLua(*s.Offset))
+		}
+	})
+}
+
+func formatMotionBlurTable(m *MotionBlurSpec, indent string, multiline bool) string {
+	if m.IsEmpty() {
+		return "{}"
+	}
+	return formatLuaSubtable(indent, multiline, func(add func(k, v string)) {
+		if m.Enabled != nil {
+			add("enabled", strconv.FormatBool(*m.Enabled))
+		}
+		if m.Samples != nil {
+			add("samples", strconv.Itoa(*m.Samples))
+		}
+	})
+}
+
+func formatWobbleTable(w *WobbleSpec, indent string, multiline bool) string {
+	if w.IsEmpty() {
+		return "{}"
+	}
+	return formatLuaSubtable(indent, multiline, func(add func(k, v string)) {
+		if w.Enabled != nil {
+			add("enabled", strconv.FormatBool(*w.Enabled))
+		}
+		if w.Mesh != nil {
+			add("mesh", strconv.Itoa(*w.Mesh))
+		}
+		if w.Stiffness != nil {
+			add("stiffness", formatLuaFloat(round6(*w.Stiffness)))
+		}
+		if w.Damping != nil {
+			add("damping", formatLuaFloat(round6(*w.Damping)))
+		}
+		if w.Mass != nil {
+			add("mass", formatLuaFloat(round6(*w.Mass)))
+		}
+		if w.Intensity != nil {
+			add("intensity", formatLuaFloat(round6(*w.Intensity)))
+		}
+		if w.ValueEpsilon != nil {
+			add("value_epsilon", formatLuaFloat(round6(*w.ValueEpsilon)))
+		}
+		if w.VelocityEpsilon != nil {
+			add("velocity_epsilon", formatLuaFloat(round6(*w.VelocityEpsilon)))
+		}
+	})
+}
+
+func formatWindowsTable(w WindowsSpec, indent string, multiline bool) string {
+	if w.IsEmpty() {
+		return "{}"
+	}
+	fieldIndent := ""
+	if multiline {
+		fieldIndent = indent + "    "
+	}
+	return formatLuaSubtable(indent, multiline, func(add func(k, v string)) {
+		if w.AnimationsEnabled != nil {
+			add("animations_enabled", strconv.FormatBool(*w.AnimationsEnabled))
+		}
+		if w.AnimationProfile != nil {
+			add("animation_profile", QuoteLua(*w.AnimationProfile))
+		}
+		if w.AnimationSpeed != nil {
+			add("animation_speed", strconv.Itoa(*w.AnimationSpeed))
+		}
+		if w.WorkspaceStyle != nil {
+			add("workspace_style", QuoteLua(*w.WorkspaceStyle))
+		}
+		if w.TilingLayout != nil {
+			add("tiling_layout", QuoteLua(*w.TilingLayout))
+		}
+		if w.GapsIn != nil {
+			add("gaps_in", strconv.Itoa(*w.GapsIn))
+		}
+		if w.GapsOut != nil {
+			add("gaps_out", strconv.Itoa(*w.GapsOut))
+		}
+		if w.GapsWorkspaces != nil {
+			add("gaps_workspaces", strconv.Itoa(*w.GapsWorkspaces))
+		}
+		if w.SingleWindowGapsOut != nil {
+			add("single_window_gaps_out", strconv.Itoa(*w.SingleWindowGapsOut))
+		}
+		if w.Rounding != nil {
+			add("rounding", strconv.Itoa(*w.Rounding))
+		}
+		if w.RoundingPower != nil {
+			add("rounding_power", formatLuaFloat(round6(*w.RoundingPower)))
+		}
+		if w.BorderSize != nil {
+			add("border_size", strconv.Itoa(*w.BorderSize))
+		}
+		if w.OpacitySingleMode != nil {
+			add("opacity_single_mode", strconv.FormatBool(*w.OpacitySingleMode))
+		}
+		if w.SingleWindowOpacity != nil {
+			add("single_window_opacity", formatLuaFloat(round6(*w.SingleWindowOpacity)))
+		}
+		if w.ActiveOpacity != nil {
+			add("active_opacity", formatLuaFloat(round6(*w.ActiveOpacity)))
+		}
+		if w.InactiveOpacity != nil {
+			add("inactive_opacity", formatLuaFloat(round6(*w.InactiveOpacity)))
+		}
+		if !w.Dwindle.IsEmpty() {
+			add("dwindle", formatDwindleTable(w.Dwindle, fieldIndent, multiline))
+		}
+		if !w.Master.IsEmpty() {
+			add("master", formatMasterTable(w.Master, fieldIndent, multiline))
+		}
+		if !w.Scrolling.IsEmpty() {
+			add("scrolling", formatScrollingTable(w.Scrolling, fieldIndent, multiline))
+		}
+		if !w.Blur.IsEmpty() {
+			add("blur", formatBlurTable(w.Blur, fieldIndent, multiline))
+		}
+		if !w.Shadow.IsEmpty() {
+			add("shadow", formatShadowTable(w.Shadow, fieldIndent, multiline))
+		}
+		if !w.MotionBlur.IsEmpty() {
+			add("motion_blur", formatMotionBlurTable(w.MotionBlur, fieldIndent, multiline))
+		}
+		if !w.Wobble.IsEmpty() {
+			add("wobble", formatWobbleTable(w.Wobble, fieldIndent, multiline))
+		}
+	})
+}
+
 // BuildInputEvalScript builds a Hyprland Lua eval script applying input overrides live.
 func BuildInputEvalScript(in InputSpec) string {
 	if in.IsEmpty() {
@@ -309,6 +589,10 @@ func Serialize(cfg Config) string {
 
 	b.WriteString("    cursor = ")
 	b.WriteString(formatCursorTable(cfg.Cursor, "    ", true))
+	b.WriteString(",\n")
+
+	b.WriteString("    windows = ")
+	b.WriteString(formatWindowsTable(cfg.Windows, "    ", true))
 	b.WriteString(",\n")
 
 	b.WriteString("}\n\n")
@@ -517,7 +801,7 @@ func extractMonitorEntries(section string) []luaTableEntry {
 	return out
 }
 
-// Parse extracts monitors, input, and cursor overrides from shell-override.lua.
+// Parse extracts monitors, input, cursor, and windows overrides from shell-override.lua.
 func Parse(content string) Config {
 	cfg := Config{
 		Monitors: make(map[string]MonitorSpec),
@@ -535,6 +819,9 @@ func Parse(content string) Config {
 	}
 	if curInner, _, _, ok := extractTableBlock(content, "cursor"); ok {
 		cfg.Cursor = parseCursor(curInner)
+	}
+	if winInner, _, _, ok := extractTableBlock(content, "windows"); ok {
+		cfg.Windows = parseWindows(winInner)
 	}
 
 	return cfg
@@ -713,6 +1000,367 @@ func parseCursor(section string) CursorSpec {
 			}
 		}
 	}
+	return spec
+}
+
+func parseDwindle(section string) *DwindleSpec {
+	d := &DwindleSpec{}
+	for _, bm := range luaFieldBoolRe.FindAllStringSubmatch(section, -1) {
+		val := bm[3] == "true"
+		switch fieldKey(bm) {
+		case "preserve_split":
+			v := val
+			d.PreserveSplit = &v
+		case "smart_split":
+			v := val
+			d.SmartSplit = &v
+		case "smart_resizing":
+			v := val
+			d.SmartResizing = &v
+		}
+	}
+	return d
+}
+
+func parseMaster(section string) *MasterSpec {
+	m := &MasterSpec{}
+	for _, sm := range luaFieldStrRe.FindAllStringSubmatch(section, -1) {
+		val := UnquoteLua(sm[3])
+		switch fieldKey(sm) {
+		case "orientation":
+			v := val
+			m.Orientation = &v
+		case "new_status":
+			v := val
+			m.NewStatus = &v
+		}
+	}
+	for _, nm := range luaFieldNumRe.FindAllStringSubmatch(section, -1) {
+		if fieldKey(nm) == "mfact" {
+			if f, err := strconv.ParseFloat(nm[3], 64); err == nil {
+				m.Mfact = &f
+			}
+		}
+	}
+	return m
+}
+
+func parseScrolling(section string) *ScrollingSpec {
+	s := &ScrollingSpec{}
+	for _, sm := range luaFieldStrRe.FindAllStringSubmatch(section, -1) {
+		val := UnquoteLua(sm[3])
+		switch fieldKey(sm) {
+		case "explicit_column_widths":
+			v := val
+			s.ExplicitColumnWidths = &v
+		case "direction":
+			v := val
+			s.Direction = &v
+		}
+	}
+	for _, bm := range luaFieldBoolRe.FindAllStringSubmatch(section, -1) {
+		val := bm[3] == "true"
+		switch fieldKey(bm) {
+		case "fullscreen_on_one_column":
+			v := val
+			s.FullscreenOnOneColumn = &v
+		case "follow_focus":
+			v := val
+			s.FollowFocus = &v
+		}
+	}
+	for _, nm := range luaFieldNumRe.FindAllStringSubmatch(section, -1) {
+		raw := nm[3]
+		switch fieldKey(nm) {
+		case "column_width":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				s.ColumnWidth = &f
+			}
+		case "focus_fit_method":
+			if n, err := strconv.Atoi(raw); err == nil {
+				s.FocusFitMethod = &n
+			}
+		case "follow_min_visible":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				s.FollowMinVisible = &f
+			}
+		}
+	}
+	return s
+}
+
+func parseBlur(section string) *BlurSpec {
+	b := &BlurSpec{}
+	for _, bm := range luaFieldBoolRe.FindAllStringSubmatch(section, -1) {
+		val := bm[3] == "true"
+		switch fieldKey(bm) {
+		case "enabled":
+			v := val
+			b.Enabled = &v
+		case "xray":
+			v := val
+			b.Xray = &v
+		case "special":
+			v := val
+			b.Special = &v
+		case "popups":
+			v := val
+			b.Popups = &v
+		case "input_methods":
+			v := val
+			b.InputMethods = &v
+		}
+	}
+	for _, nm := range luaFieldNumRe.FindAllStringSubmatch(section, -1) {
+		raw := nm[3]
+		switch fieldKey(nm) {
+		case "size":
+			if n, err := strconv.Atoi(raw); err == nil {
+				b.Size = &n
+			}
+		case "passes":
+			if n, err := strconv.Atoi(raw); err == nil {
+				b.Passes = &n
+			}
+		case "noise":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				b.Noise = &f
+			}
+		case "brightness":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				b.Brightness = &f
+			}
+		case "contrast":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				b.Contrast = &f
+			}
+		case "vibrancy":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				b.Vibrancy = &f
+			}
+		case "vibrancy_darkness":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				b.VibrancyDarkness = &f
+			}
+		}
+	}
+	return b
+}
+
+func parseShadow(section string) *ShadowSpec {
+	s := &ShadowSpec{}
+	for _, sm := range luaFieldStrRe.FindAllStringSubmatch(section, -1) {
+		if fieldKey(sm) == "offset" {
+			v := UnquoteLua(sm[3])
+			s.Offset = &v
+		}
+	}
+	for _, bm := range luaFieldBoolRe.FindAllStringSubmatch(section, -1) {
+		if fieldKey(bm) == "enabled" {
+			v := bm[3] == "true"
+			s.Enabled = &v
+		}
+	}
+	for _, nm := range luaFieldNumRe.FindAllStringSubmatch(section, -1) {
+		raw := nm[3]
+		switch fieldKey(nm) {
+		case "range":
+			if n, err := strconv.Atoi(raw); err == nil {
+				s.Range = &n
+			}
+		case "render_power":
+			if n, err := strconv.Atoi(raw); err == nil {
+				s.RenderPower = &n
+			}
+		}
+	}
+	return s
+}
+
+func parseMotionBlur(section string) *MotionBlurSpec {
+	m := &MotionBlurSpec{}
+	for _, bm := range luaFieldBoolRe.FindAllStringSubmatch(section, -1) {
+		if fieldKey(bm) == "enabled" {
+			v := bm[3] == "true"
+			m.Enabled = &v
+		}
+	}
+	for _, nm := range luaFieldNumRe.FindAllStringSubmatch(section, -1) {
+		if fieldKey(nm) == "samples" {
+			if n, err := strconv.Atoi(nm[3]); err == nil {
+				m.Samples = &n
+			}
+		}
+	}
+	return m
+}
+
+func parseWobble(section string) *WobbleSpec {
+	w := &WobbleSpec{}
+	for _, bm := range luaFieldBoolRe.FindAllStringSubmatch(section, -1) {
+		if fieldKey(bm) == "enabled" {
+			v := bm[3] == "true"
+			w.Enabled = &v
+		}
+	}
+	for _, nm := range luaFieldNumRe.FindAllStringSubmatch(section, -1) {
+		raw := nm[3]
+		switch fieldKey(nm) {
+		case "mesh":
+			if n, err := strconv.Atoi(raw); err == nil {
+				w.Mesh = &n
+			}
+		case "stiffness":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				w.Stiffness = &f
+			}
+		case "damping":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				w.Damping = &f
+			}
+		case "mass":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				w.Mass = &f
+			}
+		case "intensity":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				w.Intensity = &f
+			}
+		case "value_epsilon":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				w.ValueEpsilon = &f
+			}
+		case "velocity_epsilon":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				w.VelocityEpsilon = &f
+			}
+		}
+	}
+	return w
+}
+
+func parseWindows(section string) WindowsSpec {
+	var spec WindowsSpec
+
+	// Strip nested subtables so their fields do not collide with top-level keys.
+	stripSubtable := func(name string, fn func(inner string)) {
+		if inner, start, end, ok := extractTableBlock(section, name); ok {
+			fn(inner)
+			section = section[:start] + section[end:]
+		}
+	}
+
+	stripSubtable("dwindle", func(inner string) {
+		if d := parseDwindle(inner); !d.IsEmpty() {
+			spec.Dwindle = d
+		}
+	})
+	stripSubtable("master", func(inner string) {
+		if m := parseMaster(inner); !m.IsEmpty() {
+			spec.Master = m
+		}
+	})
+	stripSubtable("scrolling", func(inner string) {
+		if s := parseScrolling(inner); !s.IsEmpty() {
+			spec.Scrolling = s
+		}
+	})
+	stripSubtable("blur", func(inner string) {
+		if b := parseBlur(inner); !b.IsEmpty() {
+			spec.Blur = b
+		}
+	})
+	stripSubtable("shadow", func(inner string) {
+		if s := parseShadow(inner); !s.IsEmpty() {
+			spec.Shadow = s
+		}
+	})
+	stripSubtable("motion_blur", func(inner string) {
+		if m := parseMotionBlur(inner); !m.IsEmpty() {
+			spec.MotionBlur = m
+		}
+	})
+	stripSubtable("wobble", func(inner string) {
+		if w := parseWobble(inner); !w.IsEmpty() {
+			spec.Wobble = w
+		}
+	})
+
+	for _, sm := range luaFieldStrRe.FindAllStringSubmatch(section, -1) {
+		val := UnquoteLua(sm[3])
+		switch fieldKey(sm) {
+		case "animation_profile":
+			v := val
+			spec.AnimationProfile = &v
+		case "workspace_style":
+			v := val
+			spec.WorkspaceStyle = &v
+		case "tiling_layout":
+			v := val
+			spec.TilingLayout = &v
+		}
+	}
+	for _, bm := range luaFieldBoolRe.FindAllStringSubmatch(section, -1) {
+		val := bm[3] == "true"
+		switch fieldKey(bm) {
+		case "animations_enabled":
+			v := val
+			spec.AnimationsEnabled = &v
+		case "opacity_single_mode":
+			v := val
+			spec.OpacitySingleMode = &v
+		}
+	}
+	for _, nm := range luaFieldNumRe.FindAllStringSubmatch(section, -1) {
+		raw := nm[3]
+		switch fieldKey(nm) {
+		case "animation_speed":
+			if n, err := strconv.Atoi(raw); err == nil {
+				spec.AnimationSpeed = &n
+			}
+		case "gaps_in":
+			if n, err := strconv.Atoi(raw); err == nil {
+				spec.GapsIn = &n
+			}
+		case "gaps_out":
+			if n, err := strconv.Atoi(raw); err == nil {
+				spec.GapsOut = &n
+			}
+		case "gaps_workspaces":
+			if n, err := strconv.Atoi(raw); err == nil {
+				spec.GapsWorkspaces = &n
+			}
+		case "single_window_gaps_out":
+			if n, err := strconv.Atoi(raw); err == nil {
+				spec.SingleWindowGapsOut = &n
+			}
+		case "rounding":
+			if n, err := strconv.Atoi(raw); err == nil {
+				spec.Rounding = &n
+			}
+		case "rounding_power":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				spec.RoundingPower = &f
+			}
+		case "border_size":
+			if n, err := strconv.Atoi(raw); err == nil {
+				spec.BorderSize = &n
+			}
+		case "single_window_opacity":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				spec.SingleWindowOpacity = &f
+			}
+		case "active_opacity":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				spec.ActiveOpacity = &f
+			}
+		case "inactive_opacity":
+			if f, err := strconv.ParseFloat(raw, 64); err == nil {
+				spec.InactiveOpacity = &f
+			}
+		}
+	}
+
 	return spec
 }
 
