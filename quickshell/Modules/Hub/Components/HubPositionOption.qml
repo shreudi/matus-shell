@@ -10,6 +10,7 @@ HubIllustratorCard {
     id: root
 
     property string currentValue: "top"
+    property var allowedValues: null
     property var model: [
         {
             "label": "Top",
@@ -33,6 +34,8 @@ HubIllustratorCard {
         }
     ]
 
+    readonly property var _options: root.allowedValues ? root.model.filter(o => root.allowedValues.indexOf(o.value) !== -1) : root.model
+
     signal selected(string value)
 
     icon: "vertical_align_center"
@@ -42,10 +45,10 @@ HubIllustratorCard {
     HubOptionGrid {
         Layout.fillWidth: true
         tone: root.effTone
-        columns: Math.max(1, root.model.length)
+        columns: Math.max(1, root._options.length)
         tileHeight: Math.round(76 * Theming.paddingMultiplier)
         currentValue: root.currentValue
-        model: root.model
+        model: root._options
         onSelected: function (value) {
             root.selected(value)
         }

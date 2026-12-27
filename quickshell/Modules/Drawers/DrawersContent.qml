@@ -41,7 +41,6 @@ Item {
     readonly property string dockPosition: MatusConfig.effectiveDockPosition()
     readonly property bool isVerticalDock: root.dockPosition === "left" || root.dockPosition === "right"
     readonly property bool dockAtStart: root.dockPosition === "top" || root.dockPosition === "left"
-    readonly property bool isBottom: root.dockPosition === "top"
     readonly property int frameInset: (MatusConfig.bar.mode === "connected" ? MatusConfig.bar.connectedFrameThickness : 0) + (MatusConfig.dock.mode === "float" ? MatusConfig.dock.floatEdgeMargin : 0)
     readonly property bool launcherActive: Boolean(_activeLauncherLoader.item && _activeLauncherLoader.item.isOpen)
     readonly property real roundedCornerRadius: MatusConfig.dock.roundCornerRadius
@@ -127,8 +126,8 @@ Item {
             MatusSoundService.playPanel(reveal)
     }
 
-    onIsBottomChanged: {
-        if (MatusOverlays.shellReady) {
+    onDockPositionChanged: {
+        if (MatusOverlays.shellReady && !root.isVerticalDock) {
             orientationAnim.stop()
             root.orientationOffsetX = -Math.round(root.width > 0 ? root.width : 1920)
             orientationTimer.restart()

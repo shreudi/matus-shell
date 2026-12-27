@@ -246,6 +246,7 @@ HubPageBase {
     }
 
     HubSectionHeader {
+        visible: root.isVertical
         text: "Dashboard"
     }
 
