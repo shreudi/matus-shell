@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"matus/internal/hyproverride"
 )
 
 var modePattern = regexp.MustCompile(`^(\d+)x(\d+)@([\d.]+)Hz$`)
@@ -51,20 +53,7 @@ type MonitorInfo struct {
 }
 
 // MonitorSpec is a mutable/serializable monitor override keyed by connector name.
-type MonitorSpec struct {
-	Output        string   `json:"output,omitempty"`
-	Mode          string   `json:"mode,omitempty"`
-	Position      string   `json:"position,omitempty"`
-	Scale         *float64 `json:"scale,omitempty"`
-	Transform     *int     `json:"transform,omitempty"`
-	Disabled      *bool    `json:"disabled,omitempty"`
-	Mirror        *string  `json:"mirror,omitempty"`
-	Vrr           *int     `json:"vrr,omitempty"`
-	Bitdepth      *int     `json:"bitdepth,omitempty"`
-	CM            string   `json:"cm,omitempty"`
-	SdrBrightness *float64 `json:"sdrBrightness,omitempty"`
-	SdrSaturation *float64 `json:"sdrSaturation,omitempty"`
-}
+type MonitorSpec = hyproverride.MonitorSpec
 
 // StatePayload is emitted on the "monitors" IPC channel.
 type StatePayload struct {
@@ -261,53 +250,11 @@ func specFromInfo(m MonitorInfo) MonitorSpec {
 }
 
 func cloneSpec(s MonitorSpec) MonitorSpec {
-	out := MonitorSpec{
-		Output:   s.Output,
-		Mode:     s.Mode,
-		Position: s.Position,
-		CM:       s.CM,
-	}
-	if s.Scale != nil {
-		v := *s.Scale
-		out.Scale = &v
-	}
-	if s.Transform != nil {
-		v := *s.Transform
-		out.Transform = &v
-	}
-	if s.Disabled != nil {
-		v := *s.Disabled
-		out.Disabled = &v
-	}
-	if s.Mirror != nil {
-		v := *s.Mirror
-		out.Mirror = &v
-	}
-	if s.Vrr != nil {
-		v := *s.Vrr
-		out.Vrr = &v
-	}
-	if s.Bitdepth != nil {
-		v := *s.Bitdepth
-		out.Bitdepth = &v
-	}
-	if s.SdrBrightness != nil {
-		v := *s.SdrBrightness
-		out.SdrBrightness = &v
-	}
-	if s.SdrSaturation != nil {
-		v := *s.SdrSaturation
-		out.SdrSaturation = &v
-	}
-	return out
+	return hyproverride.CloneMonitorSpec(s)
 }
 
 func cloneSpecs(src map[string]MonitorSpec) map[string]MonitorSpec {
-	out := make(map[string]MonitorSpec, len(src))
-	for k, v := range src {
-		out[k] = cloneSpec(v)
-	}
-	return out
+	return hyproverride.CloneMonitors(src)
 }
 
 func parsePosition(pos string) (int, int, bool) {

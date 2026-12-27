@@ -22,6 +22,7 @@ import (
 	"matus/internal/clipboard"
 	"matus/internal/display"
 	"matus/internal/hyprland"
+	"matus/internal/input"
 	"matus/internal/keyboard"
 	"matus/internal/logger"
 	"matus/internal/lyrics"
@@ -619,8 +620,10 @@ func startDaemonServices(socketPath string) (func(), error) {
 	screenshotService := screenshot.New(srv)
 	hyprlandService := hyprland.New(srv)
 	monitorsService := monitors.New(srv)
+	inputService := input.New(srv)
 
 	cleanup := func() {
+		inputService.Close()
 		monitorsService.Close()
 		hyprlandService.Close()
 		screenshotService.Close()

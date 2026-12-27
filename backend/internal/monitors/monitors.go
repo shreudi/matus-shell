@@ -476,8 +476,7 @@ func (s *Service) Confirm() error {
 	}
 	s.mu.Unlock()
 
-	content := SerializeOverrideLua(next)
-	if err := writeAtomic(s.backend.OverrideAt, content); err != nil {
+	if err := writeMonitorOverrides(s.backend.OverrideAt, next); err != nil {
 		return err
 	}
 
@@ -558,7 +557,7 @@ func (s *Service) resetWith(next map[string]MonitorSpec, label string) error {
 	s.seconds = 0
 	s.mu.Unlock()
 
-	if err := writeAtomic(s.backend.OverrideAt, SerializeOverrideLua(next)); err != nil {
+	if err := writeMonitorOverrides(s.backend.OverrideAt, next); err != nil {
 		return err
 	}
 

@@ -7,8 +7,8 @@ import qs.Services
 import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Hub.Components
-import qs.Modules.Hub.Pages.Devices.Components
 import qs.Modules.Bar.Sidebar.Dialogs.Details as Details
+import qs.Modules.Hub.Pages.Devices.Components
 
 // Hub Audio & sound page combining expressive volume illustrators with Sidebar's audio device lists
 HubPageBase {

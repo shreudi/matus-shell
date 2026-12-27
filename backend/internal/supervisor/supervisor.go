@@ -6,10 +6,12 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
+	"matus/internal/hyproverride"
 	"matus/internal/logger"
 )
 
@@ -83,6 +85,40 @@ func childEnvWithQMLImportPath(base []string, dir string) []string {
 	return append(base, "QML_IMPORT_PATH="+dir)
 }
 
+func setEnvVar(base []string, key, value string) []string {
+	prefix := key + "="
+	for i, entry := range base {
+		if strings.HasPrefix(entry, prefix) {
+			base[i] = prefix + value
+			return base
+		}
+	}
+	return append(base, prefix+value)
+}
+
+// childEnvWithCursorOverrides applies cursor theme/size overrides from
+// shell-override.lua so restarted Quickshell instances don't inherit stale
+// session XCURSOR_*/HYPRCURSOR_* values.
+func childEnvWithCursorOverrides(base []string, overridePath string) []string {
+	if overridePath == "" {
+		return base
+	}
+	cfg, err := hyproverride.Load(overridePath)
+	if err != nil {
+		return base
+	}
+	if cfg.Cursor.Theme != nil && *cfg.Cursor.Theme != "" {
+		base = setEnvVar(base, "XCURSOR_THEME", *cfg.Cursor.Theme)
+		base = setEnvVar(base, "HYPRCURSOR_THEME", *cfg.Cursor.Theme)
+	}
+	if cfg.Cursor.Size != nil && *cfg.Cursor.Size > 0 {
+		sz := strconv.Itoa(*cfg.Cursor.Size)
+		base = setEnvVar(base, "XCURSOR_SIZE", sz)
+		base = setEnvVar(base, "HYPRCURSOR_SIZE", sz)
+	}
+	return base
+}
+
 // Run executes the quickshell process with optimal environment flags and supervises its lifecycle.
 func (s *Supervisor) Run() error {
 	qsBin, err := exec.LookPath("qs")
@@ -103,6 +139,7 @@ func (s *Supervisor) Run() error {
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
 		env = childEnvWithQMLImportPath(env, filepath.Join(home, ".local", "lib", "qt6", "qml"))
 	}
+	env = childEnvWithCursorOverrides(env, hyproverride.DefaultPath())
 
 	cmd.Env = env
 

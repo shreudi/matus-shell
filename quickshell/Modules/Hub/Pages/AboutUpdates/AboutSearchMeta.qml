@@ -19,6 +19,15 @@ Singleton {
             iconName: "desktop_windows"
         },
         {
+            route: "devices/input",
+            section: "SYSTEM & DEVICES",
+            title: "Input Devices",
+            subtitle: "Cursor, mouse, touchpad, and keyboard layouts",
+            keywords: "input cursor pointer theme size idle mouse sensitivity acceleration accel natural scroll left handed touchpad tap typing keyboard layout xkb repeat delay rate numlock",
+            controlType: "nav",
+            iconName: "mouse"
+        },
+        {
             route: "devices/network",
             section: "SYSTEM & DEVICES",
             title: "Network & Wi-Fi",

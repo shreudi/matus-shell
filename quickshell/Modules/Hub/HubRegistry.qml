@@ -399,7 +399,7 @@ Singleton {
             slug: "devices",
             number: "07",
             name: "System & Devices",
-            desc: "Network connectivity, bluetooth devices, audio volume, and display.",
+            desc: "Network connectivity, bluetooth devices, audio volume, display, and input.",
             iconName: "devices_other",
             shape: MaterialShape.Shape.Clover8Leaf,
             hueType: "tertiary",
@@ -426,6 +426,11 @@ Singleton {
                     slug: "devices/display",
                     title: "Display & monitors",
                     iconName: "desktop_windows"
+                },
+                {
+                    slug: "devices/input",
+                    title: "Input Devices",
+                    iconName: "mouse"
                 }
             ]
         },
@@ -555,6 +560,7 @@ Singleton {
             "devices/connected": compDevicesConnected,
             "devices/audio": compDevicesAudio,
             "devices/display": compDevicesDisplay,
+            "devices/input": compDevicesInput,
 
             // Plugins
             "plugins": compPluginsHome,
@@ -1189,6 +1195,12 @@ Singleton {
         id: compDevicesDisplay
 
         DisplaySettings {}
+    }
+
+    Component {
+        id: compDevicesInput
+
+        InputSettings {}
     }
 
     // Plugins page components

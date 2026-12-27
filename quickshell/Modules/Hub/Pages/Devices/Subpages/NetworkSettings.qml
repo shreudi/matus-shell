@@ -8,8 +8,8 @@ import qs.Services
 import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Hub
-import qs.Modules.Hub.Pages.Devices.Components
 import qs.Modules.Bar.Sidebar.Dialogs.Details as Details
+import qs.Modules.Hub.Pages.Devices.Components
 
 // Hub Network & Wi-Fi page pairing an expressive hero illustrator with Sidebar's NetworkDetail
 ColumnLayout {
