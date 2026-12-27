@@ -116,7 +116,7 @@ MatusConnectedRect {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             interactive: root._expanded && root._gridContentHeight > height
-            cellWidth: Math.floor(width / Math.max(1, root._columns))
+            cellWidth: Math.max(1, Math.floor(width / Math.max(1, root._columns)))
             cellHeight: root._cellHeight
             model: ScriptModel {
                 objectProp: "id"

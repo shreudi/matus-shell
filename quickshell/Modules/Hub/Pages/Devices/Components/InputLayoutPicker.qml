@@ -228,6 +228,7 @@ MatusConnectedRect {
                 ListView {
                     id: resultsList
 
+                    visible: root._filteredLayouts.length > 0
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.min(Math.round(220 * Theming.paddingMultiplier), Math.max(Math.round(44 * Theming.paddingMultiplier), resultsList.contentHeight))
                     clip: true
