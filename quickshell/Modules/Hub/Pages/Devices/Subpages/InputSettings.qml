@@ -81,66 +81,24 @@ HubPageBase {
     }
 
     // Override inactive warning banner
-    MatusConnectedRect {
+    HubNoticeBanner {
         visible: !root._overrideActive
-        Layout.fillWidth: true
         Layout.bottomMargin: Math.round(10 * Theming.spacingMultiplier)
         first: true
         last: true
         tone: root.tone
-        color: root.tone.row
-        implicitHeight: warnRow.implicitHeight + Math.round(28 * Theming.paddingMultiplier)
+        icon: "lock"
+        title: "Input overrides require Matushell's Hyprland Lua config"
+        subtitle: "Changes are disabled until shell-override.lua is loaded."
 
-        RowLayout {
-            id: warnRow
-
-            anchors.fill: parent
-            anchors.leftMargin: Math.round(18 * Theming.paddingMultiplier)
-            anchors.rightMargin: Math.round(18 * Theming.paddingMultiplier)
-            anchors.topMargin: Math.round(14 * Theming.paddingMultiplier)
-            anchors.bottomMargin: Math.round(14 * Theming.paddingMultiplier)
-            spacing: Math.round(14 * Theming.spacingMultiplier)
-
-            MaterialShapeIcon {
-                Layout.alignment: Qt.AlignVCenter
-                restShape: MaterialShape.Shape.Cookie6Sided
-                iconName: "lock"
-                iconSize: Theming.iconSizeSm
-                padding: Math.round(11 * Theming.paddingMultiplier)
-                containerColor: root.tone.acc
-                iconColor: root.tone.accOn
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignVCenter
-                spacing: Math.round(2 * Theming.spacingMultiplier)
-
-                MatusText {
-                    Layout.fillWidth: true
-                    text: "Input overrides require Matushell's Hyprland Lua config"
-                    color: root.tone.on
-                    size: Math.round(14 * Theming.fontMultiplier)
-                    weight: MatusText.Weight.DemiBold
-                }
-
-                MatusText {
-                    Layout.fillWidth: true
-                    text: "Changes are disabled until shell-override.lua is loaded."
-                    color: root.tone.onVariant
-                    size: Math.round(12 * Theming.fontMultiplier)
-                    wrapMode: Text.WordWrap
-                }
-            }
-
+        trailing: [
             DeviceMetaPill {
-                Layout.alignment: Qt.AlignVCenter
                 tone: root.tone
                 iconName: "terminal"
                 text: "matus setup"
                 mono: true
             }
-        }
+        ]
     }
 
     // Daemon error banner

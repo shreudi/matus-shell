@@ -21,12 +21,14 @@ HubPageBase {
         text: "Bar Behavior"
     }
 
-    BarComponents.BarPositionOption {
+    HubPositionOption {
         tone: root.tone
-        position: MatusConfig.bar.position
-        onPositionSelected: function (position) {
-            MatusConfig.bar.position = position
-            MatusLogger.log("Set", "Bar position: " + position)
+        title: "Bar position"
+        subtitle: "Choose bar position on the screen"
+        currentValue: MatusConfig.bar.position
+        onSelected: function (value) {
+            MatusConfig.bar.position = value
+            MatusLogger.log("Set", "Bar position: " + value)
         }
     }
 

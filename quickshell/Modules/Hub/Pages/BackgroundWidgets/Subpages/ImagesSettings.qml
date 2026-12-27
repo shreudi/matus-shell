@@ -44,11 +44,6 @@ HubPageBase {
         return 0
     }
 
-    function _shapeTextFor(shape) {
-        var model = root._shapeModelFor(shape)
-        return model[root._shapeIndexFor(shape, model)].text
-    }
-
     function _entryFileName(entry) {
         return EntryList.entryFileName(entry)
     }
@@ -274,127 +269,13 @@ HubPageBase {
             }
 
             // Shape picker grid
-            MatusConnectedRect {
-                id: shapeSegment
-
-                Layout.fillWidth: true
-                implicitHeight: shapeCol.implicitHeight + Math.round(24 * Theming.paddingMultiplier)
-
-                ColumnLayout {
-                    id: shapeCol
-
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: Math.round(12 * Theming.paddingMultiplier)
-                    spacing: Math.round(10 * Theming.spacingMultiplier)
-
-                    RowLayout {
-                        Layout.fillWidth: true
-
-                        MatusIcon {
-                            Layout.alignment: Qt.AlignVCenter
-                            text: "shapes"
-                            color: shapeSegment.effTone ? shapeSegment.effTone.acc : Theming.primary
-                            font.pixelSize: Theming.iconSizeSm
-                        }
-
-                        MatusText {
-                            Layout.alignment: Qt.AlignVCenter
-                            text: "Shape"
-                            size: Theming.fontSizeSmall
-                            weight: MatusText.Weight.Medium
-                            color: shapeSegment.effTone ? shapeSegment.effTone.on : Theming.surfaceOn
-                        }
-
-                        Item {
-                            Layout.fillWidth: true
-                        }
-
-                        MatusText {
-                            Layout.alignment: Qt.AlignVCenter
-                            text: root._shapeTextFor(entryCard.modelData.shape)
-                            size: Theming.fontSizeSmall
-                            color: shapeSegment.effTone ? Theming.withAlpha(shapeSegment.effTone.on, Theming.opacityHint) : Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
-                        }
-                    }
-
-                    GridLayout {
-                        Layout.fillWidth: true
-                        columns: 6
-                        columnSpacing: Math.round(6 * Theming.paddingMultiplier)
-                        rowSpacing: Math.round(6 * Theming.paddingMultiplier)
-
-                        Repeater {
-                            model: root._shapeModelFor(entryCard.modelData.shape)
-
-                            delegate: Item {
-                                id: shapeTile
-
-                                required property var modelData
-                                required property int index
-
-                                readonly property bool _selected: shapeTile.modelData.value === (entryCard.modelData.shape || "Rounded")
-                                readonly property color _tileBg: shapeTile._selected ? (shapeSegment.effTone ? shapeSegment.effTone.acc : Theming.primary) : (shapeSegment.effTone ? shapeSegment.effTone.well : Theming.surfaceContainerHigh)
-                                readonly property color _tileFg: shapeTile._selected ? (shapeSegment.effTone ? shapeSegment.effTone.accOn : Theming.primaryOn) : (shapeSegment.effTone ? shapeSegment.effTone.on : Theming.surfaceOn)
-
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Math.round(56 * Theming.paddingMultiplier)
-
-                                Rectangle {
-                                    anchors.fill: parent
-                                    radius: Theming.radiusSm
-                                    color: shapeTile._tileBg
-                                }
-
-                                // Rounded is a plain rect, not a MaterialShape name
-                                Rectangle {
-                                    visible: shapeTile.modelData.value === "Rounded"
-                                    anchors.centerIn: parent
-                                    width: Math.round(38 * Theming.paddingMultiplier)
-                                    height: width
-                                    radius: Math.round(10 * Theming.paddingMultiplier)
-                                    color: shapeTile._tileFg
-                                }
-
-                                MaterialShape {
-                                    visible: shapeTile.modelData.value !== "Rounded"
-                                    anchors.centerIn: parent
-                                    width: Math.round(38 * Theming.paddingMultiplier)
-                                    height: width
-                                    shapeString: shapeTile.modelData.value
-                                    color: shapeTile._tileFg
-                                }
-
-                                Rectangle {
-                                    anchors.fill: parent
-                                    radius: Theming.radiusSm
-                                    color: tileArea.containsMouse ? Theming.withAlpha(shapeTile._tileFg, Theming.opacityHover) : "transparent"
-                                }
-
-                                MatusIcon {
-                                    visible: shapeTile._selected
-                                    anchors.top: parent.top
-                                    anchors.right: parent.right
-                                    anchors.margins: Math.round(4 * Theming.paddingMultiplier)
-                                    text: "check"
-                                    font.pixelSize: Theming.iconSizeSm
-                                    color: shapeTile._tileFg
-                                }
-
-                                MouseArea {
-                                    id: tileArea
-
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root._commitEntry(entryCard.modelData.id, {
-                                        shape: shapeTile.modelData.value
-                                    })
-                                }
-                            }
-                        }
-                    }
+            HubShapePicker {
+                shapes: root._shapeModelFor(entryCard.modelData.shape)
+                currentValue: entryCard.modelData.shape || "Rounded"
+                onSelected: function (value) {
+                    root._commitEntry(entryCard.modelData.id, {
+                        shape: value
+                    })
                 }
             }
 
