@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 
 	"matus/internal/hyprland"
 	"matus/internal/hyproverride"
@@ -45,6 +47,7 @@ func defaultBackend() Backend {
 type Service struct {
 	srv     *server.Server
 	backend Backend
+	mu      sync.Mutex
 }
 
 // New creates the input service and registers its IPC handlers.
@@ -132,13 +135,19 @@ func (s *Service) handleApply(client net.Conn, raw []byte) error {
 	s.srv.Go(func() {
 		if err := s.Apply(req); err != nil {
 			logger.Warnf("Input", "apply_input failed: %v", err)
+			state := s.ReadState()
+			if err := s.srv.ReplyWithID(client, reqID, "input", state); err != nil {
+				logger.Warnf("Input", "apply_input state reply failed: %v", err)
+			}
+			if replyErr := s.srv.ReplyWithID(client, reqID, "error", map[string]string{
+				"action": "apply_input",
+				"error":  err.Error(),
+			}); replyErr != nil {
+				logger.Warnf("Input", "apply_input error reply failed: %v", replyErr)
+			}
+			return
 		}
 		state := s.ReadState()
-		if reqID != "" {
-			if err := s.srv.ReplyWithID(client, reqID, "input", state); err != nil {
-				logger.Warnf("Input", "apply_input reply failed: %v", err)
-			}
-		}
 		s.srv.Broadcast("input", state)
 	})
 	return nil
@@ -149,13 +158,19 @@ func (s *Service) handleReset(client net.Conn, raw []byte) error {
 	s.srv.Go(func() {
 		if err := s.Reset(); err != nil {
 			logger.Warnf("Input", "reset_input failed: %v", err)
+			state := s.ReadState()
+			if err := s.srv.ReplyWithID(client, reqID, "input", state); err != nil {
+				logger.Warnf("Input", "reset_input state reply failed: %v", err)
+			}
+			if replyErr := s.srv.ReplyWithID(client, reqID, "error", map[string]string{
+				"action": "reset_input",
+				"error":  err.Error(),
+			}); replyErr != nil {
+				logger.Warnf("Input", "reset_input error reply failed: %v", replyErr)
+			}
+			return
 		}
 		state := s.ReadState()
-		if reqID != "" {
-			if err := s.srv.ReplyWithID(client, reqID, "input", state); err != nil {
-				logger.Warnf("Input", "reset_input reply failed: %v", err)
-			}
-		}
 		s.srv.Broadcast("input", state)
 	})
 	return nil
@@ -262,7 +277,11 @@ func (s *Service) ReadState() StatePayload {
 	// Live Hyprland options.
 	if opt, ok := s.queryOption("cursor:inactive_timeout"); ok {
 		if opt.Float > 0 {
-			state.Cursor.InactiveTimeout = int(opt.Float)
+			rounded := int(math.Round(opt.Float))
+			if rounded == 0 {
+				rounded = 1
+			}
+			state.Cursor.InactiveTimeout = rounded
 		} else {
 			state.Cursor.InactiveTimeout = opt.Int
 		}
@@ -367,6 +386,9 @@ func (s *Service) ReadState() StatePayload {
 // Apply merges req into shell-override.lua (preserving monitors and untouched
 // fields) and applies changes live to Hyprland and cursor config files.
 func (s *Service) Apply(req ApplyRequest) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	if !s.checkSupported() {
 		return errors.New("MATUSHELL_OVERRIDE not active")
 	}
@@ -573,6 +595,9 @@ func (s *Service) Apply(req ApplyRequest) error {
 // Reset clears the input and cursor sections in shell-override.lua while
 // preserving monitors, then triggers a full Hyprland reload.
 func (s *Service) Reset() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	_, err := hyproverride.Update(s.backend.OverrideAt, func(cfg *hyproverride.Config) error {
 		cfg.Input = hyproverride.InputSpec{}
 		cfg.Cursor = hyproverride.CursorSpec{}

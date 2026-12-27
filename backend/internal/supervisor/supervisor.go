@@ -105,6 +105,7 @@ func childEnvWithCursorOverrides(base []string, overridePath string) []string {
 	}
 	cfg, err := hyproverride.Load(overridePath)
 	if err != nil {
+		logger.Warnf("Supervisor", "Failed to load cursor overrides from %s: %v", overridePath, err)
 		return base
 	}
 	if cfg.Cursor.Theme != nil && *cfg.Cursor.Theme != "" {

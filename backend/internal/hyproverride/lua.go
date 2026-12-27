@@ -14,7 +14,6 @@ import (
 var (
 	fileMu sync.Mutex
 
-	monitorEntryRe = regexp.MustCompile(`\["((?:\\.|[^"\\])*)"\]\s*=\s*\{([^}]*)\}`)
 	luaFieldStrRe  = regexp.MustCompile(`(?:\["([^"]+)"\]|([a-zA-Z_][a-zA-Z0-9_]*))\s*=\s*"((?:\\.|[^"\\])*)"`)
 	luaFieldBoolRe = regexp.MustCompile(`(?:\["([^"]+)"\]|([a-zA-Z_][a-zA-Z0-9_]*))\s*=\s*(true|false)`)
 	luaFieldNumRe  = regexp.MustCompile(`(?:\["([^"]+)"\]|([a-zA-Z_][a-zA-Z0-9_]*))\s*=\s*(-?\d+(?:\.\d+)?)`)
@@ -326,48 +325,196 @@ func Serialize(cfg Config) string {
 	return b.String()
 }
 
-// extractTableBlock finds `<name> = { ... }` and returns the inner content,
-// plus start and end indices of the whole `<name> = { ... }` expression.
-func extractTableBlock(content, name string) (inner string, start, end int, ok bool) {
-	re := regexp.MustCompile(`\b` + regexp.QuoteMeta(name) + `\s*=\s*\{`)
-	loc := re.FindStringIndex(content)
-	if loc == nil {
-		return "", 0, 0, false
-	}
-	braceStart := loc[1] - 1
-	depth := 0
-	inStr := false
-	escaped := false
+func isLuaIdentChar(ch byte) bool {
+	return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '_'
+}
 
-	for i := braceStart; i < len(content); i++ {
-		ch := content[i]
-		if inStr {
-			if escaped {
-				escaped = false
-				continue
-			}
-			if ch == '\\' {
-				escaped = true
-				continue
-			}
-			if ch == '"' {
-				inStr = false
-			}
+func skipLuaLongBracket(s string, start int) (int, bool) {
+	if start >= len(s) || s[start] != '[' {
+		return start, false
+	}
+	eq := 0
+	i := start + 1
+	for i < len(s) && s[i] == '=' {
+		eq++
+		i++
+	}
+	if i >= len(s) || s[i] != '[' {
+		return start, false
+	}
+	closing := "]" + strings.Repeat("=", eq) + "]"
+	if end := strings.Index(s[i+1:], closing); end >= 0 {
+		return i + 1 + end + len(closing), true
+	}
+	return len(s), true
+}
+
+func skipLuaQuoted(s string, start int) int {
+	quote := s[start]
+	for i := start + 1; i < len(s); i++ {
+		if s[i] == '\\' {
+			i++
 			continue
 		}
-		switch ch {
-		case '"':
-			inStr = true
-		case '{':
-			depth++
-		case '}':
-			depth--
-			if depth == 0 {
-				return content[braceStart+1 : i], loc[0], i + 1, true
-			}
+		if s[i] == quote {
+			return i + 1
 		}
 	}
+	return len(s)
+}
+
+func skipLuaComment(s string, start int) int {
+	if end, ok := skipLuaLongBracket(s, start+2); ok {
+		return end
+	}
+	if nl := strings.IndexByte(s[start+2:], '\n'); nl >= 0 {
+		return start + 2 + nl + 1
+	}
+	return len(s)
+}
+
+// findMatchingBrace returns the index of the '}' closing the '{' at braceStart,
+// skipping Lua strings and comments.
+func findMatchingBrace(s string, braceStart int) int {
+	depth := 0
+	for i := braceStart; i < len(s); {
+		ch := s[i]
+		if ch == '-' && i+1 < len(s) && s[i+1] == '-' {
+			i = skipLuaComment(s, i)
+			continue
+		}
+		if ch == '"' || ch == '\'' {
+			i = skipLuaQuoted(s, i)
+			continue
+		}
+		if ch == '[' {
+			if end, ok := skipLuaLongBracket(s, i); ok {
+				i = end
+				continue
+			}
+		}
+		if ch == '{' {
+			depth++
+		} else if ch == '}' {
+			depth--
+			if depth == 0 {
+				return i
+			}
+		}
+		i++
+	}
+	return -1
+}
+
+// extractTableBlock finds a top-level `<name> = { ... }` (ignoring Lua strings
+// and comments) and returns its inner content plus the span of the assignment.
+func extractTableBlock(content, name string) (inner string, start, end int, ok bool) {
+	depth := 0
+	for i := 0; i < len(content); {
+		ch := content[i]
+		if ch == '-' && i+1 < len(content) && content[i+1] == '-' {
+			i = skipLuaComment(content, i)
+			continue
+		}
+		if ch == '"' || ch == '\'' {
+			i = skipLuaQuoted(content, i)
+			continue
+		}
+		if ch == '[' {
+			if endPos, isLong := skipLuaLongBracket(content, i); isLong {
+				i = endPos
+				continue
+			}
+		}
+		if ch == '{' {
+			depth++
+			i++
+			continue
+		}
+		if ch == '}' {
+			if depth > 0 {
+				depth--
+			}
+			i++
+			continue
+		}
+		if depth == 0 && strings.HasPrefix(content[i:], name) {
+			prevOK := i == 0 || !isLuaIdentChar(content[i-1])
+			afterName := i + len(name)
+			nextOK := afterName < len(content) && !isLuaIdentChar(content[afterName])
+			if prevOK && nextOK {
+				j := afterName
+				for j < len(content) && (content[j] == ' ' || content[j] == '\t' || content[j] == '\r' || content[j] == '\n') {
+					j++
+				}
+				if j < len(content) && content[j] == '=' {
+					j++
+					for j < len(content) && (content[j] == ' ' || content[j] == '\t' || content[j] == '\r' || content[j] == '\n') {
+						j++
+					}
+					if j < len(content) && content[j] == '{' {
+						braceEnd := findMatchingBrace(content, j)
+						if braceEnd >= 0 {
+							return content[j+1 : braceEnd], i, braceEnd + 1, true
+						}
+					}
+				}
+			}
+		}
+		i++
+	}
 	return "", 0, 0, false
+}
+
+type luaTableEntry struct {
+	key  string
+	body string
+}
+
+// extractMonitorEntries scans `["key"] = { ... }` entries while honoring Lua
+// strings and comments so '}' inside quoted values cannot truncate an entry.
+func extractMonitorEntries(section string) []luaTableEntry {
+	var out []luaTableEntry
+	for i := 0; i < len(section); {
+		ch := section[i]
+		if ch == '-' && i+1 < len(section) && section[i+1] == '-' {
+			i = skipLuaComment(section, i)
+			continue
+		}
+		if ch == '"' || ch == '\'' {
+			i = skipLuaQuoted(section, i)
+			continue
+		}
+		if ch == '[' && i+1 < len(section) && section[i+1] == '"' {
+			keyEnd := skipLuaQuoted(section, i+1)
+			if keyEnd < len(section) && section[keyEnd-1] == '"' && section[keyEnd] == ']' {
+				rawKey := section[i+2 : keyEnd-1]
+				j := keyEnd + 1
+				for j < len(section) && (section[j] == ' ' || section[j] == '\t' || section[j] == '\r' || section[j] == '\n') {
+					j++
+				}
+				if j < len(section) && section[j] == '=' {
+					j++
+					for j < len(section) && (section[j] == ' ' || section[j] == '\t' || section[j] == '\r' || section[j] == '\n') {
+						j++
+					}
+					if j < len(section) && section[j] == '{' {
+						braceEnd := findMatchingBrace(section, j)
+						if braceEnd >= 0 {
+							out = append(out, luaTableEntry{
+								key:  UnquoteLua(rawKey),
+								body: section[j+1 : braceEnd],
+							})
+							i = braceEnd + 1
+							continue
+						}
+					}
+				}
+			}
+		}
+		i++
+	}
+	return out
 }
 
 // Parse extracts monitors, input, and cursor overrides from shell-override.lua.
@@ -395,10 +542,9 @@ func Parse(content string) Config {
 
 func parseMonitors(section string) map[string]MonitorSpec {
 	out := make(map[string]MonitorSpec)
-	matches := monitorEntryRe.FindAllStringSubmatch(section, -1)
-	for _, match := range matches {
-		key := UnquoteLua(match[1])
-		body := match[2]
+	for _, entry := range extractMonitorEntries(section) {
+		key := entry.key
+		body := entry.body
 		spec := MonitorSpec{Output: key}
 
 		for _, sm := range luaFieldStrRe.FindAllStringSubmatch(body, -1) {

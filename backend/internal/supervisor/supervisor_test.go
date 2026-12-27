@@ -145,3 +145,68 @@ func TestChildEnvWithQMLImportPath(t *testing.T) {
 		})
 	}
 }
+
+func TestSetEnvVar(t *testing.T) {
+	env := []string{"PATH=/usr/bin", "XCURSOR_THEME=Adwaita"}
+	env = setEnvVar(env, "XCURSOR_THEME", "Bibata")
+	env = setEnvVar(env, "XCURSOR_SIZE", "32")
+
+	got := make(map[string]string)
+	for _, entry := range env {
+		k, v, ok := strings.Cut(entry, "=")
+		if ok {
+			got[k] = v
+		}
+	}
+	if got["XCURSOR_THEME"] != "Bibata" {
+		t.Fatalf("XCURSOR_THEME = %q, want Bibata", got["XCURSOR_THEME"])
+	}
+	if got["XCURSOR_SIZE"] != "32" {
+		t.Fatalf("XCURSOR_SIZE = %q, want 32", got["XCURSOR_SIZE"])
+	}
+	if len(env) != 3 {
+		t.Fatalf("expected 3 env entries (no duplicate), got %v", env)
+	}
+}
+
+func TestChildEnvWithCursorOverrides(t *testing.T) {
+	dir := t.TempDir()
+	overridePath := filepath.Join(dir, "shell-override.lua")
+	content := `local M = {
+    monitors = {},
+    input = {},
+    cursor = {
+        theme = "BibataModern",
+        size = 28,
+    },
+}
+return M
+`
+	if err := os.WriteFile(overridePath, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	base := []string{"XCURSOR_THEME=Adwaita", "HYPRCURSOR_SIZE=24"}
+	got := childEnvWithCursorOverrides(append([]string(nil), base...), overridePath)
+	kv := make(map[string]string)
+	for _, e := range got {
+		k, v, _ := strings.Cut(e, "=")
+		kv[k] = v
+	}
+	for k, want := range map[string]string{
+		"XCURSOR_THEME":    "BibataModern",
+		"HYPRCURSOR_THEME": "BibataModern",
+		"XCURSOR_SIZE":     "28",
+		"HYPRCURSOR_SIZE":  "28",
+	} {
+		if kv[k] != want {
+			t.Fatalf("%s = %q, want %q", k, kv[k], want)
+		}
+	}
+
+	// Missing override file leaves env untouched.
+	untouched := childEnvWithCursorOverrides(append([]string(nil), base...), filepath.Join(dir, "missing.lua"))
+	if strings.Join(untouched, "\n") != strings.Join(base, "\n") {
+		t.Fatalf("expected missing file to leave env untouched, got %v", untouched)
+	}
+}

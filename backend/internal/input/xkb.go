@@ -16,7 +16,7 @@ var defaultXkbRulesPaths = []string{
 // a sorted slice of base keyboard layouts.
 func ParseXkbLayouts(content string) []XkbLayout {
 	seen := make(map[string]struct{})
-	var out []XkbLayout
+	out := make([]XkbLayout, 0)
 	inLayout := false
 
 	scanner := bufio.NewScanner(strings.NewReader(content))

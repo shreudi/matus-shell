@@ -182,6 +182,45 @@ func TestUpdatePreservesSiblingSections(t *testing.T) {
 	assertIntPtr(t, "cursor.size", got.Cursor.Size, intp(24))
 }
 
+func TestParseIgnoresCommentsAndStringsWithBraces(t *testing.T) {
+	src := `-- input = { sensitivity = 0.99 }
+--[[
+cursor = { theme = "Wrong", size = 99 }
+]]
+local note = "input = { left_handed = true }"
+local M = {
+    monitors = {
+        ["DP-1"] = {
+            output = "DP-1",
+            mirror = "a}b",
+            mode = "1920x1080@60.00",
+        },
+    },
+    input = {
+        sensitivity = -0.25,
+        -- left_handed = true,
+    },
+    cursor = {
+        theme = "Bibata",
+        size = 32,
+    },
+}
+return M
+`
+	cfg := Parse(src)
+	mon, ok := cfg.Monitors["DP-1"]
+	if !ok {
+		t.Fatalf("expected DP-1 monitor, got %+v", cfg.Monitors)
+	}
+	assertStrPtr(t, "monitor.mirror", mon.Mirror, strp("a}b"))
+	if mon.Mode != "1920x1080@60.00" {
+		t.Fatalf("monitor.mode = %q, want 1920x1080@60.00", mon.Mode)
+	}
+	assertFloatPtr(t, "input.sensitivity", cfg.Input.Sensitivity, func() *float64 { v := -0.25; return &v }())
+	assertStrPtr(t, "cursor.theme", cfg.Cursor.Theme, strp("Bibata"))
+	assertIntPtr(t, "cursor.size", cfg.Cursor.Size, intp(32))
+}
+
 func TestQuoteUnquoteLuaRoundTrip(t *testing.T) {
 	tests := []struct {
 		name string

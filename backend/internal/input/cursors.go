@@ -2,6 +2,7 @@ package input
 
 import (
 	"bufio"
+	"context"
 	"encoding/binary"
 	"fmt"
 	"image"
@@ -12,6 +13,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
+	"unicode"
 )
 
 const (
@@ -19,6 +22,7 @@ const (
 	xcursorMaxCount   = 4096
 	xcursorMaxDim     = 512
 	xcursorImageChunk = 0xFFFD0002
+	cursorCmdTimeout  = 3 * time.Second
 )
 
 type cursorShapeDef struct {
@@ -65,8 +69,11 @@ func sanitizeCursorTheme(theme string) string {
 	var b strings.Builder
 	b.Grow(len(theme))
 	for _, r := range theme {
+		if unicode.IsSpace(r) || unicode.IsControl(r) {
+			continue
+		}
 		switch r {
-		case '\'', '"', '\n', '\r', ' ', '\t':
+		case '\'', '"', '\\', '/', ';', ':', '=', '[', ']':
 			continue
 		default:
 			b.WriteRune(r)
@@ -191,32 +198,44 @@ func readIconThemeKey(dir, key string) string {
 }
 
 func writePNGAtomic(target string, img *image.NRGBA) error {
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+	dir := filepath.Dir(target)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	part := target + ".part"
-	f, err := os.Create(part)
+	f, err := os.CreateTemp(dir, ".cursor-preview-*.part")
 	if err != nil {
 		return err
 	}
+	part := f.Name()
+	ok := false
+	defer func() {
+		if !ok {
+			_ = os.Remove(part)
+		}
+	}()
 	if err := png.Encode(f, img); err != nil {
 		_ = f.Close()
-		_ = os.Remove(part)
+		return err
+	}
+	if err := f.Chmod(0o644); err != nil {
+		_ = f.Close()
 		return err
 	}
 	if err := f.Close(); err != nil {
-		_ = os.Remove(part)
 		return err
 	}
 	if err := os.Rename(part, target); err != nil {
-		_ = os.Remove(part)
 		return err
 	}
+	ok = true
 	return nil
 }
 
 func extractThemeShapes(folder, themeID, cacheDir string) map[string]string {
 	found := make(map[string]string)
+	if cacheDir == "" {
+		return found
+	}
 	cursorsDir := filepath.Join(folder, "cursors")
 	for _, def := range cursorShapes {
 		var srcPath string
@@ -333,10 +352,37 @@ func defaultThemeFromRoots(roots []string) string {
 }
 
 func writeFileEnsureDir(path, content string) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(path, []byte(content), 0o644)
+	tmp, err := os.CreateTemp(dir, ".matus-cursor-*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	ok := false
+	defer func() {
+		if !ok {
+			_ = os.Remove(tmpName)
+		}
+	}()
+	if _, err := tmp.WriteString(content); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Chmod(0o644); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpName, path); err != nil {
+		return err
+	}
+	ok = true
+	return nil
 }
 
 func updateXresources(path, theme string, size int) error {
@@ -462,7 +508,9 @@ func applyCursorSystemFiles(home, theme string, size int, runCmd func(name strin
 			if err != nil {
 				return err
 			}
-			return exec.Command(bin, args...).Run()
+			ctx, cancel := context.WithTimeout(context.Background(), cursorCmdTimeout)
+			defer cancel()
+			return exec.CommandContext(ctx, bin, args...).Run()
 		}
 	}
 

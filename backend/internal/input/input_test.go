@@ -336,3 +336,73 @@ func TestApplyAndResetPreservesMonitors(t *testing.T) {
 		t.Fatalf("expected xrdb/gsettings commands invoked")
 	}
 }
+
+func TestSanitizeCursorTheme(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{name: "plain", in: "Adwaita", want: "Adwaita"},
+		{name: "spaces and quotes", in: `Bibata "Modern" 'Ice'`, want: "BibataModernIce"},
+		{name: "path and control chars", in: "foo/bar\\baz\x00\v\f\u00a0", want: "foobarbaz"},
+		{name: "ini and xres metachars", in: "a;b:c=d[e]f", want: "abcdef"},
+		{name: "all stripped falls back", in: " /\\\"\n ", want: "Adwaita"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := sanitizeCursorTheme(tc.in); got != tc.want {
+				t.Fatalf("sanitizeCursorTheme(%q) = %q, want %q", tc.in, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestParseXkbLayoutsEmptyIsNonNilSlice(t *testing.T) {
+	got := ParseXkbLayouts("! model\n  pc105  Generic\n")
+	if got == nil || len(got) != 0 {
+		t.Fatalf("expected non-nil empty slice, got %#v", got)
+	}
+}
+
+func TestReadStateInactiveTimeoutRounding(t *testing.T) {
+	tests := []struct {
+		name    string
+		optJSON string
+		want    int
+	}{
+		{name: "sub-second clamps to 1", optJSON: `{"float": 0.4, "set": true}`, want: 1},
+		{name: "rounds up", optJSON: `{"float": 2.6, "set": true}`, want: 3},
+		{name: "rounds down", optJSON: `{"float": 2.2, "set": true}`, want: 2},
+		{name: "zero stays zero", optJSON: `{"float": 0, "int": 0, "set": true}`, want: 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := newWithBackend(nil, Backend{
+				OverrideAt: filepath.Join(t.TempDir(), "shell-override.lua"),
+				GetEnv:     func(string) string { return "" },
+				Query: func(cmd string) ([]byte, error) {
+					if cmd == "j/getoption cursor:inactive_timeout" {
+						return []byte(tc.optJSON), nil
+					}
+					return []byte("0"), nil
+				},
+			})
+			state := svc.ReadState()
+			if state.Cursor.InactiveTimeout != tc.want {
+				t.Fatalf("InactiveTimeout = %d, want %d", state.Cursor.InactiveTimeout, tc.want)
+			}
+		})
+	}
+}
+
+func TestExtractThemeShapesEmptyCacheDir(t *testing.T) {
+	root := t.TempDir()
+	cursorsDir := filepath.Join(root, "TestTheme", "cursors")
+	if err := os.MkdirAll(cursorsDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got := extractThemeShapes(filepath.Join(root, "TestTheme"), "TestTheme", ""); len(got) != 0 {
+		t.Fatalf("expected empty map when cacheDir is empty, got %+v", got)
+	}
+}
