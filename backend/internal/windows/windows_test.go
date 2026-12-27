@@ -1,6 +1,7 @@
 package windows
 
 import (
+	"math"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -60,7 +61,7 @@ func TestGetDefaultsAndMergedOverrides(t *testing.T) {
 	}
 }
 
-func TestSetLiveKeywordsAndReload(t *testing.T) {
+func TestSetReloadsConfig(t *testing.T) {
 	overridePath := filepath.Join(t.TempDir(), "shell-override.lua")
 
 	// Seed a monitor so we verify sibling sections are preserved.
@@ -138,6 +139,49 @@ func TestSetRejectedWhenOverrideInactive(t *testing.T) {
 	if err := svc.Set(hyproverride.WindowsSpec{Rounding: intp(10)}); err == nil {
 		t.Fatalf("expected error when MATUSHELL_OVERRIDE is inactive")
 	}
+	if err := svc.Reset(nil); err == nil {
+		t.Fatalf("expected Reset error when MATUSHELL_OVERRIDE is inactive")
+	}
+}
+
+func TestSetValidation(t *testing.T) {
+	tests := []struct {
+		name    string
+		patch   hyproverride.WindowsSpec
+		wantErr bool
+	}{
+		{name: "valid patch", patch: hyproverride.WindowsSpec{AnimationProfile: strp("simple"), ActiveOpacity: f64p(0.95)}, wantErr: false},
+		{name: "nan opacity", patch: hyproverride.WindowsSpec{ActiveOpacity: f64p(math.NaN())}, wantErr: true},
+		{name: "pos inf blur noise", patch: hyproverride.WindowsSpec{Blur: &hyproverride.BlurSpec{Noise: f64p(math.Inf(1))}}, wantErr: true},
+		{name: "neg inf wobble stiffness", patch: hyproverride.WindowsSpec{Wobble: &hyproverride.WobbleSpec{Stiffness: f64p(math.Inf(-1))}}, wantErr: true},
+		{name: "invalid animationProfile", patch: hyproverride.WindowsSpec{AnimationProfile: strp("bogus")}, wantErr: true},
+		{name: "invalid workspaceStyle", patch: hyproverride.WindowsSpec{WorkspaceStyle: strp("flip")}, wantErr: true},
+		{name: "invalid tilingLayout", patch: hyproverride.WindowsSpec{TilingLayout: strp("floating")}, wantErr: true},
+		{name: "invalid master.orientation", patch: hyproverride.WindowsSpec{Master: &hyproverride.MasterSpec{Orientation: strp("diagonal")}}, wantErr: true},
+		{name: "invalid master.newStatus", patch: hyproverride.WindowsSpec{Master: &hyproverride.MasterSpec{NewStatus: strp("other")}}, wantErr: true},
+		{name: "invalid scrolling.direction", patch: hyproverride.WindowsSpec{Scrolling: &hyproverride.ScrollingSpec{Direction: strp("outward")}}, wantErr: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := newWithBackend(nil, Backend{
+				OverrideAt: filepath.Join(t.TempDir(), "shell-override.lua"),
+				Query: func(cmd string) ([]byte, error) {
+					if cmd == "repl return tostring(MATUSHELL_OVERRIDE or 0)" {
+						return []byte("1"), nil
+					}
+					return []byte("ok"), nil
+				},
+			})
+			err := svc.Set(tc.patch)
+			if tc.wantErr && err == nil {
+				t.Fatalf("expected error, got nil")
+			}
+			if !tc.wantErr && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+		})
+	}
 }
 
 func TestResetFieldsAndAll(t *testing.T) {
@@ -160,6 +204,9 @@ func TestResetFieldsAndAll(t *testing.T) {
 		OverrideAt: overridePath,
 		Query: func(cmd string) ([]byte, error) {
 			cmds = append(cmds, cmd)
+			if cmd == "repl return tostring(MATUSHELL_OVERRIDE or 0)" {
+				return []byte("1"), nil
+			}
 			return []byte("ok"), nil
 		},
 	})

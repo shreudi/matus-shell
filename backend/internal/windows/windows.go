@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"strconv"
 	"strings"
@@ -365,19 +366,21 @@ func (s *Service) Get() GetResult {
 	}
 }
 
-// Set merges patch into M.windows in shell-override.lua and applies changes live to Hyprland.
+// Set merges patch into M.windows in shell-override.lua and triggers a Hyprland reload.
 func (s *Service) Set(patch hyproverride.WindowsSpec) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
 	if !s.checkOverrideActive() {
 		return errors.New("MATUSHELL_OVERRIDE not active")
 	}
+	if err := validatePatch(patch); err != nil {
+		return err
+	}
 
+	s.mu.Lock()
 	_, err := hyproverride.Update(s.backend.OverrideAt, func(cfg *hyproverride.Config) error {
 		mergeWindowsSpec(&cfg.Windows, patch)
 		return nil
 	})
+	s.mu.Unlock()
 	if err != nil {
 		return err
 	}
@@ -391,9 +394,11 @@ func (s *Service) Set(patch hyproverride.WindowsSpec) error {
 // Reset clears the specified dot-paths in M.windows (or all of M.windows when fields
 // is empty), writes shell-override.lua, and triggers a Hyprland reload.
 func (s *Service) Reset(fields []string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	if !s.checkOverrideActive() {
+		return errors.New("MATUSHELL_OVERRIDE not active")
+	}
 
+	s.mu.Lock()
 	_, err := hyproverride.Update(s.backend.OverrideAt, func(cfg *hyproverride.Config) error {
 		if len(fields) == 0 {
 			cfg.Windows = hyproverride.WindowsSpec{}
@@ -407,6 +412,7 @@ func (s *Service) Reset(fields []string) error {
 		pruneEmptySubtables(&cfg.Windows)
 		return nil
 	})
+	s.mu.Unlock()
 	if err != nil {
 		return err
 	}
@@ -423,199 +429,131 @@ func (s *Service) Reload() error {
 	return err
 }
 
-func (s *Service) keyword(option, value string) {
-	if _, err := s.backend.Query("keyword " + option + " " + value); err != nil {
-		logger.Warnf("Windows", "keyword %s failed: %v", option, err)
+func checkFinite(name string, v *float64) error {
+	if v != nil && (math.IsNaN(*v) || math.IsInf(*v, 0)) {
+		return fmt.Errorf("invalid %s: must be a finite number", name)
 	}
+	return nil
 }
 
-func formatFloat(v float64) string {
-	return strconv.FormatFloat(v, 'f', -1, 64)
+func checkEnum(name string, v *string, allowed ...string) error {
+	if v == nil {
+		return nil
+	}
+	for _, a := range allowed {
+		if *v == a {
+			return nil
+		}
+	}
+	return fmt.Errorf("invalid %s %q", name, *v)
 }
 
-func (s *Service) applyLive(patch hyproverride.WindowsSpec) {
-	needsReload := patch.AnimationProfile != nil ||
-		patch.AnimationSpeed != nil ||
-		patch.WorkspaceStyle != nil ||
-		patch.SingleWindowGapsOut != nil ||
-		patch.OpacitySingleMode != nil ||
-		patch.SingleWindowOpacity != nil
-
-	if needsReload {
-		if _, err := s.backend.Query("reload"); err != nil {
-			logger.Warnf("Windows", "reload after windows.set failed: %v", err)
-		}
-		return
+func validatePatch(patch hyproverride.WindowsSpec) error {
+	if err := checkEnum("animationProfile", patch.AnimationProfile, "m3-expressive", "m3-hybrid", "m3-standard", "simple"); err != nil {
+		return err
+	}
+	if err := checkEnum("workspaceStyle", patch.WorkspaceStyle, "slide", "slidevert", "slidefade", "slidefadevert"); err != nil {
+		return err
+	}
+	if err := checkEnum("tilingLayout", patch.TilingLayout, "dwindle", "master", "scrolling"); err != nil {
+		return err
 	}
 
-	if patch.AnimationsEnabled != nil {
-		s.keyword("animations:enabled", strconv.FormatBool(*patch.AnimationsEnabled))
+	checks := []struct {
+		name string
+		val  *float64
+	}{
+		{"roundingPower", patch.RoundingPower},
+		{"activeOpacity", patch.ActiveOpacity},
+		{"inactiveOpacity", patch.InactiveOpacity},
+		{"singleWindowOpacity", patch.SingleWindowOpacity},
 	}
-	if patch.TilingLayout != nil {
-		s.keyword("general:layout", *patch.TilingLayout)
-	}
-	if patch.GapsIn != nil {
-		s.keyword("general:gaps_in", strconv.Itoa(*patch.GapsIn))
-	}
-	if patch.GapsOut != nil {
-		s.keyword("general:gaps_out", strconv.Itoa(*patch.GapsOut))
-	}
-	if patch.GapsWorkspaces != nil {
-		s.keyword("general:gaps_workspaces", strconv.Itoa(*patch.GapsWorkspaces))
-	}
-	if patch.Rounding != nil {
-		s.keyword("decoration:rounding", strconv.Itoa(*patch.Rounding))
-	}
-	if patch.RoundingPower != nil {
-		s.keyword("decoration:rounding_power", formatFloat(*patch.RoundingPower))
-	}
-	if patch.BorderSize != nil {
-		s.keyword("general:border_size", strconv.Itoa(*patch.BorderSize))
-	}
-	if patch.ActiveOpacity != nil {
-		s.keyword("decoration:active_opacity", formatFloat(*patch.ActiveOpacity))
-	}
-	if patch.InactiveOpacity != nil {
-		s.keyword("decoration:inactive_opacity", formatFloat(*patch.InactiveOpacity))
-	}
-
-	if d := patch.Dwindle; d != nil {
-		if d.PreserveSplit != nil {
-			s.keyword("dwindle:preserve_split", strconv.FormatBool(*d.PreserveSplit))
-		}
-		if d.SmartSplit != nil {
-			s.keyword("dwindle:smart_split", strconv.FormatBool(*d.SmartSplit))
-		}
-		if d.SmartResizing != nil {
-			s.keyword("dwindle:smart_resizing", strconv.FormatBool(*d.SmartResizing))
-		}
-	}
-
 	if m := patch.Master; m != nil {
-		if m.Mfact != nil {
-			s.keyword("master:mfact", formatFloat(*m.Mfact))
+		if err := checkEnum("master.orientation", m.Orientation, "left", "right", "top", "bottom", "center"); err != nil {
+			return err
 		}
-		if m.Orientation != nil {
-			s.keyword("master:orientation", *m.Orientation)
+		if err := checkEnum("master.newStatus", m.NewStatus, "master", "slave", "inherit"); err != nil {
+			return err
 		}
-		if m.NewStatus != nil {
-			s.keyword("master:new_status", *m.NewStatus)
-		}
+		checks = append(checks, struct {
+			name string
+			val  *float64
+		}{"master.mfact", m.Mfact})
 	}
-
 	if sc := patch.Scrolling; sc != nil {
-		if sc.ColumnWidth != nil {
-			s.keyword("scrolling:column_width", formatFloat(*sc.ColumnWidth))
+		if err := checkEnum("scrolling.direction", sc.Direction, "right", "left", "down", "up"); err != nil {
+			return err
 		}
-		if sc.FullscreenOnOneColumn != nil {
-			s.keyword("scrolling:fullscreen_on_one_column", strconv.FormatBool(*sc.FullscreenOnOneColumn))
-		}
-		if sc.FocusFitMethod != nil {
-			s.keyword("scrolling:focus_fit_method", strconv.Itoa(*sc.FocusFitMethod))
-		}
-		if sc.FollowFocus != nil {
-			s.keyword("scrolling:follow_focus", strconv.FormatBool(*sc.FollowFocus))
-		}
-		if sc.FollowMinVisible != nil {
-			s.keyword("scrolling:follow_min_visible", formatFloat(*sc.FollowMinVisible))
-		}
-		if sc.ExplicitColumnWidths != nil {
-			s.keyword("scrolling:explicit_column_widths", *sc.ExplicitColumnWidths)
-		}
-		if sc.Direction != nil {
-			s.keyword("scrolling:direction", *sc.Direction)
-		}
+		checks = append(checks,
+			struct {
+				name string
+				val  *float64
+			}{"scrolling.columnWidth", sc.ColumnWidth},
+			struct {
+				name string
+				val  *float64
+			}{"scrolling.followMinVisible", sc.FollowMinVisible},
+		)
 	}
-
 	if b := patch.Blur; b != nil {
-		if b.Enabled != nil {
-			s.keyword("decoration:blur:enabled", strconv.FormatBool(*b.Enabled))
-		}
-		if b.Size != nil {
-			s.keyword("decoration:blur:size", strconv.Itoa(*b.Size))
-		}
-		if b.Passes != nil {
-			s.keyword("decoration:blur:passes", strconv.Itoa(*b.Passes))
-		}
-		if b.Xray != nil {
-			s.keyword("decoration:blur:xray", strconv.FormatBool(*b.Xray))
-		}
-		if b.Special != nil {
-			s.keyword("decoration:blur:special", strconv.FormatBool(*b.Special))
-		}
-		if b.Popups != nil {
-			s.keyword("decoration:blur:popups", strconv.FormatBool(*b.Popups))
-		}
-		if b.InputMethods != nil {
-			s.keyword("decoration:blur:input_methods", strconv.FormatBool(*b.InputMethods))
-		}
-		if b.Noise != nil {
-			s.keyword("decoration:blur:noise", formatFloat(*b.Noise))
-		}
-		if b.Brightness != nil {
-			s.keyword("decoration:blur:brightness", formatFloat(*b.Brightness))
-		}
-		if b.Contrast != nil {
-			s.keyword("decoration:blur:contrast", formatFloat(*b.Contrast))
-		}
-		if b.Vibrancy != nil {
-			s.keyword("decoration:blur:vibrancy", formatFloat(*b.Vibrancy))
-		}
-		if b.VibrancyDarkness != nil {
-			s.keyword("decoration:blur:vibrancy_darkness", formatFloat(*b.VibrancyDarkness))
-		}
+		checks = append(checks,
+			struct {
+				name string
+				val  *float64
+			}{"blur.noise", b.Noise},
+			struct {
+				name string
+				val  *float64
+			}{"blur.brightness", b.Brightness},
+			struct {
+				name string
+				val  *float64
+			}{"blur.contrast", b.Contrast},
+			struct {
+				name string
+				val  *float64
+			}{"blur.vibrancy", b.Vibrancy},
+			struct {
+				name string
+				val  *float64
+			}{"blur.vibrancyDarkness", b.VibrancyDarkness},
+		)
 	}
-
-	if sh := patch.Shadow; sh != nil {
-		if sh.Enabled != nil {
-			s.keyword("decoration:shadow:enabled", strconv.FormatBool(*sh.Enabled))
-		}
-		if sh.Range != nil {
-			s.keyword("decoration:shadow:range", strconv.Itoa(*sh.Range))
-		}
-		if sh.RenderPower != nil {
-			s.keyword("decoration:shadow:render_power", strconv.Itoa(*sh.RenderPower))
-		}
-		if sh.Offset != nil {
-			s.keyword("decoration:shadow:offset", *sh.Offset)
-		}
-	}
-
-	if mb := patch.MotionBlur; mb != nil {
-		if mb.Enabled != nil {
-			s.keyword("decoration:motion_blur:enabled", strconv.FormatBool(*mb.Enabled))
-		}
-		if mb.Samples != nil {
-			s.keyword("decoration:motion_blur:samples", strconv.Itoa(*mb.Samples))
-		}
-	}
-
 	if w := patch.Wobble; w != nil {
-		if w.Enabled != nil {
-			s.keyword("decoration:wobble:enabled", strconv.FormatBool(*w.Enabled))
-		}
-		if w.Mesh != nil {
-			s.keyword("decoration:wobble:mesh", strconv.Itoa(*w.Mesh))
-		}
-		if w.Stiffness != nil {
-			s.keyword("decoration:wobble:stiffness", formatFloat(*w.Stiffness))
-		}
-		if w.Damping != nil {
-			s.keyword("decoration:wobble:damping", formatFloat(*w.Damping))
-		}
-		if w.Mass != nil {
-			s.keyword("decoration:wobble:mass", formatFloat(*w.Mass))
-		}
-		if w.Intensity != nil {
-			s.keyword("decoration:wobble:intensity", formatFloat(*w.Intensity))
-		}
-		if w.ValueEpsilon != nil {
-			s.keyword("decoration:wobble:value_epsilon", formatFloat(*w.ValueEpsilon))
-		}
-		if w.VelocityEpsilon != nil {
-			s.keyword("decoration:wobble:velocity_epsilon", formatFloat(*w.VelocityEpsilon))
+		checks = append(checks,
+			struct {
+				name string
+				val  *float64
+			}{"wobble.stiffness", w.Stiffness},
+			struct {
+				name string
+				val  *float64
+			}{"wobble.damping", w.Damping},
+			struct {
+				name string
+				val  *float64
+			}{"wobble.mass", w.Mass},
+			struct {
+				name string
+				val  *float64
+			}{"wobble.intensity", w.Intensity},
+			struct {
+				name string
+				val  *float64
+			}{"wobble.valueEpsilon", w.ValueEpsilon},
+			struct {
+				name string
+				val  *float64
+			}{"wobble.velocityEpsilon", w.VelocityEpsilon},
+		)
+	}
+
+	for _, c := range checks {
+		if err := checkFinite(c.name, c.val); err != nil {
+			return err
 		}
 	}
+	return nil
 }
 
 func mergeState(base WindowsState, ov hyproverride.WindowsSpec) WindowsState {

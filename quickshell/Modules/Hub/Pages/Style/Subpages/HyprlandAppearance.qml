@@ -18,7 +18,6 @@ HubPageBase {
     id: root
 
     property bool _advancedBlurOpen: false
-    property bool _effectsOpen: false
 
     readonly property bool _overrideActive: MatusWindowsService.overrideActive
     readonly property var _s: MatusWindowsService.state ?? ({})
@@ -68,10 +67,7 @@ HubPageBase {
         }
     ]
 
-    readonly property var _masterOrientations: ["left", "right", "top", "bottom", "center"]
     readonly property var _masterNewStatuses: ["master", "slave", "inherit"]
-    readonly property var _scrollDirections: ["right", "left", "down", "up"]
-    readonly property var _shadowOffsets: ["0 2", "0 4", "0 0", "2 4"]
 
     function _indexById(arr: var, id: string): int {
         for (let i = 0; i < arr.length; i++) {
@@ -837,8 +833,6 @@ HubPageBase {
             last: false
             gapsIn: Number(root._s.gapsIn ?? 5)
             gapsOut: Number(root._s.gapsOut ?? 10)
-            workspaceGaps: Number(root._s.gapsWorkspaces ?? 0)
-            singleWindowGapsOut: Number(root._s.singleWindowGapsOut ?? 30)
         }
 
         HyprlandDecimalSliderRow {
@@ -1558,7 +1552,7 @@ HubPageBase {
                     motionBlur: {
                         samples: Math.round(v)
                     }
-                }, true)
+                }, false)
             onResetClicked: MatusWindowsService.resetField("motionBlur.samples")
         }
     }
@@ -1746,7 +1740,7 @@ HubPageBase {
                         wobble: {
                             velocityEpsilon: v
                         }
-                    }, true)
+                    }, false)
                 onResetClicked: MatusWindowsService.resetField("wobble.velocityEpsilon")
             }
         }

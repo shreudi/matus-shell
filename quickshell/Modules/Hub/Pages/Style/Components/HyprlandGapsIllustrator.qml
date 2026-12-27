@@ -15,8 +15,6 @@ MatusConnectedRect {
 
     property real gapsIn: 5
     property real gapsOut: 10
-    property real workspaceGaps: 0
-    property real singleWindowGapsOut: 30
 
     readonly property real _gIn: Math.max(0, Math.min(32, Number(root.gapsIn)))
     readonly property real _gOut: Math.max(0, Math.min(48, Number(root.gapsOut)))

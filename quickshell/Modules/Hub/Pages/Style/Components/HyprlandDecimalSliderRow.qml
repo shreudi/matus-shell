@@ -45,8 +45,7 @@ MatusConnectedRect {
     }
 
     implicitWidth: parent ? parent.width : 0
-    height: layoutCol.implicitHeight + root._verticalInset + root._bottomInset
-    implicitHeight: height
+    implicitHeight: layoutCol.implicitHeight + root._verticalInset + root._bottomInset
     opacity: root.enabled ? 1 : Theming.opacityDisabled
     z: slider.pressed ? 2 : 0
 
@@ -59,8 +58,7 @@ MatusConnectedRect {
 
         Item {
             width: parent.width
-            height: Math.max(Theming.iconCircleSize, rowLayout.implicitHeight)
-            implicitHeight: height
+            implicitHeight: Math.max(Theming.iconCircleSize, rowLayout.implicitHeight)
 
             MatusRowLayout {
                 id: rowLayout

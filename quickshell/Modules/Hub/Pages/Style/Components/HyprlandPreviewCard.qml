@@ -46,6 +46,7 @@ MatusConnectedRect {
         const spd = Math.max(20, Math.min(200, Number(root.windowState?.animationSpeed ?? 100)))
         return 100.0 / spd
     }
+    // Intentional raw ms / BezierSpline durations mirror Hyprland compositor animation profiles for live preview.
     readonly property int _wsDuration: {
         if (root._profile === "m3-expressive")
             return 700
@@ -75,18 +76,6 @@ MatusConnectedRect {
         if (root._profile === "m3-standard")
             return [0.0, 0.0, 0.0, 1.0, 1.0, 1.0]
         return [0.0, 0.75, 0.15, 1.0, 1.0, 1.0]
-    }
-    readonly property int _fadeDuration: {
-        if (root._profile === "m3-expressive")
-            return 220
-        if (root._profile === "m3-hybrid" || root._profile === "m3-standard")
-            return 300
-        return Math.round(280 * root._speedFactor)
-    }
-    readonly property var _fadeCurve: {
-        if (root._profile === "m3-expressive")
-            return [0.34, 0.80, 0.34, 1.0, 1.0, 1.0]
-        return [0.2, 0.0, 0.0, 1.0, 1.0, 1.0]
     }
 
     function _profileLabel(id: string): string {
