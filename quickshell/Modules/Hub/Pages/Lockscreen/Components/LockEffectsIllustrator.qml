@@ -11,7 +11,6 @@ import qs.Modules.Hub.Components
 HubIllustratorCard {
     id: root
 
-    implicitWidth: parent ? parent.width : 0
     Layout.fillWidth: true
     icon: "blur_on"
     title: "Background & Effects"
@@ -42,8 +41,8 @@ HubIllustratorCard {
                 showIcon: false
                 textAlignment: Text.AlignHCenter
                 size: MatusChip.Size.XXS
-                customColor: root.effTone ? root.effTone.cont : Theming.primaryContainer
-                customTextColor: root.effTone ? root.effTone.on : Theming.primaryContainerOn
+                customColor: root.effTone.cont
+                customTextColor: root.effTone.on
                 text: "Blur " + (MatusConfig.configLoaded ? MatusConfig.lockscreen.blurStrength : 100) + "%"
             }
 
@@ -54,8 +53,8 @@ HubIllustratorCard {
                 showIcon: false
                 textAlignment: Text.AlignHCenter
                 size: MatusChip.Size.XXS
-                customColor: root.effTone ? root.effTone.cont : Theming.primaryContainer
-                customTextColor: root.effTone ? root.effTone.on : Theming.primaryContainerOn
+                customColor: root.effTone.cont
+                customTextColor: root.effTone.on
                 text: "Tint " + (MatusConfig.configLoaded ? MatusConfig.lockscreen.tintStrength : 0) + "%"
             }
 
@@ -66,8 +65,8 @@ HubIllustratorCard {
                 showIcon: false
                 textAlignment: Text.AlignHCenter
                 size: MatusChip.Size.XXS
-                customColor: root.effTone ? root.effTone.cont : Theming.primaryContainer
-                customTextColor: root.effTone ? root.effTone.on : Theming.primaryContainerOn
+                customColor: root.effTone.cont
+                customTextColor: root.effTone.on
                 text: "Vignette " + (MatusConfig.configLoaded ? MatusConfig.lockscreen.vignetteStrength : 65) + "%"
             }
         }

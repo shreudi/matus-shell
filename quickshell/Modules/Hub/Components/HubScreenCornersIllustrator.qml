@@ -12,10 +12,6 @@ import qs.Components.Visual
 HubIllustratorCard {
     id: root
 
-    readonly property color accColor: effTone.acc
-    readonly property color accOnColor: effTone.accOn
-    readonly property color textColor: effTone.on
-    readonly property color textVariantColor: effTone.onVariant ?? effTone.on
     readonly property color bezelColor: Theming.surfaceDim
     readonly property int cornerMode: MatusConfig.appearance.screenCornerMode
     readonly property int cornerRadius: MatusConfig.appearance.screenCornerRadius
@@ -29,7 +25,6 @@ HubIllustratorCard {
 
     showHeader: false
     contentPadding: Math.round(12 * Theming.paddingMultiplier)
-    implicitWidth: parent ? parent.width : 0
     implicitHeight: Math.round(180 * Theming.paddingMultiplier)
     Layout.fillWidth: true
 
@@ -59,7 +54,7 @@ HubIllustratorCard {
             MaterialShapeIcon {
                 anchors.centerIn: parent
                 iconName: "desktop_windows"
-                iconSize: Math.round(28 * Theming.paddingMultiplier)
+                iconSize: Theming.iconSizeXXl
                 padding: Math.round(10 * Theming.paddingMultiplier)
                 restShape: MaterialShape.Shape.Cookie9Sided
                 morphShape: MaterialShape.Shape.SoftBurst

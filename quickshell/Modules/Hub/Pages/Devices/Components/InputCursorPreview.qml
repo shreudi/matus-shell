@@ -81,6 +81,7 @@ HubIllustratorCard {
     shape: MaterialShape.Shape.Cookie9Sided
     title: "Your cursor, " + root.cursorSize + " px"
     subtitle: root._displayName
+    alwaysShowSubtitle: true
     contentPadding: Math.round(18 * Theming.paddingMultiplier)
     contentSpacing: Math.round(14 * Theming.spacingMultiplier)
     trailing: MatusButton {

@@ -402,12 +402,12 @@ HubIllustratorCard {
     }
 
     component PreviewDivider: Item {
-        width: 2
+        width: Math.max(1, Math.round(2 * Theming.paddingMultiplier))
         height: root._dockInnerH
 
         Rectangle {
             anchors.centerIn: parent
-            width: 2
+            width: parent.width
             height: MatusConfig.dock.iconSize * 0.6
             color: Theming.withAlpha(Theming.surfaceOn, 0.15)
         }

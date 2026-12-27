@@ -16,7 +16,6 @@ HubIllustratorCard {
 
     readonly property bool _loading: MatusWeatherService.loading
 
-    implicitWidth: parent ? parent.width : 0
     Layout.fillWidth: true
     icon: "partly_cloudy_day"
     title: "Weather format"
@@ -64,7 +63,7 @@ HubIllustratorCard {
                 MatusIcon {
                     anchors.centerIn: parent
                     text: MatusWeatherService.iconName || "cloud"
-                    font.pixelSize: Math.round(38 * Theming.paddingMultiplier)
+                    font.pixelSize: Math.round(38 * Theming.fontMultiplier)
                     color: root.effTone.accOn
                 }
             }

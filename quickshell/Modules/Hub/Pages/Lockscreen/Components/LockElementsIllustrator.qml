@@ -14,7 +14,6 @@ HubIllustratorCard {
 
     readonly property int _transparency: MatusConfig.configLoaded ? MatusConfig.lockscreen.elementTransparency : 88
 
-    implicitWidth: parent ? parent.width : 0
     Layout.fillWidth: true
     icon: "lock"
     title: "Element transparency preview"

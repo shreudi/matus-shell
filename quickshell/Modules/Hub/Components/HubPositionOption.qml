@@ -16,7 +16,6 @@ HubIllustratorCard {
     icon: "vertical_align_center"
     title: "Position"
     Layout.fillWidth: true
-    color: root.effTone.row
 
     HubOptionGrid {
         Layout.fillWidth: true

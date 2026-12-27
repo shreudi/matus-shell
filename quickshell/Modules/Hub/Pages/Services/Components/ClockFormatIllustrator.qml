@@ -22,7 +22,6 @@ HubIllustratorCard {
     }
     readonly property string _timeMain: _timeParts.filter(part => !/^(am|pm)$/i.test(part)).join(":")
 
-    implicitWidth: parent ? parent.width : 0
     Layout.fillWidth: true
     icon: "schedule"
     title: "Clock format"

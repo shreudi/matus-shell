@@ -14,9 +14,6 @@ import qs.Modules.Hub.Components
 HubIllustratorCard {
     id: root
 
-    readonly property color accColor: effTone.acc
-    readonly property color accOnColor: effTone.accOn
-    readonly property color textColor: effTone.on
     readonly property color textVariantColor: effTone.onVariant ?? effTone.on
     readonly property bool parallaxActive: MatusConfig.wallpaper.parallaxEnabled
 
@@ -136,7 +133,6 @@ HubIllustratorCard {
     title: root.parallaxActive ? "Quickshell Transitions" : "skwd-walld GPU Transitions"
     subtitle: root.parallaxActive ? "QML entrance transitions (handled by Quickshell while Parallax is active)" : "Hardware-accelerated shader transitions (handled by skwd-walld)"
     contentSpacing: Math.round(14 * Theming.spacingMultiplier)
-    implicitWidth: parent ? parent.width : 0
     Layout.fillWidth: true
 
     // QML Transitions Grid (when Parallax is ON)
@@ -160,7 +156,7 @@ HubIllustratorCard {
         visible: !root.parallaxActive
         Layout.fillWidth: true
         tone: root.effTone
-        columns: Math.min(4, Math.max(2, Math.floor(parent.width / Math.round(150 * Theming.paddingMultiplier))))
+        columns: Math.min(4, Math.max(2, Math.floor((root.width - root.contentPadding * 2) / Math.round(150 * Theming.paddingMultiplier))))
         tileHeight: Math.round(102 * Theming.paddingMultiplier)
         currentValue: root.currentSkwdFamily
         model: root.skwdFamilies

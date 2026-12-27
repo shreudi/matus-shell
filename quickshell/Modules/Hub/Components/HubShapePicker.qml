@@ -28,14 +28,13 @@ HubIllustratorCard {
     title: "Shape"
     rightText: root.selectedLabel
     contentPadding: Math.round(12 * Theming.paddingMultiplier)
-    contentSpacing: Math.round(10 * Theming.spacingMultiplier)
     Layout.fillWidth: true
 
     GridLayout {
         Layout.fillWidth: true
         columns: 6
-        columnSpacing: Math.round(6 * Theming.paddingMultiplier)
-        rowSpacing: Math.round(6 * Theming.paddingMultiplier)
+        columnSpacing: Math.round(6 * Theming.spacingMultiplier)
+        rowSpacing: Math.round(6 * Theming.spacingMultiplier)
 
         Repeater {
             model: root.shapes
@@ -47,8 +46,8 @@ HubIllustratorCard {
                 required property int index
 
                 readonly property bool _selected: shapeTile.modelData.value === root.currentValue
-                readonly property color _tileBg: shapeTile._selected ? (root.effTone ? root.effTone.acc : Theming.primary) : (root.effTone ? root.effTone.well : Theming.surfaceContainerHigh)
-                readonly property color _tileFg: shapeTile._selected ? (root.effTone ? root.effTone.accOn : Theming.primaryOn) : (root.effTone ? root.effTone.on : Theming.surfaceOn)
+                readonly property color _tileBg: shapeTile._selected ? root.effTone.acc : root.effTone.well
+                readonly property color _tileFg: shapeTile._selected ? root.effTone.accOn : root.effTone.on
 
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.round(56 * Theming.paddingMultiplier)
@@ -65,7 +64,7 @@ HubIllustratorCard {
                     anchors.centerIn: parent
                     width: Math.round(38 * Theming.paddingMultiplier)
                     height: width
-                    radius: Math.round(10 * Theming.paddingMultiplier)
+                    radius: Math.min(width / 2, Math.round(10 * Theming.radiusMultiplier))
                     color: shapeTile._tileFg
                 }
 

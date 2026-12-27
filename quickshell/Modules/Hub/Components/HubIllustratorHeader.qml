@@ -15,6 +15,7 @@ RowLayout {
     property string icon: ""
     property string title: ""
     property string subtitle: ""
+    property bool alwaysShowSubtitle: false
     property int shape: MaterialShape.Shape.Cookie9Sided
     property string rightText: ""
     property alias trailing: trailingSlot.data
@@ -55,7 +56,7 @@ RowLayout {
         }
 
         MatusText {
-            visible: root.subtitle !== "" && !root._compact
+            visible: root.subtitle !== "" && (root.alwaysShowSubtitle || !root._compact)
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.preferredWidth: 0

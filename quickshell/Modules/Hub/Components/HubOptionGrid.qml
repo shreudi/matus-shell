@@ -28,7 +28,6 @@ ColumnLayout {
     property real hoverScale: 1.02
     property real pressScale: 0.97
     property int headerRestShape: MaterialShape.Shape.Cookie9Sided
-    property int headerMorphShape: MaterialShape.Shape.SoftBurst
 
     readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
     readonly property var _hubTone: effTone

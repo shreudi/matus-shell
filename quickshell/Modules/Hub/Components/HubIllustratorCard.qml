@@ -6,6 +6,7 @@ import Quickshell
 import qs.Core
 import qs.Components.Rows
 import qs.Components.Shapes
+import qs.Modules.Hub
 import qs.Modules.Hub.Components
 
 // Connected card shell with optional HubIllustratorHeader and active-page gating.
@@ -15,11 +16,13 @@ MatusConnectedRect {
     property string icon: ""
     property string title: ""
     property string subtitle: ""
+    property bool alwaysShowSubtitle: false
     property int shape: MaterialShape.Shape.Cookie9Sided
     property string rightText: ""
     property alias trailing: header.trailing
     property bool showHeader: root.title !== "" || root.icon !== ""
     property bool pageShown: true
+    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
     readonly property bool pageActive: root.pageShown && root.visible && (QsWindow.window ? (QsWindow.window.isOpen ?? QsWindow.window.visible ?? false) : true)
     property real contentPadding: Math.round(14 * Theming.paddingMultiplier)
     property real contentSpacing: Math.round(10 * Theming.spacingMultiplier)
@@ -41,6 +44,7 @@ MatusConnectedRect {
             icon: root.icon
             title: root.title
             subtitle: root.subtitle
+            alwaysShowSubtitle: root.alwaysShowSubtitle
             shape: root.shape
             rightText: root.rightText
             tone: root.effTone
