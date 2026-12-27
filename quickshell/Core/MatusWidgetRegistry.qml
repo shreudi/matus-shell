@@ -25,24 +25,7 @@ Singleton {
     ]
 
     // Explicit M3 border color role options for global background widget borders
-    readonly property var widgetBorderColorRoles: [
-        {
-            "role": "outline",
-            "label": "Outline"
-        },
-        {
-            "role": "primary",
-            "label": "Primary"
-        },
-        {
-            "role": "surfaceOn",
-            "label": "On surface"
-        },
-        {
-            "role": "white",
-            "label": "White"
-        }
-    ]
+    readonly property var widgetBorderColorRoles: Theming.shellBorderColorRoles
 
     // Shared soft drop shadow tokens for background widgets (centered ambient elevation)
     readonly property real widgetShadowOpacity: 0.5

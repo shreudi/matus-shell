@@ -428,9 +428,10 @@ Singleton {
             title: "Border colour",
             subtitle: "Theme palette role used for shell surface outlines",
             keywords: "border color colour palette outline primary surfaceOn white",
-            controlType: "nav",
+            controlType: "option",
             iconName: "palette",
-            configKey: "appearance.shellBorderColor"
+            configKey: "appearance.shellBorderColor",
+            options: ["outline", "primary", "surfaceOn", "white"]
         },
         {
             route: "style/appearance",

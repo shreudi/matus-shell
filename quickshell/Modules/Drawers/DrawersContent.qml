@@ -382,6 +382,7 @@ Item {
 
         // Crisp border painted outside the group-opacity FBO
         Rectangle {
+            z: 1
             anchors.fill: parent
             visible: Theming.shellBorderEnabled
             radius: spotlightBgRect.radius

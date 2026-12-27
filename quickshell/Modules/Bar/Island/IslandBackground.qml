@@ -94,8 +94,8 @@ Item {
 
         // Crisp border painted outside the group-opacity FBO for pill mode
         Rectangle {
-            visible: root.isPill && Theming.shellBorderEnabled
             anchors.centerIn: parent
+            visible: root.isPill && Theming.shellBorderEnabled
             width: pillShape.width
             height: pillShape.height
             radius: pillShape.radius

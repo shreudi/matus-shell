@@ -15,24 +15,6 @@ HubPageBase {
 
     property string _selectedTransparencyPreset: ""
 
-    readonly property var borderColorRoles: [
-        {
-            text: "Outline",
-            value: "outline"
-        },
-        {
-            text: "Primary",
-            value: "primary"
-        },
-        {
-            text: "On surface",
-            value: "surfaceOn"
-        },
-        {
-            text: "White",
-            value: "white"
-        }
-    ]
     readonly property var transparencyPresets: [
         {
             "label": "Frosted glass",
@@ -422,7 +404,7 @@ HubPageBase {
         tone: root.tone
         icon: "palette"
         title: "Border colour"
-        subtitle: root.borderColorRoles.find(role => role.value === MatusConfig.appearance.shellBorderColor)?.text ?? "Primary"
+        subtitle: Theming.shellBorderColorRoles.find(role => role.role === MatusConfig.appearance.shellBorderColor)?.label ?? "Primary"
 
         // Swatch option grid — every role tile previews its resolved border colour
         GridLayout {
@@ -432,7 +414,7 @@ HubPageBase {
             rowSpacing: Math.round(10 * Theming.spacingMultiplier)
 
             Repeater {
-                model: root.borderColorRoles
+                model: Theming.shellBorderColorRoles
 
                 delegate: GridTile {
                     id: borderSwatchTile
@@ -442,10 +424,10 @@ HubPageBase {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.round(84 * Theming.paddingMultiplier)
                     tone: borderColorCard.effTone
-                    active: MatusConfig.appearance.shellBorderColor === modelData.value
+                    active: MatusConfig.appearance.shellBorderColor === modelData.role
                     onClicked: {
-                        MatusConfig.appearance.shellBorderColor = modelData.value
-                        MatusLogger.log("Set", "Shell border colour: " + modelData.value)
+                        MatusConfig.appearance.shellBorderColor = modelData.role
+                        MatusLogger.log("Set", "Shell border colour: " + modelData.role)
                     }
 
                     Column {
@@ -454,12 +436,12 @@ HubPageBase {
 
                         MatusColorSwatch {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            colors: [Theming.resolveShellBorderColor(borderSwatchTile.modelData.value)]
+                            colors: [Theming.resolveShellBorderColor(borderSwatchTile.modelData.role)]
                         }
 
                         MatusText {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: borderSwatchTile.modelData.text
+                            text: borderSwatchTile.modelData.label
                             size: Theming.fontSizeSmallest
                             weight: MatusText.Weight.Medium
                             color: borderSwatchTile.active ? borderColorCard.effTone.accOn : borderColorCard.effTone.on
