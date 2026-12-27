@@ -84,6 +84,7 @@ HubPageBase {
     MatusConnectedRect {
         visible: !root._overrideActive
         Layout.fillWidth: true
+        Layout.bottomMargin: Math.round(10 * Theming.spacingMultiplier)
         first: true
         last: true
         tone: root.tone
@@ -146,6 +147,7 @@ HubPageBase {
     MatusConnectedRect {
         visible: MatusInputService.error !== ""
         Layout.fillWidth: true
+        Layout.bottomMargin: Math.round(10 * Theming.spacingMultiplier)
         first: true
         last: true
         tone: root.tone
