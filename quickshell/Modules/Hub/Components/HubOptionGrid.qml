@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.Core
-import qs.Components.Buttons
 import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Hub
@@ -28,8 +27,6 @@ ColumnLayout {
     property bool nudgeOnHover: true
     property real hoverScale: 1.02
     property real pressScale: 0.97
-    property bool showReset: false
-    property bool isModified: false
     property int headerRestShape: MaterialShape.Shape.Cookie9Sided
     property int headerMorphShape: MaterialShape.Shape.SoftBurst
 
@@ -40,7 +37,6 @@ ColumnLayout {
     readonly property color textVariantColor: effTone.onVariant ?? effTone.on
 
     signal selected(string value)
-    signal resetClicked
 
     spacing: Math.round(10 * Theming.spacingMultiplier)
 
@@ -66,7 +62,7 @@ ColumnLayout {
 
         ColumnLayout {
             visible: root.title !== ""
-            Layout.fillWidth: root.rightText === "" && !root.showReset
+            Layout.fillWidth: root.rightText === ""
             spacing: Theming.spacingXs
 
             MatusText {
@@ -87,7 +83,7 @@ ColumnLayout {
         }
 
         Item {
-            visible: root.rightText !== "" || root.showReset
+            visible: root.rightText !== ""
             Layout.fillWidth: true
         }
 
@@ -98,14 +94,6 @@ ColumnLayout {
             weight: MatusText.Weight.Regular
             color: root.textVariantColor
             opacity: 0.80
-        }
-
-        MatusResetButton {
-            visible: root.showReset
-            tone: root.effTone
-            isModified: root.isModified
-            Layout.alignment: Qt.AlignVCenter
-            onClicked: root.resetClicked()
         }
     }
 

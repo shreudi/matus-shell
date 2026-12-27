@@ -398,21 +398,20 @@ func (s *Service) Set(patch hyproverride.WindowsSpec) error {
 	return nil
 }
 
-// Reset clears the specified dot-paths in M.windows (or all of M.windows when fields
-// is empty), writes shell-override.lua, and triggers a Hyprland reload.
+// Reset clears the specified dot-paths in M.windows, writes shell-override.lua,
+// and triggers a Hyprland reload.
 func (s *Service) Reset(fields []string) error {
 	if !s.checkOverrideActive() {
 		return errors.New("MATUSHELL_OVERRIDE not active")
+	}
+	if len(fields) == 0 {
+		return errors.New("windows.reset requires at least one field")
 	}
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	if _, err := hyproverride.Update(s.backend.OverrideAt, func(cfg *hyproverride.Config) error {
-		if len(fields) == 0 {
-			cfg.Windows = hyproverride.WindowsSpec{}
-			return nil
-		}
 		for _, field := range fields {
 			if err := clearField(&cfg.Windows, strings.TrimSpace(field)); err != nil {
 				return err

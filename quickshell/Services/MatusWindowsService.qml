@@ -88,19 +88,6 @@ Item {
         }
     }
 
-    function resetAll(): void {
-        applyTimer.stop()
-        root._pendingPatch = ({})
-        root.error = ""
-        MatusLogger.log("Windows", "Resetting Hyprland window overrides to defaults")
-        if (!MatusDaemonService.send("windows.reset", {
-            "req_id": root._nextReqId(),
-            "fields": []
-        })) {
-            root.error = "Unable to reach the Matushell daemon."
-        }
-    }
-
     function reloadHyprland(): void {
         root.error = ""
         if (!MatusDaemonService.send("windows.reload", {

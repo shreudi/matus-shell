@@ -86,33 +86,8 @@ HubPageBase {
 
     title: "Hyprland"
     isSubPage: true
-    floatingAction: actionsFab
 
     Component.onCompleted: MatusWindowsService.refresh()
-
-    // Floating action menu for Reset all to defaults when overrides exist
-    Item {
-        visible: false
-
-        MatusFabMenu {
-            id: actionsFab
-
-            visible: MatusWindowsService.hasOverrides
-            tone: root.tone
-            iconName: "restart_alt"
-            model: [
-                {
-                    label: "Reset all to defaults",
-                    icon: "restart_alt"
-                }
-            ]
-            onSelected: index => {
-                actionsFab.expanded = false
-                if (index === 0)
-                    MatusWindowsService.resetAll()
-            }
-        }
-    }
 
     // Override inactive warning banner
     MatusConnectedRect {
@@ -534,9 +509,6 @@ HubPageBase {
                         columns: 5
                         tileHeight: Math.round(78 * Theming.paddingMultiplier)
                         currentValue: String(root._master.orientation ?? "left")
-                        showReset: true
-                        isModified: MatusWindowsService.isOverridden("master.orientation")
-                        onResetClicked: MatusWindowsService.resetField("master.orientation")
                         model: [
                             {
                                 value: "left",
@@ -765,9 +737,6 @@ HubPageBase {
                         columns: 4
                         tileHeight: Math.round(78 * Theming.paddingMultiplier)
                         currentValue: String(root._scrolling.direction ?? "right")
-                        showReset: true
-                        isModified: MatusWindowsService.isOverridden("scrolling.direction")
-                        onResetClicked: MatusWindowsService.resetField("scrolling.direction")
                         model: [
                             {
                                 value: "right",
@@ -1453,9 +1422,6 @@ HubPageBase {
                     columns: 5
                     tileHeight: Math.round(78 * Theming.paddingMultiplier)
                     currentValue: String(root._shadow.offset ?? "0 0")
-                    showReset: true
-                    isModified: MatusWindowsService.isOverridden("shadow.offset")
-                    onResetClicked: MatusWindowsService.resetField("shadow.offset")
                     model: [
                         {
                             value: "0 0",

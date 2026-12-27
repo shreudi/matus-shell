@@ -269,22 +269,18 @@ func TestResetFieldsAndAll(t *testing.T) {
 		t.Fatalf("expected error on unknown field")
 	}
 
-	cmds = nil
-	if err := svc.Reset(nil); err != nil {
-		t.Fatalf("full Reset failed: %v", err)
+	if err := svc.Reset(nil); err == nil {
+		t.Fatalf("expected error on empty fields reset")
 	}
 	cfg, err = hyproverride.Load(overridePath)
 	if err != nil {
-		t.Fatalf("Load after full Reset failed: %v", err)
+		t.Fatalf("Load after rejected empty Reset failed: %v", err)
 	}
-	if !cfg.Windows.IsEmpty() {
-		t.Fatalf("expected windows cleared after full Reset, got %+v", cfg.Windows)
+	if cfg.Windows.GapsIn == nil || *cfg.Windows.GapsIn != 8 {
+		t.Fatalf("expected gapsIn retained after rejected empty Reset")
 	}
 	if _, ok := cfg.Monitors["DP-1"]; !ok {
-		t.Fatalf("expected monitors preserved after full Reset")
-	}
-	if !slices.Contains(cmds, "reload") {
-		t.Fatalf("expected reload after full Reset")
+		t.Fatalf("expected monitors preserved after rejected empty Reset")
 	}
 }
 
