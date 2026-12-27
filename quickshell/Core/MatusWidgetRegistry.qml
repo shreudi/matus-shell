@@ -24,6 +24,37 @@ Singleton {
         }
     ]
 
+    // Explicit M3 border color role options for global background widget borders
+    readonly property var widgetBorderColorRoles: [
+        {
+            "role": "outline",
+            "label": "Outline"
+        },
+        {
+            "role": "primary",
+            "label": "Primary"
+        },
+        {
+            "role": "secondary",
+            "label": "Secondary"
+        },
+        {
+            "role": "tertiary",
+            "label": "Tertiary"
+        },
+        {
+            "role": "surfaceOn",
+            "label": "On surface"
+        }
+    ]
+
+    // Shared soft drop shadow tokens for background widgets (Arctic-style elevation)
+    readonly property real widgetShadowOpacity: 0.5
+    readonly property real widgetShadowBlur: 36
+    readonly property real widgetShadowSpread: -4
+    readonly property real widgetShadowOffsetY: 10
+    readonly property real widgetShadowBlurNormalized: 0.8
+
     // Curated material shapes offered as custom-image widgets (Images category)
     readonly property var imageShapes: [
         {
@@ -685,6 +716,30 @@ Singleton {
     function normalizeWidgetStyle(style) {
         var s = style || "material"
         return s === "glass" ? "wallpaper" : s
+    }
+
+    function isExplicitBorderColorRole(role: string): bool {
+        for (var i = 0; i < root.widgetBorderColorRoles.length; i++) {
+            if (root.widgetBorderColorRoles[i].role === role)
+                return true
+        }
+        return false
+    }
+
+    function resolveBorderWidth(showBorders: bool, width: real): real {
+        return showBorders ? Math.max(1, Math.min(4, Math.round(width))) : 0
+    }
+
+    function resolveBorderColor(role: string, style: string): color {
+        var r = role || "adaptive"
+        if (root.isExplicitBorderColorRole(r))
+            return Theming.withAlpha(Theming.roleColor(r), r === "outline" ? 0.45 : 0.55)
+        var s = root.normalizeWidgetStyle(style)
+        if (s === "material" || s === "default")
+            return Theming.withAlpha(Theming.outline, 0.45)
+        if (s === "blur")
+            return Theming.withAlpha(Theming.primary, 0.32)
+        return Theming.withAlpha(Theming.surfaceOn, 0.14)
     }
 
     function widgetStyleIndex(style) {

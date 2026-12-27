@@ -21,28 +21,7 @@ ColumnLayout {
             "value": "custom"
         }
     ])
-    readonly property var _borderColorRoles: [
-        {
-            "role": "outline",
-            "label": "Outline"
-        },
-        {
-            "role": "primary",
-            "label": "Primary"
-        },
-        {
-            "role": "secondary",
-            "label": "Secondary"
-        },
-        {
-            "role": "tertiary",
-            "label": "Tertiary"
-        },
-        {
-            "role": "surfaceOn",
-            "label": "On surface"
-        }
-    ]
+    readonly property var _borderColorRoles: MatusWidgetRegistry.widgetBorderColorRoles
     readonly property bool _bordersEnabled: MatusConfig.backgroundWidgets.showBorders
     readonly property string _activeBorderColorRole: MatusConfig.backgroundWidgets.borderColorRole || "adaptive"
 
@@ -102,6 +81,15 @@ ColumnLayout {
     }
 
     function _applyBorderColorRole(role: string) {
+        var prevRole = MatusConfig.backgroundWidgets.borderColorRole || "adaptive"
+        if (prevRole === role)
+            return
+        if (MatusEditMode.active) {
+            MatusEditMode.historyPush({
+                undo: () => MatusConfig.commitPathValue("backgroundWidgets.borderColorRole", prevRole),
+                redo: () => MatusConfig.commitPathValue("backgroundWidgets.borderColorRole", role)
+            })
+        }
         MatusConfig.commitPathValue("backgroundWidgets.borderColorRole", role)
         MatusLogger.log("Set", "Global widget border color role: " + role)
     }

@@ -672,6 +672,19 @@ BackgroundWidgetRoot {
                 width: shapeRoot.width - 16
                 height: width
 
+                // Unclipped drop shadow behind morphing album art shape
+                BackgroundWidgetShapeShadow {
+                    anchors.fill: parent
+                    z: -1
+                    active: root.showShadows
+                    shapeString: root.coverShape
+                    shadowColor: root.shadowColor
+                    shadowOpacity: root.shadowOpacity
+                    shadowBlurMax: Math.round(root.shadowBlur)
+                    shadowBlur: root.shadowBlurNormalized
+                    shadowOffsetY: root.shadowOffsetY
+                }
+
                 MatusSupersampled {
                     anchors.fill: parent
                     renderScale: root.renderScale

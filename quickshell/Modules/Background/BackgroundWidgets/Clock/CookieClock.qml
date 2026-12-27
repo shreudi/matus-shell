@@ -373,15 +373,15 @@ BackgroundWidgetRoot {
 
                             GradientStop {
                                 position: 0.0
-                                color: Theming.withAlpha("#ffffff", 0.14)
+                                color: Theming.withAlpha(Theming.surfaceOn, 0.14)
                             }
                             GradientStop {
                                 position: 0.4
-                                color: Theming.withAlpha("#ffffff", 0.02)
+                                color: Theming.withAlpha(Theming.surfaceOn, 0.02)
                             }
                             GradientStop {
                                 position: 1.0
-                                color: Theming.withAlpha("#000000", 0.35)
+                                color: Theming.withAlpha(Theming.shadow, 0.35)
                             }
                         }
                     }

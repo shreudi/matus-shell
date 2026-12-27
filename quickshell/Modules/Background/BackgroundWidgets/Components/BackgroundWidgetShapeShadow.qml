@@ -14,10 +14,10 @@ Item {
     property string shapeString: ""
     property real shapeRotation: 0
     property color shadowColor: Theming.shadow
-    property real shadowOpacity: 0.5
-    property int shadowBlurMax: 36
-    property real shadowBlur: 0.8
-    property real shadowOffsetY: 10
+    property real shadowOpacity: MatusWidgetRegistry.widgetShadowOpacity
+    property int shadowBlurMax: Math.round(MatusWidgetRegistry.widgetShadowBlur)
+    property real shadowBlur: MatusWidgetRegistry.widgetShadowBlurNormalized
+    property real shadowOffsetY: MatusWidgetRegistry.widgetShadowOffsetY
 
     readonly property int _pad: Math.ceil(root.shadowBlurMax + Math.abs(root.shadowOffsetY))
 

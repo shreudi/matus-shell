@@ -12,9 +12,9 @@ RectangularShadow {
     z: -1
     visible: MatusConfig.backgroundWidgets.showShadows && active
     radius: parent && parent.radius !== undefined ? parent.radius : 0
-    blur: 36
-    spread: -4
+    blur: MatusWidgetRegistry.widgetShadowBlur
+    spread: MatusWidgetRegistry.widgetShadowSpread
     offset.x: 0
-    offset.y: 10
-    color: Theming.withAlpha(Theming.shadow, 0.5)
+    offset.y: MatusWidgetRegistry.widgetShadowOffsetY
+    color: Theming.withAlpha(Theming.shadow, MatusWidgetRegistry.widgetShadowOpacity)
 }

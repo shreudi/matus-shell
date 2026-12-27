@@ -74,10 +74,8 @@ Item {
         return (p4 ? p4.y : 0) + (p3 ? p3.y : 0) + (p2 ? p2.y : 0) + (p1 ? p1.y : 0) + root.y
     }
 
-    readonly property string _borderColorRole: MatusConfig.backgroundWidgets.borderColorRole || "adaptive"
-    readonly property bool _hasExplicitBorderColor: root._borderColorRole === "outline" || root._borderColorRole === "primary" || root._borderColorRole === "secondary" || root._borderColorRole === "tertiary" || root._borderColorRole === "surfaceOn"
-    readonly property real _outerBorderWidth: MatusConfig.backgroundWidgets.showBorders ? Math.max(1, Math.min(4, Math.round(MatusConfig.backgroundWidgets.borderWidth))) : 0
-    readonly property color _cardBorderColor: root._hasExplicitBorderColor ? Theming.withAlpha(Theming.roleColor(root._borderColorRole), root._borderColorRole === "outline" ? 0.45 : 0.55) : (root.backgroundType === "default" ? Theming.withAlpha(Theming.outline, 0.45) : (root.backgroundType === "blur" ? Theming.withAlpha(Theming.primary, 0.32) : Theming.withAlpha(Theming.surfaceOn, 0.14)))
+    readonly property real _outerBorderWidth: MatusWidgetRegistry.resolveBorderWidth(MatusConfig.backgroundWidgets.showBorders, MatusConfig.backgroundWidgets.borderWidth)
+    readonly property color _cardBorderColor: MatusWidgetRegistry.resolveBorderColor(MatusConfig.backgroundWidgets.borderColorRole, root.backgroundType)
 
     readonly property real _cornerRadius: 26
 

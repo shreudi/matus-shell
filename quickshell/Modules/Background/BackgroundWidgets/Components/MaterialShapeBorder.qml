@@ -9,7 +9,7 @@ import qs.Components.Shapes
 Item {
     id: root
 
-    property var shape: MaterialShape.Shape.Circle
+    property int shape: MaterialShape.Shape.Circle
     property string shapeString: ""
     property real borderWidth: 0
     property color borderColor: "transparent"
