@@ -229,8 +229,7 @@ Item {
             return false
         if (bar.position === pos)
             return false
-        // Vertical bars reserve the top edge for the Dynamic Island or EdgeAnchoredTop Dashboard.
-        if ((bar.position === "left" || bar.position === "right") && pos === "top")
+        if (bar.island.enabled && (bar.position === "left" || bar.position === "right") && pos === "top")
             return false
         return true
     }

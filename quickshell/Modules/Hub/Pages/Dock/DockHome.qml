@@ -80,7 +80,7 @@ HubPageBase {
         ]
 
         visible: MatusConfig.dock.enabled && MatusConfig.launcher.mode === "spotlight"
-        subtitle: "Available edges not occupied by the bar, island, or dashboard (Spotlight mode only)"
+        subtitle: "Available edges not occupied by the bar or island (Spotlight mode only)"
         currentValue: MatusConfig.effectiveDockPosition()
         model: _allOptions.filter(o => MatusConfig.dockPositionAllowed(o.value))
         onSelected: function (value) {
