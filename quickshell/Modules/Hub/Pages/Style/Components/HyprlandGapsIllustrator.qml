@@ -54,7 +54,7 @@ MatusConnectedRect {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.round(132 * Theming.paddingMultiplier)
             radius: Math.round(16 * Theming.radiusMultiplier)
-            color: root.effTone.well
+            color: root.effTone.frame
             clip: true
 
             Item {

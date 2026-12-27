@@ -206,7 +206,7 @@ MatusConnectedRect {
             gradient: Gradient {
                 GradientStop {
                     position: 0.0
-                    color: root.effTone.surfaceContLow
+                    color: root.effTone.frame
                 }
                 GradientStop {
                     position: 1.0

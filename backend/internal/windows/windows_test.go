@@ -161,6 +161,11 @@ func TestSetValidation(t *testing.T) {
 		{name: "invalid master.orientation", patch: hyproverride.WindowsSpec{Master: &hyproverride.MasterSpec{Orientation: strp("diagonal")}}, wantErr: true},
 		{name: "invalid master.newStatus", patch: hyproverride.WindowsSpec{Master: &hyproverride.MasterSpec{NewStatus: strp("other")}}, wantErr: true},
 		{name: "invalid scrolling.direction", patch: hyproverride.WindowsSpec{Scrolling: &hyproverride.ScrollingSpec{Direction: strp("outward")}}, wantErr: true},
+		{name: "opacity above 1", patch: hyproverride.WindowsSpec{ActiveOpacity: f64p(1.5)}, wantErr: true},
+		{name: "opacity below 0", patch: hyproverride.WindowsSpec{InactiveOpacity: f64p(-0.1)}, wantErr: true},
+		{name: "negative gapsIn", patch: hyproverride.WindowsSpec{GapsIn: intp(-1)}, wantErr: true},
+		{name: "negative blur passes", patch: hyproverride.WindowsSpec{Blur: &hyproverride.BlurSpec{Passes: intp(-1)}}, wantErr: true},
+		{name: "zero wobble mesh", patch: hyproverride.WindowsSpec{Wobble: &hyproverride.WobbleSpec{Mesh: intp(0)}}, wantErr: true},
 	}
 
 	for _, tc := range tests {

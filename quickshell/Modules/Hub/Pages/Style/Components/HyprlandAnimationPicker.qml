@@ -136,7 +136,8 @@ MatusConnectedRect {
                             onPaint: {
                                 const ctx = getContext("2d")
                                 ctx.clearRect(0, 0, width, height)
-                                const pad = 6
+                                const scale = Theming.paddingMultiplier
+                                const pad = 6 * scale
                                 const w = width - pad * 2
                                 const h = height - pad * 2
                                 const b = card.modelData.bezier
@@ -145,7 +146,7 @@ MatusConnectedRect {
 
                                 // Baseline grid
                                 ctx.strokeStyle = sparkline.guideColor
-                                ctx.lineWidth = 1
+                                ctx.lineWidth = Math.max(1, scale)
                                 ctx.beginPath()
                                 ctx.moveTo(pad, yBase)
                                 ctx.lineTo(pad + w, yBase)
@@ -155,7 +156,7 @@ MatusConnectedRect {
 
                                 // Cubic bezier curve
                                 ctx.strokeStyle = sparkline.strokeColor
-                                ctx.lineWidth = 2.4
+                                ctx.lineWidth = 2.4 * scale
                                 ctx.lineCap = "round"
                                 ctx.beginPath()
                                 ctx.moveTo(pad, yBase)
@@ -165,8 +166,8 @@ MatusConnectedRect {
                                 // Start & end dots
                                 ctx.fillStyle = sparkline.strokeColor
                                 ctx.beginPath()
-                                ctx.arc(pad, yBase, 2.5, 0, Math.PI * 2)
-                                ctx.arc(pad + w, yBase - yScale, 2.5, 0, Math.PI * 2)
+                                ctx.arc(pad, yBase, 2.5 * scale, 0, Math.PI * 2)
+                                ctx.arc(pad + w, yBase - yScale, 2.5 * scale, 0, Math.PI * 2)
                                 ctx.fill()
                             }
                         }

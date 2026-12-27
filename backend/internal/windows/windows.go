@@ -385,6 +385,7 @@ func (s *Service) Set(patch hyproverride.WindowsSpec) error {
 
 	if _, err := s.backend.Query("reload"); err != nil {
 		logger.Warnf("Windows", "reload after windows.set failed: %v", err)
+		return fmt.Errorf("reload after windows.set failed: %w", err)
 	}
 	return nil
 }
@@ -417,6 +418,7 @@ func (s *Service) Reset(fields []string) error {
 
 	if _, err := s.backend.Query("reload"); err != nil {
 		logger.Warnf("Windows", "reload after windows.reset failed: %v", err)
+		return fmt.Errorf("reload after windows.reset failed: %w", err)
 	}
 	return nil
 }
@@ -430,6 +432,26 @@ func (s *Service) Reload() error {
 func checkFinite(name string, v *float64) error {
 	if v != nil && (math.IsNaN(*v) || math.IsInf(*v, 0)) {
 		return fmt.Errorf("invalid %s: must be a finite number", name)
+	}
+	return nil
+}
+
+func checkRange(name string, v *float64, min, max float64) error {
+	if v == nil {
+		return nil
+	}
+	if err := checkFinite(name, v); err != nil {
+		return err
+	}
+	if *v < min || *v > max {
+		return fmt.Errorf("invalid %s: %v out of range [%v, %v]", name, *v, min, max)
+	}
+	return nil
+}
+
+func checkMinInt(name string, v *int, min int) error {
+	if v != nil && *v < min {
+		return fmt.Errorf("invalid %s: %d must be >= %d", name, *v, min)
 	}
 	return nil
 }
@@ -548,6 +570,100 @@ func validatePatch(patch hyproverride.WindowsSpec) error {
 
 	for _, c := range checks {
 		if err := checkFinite(c.name, c.val); err != nil {
+			return err
+		}
+	}
+
+	intMins := []struct {
+		name string
+		val  *int
+		min  int
+	}{
+		{"gapsIn", patch.GapsIn, 0},
+		{"gapsOut", patch.GapsOut, 0},
+		{"gapsWorkspaces", patch.GapsWorkspaces, 0},
+		{"singleWindowGapsOut", patch.SingleWindowGapsOut, 0},
+		{"rounding", patch.Rounding, 0},
+		{"borderSize", patch.BorderSize, 0},
+	}
+	if patch.Blur != nil {
+		intMins = append(intMins,
+			struct {
+				name string
+				val  *int
+				min  int
+			}{"blur.size", patch.Blur.Size, 1},
+			struct {
+				name string
+				val  *int
+				min  int
+			}{"blur.passes", patch.Blur.Passes, 0},
+		)
+	}
+	if patch.Shadow != nil {
+		intMins = append(intMins,
+			struct {
+				name string
+				val  *int
+				min  int
+			}{"shadow.range", patch.Shadow.Range, 0},
+			struct {
+				name string
+				val  *int
+				min  int
+			}{"shadow.renderPower", patch.Shadow.RenderPower, 1},
+		)
+	}
+	if patch.Wobble != nil {
+		intMins = append(intMins,
+			struct {
+				name string
+				val  *int
+				min  int
+			}{"wobble.mesh", patch.Wobble.Mesh, 1},
+		)
+	}
+	for _, c := range intMins {
+		if err := checkMinInt(c.name, c.val, c.min); err != nil {
+			return err
+		}
+	}
+
+	floatRanges := []struct {
+		name string
+		val  *float64
+		min  float64
+		max  float64
+	}{
+		{"roundingPower", patch.RoundingPower, 1, 10},
+		{"activeOpacity", patch.ActiveOpacity, 0, 1},
+		{"inactiveOpacity", patch.InactiveOpacity, 0, 1},
+		{"singleWindowOpacity", patch.SingleWindowOpacity, 0, 1},
+	}
+	if patch.Blur != nil {
+		floatRanges = append(floatRanges,
+			struct {
+				name string
+				val  *float64
+				min  float64
+				max  float64
+			}{"blur.noise", patch.Blur.Noise, 0, 1},
+			struct {
+				name string
+				val  *float64
+				min  float64
+				max  float64
+			}{"blur.vibrancy", patch.Blur.Vibrancy, 0, 1},
+			struct {
+				name string
+				val  *float64
+				min  float64
+				max  float64
+			}{"blur.vibrancyDarkness", patch.Blur.VibrancyDarkness, 0, 1},
+		)
+	}
+	for _, c := range floatRanges {
+		if err := checkRange(c.name, c.val, c.min, c.max); err != nil {
 			return err
 		}
 	}

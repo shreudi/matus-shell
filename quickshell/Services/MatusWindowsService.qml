@@ -18,6 +18,7 @@ Item {
     property var overrides: ({})
 
     property var _pendingPatch: ({})
+    property var _lastConfirmed: null
     property int _reqCounter: 0
 
     function refresh(): void {
@@ -150,6 +151,17 @@ Item {
         return out
     }
 
+    function _restoreLastConfirmed(): void {
+        root._pendingPatch = ({})
+        applyTimer.stop()
+        if (!root._lastConfirmed)
+            return
+        root.overrideActive = root._lastConfirmed.overrideActive
+        root.hasOverrides = root._lastConfirmed.hasOverrides
+        root.state = root._lastConfirmed.state
+        root.overrides = root._lastConfirmed.overrides
+    }
+
     function _flushPatch(): void {
         const pending = root._pendingPatch
         if (!pending || Object.keys(pending).length === 0)
@@ -159,8 +171,10 @@ Item {
             "req_id": root._nextReqId()
         }, pending)
         root.error = ""
-        if (!MatusDaemonService.send("windows.set", payload))
+        if (!MatusDaemonService.send("windows.set", payload)) {
+            root._restoreLastConfirmed()
             root.error = "Unable to reach the Matushell daemon."
+        }
     }
 
     function _applyPayload(data: var): void {
@@ -170,6 +184,14 @@ Item {
         root.hasOverrides = data.hasOverrides ?? false
         if (data.defaults)
             root.defaults = data.defaults
+        const confirmedState = data.state || root.state || ({})
+        const confirmedOverrides = data.overrides !== undefined ? (data.overrides || ({})) : (root.overrides || ({}))
+        root._lastConfirmed = {
+            overrideActive: root.overrideActive,
+            hasOverrides: root.hasOverrides,
+            state: confirmedState,
+            overrides: confirmedOverrides
+        }
         const pending = root._pendingPatch || ({})
         const hasPending = Object.keys(pending).length > 0
         if (data.state)
@@ -188,6 +210,8 @@ Item {
             if (!data)
                 return
             if (data.action === "windows.get" || data.action === "windows.set" || data.action === "windows.reset" || data.action === "windows.reload") {
+                if (data.action === "windows.set" || data.action === "windows.reset")
+                    root._restoreLastConfirmed()
                 root.loading = false
                 root.error = data.error || "Failed to update Hyprland window settings."
             }

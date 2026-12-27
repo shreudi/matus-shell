@@ -576,6 +576,7 @@ HubPageBase {
                 first: false
                 last: true
                 interactive: false
+                active: true
                 iconName: "add_box"
                 title: "New window status"
                 subtitle: "Whether newly opened windows become master or join the stack"

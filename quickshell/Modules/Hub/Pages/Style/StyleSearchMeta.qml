@@ -42,6 +42,14 @@ Singleton {
             controlType: "nav"
         },
         {
+            route: "style/hyprland-appearance",
+            section: "STYLE",
+            title: "Hyprland Appearance",
+            subtitle: "Animations, tiling layout, gaps, borders, opacity, blur and shadows",
+            keywords: "hyprland appearance animations tiling dwindle master scrolling gaps rounding borders opacity blur shadow wobble motion",
+            controlType: "nav"
+        },
+        {
             route: "style/wallpaper",
             section: "WALLPAPER",
             title: "Wallpaper manager",

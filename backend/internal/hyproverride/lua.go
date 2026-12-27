@@ -502,7 +502,11 @@ func formatWindowsTable(w WindowsSpec, indent string, multiline bool) string {
 			add("border_size", strconv.Itoa(*w.BorderSize))
 		}
 		if w.OpacitySingleMode != nil {
-			add("opacity_single_mode", strconv.FormatBool(*w.OpacitySingleMode))
+			val := "0"
+			if *w.OpacitySingleMode {
+				val = "1"
+			}
+			add("opacity_single_mode", val)
 		}
 		if w.SingleWindowOpacity != nil {
 			add("single_window_opacity", formatLuaFloat(round6(*w.SingleWindowOpacity)))
@@ -1338,6 +1342,11 @@ func parseWindows(section string) WindowsSpec {
 		case "border_size":
 			if n, err := strconv.Atoi(raw); err == nil {
 				spec.BorderSize = &n
+			}
+		case "opacity_single_mode":
+			if n, err := strconv.Atoi(raw); err == nil {
+				v := n != 0
+				spec.OpacitySingleMode = &v
 			}
 		case "single_window_opacity":
 			if f, err := strconv.ParseFloat(raw, 64); err == nil {

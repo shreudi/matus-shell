@@ -83,8 +83,8 @@ MatusConnectedRect {
                         tone: root.effTone
                         clickable: false
                         size: MatusChip.Size.S
-                        customColor: root.effTone ? root.effTone.bg : Theming.primaryContainer
-                        customTextColor: root.effTone ? root.effTone.on : Theming.primaryContainerOn
+                        customColor: root.effTone.bg
+                        customTextColor: root.effTone.on
                         text: root._formatVal(slider.value)
                         textAlignment: Text.AlignHCenter
                     }

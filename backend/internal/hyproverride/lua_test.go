@@ -310,7 +310,7 @@ func TestWindowsSpecRoundTrip(t *testing.T) {
 		"rounding = 16",
 		"rounding_power = 4.5",
 		"border_size = 2",
-		"opacity_single_mode = true",
+		"opacity_single_mode = 1",
 		"single_window_opacity = 0.95",
 		"active_opacity = 0.9",
 		"inactive_opacity = 0.8",
