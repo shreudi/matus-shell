@@ -15,7 +15,7 @@ Item {
     property color materialColor: root.widgetRoot.bgColor
     property string wallpaperSource: root.widgetRoot.wallpaperSource
     property bool cacheWallpaper: true
-    property real borderWidth: root.widgetRoot.cardBorderWidth
+    property real borderWidth: root.widgetRoot.outerBorderWidth
     property color borderColor: root.widgetRoot.cardBorderColor
     property real canvasOffsetX: 0
     property real canvasOffsetY: 0

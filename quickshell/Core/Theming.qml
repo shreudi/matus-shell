@@ -652,6 +652,10 @@ Item {
             return surface
         if (key === "inverseSurface")
             return inverseSurface
+        if (key === "outline")
+            return outline
+        if (key === "surfaceOn")
+            return surfaceOn
         MatusLogger.warn("Theme", "Unknown role color key: " + key + ", falling back to primary")
         return primary
     }

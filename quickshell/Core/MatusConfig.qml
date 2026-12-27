@@ -1013,6 +1013,8 @@ Item {
                 property bool enabled: true
                 property bool alwaysShowGrid: true
                 property bool showBorders: false
+                property int borderWidth: 1
+                property string borderColorRole: "adaptive"
 
                 property JsonObject clock: JsonObject {
                     property JsonObject cookie: JsonObject {

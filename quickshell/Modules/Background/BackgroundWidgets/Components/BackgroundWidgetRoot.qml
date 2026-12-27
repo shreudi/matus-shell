@@ -45,10 +45,13 @@ Item {
     readonly property color onSurface: root.isMaterial ? root.bgColorOn : Theming.surfaceOn
     readonly property real dimOpacity: 0.65
 
-    // Global border override with preset-specific border colors
+    // Global border override with preset-matched or explicit M3 border colors
+    readonly property string _borderColorRole: MatusConfig.backgroundWidgets.borderColorRole || "adaptive"
+    readonly property bool _hasExplicitBorderColor: root._borderColorRole === "outline" || root._borderColorRole === "primary" || root._borderColorRole === "secondary" || root._borderColorRole === "tertiary" || root._borderColorRole === "surfaceOn"
     readonly property bool showBorders: MatusConfig.backgroundWidgets.showBorders
+    readonly property real outerBorderWidth: root.showBorders ? Math.max(1, Math.min(4, Math.round(MatusConfig.backgroundWidgets.borderWidth))) : 0
     readonly property real cardBorderWidth: root.showBorders ? 1 : 0
-    readonly property color cardBorderColor: root.isMaterial ? Theming.withAlpha(Theming.outline, 0.45) : (root.isBlur ? Theming.withAlpha(Theming.primary, 0.32) : Theming.withAlpha(Theming.surfaceOn, 0.14))
+    readonly property color cardBorderColor: root._hasExplicitBorderColor ? Theming.withAlpha(Theming.roleColor(root._borderColorRole), root._borderColorRole === "outline" ? 0.45 : 0.55) : (root.isMaterial ? Theming.withAlpha(Theming.outline, 0.45) : (root.isBlur ? Theming.withAlpha(Theming.primary, 0.32) : Theming.withAlpha(Theming.surfaceOn, 0.14)))
 
     // Shared inner surface, chip, and divider tokens across presets
     readonly property color surfaceCardFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.12) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.60))

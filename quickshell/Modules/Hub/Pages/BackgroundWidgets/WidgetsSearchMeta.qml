@@ -21,7 +21,7 @@ Singleton {
         },
         {
             route: "widgets",
-            section: "DESKTOP WIDGETS",
+            section: "GLOBAL STYLES",
             title: "Widget style",
             subtitle: "One preset for every widget. Per-widget overrides show as Custom.",
             keywords: "widget style preset wallpaper material blur global",
@@ -29,13 +29,38 @@ Singleton {
         },
         {
             route: "widgets",
-            section: "DESKTOP WIDGETS",
-            title: "Show widget borders",
-            subtitle: "Outline widget cards with preset-matched border colors (Material, Wallpaper, or Blur)",
-            keywords: "widget borders outline hairline global override wallpaper material blur",
+            section: "GLOBAL STYLES",
+            title: "Enable borders",
+            subtitle: "Outline widget frames and cards globally across all presets",
+            keywords: "widget borders outline hairline global override wallpaper material blur enable",
             controlType: "toggle",
             iconName: "border_outer",
             configKey: "backgroundWidgets.showBorders"
+        },
+        {
+            route: "widgets",
+            section: "GLOBAL STYLES",
+            title: "Border thickness",
+            subtitle: "Outer widget frame width (inner cards stay 1 px)",
+            keywords: "widget border thickness width stroke outer frame",
+            controlType: "slider",
+            iconName: "line_weight",
+            configKey: "backgroundWidgets.borderWidth",
+            from: 1,
+            to: 4,
+            unit: " px",
+            defaultValue: 1
+        },
+        {
+            route: "widgets",
+            section: "GLOBAL STYLES",
+            title: "Border color",
+            subtitle: "Auto matches each style preset, or pick an explicit theme role",
+            keywords: "widget border color role adaptive auto outline primary secondary tertiary surfaceOn",
+            controlType: "option",
+            iconName: "palette",
+            configKey: "backgroundWidgets.borderColorRole",
+            options: ["adaptive", "outline", "primary", "secondary", "tertiary", "surfaceOn"]
         },
         {
             route: "widgets/cookie-clock",

@@ -21,7 +21,7 @@ HubPageBase {
         text: "Global controls"
     }
 
-    // Global controls column: toggle, style, remove-all as one connected group
+    // Global controls column: enable toggle and remove-all as one connected group
     ColumnLayout {
         Layout.fillWidth: true
         spacing: Math.round(2 * Theming.spacingMultiplier)
@@ -34,6 +34,15 @@ HubPageBase {
             Layout.fillWidth: true
             onConfirmed: MatusWidgetRegistry.removeAll()
         }
+    }
+
+    // Global styles
+    HubSectionHeader {
+        text: "Global styles"
+    }
+
+    BWComponents.BackgroundWidgetsGlobalStyles {
+        Layout.fillWidth: true
     }
 
     // Widget category grid

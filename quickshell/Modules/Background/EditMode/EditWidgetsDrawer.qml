@@ -333,36 +333,59 @@ Item {
                             }
                         }
 
-                        // Global controls column: label, toggle, style, remove-all as one connected group
+                        // Global controls and styles column
                         ColumnLayout {
                             visible: !root._searching
                             Layout.fillWidth: true
-                            spacing: Math.round(2 * Theming.spacingMultiplier)
+                            spacing: Math.round(10 * Theming.spacingMultiplier)
                             scale: root._globalT
                             opacity: root._globalT
                             transform: Translate {
                                 y: (1.0 - root._globalT) * Math.round(17 * Theming.paddingMultiplier)
                             }
 
-                            MatusText {
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                Layout.leftMargin: Math.round(4 * Theming.paddingMultiplier)
-                                text: "Global controls"
-                                size: Theming.fontSizeSmaller
-                                weight: MatusText.Weight.Medium
-                                color: Theming.surfaceVariantOn
+                                spacing: Math.round(2 * Theming.spacingMultiplier)
+
+                                MatusText {
+                                    Layout.fillWidth: true
+                                    Layout.leftMargin: Math.round(4 * Theming.paddingMultiplier)
+                                    text: "Global controls"
+                                    size: Theming.fontSizeSmaller
+                                    weight: MatusText.Weight.Medium
+                                    color: Theming.surfaceVariantOn
+                                }
+
+                                BWComponents.BackgroundWidgetsGeneral {
+                                    Layout.fillWidth: true
+                                }
+
+                                // Remove all widgets
+                                BWComponents.BackgroundWidgetRemoveAllRow {
+                                    id: removeAllRow
+
+                                    Layout.fillWidth: true
+                                    onConfirmed: MatusEditMode.removeAllWidgets()
+                                }
                             }
 
-                            BWComponents.BackgroundWidgetsGeneral {
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                            }
+                                spacing: Math.round(2 * Theming.spacingMultiplier)
 
-                            // Remove all widgets
-                            BWComponents.BackgroundWidgetRemoveAllRow {
-                                id: removeAllRow
+                                MatusText {
+                                    Layout.fillWidth: true
+                                    Layout.leftMargin: Math.round(4 * Theming.paddingMultiplier)
+                                    text: "Global styles"
+                                    size: Theming.fontSizeSmaller
+                                    weight: MatusText.Weight.Medium
+                                    color: Theming.surfaceVariantOn
+                                }
 
-                                Layout.fillWidth: true
-                                onConfirmed: MatusEditMode.removeAllWidgets()
+                                BWComponents.BackgroundWidgetsGlobalStyles {
+                                    Layout.fillWidth: true
+                                }
                             }
                         }
                     }
