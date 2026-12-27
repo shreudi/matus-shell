@@ -941,6 +941,7 @@ Item {
                 property string surfaceStyle: "material"
                 property string liquidGlassPreset: "liquid"
                 property bool liquidGlassRimEnabled: true
+                property string liquidGlassRimStyle: "specular"
                 property int liquidGlassRimWidth: 1
                 property real liquidGlassRimStrength: 1.0
                 property string liquidGlassRimColor: "white"
@@ -963,6 +964,14 @@ Item {
                     if (valid.indexOf(liquidGlassPreset) === -1) {
                         MatusLogger.error("Cfg", "appearance.liquidGlassPreset '" + liquidGlassPreset + "' invalid, reset to liquid")
                         liquidGlassPreset = "liquid"
+                    }
+                }
+
+                onLiquidGlassRimStyleChanged: {
+                    const valid = ["specular", "hairline", "soft", "prism", "frosted"]
+                    if (valid.indexOf(liquidGlassRimStyle) === -1) {
+                        MatusLogger.error("Cfg", "appearance.liquidGlassRimStyle '" + liquidGlassRimStyle + "' invalid, reset to specular")
+                        liquidGlassRimStyle = "specular"
                     }
                 }
 

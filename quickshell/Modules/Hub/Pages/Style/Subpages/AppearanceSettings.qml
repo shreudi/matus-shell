@@ -76,6 +76,53 @@ HubPageBase {
             "morphShape": MaterialShape.Shape.SoftBurst
         }
     ]
+    readonly property var liquidGlassRimStyles: [
+        {
+            "label": "Specular",
+            "value": "specular",
+            "desc": "Top-lit lip",
+            "fullDesc": "Top-lit reflection & glass lip",
+            "icon": "flare",
+            "restShape": MaterialShape.Shape.Circle,
+            "morphShape": MaterialShape.Shape.SoftBurst
+        },
+        {
+            "label": "Hairline",
+            "value": "hairline",
+            "desc": "Even outline",
+            "fullDesc": "Even subtle glass outline",
+            "icon": "border_outer",
+            "restShape": MaterialShape.Shape.Cookie6Sided,
+            "morphShape": MaterialShape.Shape.Cookie9Sided
+        },
+        {
+            "label": "Soft glow",
+            "value": "soft",
+            "desc": "Gentle catch",
+            "fullDesc": "Gentle top edge catch",
+            "icon": "light_mode",
+            "restShape": MaterialShape.Shape.Cookie4Sided,
+            "morphShape": MaterialShape.Shape.Cookie12Sided
+        },
+        {
+            "label": "Crisp lens",
+            "value": "prism",
+            "desc": "Crystal bevel",
+            "fullDesc": "Pronounced cut-crystal bevel",
+            "icon": "diamond",
+            "restShape": MaterialShape.Shape.Cookie7Sided,
+            "morphShape": MaterialShape.Shape.SoftBurst
+        },
+        {
+            "label": "Matte edge",
+            "value": "frosted",
+            "desc": "Diffused rim",
+            "fullDesc": "Diffused frosted rim",
+            "icon": "blur_on",
+            "restShape": MaterialShape.Shape.Cookie9Sided,
+            "morphShape": MaterialShape.Shape.Sunny
+        }
+    ]
     readonly property var transparencyPresets: [
         {
             "label": "Frosted glass",
@@ -599,6 +646,31 @@ HubPageBase {
         title: "Glass rim & reflections"
         subtitle: "Specular highlight, hairline edge, and bottom lip on Liquid Glass surfaces"
         checked: MatusConfig.appearance.liquidGlassRimEnabled
+    }
+
+    HubIllustratorCard {
+        id: liquidRimStyleCard
+
+        Layout.fillWidth: true
+        visible: root._isLiquidMode && MatusConfig.appearance.liquidGlassRimEnabled
+        tone: root.tone
+        icon: "auto_awesome"
+        title: "Rim style"
+        subtitle: root.liquidGlassRimStyles.find(style => style.value === MatusConfig.appearance.liquidGlassRimStyle)?.fullDesc ?? "Top-lit reflection & glass lip"
+
+        HubOptionGrid {
+            Layout.fillWidth: true
+            tone: liquidRimStyleCard.effTone
+            columns: 5
+            tileHeight: Math.round(96 * Theming.paddingMultiplier)
+            currentValue: MatusConfig.appearance.liquidGlassRimStyle
+            model: root.liquidGlassRimStyles
+            useShapeIcon: true
+            onSelected: function (value) {
+                MatusConfig.appearance.liquidGlassRimStyle = value
+                MatusLogger.log("Set", "Liquid glass rim style: " + value)
+            }
+        }
     }
 
     MatusStepperRow {

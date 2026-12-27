@@ -179,11 +179,75 @@ Item {
         }
     ]
     readonly property bool liquidGlassRimEnabled: MatusConfig.appearance.liquidGlassRimEnabled
+    readonly property string liquidGlassRimStyle: MatusConfig.appearance.liquidGlassRimStyle
+    readonly property var _liquidRimStyles: ({
+            "specular": {
+                "dark": {
+                    "light": 0.44,
+                    "line": 0.12,
+                    "lip": 0.40
+                },
+                "light": {
+                    "light": 0.92,
+                    "line": 0.14,
+                    "lip": 0.16
+                }
+            },
+            "hairline": {
+                "dark": {
+                    "light": 0.0,
+                    "line": 0.26,
+                    "lip": 0.0
+                },
+                "light": {
+                    "light": 0.0,
+                    "line": 0.28,
+                    "lip": 0.0
+                }
+            },
+            "soft": {
+                "dark": {
+                    "light": 0.28,
+                    "line": 0.0,
+                    "lip": 0.0
+                },
+                "light": {
+                    "light": 0.55,
+                    "line": 0.0,
+                    "lip": 0.0
+                }
+            },
+            "prism": {
+                "dark": {
+                    "light": 0.70,
+                    "line": 0.22,
+                    "lip": 0.55
+                },
+                "light": {
+                    "light": 1.0,
+                    "line": 0.24,
+                    "lip": 0.26
+                }
+            },
+            "frosted": {
+                "dark": {
+                    "light": 0.22,
+                    "line": 0.18,
+                    "lip": 0.0
+                },
+                "light": {
+                    "light": 0.40,
+                    "line": 0.24,
+                    "lip": 0.0
+                }
+            }
+        })
+    readonly property var _liquidRimRecipe: (_liquidRimStyles[liquidGlassRimStyle] ?? _liquidRimStyles.specular)[isDark ? "dark" : "light"]
     readonly property real liquidRim: liquidGlassRimEnabled ? (_liquidRecipe.rim / 100.0) * MatusConfig.appearance.liquidGlassRimStrength : 0.0
     readonly property color liquidRimColor: isDark ? withAlpha(primaryFixed, 0.14) : withAlpha(onPrimaryFixedVariant, 0.14)
-    readonly property real liquidEdgeLight: isDark ? 0.44 : 0.92
-    readonly property real liquidEdgeLine: isDark ? 0.12 : 0.14
-    readonly property real liquidEdgeLip: isDark ? 0.40 : 0.16
+    readonly property real liquidEdgeLight: _liquidRimRecipe.light
+    readonly property real liquidEdgeLine: _liquidRimRecipe.line
+    readonly property real liquidEdgeLip: _liquidRimRecipe.lip
     readonly property color liquidEdgeColor: resolveLiquidGlassRimColor(MatusConfig.appearance.liquidGlassRimColor)
     readonly property color liquidEdgeLipColor: shadow
     readonly property real liquidEdgeWidth: Math.max(1.0, Math.min(3.0, MatusConfig.appearance.liquidGlassRimWidth === 1 ? 1.25 : MatusConfig.appearance.liquidGlassRimWidth))

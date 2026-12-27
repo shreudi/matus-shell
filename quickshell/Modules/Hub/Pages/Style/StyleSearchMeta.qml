@@ -462,6 +462,18 @@ Singleton {
         {
             route: "style/appearance",
             section: "RIM & REFLECTIONS",
+            title: "Rim style",
+            subtitle: "Specular, Hairline, Soft glow, Crisp lens, or Matte edge rim preset",
+            keywords: "liquid glass rim style preset specular hairline soft glow crisp lens prism matte frosted edge bevel",
+            controlType: "option",
+            iconName: "auto_awesome",
+            configKey: "appearance.liquidGlassRimStyle",
+            options: ["specular", "hairline", "soft", "prism", "frosted"],
+            defaultValue: "specular"
+        },
+        {
+            route: "style/appearance",
+            section: "RIM & REFLECTIONS",
             title: "Rim thickness",
             subtitle: "Specular edge width on Liquid Glass surfaces",
             keywords: "liquid glass rim thickness width edge stroke px",
