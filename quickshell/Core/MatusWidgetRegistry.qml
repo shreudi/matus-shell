@@ -27,10 +27,6 @@ Singleton {
     // Explicit M3 border color role options for global background widget borders
     readonly property var widgetBorderColorRoles: [
         {
-            "role": "outlineVariant",
-            "label": "Outline variant"
-        },
-        {
             "role": "outline",
             "label": "Outline"
         },
@@ -39,24 +35,12 @@ Singleton {
             "label": "Primary"
         },
         {
-            "role": "secondary",
-            "label": "Secondary"
-        },
-        {
-            "role": "tertiary",
-            "label": "Tertiary"
-        },
-        {
             "role": "surfaceOn",
             "label": "On surface"
         },
         {
-            "role": "primaryContainer",
-            "label": "Primary cont."
-        },
-        {
-            "role": "surfaceContainerHighest",
-            "label": "Surface high"
+            "role": "white",
+            "label": "White"
         }
     ]
 
@@ -739,7 +723,7 @@ Singleton {
     }
 
     function resolveBorderWidth(showBorders: bool, width: real): real {
-        return showBorders ? Math.max(1, Math.min(6, Math.round(width))) : 0
+        return showBorders ? Math.max(1, Math.min(4, Math.round(width))) : 0
     }
 
     function resolveBorderColor(role: string, opacity: real): color {

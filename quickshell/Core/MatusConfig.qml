@@ -936,7 +936,7 @@ Item {
                 property bool shellBorderEnabled: false
                 property int shellBorderWidth: 1
                 property string shellBorderColor: "primary"
-                property real shellBorderOpacity: 0.32
+                property real shellBorderOpacity: 0.3
                 property string popoutMode: "connected"
             }
 
@@ -1019,7 +1019,7 @@ Item {
                 property bool showBorders: false
                 property int borderWidth: 1
                 property string borderColorRole: "primary"
-                property real borderOpacity: 0.32
+                property real borderOpacity: 0.3
                 property bool showShadows: false
 
                 property JsonObject clock: JsonObject {

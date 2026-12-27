@@ -158,7 +158,7 @@ ColumnLayout {
     }
 
     // Outer frame border thickness
-    MatusSliderRow {
+    MatusStepperRow {
         Layout.fillWidth: true
         visible: root._bordersEnabled
         tone: root.tone
@@ -166,16 +166,16 @@ ColumnLayout {
         iconName: "line_weight"
         title: "Border thickness"
         subtitle: "Outer widget frame width (inner cards stay 1 px)"
-        minValue: 1
-        maxValue: 6
+        from: 1
+        to: 4
         stepSize: 1
-        unit: " px"
+        suffix: " px"
         defaultValue: 1
-        value: Math.max(1, Math.min(6, Math.round(MatusConfig.backgroundWidgets.borderWidth)))
+        value: Math.max(1, Math.min(4, Math.round(MatusConfig.backgroundWidgets.borderWidth)))
     }
 
     // Border opacity
-    MatusSliderRow {
+    MatusStepperRow {
         Layout.fillWidth: true
         visible: root._bordersEnabled
         last: true
@@ -183,19 +183,22 @@ ColumnLayout {
         iconName: "opacity"
         title: "Border opacity"
         subtitle: "Transparency of the widget border outline"
-        minValue: 5
-        maxValue: 100
-        unit: "%"
-        defaultValue: 32
+        from: 0
+        to: 100
+        stepSize: 10
+        suffix: "%"
+        defaultValue: 30
         value: Math.round(MatusConfig.backgroundWidgets.borderOpacity * 100)
-        onSliderValueChanged: function (newValue) {
+        onValueModified: function (newValue) {
             root._applyBorderOpacity(Math.round(newValue) / 100)
         }
-        onResetClicked: root._applyBorderOpacity(0.32)
+        onResetClicked: root._applyBorderOpacity(0.3)
     }
 
     // Border colour swatch grid matching shell surface borders
     HubIllustratorCard {
+        id: borderColorCard
+
         Layout.fillWidth: true
         Layout.topMargin: Math.round(6 * Theming.spacingMultiplier)
         visible: root._bordersEnabled
@@ -220,7 +223,7 @@ ColumnLayout {
 
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.round(84 * Theming.paddingMultiplier)
-                    tone: root.tone
+                    tone: borderColorCard.effTone
                     active: root._activeBorderColorRole === modelData.role
                     onClicked: {
                         MatusSoundService.playUi("ui-click")
@@ -241,7 +244,7 @@ ColumnLayout {
                             text: borderSwatchTile.modelData.label
                             size: Theming.fontSizeSmallest
                             weight: MatusText.Weight.Medium
-                            color: borderSwatchTile.active ? root.tone.accOn : root.tone.on
+                            color: borderSwatchTile.active ? borderColorCard.effTone.accOn : borderColorCard.effTone.on
 
                             Behavior on color {
                                 MatusColorAnim {

@@ -17,10 +17,6 @@ HubPageBase {
 
     readonly property var borderColorRoles: [
         {
-            text: "Outline variant",
-            value: "outlineVariant"
-        },
-        {
             text: "Outline",
             value: "outline"
         },
@@ -29,24 +25,12 @@ HubPageBase {
             value: "primary"
         },
         {
-            text: "Secondary",
-            value: "secondary"
-        },
-        {
-            text: "Tertiary",
-            value: "tertiary"
-        },
-        {
             text: "On surface",
             value: "surfaceOn"
         },
         {
-            text: "Primary cont.",
-            value: "primaryContainer"
-        },
-        {
-            text: "Surface high",
-            value: "surfaceContainerHighest"
+            text: "White",
+            value: "white"
         }
     ]
     readonly property var transparencyPresets: [
@@ -389,52 +373,50 @@ HubPageBase {
         checked: MatusConfig.appearance.shellBorderEnabled
     }
 
-    MatusSliderRow {
-        id: borderWidthSlider
+    MatusStepperRow {
+        id: borderWidthStepper
 
-        connected: true
         Layout.fillWidth: true
         visible: MatusConfig.appearance.shellBorderEnabled
         title: "Border thickness"
         subtitle: "Outline stroke width on shell surfaces"
         iconName: "line_weight"
-        mode: MatusSliderRow.Mode.Title
-        revealActive: root.revealActive
         configKey: "appearance.shellBorderWidth"
-        value: MatusConfig.appearance.shellBorderWidth
-        minValue: 1
-        maxValue: 6
-        unit: " px"
         defaultValue: 1
+        value: Math.max(1, Math.min(4, Math.round(MatusConfig.appearance.shellBorderWidth)))
+        from: 1
+        to: 4
+        stepSize: 1
+        suffix: " px"
     }
 
-    MatusSliderRow {
-        id: borderOpacitySlider
+    MatusStepperRow {
+        id: borderOpacityStepper
 
-        connected: true
         Layout.fillWidth: true
         visible: MatusConfig.appearance.shellBorderEnabled
         title: "Border opacity"
         subtitle: "Transparency of the shell surface outline"
         iconName: "opacity"
-        mode: MatusSliderRow.Mode.Title
-        revealActive: root.revealActive
+        defaultValue: 30
         value: Math.round(MatusConfig.appearance.shellBorderOpacity * 100)
-        minValue: 5
-        maxValue: 100
-        unit: "%"
-        defaultValue: 32
-        onSliderValueChanged: function (newValue) {
+        from: 0
+        to: 100
+        stepSize: 10
+        suffix: "%"
+        onValueModified: function (newValue) {
             MatusConfig.appearance.shellBorderOpacity = Math.round(newValue) / 100
             MatusLogger.log("Set", "Shell border opacity: " + MatusConfig.appearance.shellBorderOpacity)
         }
         onResetClicked: {
-            MatusConfig.appearance.shellBorderOpacity = 0.32
-            MatusLogger.log("Set", "Shell border opacity reset to 0.32")
+            MatusConfig.appearance.shellBorderOpacity = 0.3
+            MatusLogger.log("Set", "Shell border opacity reset to 0.3")
         }
     }
 
     HubIllustratorCard {
+        id: borderColorCard
+
         Layout.fillWidth: true
         visible: MatusConfig.appearance.shellBorderEnabled
         tone: root.tone
@@ -459,7 +441,7 @@ HubPageBase {
 
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.round(84 * Theming.paddingMultiplier)
-                    tone: root.tone
+                    tone: borderColorCard.effTone
                     active: MatusConfig.appearance.shellBorderColor === modelData.value
                     onClicked: {
                         MatusConfig.appearance.shellBorderColor = modelData.value
@@ -480,7 +462,7 @@ HubPageBase {
                             text: borderSwatchTile.modelData.text
                             size: Theming.fontSizeSmallest
                             weight: MatusText.Weight.Medium
-                            color: borderSwatchTile.active ? root.tone.accOn : root.tone.on
+                            color: borderSwatchTile.active ? borderColorCard.effTone.accOn : borderColorCard.effTone.on
 
                             Behavior on color {
                                 MatusColorAnim {

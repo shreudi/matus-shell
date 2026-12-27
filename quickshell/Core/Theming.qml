@@ -624,25 +624,13 @@ Item {
         if (role === "outline")
             return outline
 
-        if (role === "primary")
-            return primary
-
-        if (role === "secondary")
-            return secondary
-
-        if (role === "tertiary")
-            return tertiary
-
         if (role === "surfaceOn")
             return surfaceOn
 
-        if (role === "primaryContainer")
-            return primaryContainer
+        if (role === "white")
+            return "#ffffff"
 
-        if (role === "surfaceContainerHighest")
-            return surfaceContainerHighest
-
-        return outlineVariant
+        return primary
     }
 
     function withAlpha(baseColor, alpha) {
