@@ -101,17 +101,19 @@ MouseArea {
             readonly property bool isMaterial: root.clockStyle === "material"
             // Material: "left" stacks the pill above the date, "right" below it.
             readonly property bool pillAbove: root.pillSide === "left"
+            readonly property int padTop: isMaterial ? Math.round((root.showDate && !pillAbove ? 10 : 4) * Theming.paddingMultiplier) : vPad
+            readonly property int padBottom: isMaterial ? Math.round((root.showDate && pillAbove ? 10 : 4) * Theming.paddingMultiplier) : vPad
 
             implicitWidth: Theming.barPillHeight
-            implicitHeight: colLayout.implicitHeight + vPad * 2
+            implicitHeight: colLayout.implicitHeight + padTop + padBottom
             width: implicitWidth
             height: implicitHeight
 
             GridLayout {
                 id: colLayout
 
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: parent.vPad
+                width: parent.width
+                y: parent.padTop
                 columns: 1
                 rows: -1
                 rowSpacing: Theming.spacingSm
@@ -188,8 +190,8 @@ MouseArea {
                     visible: root.showDate
                     Layout.column: 0
                     Layout.row: colRoot.isMaterial ? (colRoot.pillAbove ? 1 : 0) : (root.meridian !== "" ? 2 : 1)
-                    Layout.topMargin: colRoot.isMaterial ? Theming.spacingSm : Theming.spacingXs
-                    Layout.bottomMargin: colRoot.isMaterial ? Theming.spacingSm : Theming.spacingXs
+                    Layout.topMargin: colRoot.isMaterial ? (colRoot.pillAbove ? Theming.spacingSm : 0) : Theming.spacingXs
+                    Layout.bottomMargin: colRoot.isMaterial ? (colRoot.pillAbove ? 0 : Theming.spacingSm) : Theming.spacingXs
                     Layout.leftMargin: colRoot.isMaterial ? 0 : Math.round(2 * Theming.fontMultiplier)
                     Layout.alignment: Qt.AlignHCenter
                     horizontalAlignment: Text.AlignHCenter
@@ -213,8 +215,8 @@ MouseArea {
                         id: colTimePill
 
                         Layout.alignment: Qt.AlignHCenter
-                        implicitWidth: colTimeColumn.implicitWidth + Math.round(6 * Theming.paddingMultiplier)
-                        implicitHeight: colTimeColumn.implicitHeight + Math.round(8 * Theming.paddingMultiplier)
+                        implicitWidth: Math.round(28 * Theming.paddingMultiplier)
+                        implicitHeight: colTimeColumn.implicitHeight + Math.round((root.meridian !== "" ? 18 : 10) * Theming.paddingMultiplier)
                         radius: Theming.radiusPill
                         color: Theming.primary
 
@@ -222,7 +224,8 @@ MouseArea {
                             id: colTimeColumn
 
                             anchors.centerIn: parent
-                            spacing: Theming.spacingXs
+                            anchors.verticalCenterOffset: root.meridian !== "" ? -Math.round(3 * Theming.paddingMultiplier) : 0
+                            spacing: -Math.round(2 * Theming.paddingMultiplier)
 
                             MatusText {
                                 Layout.alignment: Qt.AlignHCenter
@@ -253,8 +256,8 @@ MouseArea {
                     Rectangle {
                         visible: root.meridian !== ""
                         Layout.alignment: Qt.AlignHCenter
-                        Layout.topMargin: -Math.round(4 * Theming.paddingMultiplier)
-                        implicitWidth: colMeridianText.implicitWidth + Math.round(10 * Theming.paddingMultiplier)
+                        Layout.topMargin: -Math.round(8 * Theming.paddingMultiplier)
+                        implicitWidth: Math.round(28 * Theming.paddingMultiplier)
                         implicitHeight: Math.round(28 * Theming.paddingMultiplier)
                         radius: Theming.radiusPill
                         color: Theming.tertiaryContainer

@@ -139,6 +139,10 @@ MatusBarPillWidget {
         }
     }
 
+    readonly property bool _verticalIconOnly: root.orientation === BarGeometry.Orientation.Vertical && !root.showCounter
+
+    padTop: _verticalIconOnly ? 0 : padH
+    padBottom: _verticalIconOnly ? 0 : padH
     onClicked: MatusOverlays.requestOverlay("dashboard", "toggleWithView", ["clock", root])
 
     Component.onCompleted: Qt.callLater(() => ready = true)
@@ -159,8 +163,10 @@ MatusBarPillWidget {
 
     MatusIcon {
         // Keep icon visible for icon-only vertical states when counter is hidden
-        visible: MatusConfig.bar.widgets.clockTools.showIcon || (root.orientation === BarGeometry.Orientation.Vertical && !root.showCounter)
+        visible: MatusConfig.bar.widgets.clockTools.showIcon || root._verticalIconOnly
         Layout.alignment: root.orientation === BarGeometry.Orientation.Vertical ? Qt.AlignHCenter : Qt.AlignVCenter
+        Layout.preferredWidth: root._verticalIconOnly ? Theming.barPillHeight : -1
+        Layout.preferredHeight: root._verticalIconOnly ? Theming.barPillHeight : -1
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: Text.AlignHCenter
         font.pixelSize: Theming.iconSize

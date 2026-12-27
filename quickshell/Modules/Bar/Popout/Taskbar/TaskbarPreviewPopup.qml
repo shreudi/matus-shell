@@ -14,10 +14,14 @@ BarPopout {
 
     property bool _pendingOpen: false
     property real _switchProgress: 1
+    property real _cachedWidth: 0
+    property real _cachedHeight: 0
     readonly property real _pad: 8 * Theming.paddingMultiplier
     readonly property real _thumbWidth: 244 * Theming.paddingMultiplier
     readonly property real _thumbHeight: 138 * Theming.paddingMultiplier
-    readonly property real _maxWidth: bar && bar.screen ? Math.max(_thumbWidth + 2 * _pad, bar.screen.width * 0.65) : 800 * Theming.paddingMultiplier
+    readonly property real _maxWidth: 2 * _thumbWidth + 3 * _pad
+    readonly property real _measuredWidth: Math.round(Math.min(cardsView.implicitWidth + 2 * _pad, _maxWidth))
+    readonly property real _measuredHeight: Math.round(cardsView.implicitHeight + 2 * _pad)
 
     function showApp(widget, appData) {
         if (isOpen && anchorWidget === widget && app === appData)
@@ -49,9 +53,21 @@ BarPopout {
             close()
     }
 
-    popupWidth: Math.round(Math.min(cardsView.implicitWidth + 2 * _pad, _maxWidth))
-    popupHeight: Math.round(cardsView.implicitHeight + 2 * _pad)
+    toggleWidgetId: "taskbar"
+    // Keep last open size during close so closeSurface.dentReach doesn't collapse when cards deactivate.
+    popupWidth: cardsView.active ? _measuredWidth : (_cachedWidth > 0 ? Math.round(_cachedWidth) : _measuredWidth)
+    popupHeight: cardsView.active ? _measuredHeight : (_cachedHeight > 0 ? Math.round(_cachedHeight) : _measuredHeight)
     contentHeight: popupHeight
+
+    on_MeasuredWidthChanged: {
+        if (cardsView.active && cardsView.implicitWidth > 0)
+            _cachedWidth = _measuredWidth
+    }
+
+    on_MeasuredHeightChanged: {
+        if (cardsView.active && cardsView.implicitHeight > 0)
+            _cachedHeight = _measuredHeight
+    }
 
     onPopupWidthChanged: {
         if (isOpen)
@@ -67,6 +83,8 @@ BarPopout {
 
     onCloseFinished: {
         _pendingOpen = false
+        _cachedWidth = 0
+        _cachedHeight = 0
         anchorWidget = null
         app = null
     }

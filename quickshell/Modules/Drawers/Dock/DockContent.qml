@@ -33,12 +33,12 @@ Button {
     property real iconContrast: MatusConfig.dock.iconContrast
     property real iconBrightness: MatusConfig.dock.iconBrightness
     property int separatorThickness: Theming.spacing
+    property real dotSize: Math.round(5 * Theming.paddingMultiplier)
+    property real activeDotOpacity: 1.0
+    property real inactiveDotOpacity: 0.4
     readonly property bool appIsRunning: !_isSeparator && (appToplevel?.toplevelCount ?? 0) > 0
 
     property int _lastFocused: -1
-    readonly property real _dotSize: Math.round(5 * Theming.paddingMultiplier)
-    readonly property real _activeDotOpacity: 1.0
-    readonly property real _inactiveDotOpacity: 0.4
     property int _rolledActiveShape: MaterialShape.Shape.Cookie9Sided
     property real _hop: 0
     property real _squash: 0
@@ -271,10 +271,10 @@ Button {
                 visible: root._showIndicators && !root.materialStyle
                 x: (parent.width - width) / 2 + root._edgeCenterOffsetX
                 y: parent.height - height + root._edgeCenterOffsetY
-                width: root._dotSize
-                height: root._dotSize
+                width: root.dotSize
+                height: root.dotSize
                 radius: height / 2
-                color: root._appIsActive ? Theming.withAlpha(Theming.primary, root._activeDotOpacity) : Theming.withAlpha(Theming.surfaceOn, root._inactiveDotOpacity)
+                color: root._appIsActive ? Theming.withAlpha(Theming.primary, root.activeDotOpacity) : Theming.withAlpha(Theming.surfaceOn, root.inactiveDotOpacity)
 
                 Behavior on color {
                     MatusColorAnim {

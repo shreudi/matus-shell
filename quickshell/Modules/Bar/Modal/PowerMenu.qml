@@ -113,7 +113,12 @@ Item {
         }
     }
 
-    onIsOpenChanged: MatusSoundService.playPanel(isOpen)
+    onIsOpenChanged: {
+        MatusOverlays.powerMenuActive = isOpen
+        MatusSoundService.playPanel(isOpen)
+    }
+
+    Component.onDestruction: MatusOverlays.powerMenuActive = false
 
     Timer {
         id: holdTimer

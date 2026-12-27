@@ -170,7 +170,7 @@ Item {
             anchors.centerIn: parent
             active: root.launcherActive
             iconName: ""
-            buttonSize: Math.round(materialView.chipSize * 0.68)
+            buttonSize: Math.round(materialView.chipSize * 0.80 / 2) * 2
             iconSize: Theming.fontSizeNormal
             restShape: MaterialShape.Shape.Cookie9Sided
             morphShape: MaterialShape.Shape.Clover4Leaf
@@ -184,55 +184,55 @@ Item {
             bottomLeftRadius: root.orientation === BarGeometry.Orientation.Vertical ? root.slotEndRadius : root.slotStartRadius
             topRightRadius: root.orientation === BarGeometry.Orientation.Vertical ? root.slotStartRadius : root.slotEndRadius
             bottomRightRadius: root.slotEndRadius
-            width: root.orientation === BarGeometry.Orientation.Vertical ? (materialView.grouped ? Theming.barPillHeight : buttonSize) : (buttonSize + materialView.padH * 2)
-            height: root.orientation === BarGeometry.Orientation.Vertical ? (buttonSize + materialView.padH * 2) : (materialView.grouped ? Theming.barPillHeight : buttonSize)
+            width: root.orientation === BarGeometry.Orientation.Vertical ? (materialView.grouped ? Theming.barPillHeight : buttonSize) : buttonSize
+            height: root.orientation === BarGeometry.Orientation.Vertical ? buttonSize : (materialView.grouped ? Theming.barPillHeight : buttonSize)
             onClicked: {
                 if (MatusOverlays.drawersContent)
                     MatusOverlays.drawersContent.toggleLauncher()
             }
-        }
 
-        // Use IconImage — image://icon must not run through async Image
-        IconImage {
-            anchors.centerIn: cookieButton
-            width: Math.round(materialView.chipSize * 0.45)
-            height: width
-            visible: MatusConfig.bar.widgets.osIcon.mode === "auto" && MatusSystemService.osLogoResolved
-            source: MatusSystemService.osLogo
-            layer.enabled: true
-            layer.effect: OsIconTint {
-                tint: materialView.iconTint
+            // Use IconImage — image://icon must not run through async Image
+            IconImage {
+                anchors.centerIn: parent
+                width: Math.round(materialView.chipSize * 0.46 / 2) * 2
+                height: width
+                visible: MatusConfig.bar.widgets.osIcon.mode === "auto" && MatusSystemService.osLogoResolved
+                source: MatusSystemService.osLogo
+                layer.enabled: true
+                layer.effect: OsIconTint {
+                    tint: materialView.iconTint
+                }
+                z: 2
             }
-            z: 1
-        }
 
-        // Preset & custom: full-color image knocked out in the chip color
-        Image {
-            anchors.centerIn: cookieButton
-            width: Math.round(materialView.chipSize * 0.45)
-            height: width
-            visible: root.isPresetIcon || (MatusConfig.bar.widgets.osIcon.mode === "custom" && MatusConfig.bar.widgets.osIcon.path !== "")
-            source: root.isPresetIcon ? root.presetIconSource : root.resolvedIconPath
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            sourceSize: Qt.size(width * 2, height * 2)
-            layer.enabled: true
-            layer.effect: OsIconTint {
-                tint: materialView.iconTint
+            // Preset & custom: full-color image knocked out in the chip color
+            Image {
+                anchors.centerIn: parent
+                width: Math.round(materialView.chipSize * 0.46 / 2) * 2
+                height: width
+                visible: root.isPresetIcon || (MatusConfig.bar.widgets.osIcon.mode === "custom" && MatusConfig.bar.widgets.osIcon.path !== "")
+                source: root.isPresetIcon ? root.presetIconSource : root.resolvedIconPath
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                sourceSize: Qt.size(width * 2, height * 2)
+                layer.enabled: true
+                layer.effect: OsIconTint {
+                    tint: materialView.iconTint
+                }
+                z: 2
             }
-            z: 1
-        }
 
-        // Fallback glyph when auto has no icon or custom has no path.
-        MatusIcon {
-            anchors.centerIn: cookieButton
-            visible: !root.hasResolvedIcon
-            text: "dvr"
-            color: materialView.iconTint
-            font.pixelSize: Math.round(materialView.chipSize * 0.45)
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            z: 1
+            // Fallback glyph when auto has no icon or custom has no path.
+            MatusIcon {
+                anchors.fill: parent
+                visible: !root.hasResolvedIcon
+                text: "dvr"
+                color: materialView.iconTint
+                font.pixelSize: Math.round(materialView.chipSize * 0.46 / 2) * 2
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                z: 2
+            }
         }
     }
 

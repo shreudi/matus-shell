@@ -174,7 +174,7 @@ Item {
 
         readonly property int padH: Math.round(10 * Theming.paddingMultiplier)
         readonly property int glyphGap: Math.round(6 * Theming.spacingMultiplier)
-        readonly property int plateSize: Math.round(25 * Theming.paddingMultiplier)
+        readonly property int plateSize: Math.round(26 * Theming.paddingMultiplier / 2) * 2
 
         // Closed: inverted plate
         readonly property color plateTint: Theming.primary
@@ -470,8 +470,8 @@ Item {
 
             width: materialView.plateSize
             height: width
-            x: glyphSlot.isVertical ? (parent.width - width) / 2 : 0
-            y: glyphSlot.isVertical ? 0 : (parent.height - height) / 2
+            x: glyphSlot.isVertical ? Math.round((parent.width - width) / 2) : 0
+            y: glyphSlot.isVertical ? 0 : Math.round((parent.height - height) / 2)
             scale: glyphSlot.revealed ? 1 : 0.68
             opacity: glyphSlot.revealed ? 1 : 0
 
@@ -501,7 +501,7 @@ Item {
             }
 
             MatusIcon {
-                anchors.centerIn: parent
+                anchors.fill: parent
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 text: glyphSlot.glyph

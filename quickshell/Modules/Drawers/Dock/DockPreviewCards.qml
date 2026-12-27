@@ -27,7 +27,7 @@ Item {
         id: cardsFlickable
 
         anchors.fill: parent
-        clip: false
+        clip: contentWidth > width
         contentWidth: cardsRow.width
         contentHeight: height
         flickableDirection: Flickable.HorizontalFlick

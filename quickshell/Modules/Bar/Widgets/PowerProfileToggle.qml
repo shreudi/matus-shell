@@ -20,8 +20,9 @@ MatusBarPillWidget {
     readonly property bool showBattery: true
     readonly property bool showProfile: root.hasProfile && !root.batteryOnly
     readonly property bool profileOnly: !root.showBattery && root.showProfile
-    readonly property bool batteryIconOnly: !root.isMaterial && !root.showProfile && (!MatusConfig.bar.widgets.powerProfile.showPercentage || !root.hasBattery)
+    readonly property bool batteryIconOnly: !root.showProfile && (!root.hasBattery || (!root.isMaterial && !MatusConfig.bar.widgets.powerProfile.showPercentage))
     readonly property bool soloIcon: root.profileOnly || root.batteryIconOnly
+    readonly property bool _verticalSoloIcon: root.orientation === BarGeometry.Orientation.Vertical && root.soloIcon
 
     readonly property string profileIcon: {
         if (!MatusPowerProfileService.available)
@@ -54,8 +55,8 @@ MatusBarPillWidget {
 
     padLeft: root.soloIcon ? root._soloPad : Math.round((root.showProfile && root.isMaterial ? 4 : 10) * Theming.paddingMultiplier)
     padRight: root.soloIcon ? root._soloPad : Math.round((root.isMaterial && root.hasBattery ? (root.showProfile ? 4 : 6) : 10) * Theming.paddingMultiplier)
-    padTop: root.orientation === BarGeometry.Orientation.Vertical ? root.padLeft : 0
-    padBottom: root.orientation === BarGeometry.Orientation.Vertical ? root.padRight : 0
+    padTop: root._verticalSoloIcon ? 0 : (root.orientation === BarGeometry.Orientation.Vertical ? (!root.showProfile ? Math.round(6 * Theming.paddingMultiplier) : root.padLeft) : 0)
+    padBottom: root._verticalSoloIcon ? 0 : (root.orientation === BarGeometry.Orientation.Vertical ? (!root.showProfile ? Math.round(6 * Theming.paddingMultiplier) : root.padRight) : 0)
     spacing: Theming.spacingSm
     visible: root.showBattery || root.showProfile
     onClicked: {
@@ -104,10 +105,12 @@ MatusBarPillWidget {
             columns: _isVertical ? 1 : -1
             rows: _isVertical ? -1 : 1
             columnSpacing: _isAndroidGlyph ? Theming.spacingXs : Theming.spacingSm
-            rowSpacing: Theming.spacingSm
+            rowSpacing: Theming.spacingXs
 
             MatusIcon {
                 Layout.alignment: parent._isVertical ? Qt.AlignHCenter : Qt.AlignVCenter
+                Layout.preferredWidth: root._verticalSoloIcon ? Theming.barPillHeight : -1
+                Layout.preferredHeight: root._verticalSoloIcon ? Theming.barPillHeight : -1
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 font.pixelSize: parent._isAndroidGlyph ? Theming.iconSizeXl : Theming.iconSize
@@ -120,15 +123,16 @@ MatusBarPillWidget {
             }
 
             MatusText {
-                visible: root.orientation !== BarGeometry.Orientation.Vertical && MatusConfig.bar.widgets.powerProfile.showPercentage && MatusBatteryService.isPresent
-                Layout.alignment: root.orientation === BarGeometry.Orientation.Vertical ? Qt.AlignHCenter : Qt.AlignVCenter
+                visible: MatusConfig.bar.widgets.powerProfile.showPercentage && MatusBatteryService.isPresent
+                Layout.alignment: parent._isVertical ? Qt.AlignHCenter : Qt.AlignVCenter
                 // Optical centering: nudge digits slightly down to align with the horizontal battery glyph
-                Layout.topMargin: parent._isAndroidGlyph && root.orientation !== BarGeometry.Orientation.Vertical ? Math.round(1 * Theming.paddingMultiplier) : 0
+                Layout.topMargin: parent._isAndroidGlyph && !parent._isVertical ? Math.round(1 * Theming.paddingMultiplier) : 0
+                horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
 
-                text: MatusBatteryService.percentage + "%"
+                text: parent._isVertical ? String(MatusBatteryService.percentage) : (MatusBatteryService.percentage + "%")
                 color: root.groupOnColor
-                size: Theming.fontSizeSmall
+                size: parent._isVertical ? Theming.fontSizeSmaller : Theming.fontSizeSmall
                 weight: MatusText.Weight.Medium
                 features: ({
                         "tnum": 1
