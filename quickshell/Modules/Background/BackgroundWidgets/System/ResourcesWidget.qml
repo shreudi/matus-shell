@@ -481,6 +481,11 @@ BackgroundWidgetRoot {
             }
         }
 
+        // Soft drop shadow (zero-FBO analytical shadow, gated on global showShadows)
+        BackgroundWidgetShadow {
+            radius: card.cornerRadius
+        }
+
         // Blur mode: real-time bokeh dither blur
         Loader {
             active: root.isBlur

@@ -35,6 +35,12 @@ Item {
     property color valueColor: Theming.primaryContainerOn
     property real borderWidth: 0
     property color borderColor: "transparent"
+    property bool showShadows: false
+    property color shadowColor: Theming.shadow
+    property real shadowOpacity: 0.5
+    property int shadowBlurMax: 36
+    property real shadowBlur: 0.8
+    property real shadowOffsetY: 10
 
     readonly property string _normalizedStyle: MatusWidgetRegistry.normalizeWidgetStyle(root.style)
     readonly property bool _isMaterial: root._normalizedStyle === "material"
@@ -78,6 +84,19 @@ Item {
         MatusAnim {
             type: MatusAnim.FastEffects
         }
+    }
+
+    // Unclipped drop shadow behind M3 shape silhouette (outside MatusSupersampled)
+    BackgroundWidgetShapeShadow {
+        anchors.fill: parent
+        z: -1
+        active: root.showShadows
+        shape: root.shape
+        shadowColor: root.shadowColor
+        shadowOpacity: root.shadowOpacity
+        shadowBlurMax: root.shadowBlurMax
+        shadowBlur: root.shadowBlur
+        shadowOffsetY: root.shadowOffsetY
     }
 
     MatusSupersampled {

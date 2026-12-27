@@ -20,6 +20,10 @@ Item {
     property real canvasOffsetX: 0
     property real canvasOffsetY: 0
 
+    BackgroundWidgetShadow {
+        radius: root.radius
+    }
+
     Loader {
         anchors.fill: parent
         active: root.visible

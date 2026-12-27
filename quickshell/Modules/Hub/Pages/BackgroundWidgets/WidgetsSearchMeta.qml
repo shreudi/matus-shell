@@ -30,6 +30,16 @@ Singleton {
         {
             route: "widgets",
             section: "GLOBAL STYLES",
+            title: "Enable shadows",
+            subtitle: "Cast a soft drop shadow behind widget cards and shapes",
+            keywords: "widget shadow drop shadow elevation depth global enable",
+            controlType: "toggle",
+            iconName: "shadow",
+            configKey: "backgroundWidgets.showShadows"
+        },
+        {
+            route: "widgets",
+            section: "GLOBAL STYLES",
             title: "Enable borders",
             subtitle: "Outline widget frames and cards globally across all presets",
             keywords: "widget borders outline hairline global override wallpaper material blur enable",

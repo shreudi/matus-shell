@@ -9,6 +9,7 @@ import qs.Services
 import qs.Components.Animations
 import qs.Components.Shapes
 import qs.Components.Visual
+import qs.Modules.Background.BackgroundWidgets.Components
 import qs.Modules.Bar.Popout.Dashboard.Music
 
 // Desktop lyrics widget displaying synced/unsynced lyrics with native font sizing and alignment
@@ -140,6 +141,12 @@ Item {
         id: popAnim
 
         target: root
+    }
+
+    // Soft drop shadow (zero-FBO analytical shadow when card backdrop is enabled)
+    BackgroundWidgetShadow {
+        active: root.showBackground
+        radius: root._cornerRadius
     }
 
     // Card background loader

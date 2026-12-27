@@ -32,6 +32,25 @@ BackgroundWidgetRoot {
     width: implicitWidth
     height: implicitHeight
 
+    // Rounded mode drop shadow (zero-FBO analytical shadow, unclipped)
+    BackgroundWidgetShadow {
+        active: root._isRounded
+        radius: root.cornerRadius
+    }
+
+    // Custom M3 shape drop shadow (padded, unclipped)
+    BackgroundWidgetShapeShadow {
+        anchors.fill: parent
+        z: -1
+        active: root.showShadows && !root._isRounded
+        shapeString: root.shapeName
+        shadowColor: root.shadowColor
+        shadowOpacity: root.shadowOpacity
+        shadowBlurMax: Math.round(root.shadowBlur)
+        shadowBlur: root.shadowBlurNormalized
+        shadowOffsetY: root.shadowOffsetY
+    }
+
     MatusSupersampled {
         anchors.fill: parent
         renderScale: root.renderScale

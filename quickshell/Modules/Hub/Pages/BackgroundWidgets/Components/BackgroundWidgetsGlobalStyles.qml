@@ -138,6 +138,18 @@ ColumnLayout {
         ]
     }
 
+    // Global widget shadow toggle
+    MatusToggleRow {
+        Layout.fillWidth: true
+        tone: root.tone
+        configKey: "backgroundWidgets.showShadows"
+        iconName: "shadow"
+        title: "Enable shadows"
+        subtitle: "Cast a soft drop shadow behind widget cards and shapes"
+        active: MatusConfig.backgroundWidgets.showShadows
+        checked: MatusConfig.backgroundWidgets.showShadows
+    }
+
     // Global widget border toggle
     MatusToggleRow {
         Layout.fillWidth: true

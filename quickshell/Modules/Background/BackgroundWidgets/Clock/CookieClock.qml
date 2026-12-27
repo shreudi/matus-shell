@@ -55,6 +55,20 @@ BackgroundWidgetRoot {
         precision: MatusConfig.backgroundWidgets.clock.cookie.secondHandStyle !== "hide" ? SystemClock.Seconds : SystemClock.Minutes
     }
 
+    // Unclipped drop shadow behind cookie silhouette
+    BackgroundWidgetShapeShadow {
+        anchors.fill: parent
+        z: -1
+        active: root.showShadows && !root.surfaceHidden
+        shapeString: MatusConfig.backgroundWidgets.clock.cookie.shape
+        shapeRotation: cookieContainer.ambientRotation
+        shadowColor: root.shadowColor
+        shadowOpacity: root.shadowOpacity
+        shadowBlurMax: Math.round(root.shadowBlur)
+        shadowBlur: root.shadowBlurNormalized
+        shadowOffsetY: root.shadowOffsetY
+    }
+
     // Cookie shape background container with optional continuous rotation (supersampled for crisp scaling)
     MatusSupersampled {
         anchors.fill: parent
@@ -272,15 +286,6 @@ BackgroundWidgetRoot {
         Item {
             anchors.fill: parent
 
-            // Drop shadow behind cookie shape
-            MultiEffect {
-                anchors.fill: parent
-                source: cookieShape
-                shadowEnabled: true
-                shadowColor: Theming.withAlpha(Theming.shadow, 0.3)
-                shadowBlur: 0.6
-            }
-
             MaterialShape {
                 id: cookieShape
 
@@ -310,84 +315,73 @@ BackgroundWidgetRoot {
                 color: "black"
             }
 
-            // Shadow container wrapper
+            // Wallpaper stack masked to the cookie shape
             Item {
                 anchors.fill: parent
                 layer.enabled: !root.surfaceHidden && root.visible
+                layer.smooth: true
                 layer.effect: MultiEffect {
-                    shadowEnabled: true
-                    shadowColor: Theming.withAlpha(Theming.shadow, 0.35)
-                    shadowBlur: 0.6
+                    maskEnabled: true
+                    maskSource: cookieWallpaperMask
+                    maskSpreadAtMin: 1
+                    maskThresholdMin: 0.5
                 }
 
-                // Wallpaper stack masked to the cookie shape
+                // Content wrapper counter-rotated so wallpaper background stays upright
                 Item {
-                    anchors.fill: parent
-                    layer.enabled: !root.surfaceHidden && root.visible
-                    layer.smooth: true
-                    layer.effect: MultiEffect {
-                        maskEnabled: true
-                        maskSource: cookieWallpaperMask
-                        maskSpreadAtMin: 1
-                        maskThresholdMin: 0.5
+                    anchors.centerIn: parent
+                    width: Math.ceil(parent.width * 1.5)
+                    height: Math.ceil(parent.height * 1.5)
+                    rotation: -cookieContainer.ambientRotation
+
+                    // Ambient blurred wallpaper image source
+                    Image {
+                        id: bgSourceWallpaper
+
+                        anchors.fill: parent
+                        source: root.wallpaperSource
+                        sourceSize: Qt.size(480, 240)
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        cache: true
+                        visible: false
                     }
 
-                    // Content wrapper counter-rotated so wallpaper background stays upright
-                    Item {
-                        anchors.centerIn: parent
-                        width: Math.ceil(parent.width * 1.5)
-                        height: Math.ceil(parent.height * 1.5)
-                        rotation: -cookieContainer.ambientRotation
+                    // MultiEffect GPU ambient blur layer
+                    MultiEffect {
+                        anchors.fill: parent
+                        source: bgSourceWallpaper
+                        blurEnabled: true
+                        blur: 1.0
+                        saturation: 0.25
+                        brightness: -0.20
+                        visible: root.wallpaperSource !== ""
+                        opacity: 0.65
+                    }
 
-                        // Ambient blurred wallpaper image source
-                        Image {
-                            id: bgSourceWallpaper
+                    // Dark ambient surface tint
+                    Rectangle {
+                        anchors.fill: parent
+                        color: Theming.withAlpha(Theming.surfaceContainer, root.wallpaperSource !== "" ? 0.70 : 0.95)
+                    }
 
-                            anchors.fill: parent
-                            source: root.wallpaperSource
-                            sourceSize: Qt.size(480, 240)
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            cache: true
-                            visible: false
-                        }
+                    // Wallpaper glare specular gradient overlay
+                    Rectangle {
+                        anchors.fill: parent
+                        gradient: Gradient {
+                            orientation: Gradient.Vertical
 
-                        // MultiEffect GPU ambient blur layer
-                        MultiEffect {
-                            anchors.fill: parent
-                            source: bgSourceWallpaper
-                            blurEnabled: true
-                            blur: 1.0
-                            saturation: 0.25
-                            brightness: -0.20
-                            visible: root.wallpaperSource !== ""
-                            opacity: 0.65
-                        }
-
-                        // Dark ambient surface tint
-                        Rectangle {
-                            anchors.fill: parent
-                            color: Theming.withAlpha(Theming.surfaceContainer, root.wallpaperSource !== "" ? 0.70 : 0.95)
-                        }
-
-                        // Wallpaper glare specular gradient overlay
-                        Rectangle {
-                            anchors.fill: parent
-                            gradient: Gradient {
-                                orientation: Gradient.Vertical
-
-                                GradientStop {
-                                    position: 0.0
-                                    color: Theming.withAlpha("#ffffff", 0.14)
-                                }
-                                GradientStop {
-                                    position: 0.4
-                                    color: Theming.withAlpha("#ffffff", 0.02)
-                                }
-                                GradientStop {
-                                    position: 1.0
-                                    color: Theming.withAlpha("#000000", 0.35)
-                                }
+                            GradientStop {
+                                position: 0.0
+                                color: Theming.withAlpha("#ffffff", 0.14)
+                            }
+                            GradientStop {
+                                position: 0.4
+                                color: Theming.withAlpha("#ffffff", 0.02)
+                            }
+                            GradientStop {
+                                position: 1.0
+                                color: Theming.withAlpha("#000000", 0.35)
                             }
                         }
                     }
@@ -415,42 +409,31 @@ BackgroundWidgetRoot {
                 color: "black"
             }
 
-            // Shadow container wrapper
+            // Liquid Frosted Blur backdrop masked to cookie shape
             Item {
                 anchors.fill: parent
                 layer.enabled: !root.surfaceHidden && root.visible
+                layer.smooth: true
                 layer.effect: MultiEffect {
-                    shadowEnabled: true
-                    shadowColor: Theming.withAlpha(Theming.shadow, 0.35)
-                    shadowBlur: 0.6
+                    maskEnabled: true
+                    maskSource: cookieBlurMask
+                    maskSpreadAtMin: 1
+                    maskThresholdMin: 0.5
                 }
 
-                // Liquid Frosted Blur backdrop masked to cookie shape
-                Item {
-                    anchors.fill: parent
-                    layer.enabled: !root.surfaceHidden && root.visible
-                    layer.smooth: true
-                    layer.effect: MultiEffect {
-                        maskEnabled: true
-                        maskSource: cookieBlurMask
-                        maskSpreadAtMin: 1
-                        maskThresholdMin: 0.5
-                    }
-
-                    // Inside the supersampled holder layout is already ×renderScale, so the
-                    // shader's layout→screen factor is effectiveScale/renderScale (not effectiveScale)
-                    MatusDitherBlur {
-                        anchors.centerIn: parent
-                        width: Math.ceil(parent.width * 1.5)
-                        height: Math.ceil(parent.height * 1.5)
-                        rotation: -cookieContainer.ambientRotation
-                        cornerRadius: 0
-                        canvasX: root.visualCanvasX - (width - parent.width) / 2 * root.effectiveScale / root.renderScale
-                        canvasY: root.visualCanvasY - (height - parent.height) / 2 * root.effectiveScale / root.renderScale
-                        screenWidth: root.screenWidth
-                        screenHeight: root.screenHeight
-                        visualScale: root.effectiveScale / root.renderScale
-                    }
+                // Inside the supersampled holder layout is already ×renderScale, so the
+                // shader's layout→screen factor is effectiveScale/renderScale (not effectiveScale)
+                MatusDitherBlur {
+                    anchors.centerIn: parent
+                    width: Math.ceil(parent.width * 1.5)
+                    height: Math.ceil(parent.height * 1.5)
+                    rotation: -cookieContainer.ambientRotation
+                    cornerRadius: 0
+                    canvasX: root.visualCanvasX - (width - parent.width) / 2 * root.effectiveScale / root.renderScale
+                    canvasY: root.visualCanvasY - (height - parent.height) / 2 * root.effectiveScale / root.renderScale
+                    screenWidth: root.screenWidth
+                    screenHeight: root.screenHeight
+                    visualScale: root.effectiveScale / root.renderScale
                 }
             }
         }

@@ -53,6 +53,15 @@ Item {
     readonly property real cardBorderWidth: root.showBorders ? 1 : 0
     readonly property color cardBorderColor: root._hasExplicitBorderColor ? Theming.withAlpha(Theming.roleColor(root._borderColorRole), root._borderColorRole === "outline" ? 0.45 : 0.55) : (root.isMaterial ? Theming.withAlpha(Theming.outline, 0.45) : (root.isBlur ? Theming.withAlpha(Theming.primary, 0.32) : Theming.withAlpha(Theming.surfaceOn, 0.14)))
 
+    // Global soft drop shadow tokens (Arctic-style elevation)
+    readonly property bool showShadows: MatusConfig.backgroundWidgets.showShadows
+    readonly property color shadowColor: Theming.shadow
+    readonly property real shadowOpacity: 0.5
+    readonly property real shadowBlur: 36
+    readonly property real shadowSpread: -4
+    readonly property real shadowOffsetY: 10
+    readonly property real shadowBlurNormalized: 0.8
+
     // Shared inner surface, chip, and divider tokens across presets
     readonly property color surfaceCardFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.12) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.60))
     readonly property color surfaceCardHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.12) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.20) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.85))

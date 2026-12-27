@@ -24,6 +24,19 @@ BackgroundWidgetRoot {
     width: implicitWidth
     height: implicitHeight
 
+    // Unclipped drop shadow behind pill silhouette
+    BackgroundWidgetShapeShadow {
+        anchors.fill: parent
+        z: -1
+        active: root.showShadows
+        shape: MaterialShape.Shape.Pill
+        shadowColor: root.shadowColor
+        shadowOpacity: root.shadowOpacity
+        shadowBlurMax: Math.round(root.shadowBlur)
+        shadowBlur: root.shadowBlurNormalized
+        shadowOffsetY: root.shadowOffsetY
+    }
+
     // Lazy-loaded style backdrops so Material allocates zero mask/blur FBOs
     Loader {
         anchors.fill: parent
