@@ -91,6 +91,25 @@ BackgroundWidgetRoot {
                     }
                 }
             }
+
+            // Rounded Mode border overlay
+            Rectangle {
+                anchors.fill: parent
+                radius: root.cornerRadius
+                color: "transparent"
+                border.width: root.outerBorderWidth * root.renderScale
+                border.color: root.cardBorderColor
+                visible: root._isRounded && root.outerBorderWidth > 0
+            }
+
+            // Custom M3 Shape Mode border overlay
+            MaterialShapeBorder {
+                anchors.fill: parent
+                shapeString: root.shapeName
+                borderWidth: root.outerBorderWidth * root.renderScale
+                borderColor: root.cardBorderColor
+                visible: !root._isRounded && root.outerBorderWidth > 0
+            }
         }
     }
 

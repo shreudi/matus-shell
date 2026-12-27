@@ -143,6 +143,15 @@ BackgroundWidgetRoot {
                     return null
                 }
             }
+
+            // Outer shape border overlay (rotates with cookieContainer)
+            MaterialShapeBorder {
+                anchors.fill: parent
+                shapeString: MatusConfig.backgroundWidgets.clock.cookie.shape
+                borderWidth: root.outerBorderWidth * root.renderScale
+                borderColor: root.cardBorderColor
+                visible: root.outerBorderWidth > 0
+            }
         }
     }
 

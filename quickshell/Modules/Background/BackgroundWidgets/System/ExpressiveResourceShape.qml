@@ -8,6 +8,7 @@ import qs.Services
 import qs.Components.Animations
 import qs.Components.Shapes
 import qs.Components.Visual
+import qs.Modules.Background.BackgroundWidgets.Components
 
 // Expressive M3 shape resource gauge with liquid wave fill and optional temperature badge.
 Item {
@@ -32,6 +33,8 @@ Item {
     property color containerColor: Theming.primaryContainer
     property color accentColor: Theming.primary
     property color valueColor: Theming.primaryContainerOn
+    property real borderWidth: 0
+    property color borderColor: "transparent"
 
     readonly property string _normalizedStyle: MatusWidgetRegistry.normalizeWidgetStyle(root.style)
     readonly property bool _isMaterial: root._normalizedStyle === "material"
@@ -161,6 +164,15 @@ Item {
                         }
                     }
                 }
+            }
+
+            // Outer shape border overlay
+            MaterialShapeBorder {
+                anchors.fill: parent
+                shape: root.shape
+                borderWidth: root.borderWidth * surface._s
+                borderColor: root.borderColor
+                visible: root.borderWidth > 0
             }
 
             // Overlapping temperature/status badge at the top-right shoulder

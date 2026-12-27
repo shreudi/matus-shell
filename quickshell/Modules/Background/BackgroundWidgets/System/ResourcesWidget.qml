@@ -504,7 +504,7 @@ BackgroundWidgetRoot {
             anchors.fill: parent
             radius: card.cornerRadius
             color: card.activeCardBg
-            border.width: root.cardBorderWidth
+            border.width: root.outerBorderWidth
             border.color: card.isWarning ? Theming.withAlpha(Theming.error, 0.55) : root.cardBorderColor
 
             Behavior on color {
