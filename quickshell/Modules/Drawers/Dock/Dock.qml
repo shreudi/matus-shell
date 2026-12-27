@@ -22,10 +22,17 @@ Item {
     property real previewAnchorY: 0
 
     readonly property bool isVertical: root.dockPosition === "left" || root.dockPosition === "right"
+    readonly property bool _sidebarOverlapsDock: {
+        const overlay = MatusOverlays.activeOverlay
+        if (!overlay || overlay.isSidebar !== true || !overlay.isOpen)
+            return false
+        const sidebarEdge = overlay.isLeft ? "left" : "right"
+        return root.dockPosition === sidebarEdge
+    }
     readonly property bool isActive: {
         if (MatusEditMode.active)
             return MatusEditMode.showDock && MatusConfig.dock.enabled && MatusTaskbarService.apps.length > 0
-        return MatusConfig.dock.enabled && MatusTaskbarService.apps.length > 0 && !_fullscreenActive && ((MatusConfig.dock.pinned && !visHideDock) || root.hovered || (!_hasWindows && !visHideDock))
+        return MatusConfig.dock.enabled && MatusTaskbarService.apps.length > 0 && !_fullscreenActive && !_sidebarOverlapsDock && ((MatusConfig.dock.pinned && !visHideDock) || root.hovered || (!_hasWindows && !visHideDock))
     }
     readonly property int desiredWidth: root.isVertical ? Theming.dockHeight : Math.max(Theming.dockMinWidth, dockRow.implicitWidth + Theming.spacingLg * 2)
     readonly property int desiredHeight: root.isVertical ? Math.max(Theming.dockMinWidth, dockRow.implicitHeight + Theming.spacingLg * 2) : Theming.dockHeight
