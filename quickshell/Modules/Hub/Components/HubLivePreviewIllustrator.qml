@@ -7,25 +7,17 @@ import Quickshell
 import Quickshell.Widgets
 import qs.Core
 import qs.Services
-import qs.Components.Rows
 import qs.Components.Visual
-import qs.Modules.Hub
 import qs.Modules.Hub.Components
 
 // illustrator for desktop live preview.
-MatusConnectedRect {
+HubIllustratorCard {
     id: root
 
-    property var tone: null
     property int activeCardIdx: 0
-    property bool pageShown: true
     property bool _userInteracting: false
     property bool _isLayerBActive: false
 
-    readonly property bool _isPageShown: pageShown && root.visible && (QsWindow.window ? (QsWindow.window.isOpen ?? QsWindow.window.visible ?? false) : true)
-
-    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
-    readonly property var _hubTone: effTone
     readonly property color accColor: effTone.acc
     readonly property color accOnColor: effTone.accOn
     readonly property color textColor: effTone.on
@@ -146,8 +138,9 @@ MatusConnectedRect {
         root._isLayerBActive = !root._isLayerBActive
     }
 
+    showHeader: false
+    contentSpacing: Math.round(14 * Theming.spacingMultiplier)
     implicitWidth: parent ? parent.width : 0
-    implicitHeight: mainCol.implicitHeight + Math.round(36 * Theming.paddingMultiplier)
     Layout.fillWidth: true
 
     FolderListModel {
@@ -234,7 +227,7 @@ MatusConnectedRect {
         id: autoPlayTimer
 
         interval: 2800
-        running: root.liveEnabled && root.enabled && root._isPageShown && !root._userInteracting
+        running: root.liveEnabled && root.enabled && root.pageActive && !root._userInteracting
         repeat: true
         onTriggered: {
             var oldIdx = root.activeCardIdx
@@ -253,191 +246,180 @@ MatusConnectedRect {
         onTriggered: root._userInteracting = false
     }
 
-    ColumnLayout {
-        id: mainCol
+    // Viewport Stage
+    Rectangle {
+        id: stageFrame
 
-        anchors.fill: parent
-        anchors.leftMargin: Math.round(14 * Theming.paddingMultiplier)
-        anchors.rightMargin: Math.round(14 * Theming.paddingMultiplier)
-        anchors.topMargin: Math.round(16 * Theming.paddingMultiplier)
-        anchors.bottomMargin: Math.round(16 * Theming.paddingMultiplier)
-        spacing: Math.round(14 * Theming.spacingMultiplier)
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.round(165 * Theming.paddingMultiplier)
+        radius: Math.round(14 * Theming.radiusMultiplier)
+        color: "transparent"
+        clip: true
 
-        // Viewport Stage
-        Rectangle {
-            id: stageFrame
+        ClippingRectangle {
+            id: stageClip
 
-            Layout.fillWidth: true
-            Layout.preferredHeight: Math.round(165 * Theming.paddingMultiplier)
-            radius: Math.round(14 * Theming.radiusMultiplier)
+            anchors.fill: parent
+            anchors.margins: 2
+            radius: Math.round(12 * Theming.radiusMultiplier)
             color: "transparent"
-            clip: true
 
-            ClippingRectangle {
-                id: stageClip
+            // Base container for two-layer live cross-fade/slide/zoom transitions
+            Item {
+                id: stageLayersHost
 
                 anchors.fill: parent
-                anchors.margins: 2
-                radius: Math.round(12 * Theming.radiusMultiplier)
-                color: "transparent"
 
-                // Base container for two-layer live cross-fade/slide/zoom transitions
+                // Fallback tonal gradient
+                Rectangle {
+                    anchors.fill: parent
+                    color: root.effTone.bg
+                }
+
+                // Layer A
                 Item {
-                    id: stageLayersHost
+                    id: layerA
 
                     anchors.fill: parent
+                    opacity: root.liveEnabled ? 1.0 : 0.38
 
-                    // Fallback tonal gradient
-                    Rectangle {
-                        anchors.fill: parent
-                        color: root.effTone.bg
-                    }
-
-                    // Layer A
-                    Item {
-                        id: layerA
+                    MatusWallVisual {
+                        id: visualA
 
                         anchors.fill: parent
-                        opacity: root.liveEnabled ? 1.0 : 0.38
-
-                        MatusWallVisual {
-                            id: visualA
-
-                            anchors.fill: parent
-                            poster: true
-                            decodeSize: Qt.size(640, 360)
-                            path: root.sampleWalls[0] || ""
-                        }
-                    }
-
-                    // Layer B
-                    Item {
-                        id: layerB
-
-                        anchors.fill: parent
-                        opacity: 0.0
-
-                        MatusWallVisual {
-                            id: visualB
-
-                            anchors.fill: parent
-                            poster: true
-                            decodeSize: Qt.size(640, 360)
-                            path: ""
-                        }
-                    }
-
-                    // Darkening Scrim
-                    Rectangle {
-                        anchors.fill: parent
-                        color: Theming.scrim
-                        opacity: 0.30
+                        poster: true
+                        decodeSize: Qt.size(640, 360)
+                        path: root.sampleWalls[0] || ""
                     }
                 }
 
-                // Floating WallpaperView.qml Carousel Mockup (5 cards: 16:9 main focus, 1:1 sides, 9:16 flanks)
+                // Layer B
+                Item {
+                    id: layerB
+
+                    anchors.fill: parent
+                    opacity: 0.0
+
+                    MatusWallVisual {
+                        id: visualB
+
+                        anchors.fill: parent
+                        poster: true
+                        decodeSize: Qt.size(640, 360)
+                        path: ""
+                    }
+                }
+
+                // Darkening Scrim
                 Rectangle {
-                    id: miniCarouselContainer
+                    anchors.fill: parent
+                    color: Theming.scrim
+                    opacity: 0.30
+                }
+            }
 
-                    anchors.bottom: parent.bottom
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottomMargin: Math.round(10 * Theming.paddingMultiplier)
-                    width: carouselRow.implicitWidth + Math.round(18 * Theming.paddingMultiplier)
-                    height: Math.round(68 * Theming.paddingMultiplier)
-                    radius: Math.round(16 * Theming.radiusMultiplier)
-                    color: Theming.withAlpha(root.effTone.pill, 0.92)
+            // Floating WallpaperView.qml Carousel Mockup (5 cards: 16:9 main focus, 1:1 sides, 9:16 flanks)
+            Rectangle {
+                id: miniCarouselContainer
 
-                    Row {
-                        id: carouselRow
+                anchors.bottom: parent.bottom
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottomMargin: Math.round(10 * Theming.paddingMultiplier)
+                width: carouselRow.implicitWidth + Math.round(18 * Theming.paddingMultiplier)
+                height: Math.round(68 * Theming.paddingMultiplier)
+                radius: Math.round(16 * Theming.radiusMultiplier)
+                color: Theming.withAlpha(root.effTone.pill, 0.92)
 
-                        anchors.centerIn: parent
-                        spacing: Math.round(6 * Theming.spacingMultiplier)
+                Row {
+                    id: carouselRow
 
-                        Repeater {
-                            model: 5
+                    anchors.centerIn: parent
+                    spacing: Math.round(6 * Theming.spacingMultiplier)
 
-                            ClippingRectangle {
-                                id: cardDelegate
+                    Repeater {
+                        model: 5
 
-                                required property int index
+                        ClippingRectangle {
+                            id: cardDelegate
 
-                                readonly property int slotOffset: index - 2
-                                readonly property int wallIdx: (root.activeCardIdx + slotOffset + 5) % 5
-                                readonly property string wallPath: root.sampleWalls[wallIdx] || ""
-                                readonly property bool isCenter: slotOffset === 0
-                                readonly property bool isMid: Math.abs(slotOffset) === 1
+                            required property int index
 
-                                width: isCenter ? Math.round(92 * Theming.paddingMultiplier) : (isMid ? Math.round(52 * Theming.paddingMultiplier) : Math.round(28 * Theming.paddingMultiplier))
-                                height: Math.round(52 * Theming.paddingMultiplier)
-                                radius: Math.round((isCenter ? 12 : (isMid ? 8 : 6)) * Theming.radiusMultiplier)
-                                color: root.effTone.row
+                            readonly property int slotOffset: index - 2
+                            readonly property int wallIdx: (root.activeCardIdx + slotOffset + 5) % 5
+                            readonly property string wallPath: root.sampleWalls[wallIdx] || ""
+                            readonly property bool isCenter: slotOffset === 0
+                            readonly property bool isMid: Math.abs(slotOffset) === 1
 
-                                MatusWallVisual {
-                                    anchors.fill: parent
-                                    poster: true
-                                    decodeSize: Qt.size(240, 135)
-                                    path: cardDelegate.wallPath
-                                    opacity: cardDelegate.isCenter ? 1.0 : (cardDelegate.isMid ? 0.70 : 0.45)
-                                }
+                            width: isCenter ? Math.round(92 * Theming.paddingMultiplier) : (isMid ? Math.round(52 * Theming.paddingMultiplier) : Math.round(28 * Theming.paddingMultiplier))
+                            height: Math.round(52 * Theming.paddingMultiplier)
+                            radius: Math.round((isCenter ? 12 : (isMid ? 8 : 6)) * Theming.radiusMultiplier)
+                            color: root.effTone.row
 
-                                // Filename pill (top-left) on the active wallpaper (matches WallpaperView.qml line 578)
-                                Rectangle {
-                                    visible: cardDelegate.isCenter
-                                    anchors.top: parent.top
-                                    anchors.left: parent.left
-                                    anchors.margins: Math.round(4 * Theming.paddingMultiplier)
-                                    height: Math.round(14 * Theming.paddingMultiplier)
-                                    width: Math.min(nameText.implicitWidth + Math.round(8 * Theming.paddingMultiplier), parent.width - Math.round(24 * Theming.paddingMultiplier))
-                                    radius: height / 2
-                                    color: Theming.withAlpha(root.effTone.pill, 0.85)
+                            MatusWallVisual {
+                                anchors.fill: parent
+                                poster: true
+                                decodeSize: Qt.size(240, 135)
+                                path: cardDelegate.wallPath
+                                opacity: cardDelegate.isCenter ? 1.0 : (cardDelegate.isMid ? 0.70 : 0.45)
+                            }
 
-                                    MatusText {
-                                        id: nameText
+                            // Filename pill (top-left) on the active wallpaper (matches WallpaperView.qml line 578)
+                            Rectangle {
+                                visible: cardDelegate.isCenter
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.margins: Math.round(4 * Theming.paddingMultiplier)
+                                height: Math.round(14 * Theming.paddingMultiplier)
+                                width: Math.min(nameText.implicitWidth + Math.round(8 * Theming.paddingMultiplier), parent.width - Math.round(24 * Theming.paddingMultiplier))
+                                radius: height / 2
+                                color: Theming.withAlpha(root.effTone.pill, 0.85)
 
-                                        anchors.centerIn: parent
-                                        text: {
-                                            var p = cardDelegate.wallPath
-                                            var fn = p.substring(p.lastIndexOf("/") + 1)
-                                            return fn.length > 10 ? fn.substring(0, 8) + ".." : fn
-                                        }
-                                        size: Theming.fontSizeSmallest
-                                        weight: MatusText.Weight.Medium
-                                        color: root.effTone.on
+                                MatusText {
+                                    id: nameText
+
+                                    anchors.centerIn: parent
+                                    text: {
+                                        var p = cardDelegate.wallPath
+                                        var fn = p.substring(p.lastIndexOf("/") + 1)
+                                        return fn.length > 10 ? fn.substring(0, 8) + ".." : fn
                                     }
+                                    size: Theming.fontSizeSmallest
+                                    weight: MatusText.Weight.Medium
+                                    color: root.effTone.on
                                 }
+                            }
 
-                                // Checkmark circle badge (top-right) on the active wallpaper (matches WallpaperView.qml line 560)
-                                Rectangle {
-                                    visible: cardDelegate.isCenter
-                                    anchors.top: parent.top
-                                    anchors.right: parent.right
-                                    anchors.margins: Math.round(4 * Theming.paddingMultiplier)
-                                    width: Math.round(14 * Theming.paddingMultiplier)
-                                    height: width
-                                    radius: width / 2
-                                    color: root.accColor
+                            // Checkmark circle badge (top-right) on the active wallpaper (matches WallpaperView.qml line 560)
+                            Rectangle {
+                                visible: cardDelegate.isCenter
+                                anchors.top: parent.top
+                                anchors.right: parent.right
+                                anchors.margins: Math.round(4 * Theming.paddingMultiplier)
+                                width: Math.round(14 * Theming.paddingMultiplier)
+                                height: width
+                                radius: width / 2
+                                color: root.accColor
 
-                                    MatusIcon {
-                                        anchors.centerIn: parent
-                                        text: "check"
-                                        font.pixelSize: Math.round(10 * Theming.paddingMultiplier)
-                                        color: root.accOnColor
-                                    }
+                                MatusIcon {
+                                    anchors.centerIn: parent
+                                    text: "check"
+                                    font.pixelSize: Math.round(10 * Theming.paddingMultiplier)
+                                    color: root.accOnColor
                                 }
+                            }
 
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        root._userInteracting = true
-                                        var oldIdx = root.activeCardIdx
-                                        var newIdx = cardDelegate.wallIdx
-                                        if (oldIdx !== newIdx) {
-                                            root.triggerStageTransition(oldIdx, newIdx)
-                                            root.activeCardIdx = newIdx
-                                        }
-                                        resumeTimer.restart()
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root._userInteracting = true
+                                    var oldIdx = root.activeCardIdx
+                                    var newIdx = cardDelegate.wallIdx
+                                    if (oldIdx !== newIdx) {
+                                        root.triggerStageTransition(oldIdx, newIdx)
+                                        root.activeCardIdx = newIdx
                                     }
+                                    resumeTimer.restart()
                                 }
                             }
                         }
@@ -445,64 +427,64 @@ MatusConnectedRect {
                 }
             }
         }
+    }
 
-        // Preview Transition Mode (using reusable HubOptionGrid)
-        HubOptionGrid {
-            Layout.fillWidth: true
-            Layout.topMargin: Math.round(10 * Theming.spacingMultiplier)
-            Layout.bottomMargin: Math.round(4 * Theming.spacingMultiplier)
-            tone: root.effTone
-            iconName: "motion_blur"
-            title: "Preview Transition"
-            rightText: "Live preview effect while browsing"
-            columns: 5
-            tileHeight: Math.round(90 * Theming.paddingMultiplier)
-            currentValue: root.previewMode
-            interactive: root.liveEnabled
-            opacity: root.liveEnabled ? 1.0 : Theming.opacityDisabled
-            model: [
-                {
-                    "label": "Fade",
-                    "value": "fade",
-                    "desc": "Smooth cross-fade",
-                    "icon": "opacity"
-                },
-                {
-                    "label": "Zoom in",
-                    "value": "zoomIn",
-                    "desc": "Scale up into view",
-                    "icon": "zoom_in"
-                },
-                {
-                    "label": "Zoom out",
-                    "value": "zoomOut",
-                    "desc": "Scale down into view",
-                    "icon": "zoom_out"
-                },
-                {
-                    "label": "Slide",
-                    "value": "slide",
-                    "desc": "Directional slide",
-                    "icon": "swipe"
-                },
-                {
-                    "label": "Random",
-                    "value": "random",
-                    "desc": "Dynamic mix",
-                    "icon": "shuffle"
-                }
-            ]
-            onSelected: val => {
-                if (!root.liveEnabled)
-                    return
-                MatusConfig.wallpaper.previewTransition = val
-                MatusLogger.log("Set", "Wallpaper preview transition: " + val)
-                var oldIdx = root.activeCardIdx
-                var newIdx = (root.activeCardIdx + 1) % 5
-                root.triggerStageTransition(oldIdx, newIdx)
-                root.activeCardIdx = newIdx
-                resumeTimer.restart()
+    // Preview Transition Mode (using reusable HubOptionGrid)
+    HubOptionGrid {
+        Layout.fillWidth: true
+        Layout.topMargin: Math.round(10 * Theming.spacingMultiplier)
+        Layout.bottomMargin: Math.round(4 * Theming.spacingMultiplier)
+        tone: root.effTone
+        iconName: "motion_blur"
+        title: "Preview Transition"
+        rightText: "Live preview effect while browsing"
+        columns: 5
+        tileHeight: Math.round(90 * Theming.paddingMultiplier)
+        currentValue: root.previewMode
+        interactive: root.liveEnabled
+        opacity: root.liveEnabled ? 1.0 : Theming.opacityDisabled
+        model: [
+            {
+                "label": "Fade",
+                "value": "fade",
+                "desc": "Smooth cross-fade",
+                "icon": "opacity"
+            },
+            {
+                "label": "Zoom in",
+                "value": "zoomIn",
+                "desc": "Scale up into view",
+                "icon": "zoom_in"
+            },
+            {
+                "label": "Zoom out",
+                "value": "zoomOut",
+                "desc": "Scale down into view",
+                "icon": "zoom_out"
+            },
+            {
+                "label": "Slide",
+                "value": "slide",
+                "desc": "Directional slide",
+                "icon": "swipe"
+            },
+            {
+                "label": "Random",
+                "value": "random",
+                "desc": "Dynamic mix",
+                "icon": "shuffle"
             }
+        ]
+        onSelected: val => {
+            if (!root.liveEnabled)
+                return
+            MatusConfig.wallpaper.previewTransition = val
+            MatusLogger.log("Set", "Wallpaper preview transition: " + val)
+            var oldIdx = root.activeCardIdx
+            var newIdx = (root.activeCardIdx + 1) % 5
+            root.triggerStageTransition(oldIdx, newIdx)
+            root.activeCardIdx = newIdx
+            resumeTimer.restart()
         }
     }
 }

@@ -7,28 +7,20 @@ import Quickshell.Widgets
 import qs.Core
 import qs.Components.Animations
 import qs.Components.Buttons
-import qs.Components.Rows
 import qs.Components.Shapes
 import qs.Components.Sliders
 import qs.Components.Visual
-import qs.Modules.Hub
 
 // Illustrator for M3 expressive motion tokens featuring shapes, sliders, switches, buttons, and progress indicators
-MatusConnectedRect {
+HubIllustratorCard {
     id: root
 
-    property var tone: null
     property real _demoSliderValue: 0.65
     property bool _demoToggleState: true
     property bool _demoButtonActive: false
     property bool _demoButtonPressed: false
     property int _sliderStepIdx: 0
-    property bool pageShown: true
 
-    readonly property bool _isPageShown: pageShown && root.visible && (QsWindow.window ? (QsWindow.window.isOpen ?? QsWindow.window.visible ?? false) : true)
-
-    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
-    readonly property var _hubTone: effTone
     readonly property color accColor: effTone.acc
     readonly property color accOnColor: effTone.accOn
     readonly property color textColor: effTone.on
@@ -54,6 +46,7 @@ MatusConnectedRect {
         sliderAnim.start()
     }
 
+    showHeader: false
     implicitWidth: parent ? parent.width : 0
     implicitHeight: Math.round(236 * Theming.paddingMultiplier)
     Layout.fillWidth: true
@@ -63,7 +56,7 @@ MatusConnectedRect {
         id: cycleTimer
 
         interval: 1800
-        running: root.enabled && root._isPageShown
+        running: root.enabled && root.pageActive
         repeat: true
         triggeredOnStart: true
         onTriggered: root.triggerCycle()
@@ -98,178 +91,173 @@ MatusConnectedRect {
         easing.type: Easing.BezierSpline
     }
 
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: Math.round(14 * Theming.paddingMultiplier)
+    // Interactive Showcase Stage
+    Rectangle {
+        id: stageFrame
 
-        // Interactive Showcase Stage
-        Rectangle {
-            id: stageFrame
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        radius: Math.round(14 * Theming.radiusMultiplier)
+        color: Theming.withAlpha(root.effTone.frame, 0.60)
 
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            radius: Math.round(14 * Theming.radiusMultiplier)
-            color: Theming.withAlpha(root.effTone.frame, 0.60)
+        // Clipped stage container
+        ClippingRectangle {
+            anchors.fill: parent
+            anchors.margins: 2
+            radius: Math.round(12 * Theming.radiusMultiplier)
+            color: "transparent"
 
-            // Clipped stage container
-            ClippingRectangle {
+            RowLayout {
                 anchors.fill: parent
-                anchors.margins: 2
-                radius: Math.round(12 * Theming.radiusMultiplier)
-                color: "transparent"
+                anchors.margins: Math.round(14 * Theming.paddingMultiplier)
+                spacing: Math.round(20 * Theming.spacingMultiplier)
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: Math.round(14 * Theming.paddingMultiplier)
-                    spacing: Math.round(20 * Theming.spacingMultiplier)
+                // Left Column: MaterialLoadingIndicator Morphing Centerpiece
+                Item {
+                    Layout.preferredWidth: Math.round(120 * Theming.paddingMultiplier)
+                    Layout.fillHeight: true
 
-                    // Left Column: MaterialLoadingIndicator Morphing Centerpiece
-                    Item {
-                        Layout.preferredWidth: Math.round(120 * Theming.paddingMultiplier)
-                        Layout.fillHeight: true
+                    MaterialLoadingIndicator {
+                        id: loader
 
-                        MaterialLoadingIndicator {
-                            id: loader
-
-                            anchors.centerIn: parent
-                            implicitSize: Math.round(88 * Theming.paddingMultiplier)
-                            containerColor: Theming.withAlpha(root.accColor, 0.12)
-                            shapeColor: root.accColor
-                            loading: root.enabled && root._isPageShown
-                        }
-
-                        MatusText {
-                            anchors.bottom: parent.bottom
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: "Material Shape"
-                            size: Theming.fontSizeSmallest
-                            weight: MatusText.Weight.Regular
-                            color: root.textVariantColor
-                            opacity: 0.60
-                        }
-
-                        TapHandler {
-                            onTapped: {
-                                cycleTimer.restart()
-                                root.triggerCycle()
-                            }
-                        }
+                        anchors.centerIn: parent
+                        implicitSize: Math.round(88 * Theming.paddingMultiplier)
+                        containerColor: Theming.withAlpha(root.accColor, 0.12)
+                        shapeColor: root.accColor
+                        loading: root.enabled && root.pageActive
                     }
 
-                    // Right Column: Interactive Animated M3 Suite
-                    ColumnLayout {
+                    MatusText {
+                        anchors.bottom: parent.bottom
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "Material Shape"
+                        size: Theming.fontSizeSmallest
+                        weight: MatusText.Weight.Regular
+                        color: root.textVariantColor
+                        opacity: 0.60
+                    }
+
+                    TapHandler {
+                        onTapped: {
+                            cycleTimer.restart()
+                            root.triggerCycle()
+                        }
+                    }
+                }
+
+                // Right Column: Interactive Animated M3 Suite
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: Math.round(10 * Theming.spacingMultiplier)
+
+                    // Row 1: Interactive Button (with simulated click) + Chip + Toggle Switch
+                    RowLayout {
                         Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        spacing: Math.round(10 * Theming.spacingMultiplier)
+                        spacing: Math.round(8 * Theming.spacingMultiplier)
 
-                        // Row 1: Interactive Button (with simulated click) + Chip + Toggle Switch
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Math.round(8 * Theming.spacingMultiplier)
-
-                            // Expressive Toggle Switch
-                            MatusToggleSwitch {
-                                checked: root._demoToggleState
-                                tone: root.effTone
-                                onToggled: {
-                                    cycleTimer.restart()
-                                    root._demoToggleState = !root._demoToggleState
-                                }
+                        // Expressive Toggle Switch
+                        MatusToggleSwitch {
+                            checked: root._demoToggleState
+                            tone: root.effTone
+                            onToggled: {
+                                cycleTimer.restart()
+                                root._demoToggleState = !root._demoToggleState
                             }
+                        }
 
-                            // Action Button with simulated click (wrapper handles demo scale/nudge so MatusButton keeps its own press/hover bindings)
-                            Item {
-                                implicitWidth: demoButton.implicitWidth
-                                implicitHeight: demoButton.implicitHeight
-                                scale: root._demoButtonPressed ? 0.93 : 1.0
-                                transformOrigin: Item.Center
+                        // Action Button with simulated click (wrapper handles demo scale/nudge so MatusButton keeps its own press/hover bindings)
+                        Item {
+                            implicitWidth: demoButton.implicitWidth
+                            implicitHeight: demoButton.implicitHeight
+                            scale: root._demoButtonPressed ? 0.93 : 1.0
+                            transformOrigin: Item.Center
 
-                                transform: Translate {
-                                    y: root._demoButtonPressed ? Math.round(1.5 * Theming.paddingMultiplier) : 0
+                            transform: Translate {
+                                y: root._demoButtonPressed ? Math.round(1.5 * Theming.paddingMultiplier) : 0
 
-                                    Behavior on y {
-                                        MatusAnim {
-                                            type: MatusAnim.FastSpatial
-                                        }
-                                    }
-                                }
-
-                                Behavior on scale {
+                                Behavior on y {
                                     MatusAnim {
                                         type: MatusAnim.FastSpatial
                                     }
                                 }
+                            }
 
-                                MatusButton {
-                                    id: demoButton
-
-                                    anchors.fill: parent
-                                    text: root._demoButtonActive ? "Confirmed" : "Confirm"
-                                    textAlignment: Text.AlignHCenter
-                                    size: MatusButton.Size.XS
-                                    active: root._demoButtonActive
-                                    tone: root.effTone
-
-                                    onClicked: {
-                                        cycleTimer.restart()
-                                        root.triggerCycle()
-                                    }
+                            Behavior on scale {
+                                MatusAnim {
+                                    type: MatusAnim.FastSpatial
                                 }
                             }
-                        }
 
-                        // Row 2: Fluid Spatial Slider
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Math.round(8 * Theming.spacingMultiplier)
+                            MatusButton {
+                                id: demoButton
 
-                            MatusSlider {
-                                Layout.fillWidth: true
-                                value: root._demoSliderValue
-                                from: 0.0
-                                to: 1.0
-                                variant: MatusSlider.Variant.M
+                                anchors.fill: parent
+                                text: root._demoButtonActive ? "Confirmed" : "Confirm"
+                                textAlignment: Text.AlignHCenter
+                                size: MatusButton.Size.XS
+                                active: root._demoButtonActive
                                 tone: root.effTone
-                                onMoved: {
+
+                                onClicked: {
                                     cycleTimer.restart()
-                                    sliderAnim.stop()
-                                    root._demoSliderValue = value
+                                    root.triggerCycle()
                                 }
                             }
                         }
+                    }
 
-                        // Row 3: Determinate Progress Bar + Circular Progress + Cookie Icon Button
-                        RowLayout {
+                    // Row 2: Fluid Spatial Slider
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Math.round(8 * Theming.spacingMultiplier)
+
+                        MatusSlider {
                             Layout.fillWidth: true
-                            spacing: Math.round(10 * Theming.spacingMultiplier)
-
-                            MatusProgressIndicator {
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                progress: root._demoSliderValue
-                                progressColor: root.accColor
-                                trackColor: Theming.withAlpha(root.accColor, 0.16)
-                                thickness: Math.round(6 * Theming.paddingMultiplier)
+                            value: root._demoSliderValue
+                            from: 0.0
+                            to: 1.0
+                            variant: MatusSlider.Variant.M
+                            tone: root.effTone
+                            onMoved: {
+                                cycleTimer.restart()
+                                sliderAnim.stop()
+                                root._demoSliderValue = value
                             }
+                        }
+                    }
 
-                            MatusCircularProgress {
-                                size: Math.round(28 * Theming.paddingMultiplier)
-                                thickness: Math.round(3.5 * Theming.paddingMultiplier)
-                                value: root._demoSliderValue
-                                indicatorColor: root.accColor
-                                trackColor: Theming.withAlpha(root.accColor, 0.16)
-                                Layout.alignment: Qt.AlignVCenter
-                            }
+                    // Row 3: Determinate Progress Bar + Circular Progress + Cookie Icon Button
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Math.round(10 * Theming.spacingMultiplier)
 
-                            MatusCircularProgress {
-                                type: MatusCircularProgress.Type.Wavy
-                                size: Math.round(28 * Theming.paddingMultiplier)
-                                thickness: Math.round(3.5 * Theming.paddingMultiplier)
-                                value: root._demoSliderValue
-                                indicatorColor: root.accColor
-                                trackColor: Theming.withAlpha(root.accColor, 0.16)
-                                Layout.alignment: Qt.AlignVCenter
-                            }
+                        MatusProgressIndicator {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            progress: root._demoSliderValue
+                            progressColor: root.accColor
+                            trackColor: Theming.withAlpha(root.accColor, 0.16)
+                            thickness: Math.round(6 * Theming.paddingMultiplier)
+                        }
+
+                        MatusCircularProgress {
+                            size: Math.round(28 * Theming.paddingMultiplier)
+                            thickness: Math.round(3.5 * Theming.paddingMultiplier)
+                            value: root._demoSliderValue
+                            indicatorColor: root.accColor
+                            trackColor: Theming.withAlpha(root.accColor, 0.16)
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+
+                        MatusCircularProgress {
+                            type: MatusCircularProgress.Type.Wavy
+                            size: Math.round(28 * Theming.paddingMultiplier)
+                            thickness: Math.round(3.5 * Theming.paddingMultiplier)
+                            value: root._demoSliderValue
+                            indicatorColor: root.accColor
+                            trackColor: Theming.withAlpha(root.accColor, 0.16)
+                            Layout.alignment: Qt.AlignVCenter
                         }
                     }
                 }

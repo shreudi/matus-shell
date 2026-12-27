@@ -267,48 +267,30 @@ HubPageBase {
             onProfileHovered: profileId => previewCard.play(profileId, "", "all")
         }
 
-        MatusConnectedRect {
+        HubIllustratorCard {
             Layout.fillWidth: true
             tone: root.tone
             first: false
             last: true
-            implicitHeight: wsCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
+            icon: "transition_slide"
+            shape: MaterialShape.Shape.Cookie6Sided
+            title: "Workspace transition"
+            subtitle: "Style used when switching workspaces"
+            contentPadding: Math.round(16 * Theming.paddingMultiplier)
 
-            ColumnLayout {
-                id: wsCol
-
-                anchors.fill: parent
-                anchors.margins: Math.round(16 * Theming.paddingMultiplier)
-                spacing: Math.round(10 * Theming.spacingMultiplier)
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Math.round(10 * Theming.spacingMultiplier)
-
-                    HubIllustratorHeader {
-                        Layout.fillWidth: true
-                        icon: "transition_slide"
-                        shape: MaterialShape.Shape.Cookie6Sided
-                        title: "Workspace transition"
-                        subtitle: "Style used when switching workspaces"
-                        tone: root.tone
-                    }
-                }
-
-                MatusConnectedButton {
-                    Layout.fillWidth: true
-                    fillWidth: true
-                    tone: root.tone
-                    mode: MatusConnectedButton.Mode.TextOnly
-                    model: root._labelsOf(root._wsStyles)
-                    currentIndex: root._indexById(root._wsStyles, root._wsStyle)
-                    onSelected: index => {
-                        const styleId = root._wsStyles[index].id
-                        MatusWindowsService.patch({
-                            workspaceStyle: styleId
-                        }, true)
-                        previewCard.play("", styleId, "workspace")
-                    }
+            MatusConnectedButton {
+                Layout.fillWidth: true
+                fillWidth: true
+                tone: root.tone
+                mode: MatusConnectedButton.Mode.TextOnly
+                model: root._labelsOf(root._wsStyles)
+                currentIndex: root._indexById(root._wsStyles, root._wsStyle)
+                onSelected: index => {
+                    const styleId = root._wsStyles[index].id
+                    MatusWindowsService.patch({
+                        workspaceStyle: styleId
+                    }, true)
+                    previewCard.play("", styleId, "workspace")
                 }
             }
         }
@@ -325,45 +307,27 @@ HubPageBase {
         spacing: Math.round(2 * Theming.spacingMultiplier)
 
         // Layout mode segmented control
-        MatusConnectedRect {
+        HubIllustratorCard {
             Layout.fillWidth: true
             tone: root.tone
             first: true
             last: false
-            implicitHeight: layoutSegCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
+            icon: "grid_view"
+            shape: MaterialShape.Shape.Clover4Leaf
+            title: "Tiling layout"
+            subtitle: "Window placement strategy for new tiled windows"
+            contentPadding: Math.round(16 * Theming.paddingMultiplier)
 
-            ColumnLayout {
-                id: layoutSegCol
-
-                anchors.fill: parent
-                anchors.margins: Math.round(16 * Theming.paddingMultiplier)
-                spacing: Math.round(10 * Theming.spacingMultiplier)
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Math.round(10 * Theming.spacingMultiplier)
-
-                    HubIllustratorHeader {
-                        Layout.fillWidth: true
-                        icon: "grid_view"
-                        shape: MaterialShape.Shape.Clover4Leaf
-                        title: "Tiling layout"
-                        subtitle: "Window placement strategy for new tiled windows"
-                        tone: root.tone
-                    }
-                }
-
-                MatusConnectedButton {
-                    Layout.fillWidth: true
-                    fillWidth: true
-                    tone: root.tone
-                    mode: MatusConnectedButton.Mode.TextOnly
-                    model: root._labelsOf(root._layoutOptions)
-                    currentIndex: root._indexById(root._layoutOptions, root._tilingLayout)
-                    onSelected: index => MatusWindowsService.patch({
-                            tilingLayout: root._layoutOptions[index].id
-                        }, true)
-                }
+            MatusConnectedButton {
+                Layout.fillWidth: true
+                fillWidth: true
+                tone: root.tone
+                mode: MatusConnectedButton.Mode.TextOnly
+                model: root._labelsOf(root._layoutOptions)
+                currentIndex: root._indexById(root._layoutOptions, root._tilingLayout)
+                onSelected: index => MatusWindowsService.patch({
+                        tilingLayout: root._layoutOptions[index].id
+                    }, true)
             }
         }
 

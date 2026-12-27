@@ -4,13 +4,12 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Core
 import qs.Components.Animations
-import qs.Components.Rows
 import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Hub.Components
 
 // 5-card animation profile selector with static cubic-bezier curve sparklines.
-MatusConnectedRect {
+HubIllustratorCard {
     id: root
 
     property string currentProfile: "m3-expressive"
@@ -53,7 +52,12 @@ MatusConnectedRect {
     signal profileSelected(string profileId)
     signal profileHovered(string profileId)
 
-    implicitHeight: contentCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
+    icon: "animation"
+    shape: MaterialShape.Shape.Cookie9Sided
+    title: "Animation style"
+    subtitle: "Hover any card to preview its motion curve above"
+    contentPadding: Math.round(16 * Theming.paddingMultiplier)
+    contentSpacing: Math.round(12 * Theming.spacingMultiplier)
 
     Timer {
         id: hoverDebounce
@@ -65,172 +69,155 @@ MatusConnectedRect {
         }
     }
 
-    ColumnLayout {
-        id: contentCol
+    GridLayout {
+        Layout.fillWidth: true
+        columns: 2
+        columnSpacing: Math.round(8 * Theming.spacingMultiplier)
+        rowSpacing: Math.round(8 * Theming.spacingMultiplier)
 
-        anchors.fill: parent
-        anchors.margins: Math.round(16 * Theming.paddingMultiplier)
-        spacing: Math.round(12 * Theming.spacingMultiplier)
+        Repeater {
+            model: root._profiles
 
-        HubIllustratorHeader {
-            Layout.fillWidth: true
-            icon: "animation"
-            shape: MaterialShape.Shape.Cookie9Sided
-            title: "Animation style"
-            subtitle: "Hover any card to preview its motion curve above"
-            tone: root.effTone
-        }
+            Rectangle {
+                id: card
 
-        GridLayout {
-            Layout.fillWidth: true
-            columns: 2
-            columnSpacing: Math.round(8 * Theming.spacingMultiplier)
-            rowSpacing: Math.round(8 * Theming.spacingMultiplier)
+                required property var modelData
+                readonly property bool selected: root.currentProfile === modelData.id
+                readonly property color fgColor: card.selected ? root.effTone.accOn : root.effTone.on
+                readonly property color mutedColor: card.selected ? Theming.withAlpha(root.effTone.accOn, 0.78) : root.effTone.onVariant
 
-            Repeater {
-                model: root._profiles
+                Layout.fillWidth: true
+                implicitHeight: Math.round(88 * Theming.paddingMultiplier)
+                radius: Math.round(16 * Theming.radiusMultiplier)
+                color: {
+                    if (card.selected)
+                        return root.effTone.acc
+                    if (cardMouse.containsPress)
+                        return Theming.mix(root.effTone.on, root.effTone.well, Theming.opacityPress)
+                    if (cardMouse.containsMouse)
+                        return Theming.mix(root.effTone.on, root.effTone.well, Theming.opacityHover)
+                    return root.effTone.well
+                }
 
-                Rectangle {
-                    id: card
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: Math.round(12 * Theming.paddingMultiplier)
+                    spacing: Math.round(10 * Theming.spacingMultiplier)
 
-                    required property var modelData
-                    readonly property bool selected: root.currentProfile === modelData.id
-                    readonly property color fgColor: card.selected ? root.effTone.accOn : root.effTone.on
-                    readonly property color mutedColor: card.selected ? Theming.withAlpha(root.effTone.accOn, 0.78) : root.effTone.onVariant
+                    // Static bezier curve sparkline
+                    Canvas {
+                        id: sparkline
 
-                    Layout.fillWidth: true
-                    implicitHeight: Math.round(88 * Theming.paddingMultiplier)
-                    radius: Math.round(16 * Theming.radiusMultiplier)
-                    color: {
-                        if (card.selected)
-                            return root.effTone.acc
-                        if (cardMouse.containsPress)
-                            return Theming.mix(root.effTone.on, root.effTone.well, Theming.opacityPress)
-                        if (cardMouse.containsMouse)
-                            return Theming.mix(root.effTone.on, root.effTone.well, Theming.opacityHover)
-                        return root.effTone.well
+                        readonly property color strokeColor: card.fgColor
+                        readonly property color guideColor: Theming.withAlpha(card.fgColor, 0.25)
+
+                        Layout.preferredWidth: Math.round(52 * Theming.paddingMultiplier)
+                        Layout.preferredHeight: Math.round(44 * Theming.paddingMultiplier)
+                        Layout.alignment: Qt.AlignVCenter
+
+                        onStrokeColorChanged: requestPaint()
+                        onWidthChanged: requestPaint()
+                        onHeightChanged: requestPaint()
+                        onPaint: {
+                            const ctx = getContext("2d")
+                            ctx.clearRect(0, 0, width, height)
+                            const scale = Theming.paddingMultiplier
+                            const pad = 6 * scale
+                            const w = width - pad * 2
+                            const h = height - pad * 2
+                            const b = card.modelData.bezier
+                            const yScale = h * 0.76
+                            const yBase = pad + h * 0.88
+
+                            // Baseline grid
+                            ctx.strokeStyle = sparkline.guideColor
+                            ctx.lineWidth = Math.max(1, scale)
+                            ctx.beginPath()
+                            ctx.moveTo(pad, yBase)
+                            ctx.lineTo(pad + w, yBase)
+                            ctx.moveTo(pad, yBase - yScale)
+                            ctx.lineTo(pad + w, yBase - yScale)
+                            ctx.stroke()
+
+                            // Cubic bezier curve
+                            ctx.strokeStyle = sparkline.strokeColor
+                            ctx.lineWidth = 2.4 * scale
+                            ctx.lineCap = "round"
+                            ctx.beginPath()
+                            ctx.moveTo(pad, yBase)
+                            ctx.bezierCurveTo(pad + b[0] * w, yBase - b[1] * yScale, pad + b[2] * w, yBase - b[3] * yScale, pad + w, yBase - yScale)
+                            ctx.stroke()
+
+                            // Start & end dots
+                            ctx.fillStyle = sparkline.strokeColor
+                            ctx.beginPath()
+                            ctx.arc(pad, yBase, 2.5 * scale, 0, Math.PI * 2)
+                            ctx.arc(pad + w, yBase - yScale, 2.5 * scale, 0, Math.PI * 2)
+                            ctx.fill()
+                        }
                     }
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: Math.round(12 * Theming.paddingMultiplier)
-                        spacing: Math.round(10 * Theming.spacingMultiplier)
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: Math.round(2 * Theming.spacingMultiplier)
 
-                        // Static bezier curve sparkline
-                        Canvas {
-                            id: sparkline
-
-                            readonly property color strokeColor: card.fgColor
-                            readonly property color guideColor: Theming.withAlpha(card.fgColor, 0.25)
-
-                            Layout.preferredWidth: Math.round(52 * Theming.paddingMultiplier)
-                            Layout.preferredHeight: Math.round(44 * Theming.paddingMultiplier)
-                            Layout.alignment: Qt.AlignVCenter
-
-                            onStrokeColorChanged: requestPaint()
-                            onWidthChanged: requestPaint()
-                            onHeightChanged: requestPaint()
-                            onPaint: {
-                                const ctx = getContext("2d")
-                                ctx.clearRect(0, 0, width, height)
-                                const scale = Theming.paddingMultiplier
-                                const pad = 6 * scale
-                                const w = width - pad * 2
-                                const h = height - pad * 2
-                                const b = card.modelData.bezier
-                                const yScale = h * 0.76
-                                const yBase = pad + h * 0.88
-
-                                // Baseline grid
-                                ctx.strokeStyle = sparkline.guideColor
-                                ctx.lineWidth = Math.max(1, scale)
-                                ctx.beginPath()
-                                ctx.moveTo(pad, yBase)
-                                ctx.lineTo(pad + w, yBase)
-                                ctx.moveTo(pad, yBase - yScale)
-                                ctx.lineTo(pad + w, yBase - yScale)
-                                ctx.stroke()
-
-                                // Cubic bezier curve
-                                ctx.strokeStyle = sparkline.strokeColor
-                                ctx.lineWidth = 2.4 * scale
-                                ctx.lineCap = "round"
-                                ctx.beginPath()
-                                ctx.moveTo(pad, yBase)
-                                ctx.bezierCurveTo(pad + b[0] * w, yBase - b[1] * yScale, pad + b[2] * w, yBase - b[3] * yScale, pad + w, yBase - yScale)
-                                ctx.stroke()
-
-                                // Start & end dots
-                                ctx.fillStyle = sparkline.strokeColor
-                                ctx.beginPath()
-                                ctx.arc(pad, yBase, 2.5 * scale, 0, Math.PI * 2)
-                                ctx.arc(pad + w, yBase - yScale, 2.5 * scale, 0, Math.PI * 2)
-                                ctx.fill()
-                            }
-                        }
-
-                        ColumnLayout {
+                        MatusText {
                             Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            spacing: Math.round(2 * Theming.spacingMultiplier)
+                            text: card.modelData.label
+                            color: card.fgColor
+                            size: Math.round(13 * Theming.fontMultiplier)
+                            weight: MatusText.Weight.DemiBold
+                            elide: Text.ElideRight
+                        }
 
-                            MatusText {
-                                Layout.fillWidth: true
-                                text: card.modelData.label
-                                color: card.fgColor
-                                size: Math.round(13 * Theming.fontMultiplier)
-                                weight: MatusText.Weight.DemiBold
-                                elide: Text.ElideRight
-                            }
-
-                            MatusText {
-                                Layout.fillWidth: true
-                                text: card.modelData.desc
-                                color: card.mutedColor
-                                size: Math.round(11 * Theming.fontMultiplier)
-                                elide: Text.ElideRight
-                            }
+                        MatusText {
+                            Layout.fillWidth: true
+                            text: card.modelData.desc
+                            color: card.mutedColor
+                            size: Math.round(11 * Theming.fontMultiplier)
+                            elide: Text.ElideRight
                         }
                     }
+                }
 
-                    MatusRipple {
-                        id: ripple
+                MatusRipple {
+                    id: ripple
 
-                        anchors.fill: parent
-                        cornerRadius: card.radius
-                        rippleColor: card.fgColor
+                    anchors.fill: parent
+                    cornerRadius: card.radius
+                    rippleColor: card.fgColor
+                }
+
+                MouseArea {
+                    id: cardMouse
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onEntered: {
+                        root._pendingHoverProfile = card.modelData.id
+                        hoverDebounce.restart()
                     }
-
-                    MouseArea {
-                        id: cardMouse
-
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onEntered: {
-                            root._pendingHoverProfile = card.modelData.id
-                            hoverDebounce.restart()
-                        }
-                        onExited: {
-                            if (root._pendingHoverProfile === card.modelData.id) {
-                                root._pendingHoverProfile = ""
-                                hoverDebounce.stop()
-                            }
-                        }
-                        onPressed: mouse => ripple.triggerRipple(mouse.x, mouse.y)
-                        onReleased: ripple.fadeRipple()
-                        onCanceled: ripple.fadeRipple()
-                        onClicked: {
+                    onExited: {
+                        if (root._pendingHoverProfile === card.modelData.id) {
+                            root._pendingHoverProfile = ""
                             hoverDebounce.stop()
-                            if (!card.selected)
-                                root.profileSelected(card.modelData.id)
                         }
                     }
+                    onPressed: mouse => ripple.triggerRipple(mouse.x, mouse.y)
+                    onReleased: ripple.fadeRipple()
+                    onCanceled: ripple.fadeRipple()
+                    onClicked: {
+                        hoverDebounce.stop()
+                        if (!card.selected)
+                            root.profileSelected(card.modelData.id)
+                    }
+                }
 
-                    Behavior on color {
-                        MatusColorAnim {
-                            type: MatusAnim.FastEffects
-                        }
+                Behavior on color {
+                    MatusColorAnim {
+                        type: MatusAnim.FastEffects
                     }
                 }
             }

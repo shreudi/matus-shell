@@ -336,107 +336,88 @@ HubPageBase {
             spacing: Math.round(2 * Theming.spacingMultiplier)
 
             // Resolution tiles
-            MatusConnectedRect {
+            HubIllustratorCard {
                 Layout.fillWidth: true
                 tone: root.tone
                 first: true
                 last: false
-                implicitHeight: resCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
+                icon: "aspect_ratio"
+                shape: MaterialShape.Shape.Cookie9Sided
+                title: "Resolution"
+                subtitle: root._m ? ((root._m.inches > 0 ? root._m.inches + "\" panel · " : "") + "First tile is the sharpest") : ""
+                contentPadding: Math.round(16 * Theming.paddingMultiplier)
+                contentSpacing: Math.round(12 * Theming.spacingMultiplier)
+                trailing: MatusButton {
+                    visible: root._resolutions.length > 6
+                    text: root._showAllResolutions ? "Show less" : ("All " + root._resolutions.length)
+                    textAlignment: Text.AlignHCenter
+                    size: MatusButton.Size.XS
+                    tone: root.tone
+                    onClicked: root._showAllResolutions = !root._showAllResolutions
+                }
 
-                ColumnLayout {
-                    id: resCol
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 3
+                    columnSpacing: Math.round(8 * Theming.spacingMultiplier)
+                    rowSpacing: Math.round(8 * Theming.spacingMultiplier)
 
-                    anchors.fill: parent
-                    anchors.margins: Math.round(16 * Theming.paddingMultiplier)
-                    spacing: Math.round(12 * Theming.spacingMultiplier)
+                    Repeater {
+                        model: root._visibleResolutions
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Math.round(10 * Theming.spacingMultiplier)
+                        Rectangle {
+                            id: modeTile
 
-                        HubIllustratorHeader {
+                            required property var modelData
+                            readonly property bool selected: !!(root._m && modelData.w === root._m.w && modelData.h === root._m.h)
+                            readonly property real ratio: modelData.h > 0 ? (modelData.w / modelData.h) : 1.77
+
                             Layout.fillWidth: true
-                            icon: "aspect_ratio"
-                            shape: MaterialShape.Shape.Cookie9Sided
-                            title: "Resolution"
-                            subtitle: root._m ? ((root._m.inches > 0 ? root._m.inches + "\" panel · " : "") + "First tile is the sharpest") : ""
-                            tone: root.tone
-                        }
+                            implicitHeight: Math.round(74 * Theming.paddingMultiplier)
+                            radius: Math.round(16 * Theming.radiusMultiplier)
+                            color: modeTile.selected ? root.tone.acc : root.tone.well
 
-                        MatusButton {
-                            visible: root._resolutions.length > 6
-                            Layout.alignment: Qt.AlignTop | Qt.AlignRight
-                            text: root._showAllResolutions ? "Show less" : ("All " + root._resolutions.length)
-                            textAlignment: Text.AlignHCenter
-                            size: MatusButton.Size.XS
-                            tone: root.tone
-                            onClicked: root._showAllResolutions = !root._showAllResolutions
-                        }
-                    }
+                            Behavior on color {
+                                MatusColorAnim {
+                                    type: MatusAnim.FastEffects
+                                }
+                            }
 
-                    GridLayout {
-                        Layout.fillWidth: true
-                        columns: 3
-                        columnSpacing: Math.round(8 * Theming.spacingMultiplier)
-                        rowSpacing: Math.round(8 * Theming.spacingMultiplier)
+                            ColumnLayout {
+                                anchors.centerIn: parent
+                                spacing: Math.round(4 * Theming.spacingMultiplier)
 
-                        Repeater {
-                            model: root._visibleResolutions
-
-                            Rectangle {
-                                id: modeTile
-
-                                required property var modelData
-                                readonly property bool selected: !!(root._m && modelData.w === root._m.w && modelData.h === root._m.h)
-                                readonly property real ratio: modelData.h > 0 ? (modelData.w / modelData.h) : 1.77
-
-                                Layout.fillWidth: true
-                                implicitHeight: Math.round(74 * Theming.paddingMultiplier)
-                                radius: Math.round(16 * Theming.radiusMultiplier)
-                                color: modeTile.selected ? root.tone.acc : root.tone.well
-
-                                Behavior on color {
-                                    MatusColorAnim {
-                                        type: MatusAnim.FastEffects
-                                    }
+                                // Proportional aspect-ratio frame preview
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    width: Math.round(Math.min(40, 22 * modeTile.ratio) * Theming.paddingMultiplier)
+                                    height: Math.round(22 * Theming.paddingMultiplier)
+                                    radius: Math.round(4 * Theming.radiusMultiplier)
+                                    color: modeTile.selected ? Theming.withAlpha(root.tone.accOn, 0.9) : Theming.withAlpha(root.tone.on, 0.18)
                                 }
 
-                                ColumnLayout {
-                                    anchors.centerIn: parent
-                                    spacing: Math.round(4 * Theming.spacingMultiplier)
-
-                                    // Proportional aspect-ratio frame preview
-                                    Rectangle {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        width: Math.round(Math.min(40, 22 * modeTile.ratio) * Theming.paddingMultiplier)
-                                        height: Math.round(22 * Theming.paddingMultiplier)
-                                        radius: Math.round(4 * Theming.radiusMultiplier)
-                                        color: modeTile.selected ? Theming.withAlpha(root.tone.accOn, 0.9) : Theming.withAlpha(root.tone.on, 0.18)
-                                    }
-
-                                    MatusText {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        text: modeTile.modelData.w + " × " + modeTile.modelData.h
-                                        color: modeTile.selected ? root.tone.accOn : root.tone.on
-                                        size: Math.round(12 * Theming.fontMultiplier)
-                                        weight: MatusText.Weight.DemiBold
-                                    }
-
-                                    MatusText {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        text: root._aspectRatioLabel(modeTile.modelData.w, modeTile.modelData.h) + " · " + Math.round(modeTile.modelData.top) + " Hz"
-                                        color: modeTile.selected ? Theming.withAlpha(root.tone.accOn, 0.85) : root.tone.onVariant
-                                        size: Math.round(10 * Theming.fontMultiplier)
-                                    }
+                                MatusText {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: modeTile.modelData.w + " × " + modeTile.modelData.h
+                                    color: modeTile.selected ? root.tone.accOn : root.tone.on
+                                    size: Math.round(12 * Theming.fontMultiplier)
+                                    weight: MatusText.Weight.DemiBold
                                 }
 
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (!modeTile.selected)
-                                            root._pickResolution(modeTile.modelData)
-                                    }
+                                MatusText {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: root._aspectRatioLabel(modeTile.modelData.w, modeTile.modelData.h) + " · " + Math.round(modeTile.modelData.top) + " Hz"
+                                    color: modeTile.selected ? Theming.withAlpha(root.tone.accOn, 0.85) : root.tone.onVariant
+                                    size: Math.round(10 * Theming.fontMultiplier)
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (!modeTile.selected)
+                                        root._pickResolution(modeTile.modelData)
                                 }
                             }
                         }
@@ -445,90 +426,70 @@ HubPageBase {
             }
 
             // Refresh rate visualizer + pills
-            MatusConnectedRect {
+            HubIllustratorCard {
                 Layout.fillWidth: true
                 tone: root.tone
                 first: false
                 last: false
-                implicitHeight: hzCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
+                icon: "speed"
+                shape: MaterialShape.Shape.Cookie6Sided
+                title: "Refresh rate"
+                subtitle: "Half a second below, one line for every picture"
+                contentPadding: Math.round(16 * Theming.paddingMultiplier)
+                contentSpacing: Math.round(12 * Theming.spacingMultiplier)
+                trailing: Row {
+                    spacing: Math.round(3 * Theming.spacingMultiplier)
 
-                ColumnLayout {
-                    id: hzCol
+                    MatusText {
+                        id: hzReadout
 
-                    anchors.fill: parent
-                    anchors.margins: Math.round(16 * Theming.paddingMultiplier)
-                    spacing: Math.round(12 * Theming.spacingMultiplier)
+                        text: root._m ? MatusMonitorService.formatRate(root._m.hz, root._rates) : ""
+                        color: root.tone.acc
+                        size: Math.round(24 * Theming.fontMultiplier)
+                        weight: MatusText.Weight.Bold
+                        axes: Theming.fontAxesBold
+                        font.features: ({
+                                "tnum": 1
+                            })
+                    }
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Math.round(12 * Theming.spacingMultiplier)
+                    MatusText {
+                        anchors.baseline: hzReadout.baseline
+                        text: "Hz"
+                        color: Theming.withAlpha(root.tone.acc, 0.78)
+                        size: Math.round(13 * Theming.fontMultiplier)
+                        weight: MatusText.Weight.DemiBold
+                    }
+                }
 
-                        HubIllustratorHeader {
-                            Layout.fillWidth: true
-                            icon: "speed"
-                            shape: MaterialShape.Shape.Cookie6Sided
-                            title: "Refresh rate"
-                            subtitle: "Half a second below, one line for every picture"
+                DisplayRateVisualizer {
+                    Layout.fillWidth: true
+                    tone: root.tone
+                    hz: root._m?.hz ?? 60
+                    tickColor: root.tone.acc
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Math.round(8 * Theming.spacingMultiplier)
+
+                    Repeater {
+                        model: root._rates
+
+                        MatusButton {
+                            required property real modelData
+                            readonly property bool chosen: !!(root._m && Math.abs(modelData - root._m.hz) < 0.02)
+
+                            text: MatusMonitorService.formatRate(modelData, root._rates) + " Hz"
+                            textAlignment: Text.AlignHCenter
+                            size: MatusButton.Size.S
                             tone: root.tone
-                        }
-
-                        // Right-aligned expressive Hz readout
-                        Row {
-                            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                            spacing: Math.round(3 * Theming.spacingMultiplier)
-
-                            MatusText {
-                                id: hzReadout
-
-                                text: root._m ? MatusMonitorService.formatRate(root._m.hz, root._rates) : ""
-                                color: root.tone.acc
-                                size: Math.round(24 * Theming.fontMultiplier)
-                                weight: MatusText.Weight.Bold
-                                axes: Theming.fontAxesBold
-                                font.features: ({
-                                        "tnum": 1
+                            active: chosen
+                            onClicked: {
+                                if (!chosen)
+                                    root._patchSelected({
+                                        hz: modelData
                                     })
-                            }
-
-                            MatusText {
-                                anchors.baseline: hzReadout.baseline
-                                text: "Hz"
-                                color: Theming.withAlpha(root.tone.acc, 0.78)
-                                size: Math.round(13 * Theming.fontMultiplier)
-                                weight: MatusText.Weight.DemiBold
-                            }
-                        }
-                    }
-
-                    DisplayRateVisualizer {
-                        Layout.fillWidth: true
-                        tone: root.tone
-                        hz: root._m?.hz ?? 60
-                        tickColor: root.tone.acc
-                    }
-
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: Math.round(8 * Theming.spacingMultiplier)
-
-                        Repeater {
-                            model: root._rates
-
-                            MatusButton {
-                                required property real modelData
-                                readonly property bool chosen: !!(root._m && Math.abs(modelData - root._m.hz) < 0.02)
-
-                                text: MatusMonitorService.formatRate(modelData, root._rates) + " Hz"
-                                textAlignment: Text.AlignHCenter
-                                size: MatusButton.Size.S
-                                tone: root.tone
-                                active: chosen
-                                onClicked: {
-                                    if (!chosen)
-                                        root._patchSelected({
-                                            hz: modelData
-                                        })
-                                }
                             }
                         }
                     }
@@ -536,55 +497,43 @@ HubPageBase {
             }
 
             // Sharp scale pills
-            MatusConnectedRect {
+            HubIllustratorCard {
                 Layout.fillWidth: true
                 tone: root.tone
                 first: false
                 last: false
-                implicitHeight: scaleCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
+                icon: "straighten"
+                shape: MaterialShape.Shape.Cookie4Sided
+                title: "Scale"
+                subtitle: {
+                    if (!root._m)
+                        return ""
+                    const a = MatusMonitorService.area(root._m)
+                    return "Logical workspace: " + Math.round(a.w) + " × " + Math.round(a.h) + " (sharp integer scaling)"
+                }
+                contentPadding: Math.round(16 * Theming.paddingMultiplier)
 
-                ColumnLayout {
-                    id: scaleCol
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Math.round(8 * Theming.spacingMultiplier)
 
-                    anchors.fill: parent
-                    anchors.margins: Math.round(16 * Theming.paddingMultiplier)
-                    spacing: Math.round(10 * Theming.spacingMultiplier)
+                    Repeater {
+                        model: root._scales
 
-                    HubIllustratorHeader {
-                        icon: "straighten"
-                        shape: MaterialShape.Shape.Cookie4Sided
-                        title: "Scale"
-                        subtitle: {
-                            if (!root._m)
-                                return ""
-                            const a = MatusMonitorService.area(root._m)
-                            return "Logical workspace: " + Math.round(a.w) + " × " + Math.round(a.h) + " (sharp integer scaling)"
-                        }
-                        tone: root.tone
-                    }
+                        MatusButton {
+                            required property real modelData
+                            readonly property bool chosen: !!(root._m && Math.abs(modelData - root._m.scale) < 0.01)
 
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: Math.round(8 * Theming.spacingMultiplier)
-
-                        Repeater {
-                            model: root._scales
-
-                            MatusButton {
-                                required property real modelData
-                                readonly property bool chosen: !!(root._m && Math.abs(modelData - root._m.scale) < 0.01)
-
-                                text: Math.round(modelData * 100) + "%"
-                                textAlignment: Text.AlignHCenter
-                                size: MatusButton.Size.S
-                                tone: root.tone
-                                active: chosen
-                                onClicked: {
-                                    if (!chosen)
-                                        root._patchSelected({
-                                            scale: modelData
-                                        })
-                                }
+                            text: Math.round(modelData * 100) + "%"
+                            textAlignment: Text.AlignHCenter
+                            size: MatusButton.Size.S
+                            tone: root.tone
+                            active: chosen
+                            onClicked: {
+                                if (!chosen)
+                                    root._patchSelected({
+                                        scale: modelData
+                                    })
                             }
                         }
                     }
@@ -592,51 +541,39 @@ HubPageBase {
             }
 
             // Rotation 4-way pills
-            MatusConnectedRect {
+            HubIllustratorCard {
                 Layout.fillWidth: true
                 tone: root.tone
                 first: false
                 last: true
-                implicitHeight: rotCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
+                icon: "screen_rotation"
+                shape: MaterialShape.Shape.Clover4Leaf
+                title: "Rotation"
+                subtitle: "Orientation transform for this display"
+                contentPadding: Math.round(16 * Theming.paddingMultiplier)
 
-                ColumnLayout {
-                    id: rotCol
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Math.round(8 * Theming.spacingMultiplier)
 
-                    anchors.fill: parent
-                    anchors.margins: Math.round(16 * Theming.paddingMultiplier)
-                    spacing: Math.round(10 * Theming.spacingMultiplier)
+                    Repeater {
+                        model: ["Upright", "90°", "180°", "270°"]
 
-                    HubIllustratorHeader {
-                        icon: "screen_rotation"
-                        shape: MaterialShape.Shape.Clover4Leaf
-                        title: "Rotation"
-                        subtitle: "Orientation transform for this display"
-                        tone: root.tone
-                    }
+                        MatusButton {
+                            required property string modelData
+                            required property int index
+                            readonly property bool chosen: ((root._m?.transform ?? 0) % 4) === index
 
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: Math.round(8 * Theming.spacingMultiplier)
-
-                        Repeater {
-                            model: ["Upright", "90°", "180°", "270°"]
-
-                            MatusButton {
-                                required property string modelData
-                                required property int index
-                                readonly property bool chosen: ((root._m?.transform ?? 0) % 4) === index
-
-                                text: modelData
-                                textAlignment: Text.AlignHCenter
-                                size: MatusButton.Size.S
-                                tone: root.tone
-                                active: chosen
-                                onClicked: {
-                                    if (!chosen)
-                                        root._patchSelected({
-                                            transform: index
-                                        })
-                                }
+                            text: modelData
+                            textAlignment: Text.AlignHCenter
+                            size: MatusButton.Size.S
+                            tone: root.tone
+                            active: chosen
+                            onClicked: {
+                                if (!chosen)
+                                    root._patchSelected({
+                                        transform: index
+                                    })
                             }
                         }
                     }
@@ -654,50 +591,38 @@ HubPageBase {
             spacing: Math.round(2 * Theming.spacingMultiplier)
 
             // Adaptive Sync (VRR)
-            MatusConnectedRect {
+            HubIllustratorCard {
                 Layout.fillWidth: true
                 tone: root.tone
                 first: true
                 last: false
-                implicitHeight: vrrCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
+                icon: "sync"
+                shape: MaterialShape.Shape.Cookie12Sided
+                title: "Adaptive sync (VRR)"
+                subtitle: (root._m?.canSync ?? false) ? "Matches display refresh rate to reduce tearing and stutter" : "Not reported as supported on this display and cable"
+                contentPadding: Math.round(16 * Theming.paddingMultiplier)
 
-                ColumnLayout {
-                    id: vrrCol
+                Flow {
+                    visible: root._m?.canSync ?? false
+                    Layout.fillWidth: true
+                    spacing: Math.round(8 * Theming.spacingMultiplier)
 
-                    anchors.fill: parent
-                    anchors.margins: Math.round(16 * Theming.paddingMultiplier)
-                    spacing: Math.round(10 * Theming.spacingMultiplier)
+                    Repeater {
+                        model: ["Off", "Always", "Fullscreen only"]
 
-                    HubIllustratorHeader {
-                        icon: "sync"
-                        shape: MaterialShape.Shape.Cookie12Sided
-                        title: "Adaptive sync (VRR)"
-                        subtitle: (root._m?.canSync ?? false) ? "Matches display refresh rate to reduce tearing and stutter" : "Not reported as supported on this display and cable"
-                        tone: root.tone
-                    }
+                        MatusButton {
+                            required property string modelData
+                            required property int index
+                            readonly property bool chosen: (root._m?.vrr ?? 0) === index
 
-                    Flow {
-                        visible: root._m?.canSync ?? false
-                        Layout.fillWidth: true
-                        spacing: Math.round(8 * Theming.spacingMultiplier)
-
-                        Repeater {
-                            model: ["Off", "Always", "Fullscreen only"]
-
-                            MatusButton {
-                                required property string modelData
-                                required property int index
-                                readonly property bool chosen: (root._m?.vrr ?? 0) === index
-
-                                text: modelData
-                                textAlignment: Text.AlignHCenter
-                                size: MatusButton.Size.S
-                                tone: root.tone
-                                active: chosen
-                                onClicked: root._patchSelected({
-                                    vrr: index
-                                })
-                            }
+                            text: modelData
+                            textAlignment: Text.AlignHCenter
+                            size: MatusButton.Size.S
+                            tone: root.tone
+                            active: chosen
+                            onClicked: root._patchSelected({
+                                vrr: index
+                            })
                         }
                     }
                 }
@@ -744,48 +669,36 @@ HubPageBase {
             }
 
             // Color management preset pills
-            MatusConnectedRect {
+            HubIllustratorCard {
                 Layout.fillWidth: true
                 tone: root.tone
                 first: false
                 last: !root._isHdr
-                implicitHeight: cmCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
+                icon: "palette"
+                shape: MaterialShape.Shape.Flower
+                title: "Colour management"
+                subtitle: "Color space preset reported to Hyprland"
+                contentPadding: Math.round(16 * Theming.paddingMultiplier)
 
-                ColumnLayout {
-                    id: cmCol
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Math.round(8 * Theming.spacingMultiplier)
 
-                    anchors.fill: parent
-                    anchors.margins: Math.round(16 * Theming.paddingMultiplier)
-                    spacing: Math.round(10 * Theming.spacingMultiplier)
+                    Repeater {
+                        model: (root._m?.canHdr ?? false) ? ["srgb", "wide", "edid", "hdr", "hdredid"] : ["srgb", "wide", "edid"]
 
-                    HubIllustratorHeader {
-                        icon: "palette"
-                        shape: MaterialShape.Shape.Flower
-                        title: "Colour management"
-                        subtitle: "Color space preset reported to Hyprland"
-                        tone: root.tone
-                    }
+                        MatusButton {
+                            required property string modelData
+                            readonly property bool chosen: (root._m?.preset ?? "srgb") === modelData
 
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: Math.round(8 * Theming.spacingMultiplier)
-
-                        Repeater {
-                            model: (root._m?.canHdr ?? false) ? ["srgb", "wide", "edid", "hdr", "hdredid"] : ["srgb", "wide", "edid"]
-
-                            MatusButton {
-                                required property string modelData
-                                readonly property bool chosen: (root._m?.preset ?? "srgb") === modelData
-
-                                text: modelData
-                                textAlignment: Text.AlignHCenter
-                                size: MatusButton.Size.XS
-                                tone: root.tone
-                                active: chosen
-                                onClicked: root._patchSelected({
-                                    preset: modelData
-                                })
-                            }
+                            text: modelData
+                            textAlignment: Text.AlignHCenter
+                            size: MatusButton.Size.XS
+                            tone: root.tone
+                            active: chosen
+                            onClicked: root._patchSelected({
+                                preset: modelData
+                            })
                         }
                     }
                 }

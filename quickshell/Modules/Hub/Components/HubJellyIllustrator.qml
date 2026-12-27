@@ -7,20 +7,14 @@ import QtQuick.Layouts
 import Quickshell
 import qs.Core
 import qs.Components.Animations
-import qs.Components.Rows
-import qs.Modules.Hub
 import qs.Modules.UnifiedShell
 
-MatusConnectedRect {
+HubIllustratorCard {
     id: root
 
-    property var tone: null
-    property bool pageShown: true
     property real _demoProgress: 0
     property bool _demoOpen: false
 
-    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
-    readonly property bool _isPageShown: pageShown && root.visible && (QsWindow.window ? (QsWindow.window.isOpen ?? QsWindow.window.visible ?? false) : true)
     readonly property real _illustratorRadius: Theming.radiusLg
     readonly property real _edgeRadius: MatusConfig.dock.roundCornerRadius
     readonly property real _bandThickness: Math.round(10 * Theming.paddingMultiplier)
@@ -41,13 +35,14 @@ MatusConnectedRect {
             })]
     }
 
+    showHeader: false
     implicitWidth: parent ? parent.width : 0
     implicitHeight: Math.round(156 * Theming.paddingMultiplier)
     Layout.fillWidth: true
 
     // Reuse the drawer's open spring and close-slap sources for this miniature.
     SequentialAnimation {
-        running: root.enabled && root._isPageShown
+        running: root.enabled && root.pageActive
         loops: Animation.Infinite
 
         ScriptAction {
@@ -100,36 +95,30 @@ MatusConnectedRect {
         source: root._demoOpen && root._demoProgress < 1 ? root._across : 0
     }
 
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: Math.round(14 * Theming.paddingMultiplier)
-        spacing: Math.round(10 * Theming.spacingMultiplier)
+    Item {
+        id: stage
 
-        Item {
-            id: stage
+        Layout.fillWidth: true
+        Layout.fillHeight: true
 
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+        Rectangle {
+            anchors.fill: parent
+            radius: Math.round(12 * Theming.radiusMultiplier)
+            color: Theming.withAlpha(root.effTone.frame, Theming.opacityHint)
+        }
 
-            Rectangle {
-                anchors.fill: parent
-                radius: Math.round(12 * Theming.radiusMultiplier)
-                color: Theming.withAlpha(root.effTone.frame, Theming.opacityHint)
-            }
-
-            BlobField {
-                anchors.fill: parent
-                tint: root.effTone.acc
-                floatTint: root.effTone.acc
-                smoothing: Math.round(12 * Theming.paddingMultiplier)
-                framed: true
-                frameTop: 0
-                frameLeft: 0
-                frameRight: 0
-                frameBottom: root._bandThickness
-                dents: closeSurface.dent ? [closeSurface.dent] : []
-                shapes: root._previewShapes
-            }
+        BlobField {
+            anchors.fill: parent
+            tint: root.effTone.acc
+            floatTint: root.effTone.acc
+            smoothing: Math.round(12 * Theming.paddingMultiplier)
+            framed: true
+            frameTop: 0
+            frameLeft: 0
+            frameRight: 0
+            frameBottom: root._bandThickness
+            dents: closeSurface.dent ? [closeSurface.dent] : []
+            shapes: root._previewShapes
         }
     }
 }

@@ -221,108 +221,88 @@ HubPageBase {
         }
 
         // Cursor size preset chips
-        MatusConnectedRect {
+        HubIllustratorCard {
             Layout.fillWidth: true
             tone: root.tone
             first: false
             last: false
-            implicitHeight: sizeCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
-
-            ColumnLayout {
-                id: sizeCol
-
-                anchors.fill: parent
-                anchors.margins: Math.round(16 * Theming.paddingMultiplier)
-                spacing: Math.round(10 * Theming.spacingMultiplier)
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Math.round(10 * Theming.spacingMultiplier)
-
-                    HubIllustratorHeader {
-                        Layout.fillWidth: true
-                        icon: "straighten"
-                        shape: MaterialShape.Shape.Cookie4Sided
-                        title: "Size"
-                        subtitle: "Cursor size in pixels"
-                        tone: root.tone
-                    }
-
-                    MatusResetButton {
-                        Layout.alignment: Qt.AlignVCenter
-                        tone: root.tone
-                        isModified: Math.round(cursorSizeSlider.value) !== 24
-                        onClicked: MatusInputService.applyCursor({
-                            size: 24
-                        }, true)
-                    }
-
-                    MatusChip {
-                        Layout.alignment: Qt.AlignVCenter
-                        tone: root.tone
-                        clickable: false
-                        size: MatusChip.Size.S
-                        customColor: root.tone.bg
-                        customTextColor: root.tone.on
-                        text: Math.round(cursorSizeSlider.value) + " px"
-                        textAlignment: Text.AlignHCenter
-                    }
-                }
-
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: Math.round(8 * Theming.spacingMultiplier)
-
-                    Repeater {
-                        model: root._sizePresets
-
-                        MatusButton {
-                            required property int modelData
-                            readonly property bool chosen: Math.round(root._cursor.size ?? 24) === modelData
-
-                            text: modelData + " px"
-                            textAlignment: Text.AlignHCenter
-                            size: MatusButton.Size.S
-                            tone: root.tone
-                            active: chosen
-                            onClicked: {
-                                if (!chosen) {
-                                    MatusInputService.applyCursor({
-                                        size: modelData
-                                    }, true)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                MatusSlider {
-                    id: cursorSizeSlider
-
-                    Layout.fillWidth: true
+            icon: "straighten"
+            shape: MaterialShape.Shape.Cookie4Sided
+            title: "Size"
+            subtitle: "Cursor size in pixels"
+            contentPadding: Math.round(16 * Theming.paddingMultiplier)
+            trailing: [
+                MatusResetButton {
                     tone: root.tone
-                    variant: MatusSlider.Variant.S
-                    from: 12
-                    to: 64
-                    stepSize: 1
-                    onPressedChanged: {
-                        if (!pressed) {
-                            const next = Math.round(cursorSizeSlider.value)
-                            if (next !== Math.round(root._cursor.size ?? 24)) {
+                    isModified: Math.round(cursorSizeSlider.value) !== 24
+                    onClicked: MatusInputService.applyCursor({
+                        size: 24
+                    }, true)
+                },
+                MatusChip {
+                    tone: root.tone
+                    clickable: false
+                    size: MatusChip.Size.S
+                    customColor: root.tone.bg
+                    customTextColor: root.tone.on
+                    text: Math.round(cursorSizeSlider.value) + " px"
+                    textAlignment: Text.AlignHCenter
+                }
+            ]
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: Math.round(8 * Theming.spacingMultiplier)
+
+                Repeater {
+                    model: root._sizePresets
+
+                    MatusButton {
+                        required property int modelData
+                        readonly property bool chosen: Math.round(root._cursor.size ?? 24) === modelData
+
+                        text: modelData + " px"
+                        textAlignment: Text.AlignHCenter
+                        size: MatusButton.Size.S
+                        tone: root.tone
+                        active: chosen
+                        onClicked: {
+                            if (!chosen) {
                                 MatusInputService.applyCursor({
-                                    size: next
+                                    size: modelData
                                 }, true)
                             }
                         }
                     }
+                }
+            }
 
-                    Binding {
-                        target: cursorSizeSlider
-                        property: "value"
-                        value: Math.round(root._cursor.size ?? 24)
-                        when: !cursorSizeSlider.pressed
-                        delayed: true
+            MatusSlider {
+                id: cursorSizeSlider
+
+                Layout.fillWidth: true
+                tone: root.tone
+                variant: MatusSlider.Variant.S
+                from: 12
+                to: 64
+                stepSize: 1
+                onPressedChanged: {
+                    if (!pressed) {
+                        const next = Math.round(cursorSizeSlider.value)
+                        if (next !== Math.round(root._cursor.size ?? 24)) {
+                            MatusInputService.applyCursor({
+                                size: next
+                            }, true)
+                        }
                     }
+                }
+
+                Binding {
+                    target: cursorSizeSlider
+                    property: "value"
+                    value: Math.round(root._cursor.size ?? 24)
+                    when: !cursorSizeSlider.pressed
+                    delayed: true
                 }
             }
         }
@@ -491,50 +471,38 @@ HubPageBase {
         }
 
         // Pointer acceleration selector
-        MatusConnectedRect {
+        HubIllustratorCard {
             Layout.fillWidth: true
             tone: root.tone
             first: false
             last: false
-            implicitHeight: accelCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
+            icon: "trending_up"
+            shape: MaterialShape.Shape.Clover4Leaf
+            title: "Pointer acceleration"
+            subtitle: "Controls how fast pointer speed ramps with movement"
+            contentPadding: Math.round(16 * Theming.paddingMultiplier)
 
-            ColumnLayout {
-                id: accelCol
+            Flow {
+                Layout.fillWidth: true
+                spacing: Math.round(8 * Theming.spacingMultiplier)
 
-                anchors.fill: parent
-                anchors.margins: Math.round(16 * Theming.paddingMultiplier)
-                spacing: Math.round(10 * Theming.spacingMultiplier)
+                Repeater {
+                    model: root._accelOptions
 
-                HubIllustratorHeader {
-                    icon: "trending_up"
-                    shape: MaterialShape.Shape.Clover4Leaf
-                    title: "Pointer acceleration"
-                    subtitle: "Controls how fast pointer speed ramps with movement"
-                    tone: root.tone
-                }
+                    MatusButton {
+                        required property var modelData
+                        readonly property bool chosen: (root._mouse.accelProfile || "adaptive") === modelData.value
 
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: Math.round(8 * Theming.spacingMultiplier)
-
-                    Repeater {
-                        model: root._accelOptions
-
-                        MatusButton {
-                            required property var modelData
-                            readonly property bool chosen: (root._mouse.accelProfile || "adaptive") === modelData.value
-
-                            text: modelData.label
-                            textAlignment: Text.AlignHCenter
-                            size: MatusButton.Size.S
-                            tone: root.tone
-                            active: chosen
-                            onClicked: {
-                                if (!chosen) {
-                                    MatusInputService.applyMouse({
-                                        accelProfile: modelData.value
-                                    }, true)
-                                }
+                        text: modelData.label
+                        textAlignment: Text.AlignHCenter
+                        size: MatusButton.Size.S
+                        tone: root.tone
+                        active: chosen
+                        onClicked: {
+                            if (!chosen) {
+                                MatusInputService.applyMouse({
+                                    accelProfile: modelData.value
+                                }, true)
                             }
                         }
                     }
@@ -727,51 +695,39 @@ HubPageBase {
         }
 
         // Layout switch shortcut (only shown with > 1 layout)
-        MatusConnectedRect {
+        HubIllustratorCard {
             visible: root._activeLayouts.length > 1
             Layout.fillWidth: true
             tone: root.tone
             first: false
             last: false
-            implicitHeight: switchCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
+            icon: "swap_horiz"
+            shape: MaterialShape.Shape.Cookie6Sided
+            title: "Switch shortcut"
+            subtitle: "Key combination to cycle between active layouts"
+            contentPadding: Math.round(16 * Theming.paddingMultiplier)
 
-            ColumnLayout {
-                id: switchCol
+            Flow {
+                Layout.fillWidth: true
+                spacing: Math.round(8 * Theming.spacingMultiplier)
 
-                anchors.fill: parent
-                anchors.margins: Math.round(16 * Theming.paddingMultiplier)
-                spacing: Math.round(10 * Theming.spacingMultiplier)
+                Repeater {
+                    model: root._switchOptions
 
-                HubIllustratorHeader {
-                    icon: "swap_horiz"
-                    shape: MaterialShape.Shape.Cookie6Sided
-                    title: "Switch shortcut"
-                    subtitle: "Key combination to cycle between active layouts"
-                    tone: root.tone
-                }
+                    MatusButton {
+                        required property var modelData
+                        readonly property bool chosen: (root._keyboard.switchOption || "") === modelData.value
 
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: Math.round(8 * Theming.spacingMultiplier)
-
-                    Repeater {
-                        model: root._switchOptions
-
-                        MatusButton {
-                            required property var modelData
-                            readonly property bool chosen: (root._keyboard.switchOption || "") === modelData.value
-
-                            text: modelData.label
-                            textAlignment: Text.AlignHCenter
-                            size: MatusButton.Size.S
-                            tone: root.tone
-                            active: chosen
-                            onClicked: {
-                                if (!chosen) {
-                                    MatusInputService.applyKeyboard({
-                                        switchOption: modelData.value
-                                    }, true)
-                                }
+                        text: modelData.label
+                        textAlignment: Text.AlignHCenter
+                        size: MatusButton.Size.S
+                        tone: root.tone
+                        active: chosen
+                        onClicked: {
+                            if (!chosen) {
+                                MatusInputService.applyKeyboard({
+                                    switchOption: modelData.value
+                                }, true)
                             }
                         }
                     }
