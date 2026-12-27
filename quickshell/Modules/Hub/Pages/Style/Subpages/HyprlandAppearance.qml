@@ -247,11 +247,9 @@ HubPageBase {
             title: "Animations"
             subtitle: "Enable Hyprland window and workspace animations"
             checked: root._s.animationsEnabled ?? true
-            isOverridden: MatusWindowsService.isOverridden("animationsEnabled")
             onToggled: MatusWindowsService.patch({
                 animationsEnabled: !(root._s.animationsEnabled ?? true)
             }, true)
-            onResetClicked: MatusWindowsService.resetField("animationsEnabled")
         }
 
         HyprlandAnimationPicker {
@@ -260,7 +258,6 @@ HubPageBase {
             first: false
             last: false
             currentProfile: root._animProfile
-            isOverridden: MatusWindowsService.isOverridden("animationProfile")
             onProfileSelected: profileId => {
                 MatusWindowsService.patch({
                     animationProfile: profileId
@@ -268,7 +265,6 @@ HubPageBase {
                 previewCard.play(profileId, "", "all")
             }
             onProfileHovered: profileId => previewCard.play(profileId, "", "all")
-            onResetClicked: MatusWindowsService.resetField("animationProfile")
         }
 
         MatusConnectedRect {
@@ -296,13 +292,6 @@ HubPageBase {
                         title: "Workspace transition"
                         subtitle: "Style used when switching workspaces"
                         tone: root.tone
-                    }
-
-                    MatusResetButton {
-                        Layout.alignment: Qt.AlignVCenter
-                        tone: root.tone
-                        isModified: MatusWindowsService.isOverridden("workspaceStyle")
-                        onClicked: MatusWindowsService.resetField("workspaceStyle")
                     }
                 }
 
@@ -362,13 +351,6 @@ HubPageBase {
                         subtitle: "Window placement strategy for new tiled windows"
                         tone: root.tone
                     }
-
-                    MatusResetButton {
-                        Layout.alignment: Qt.AlignVCenter
-                        tone: root.tone
-                        isModified: MatusWindowsService.isOverridden("tilingLayout")
-                        onClicked: MatusWindowsService.resetField("tilingLayout")
-                    }
                 }
 
                 MatusConnectedButton {
@@ -412,13 +394,11 @@ HubPageBase {
                 title: "Preserve split"
                 subtitle: "Keep split direction when rearranging windows"
                 checked: root._dwindle.preserveSplit ?? true
-                isOverridden: MatusWindowsService.isOverridden("dwindle.preserveSplit")
                 onToggled: MatusWindowsService.patch({
                     dwindle: {
                         preserveSplit: !(root._dwindle.preserveSplit ?? true)
                     }
                 }, true)
-                onResetClicked: MatusWindowsService.resetField("dwindle.preserveSplit")
             }
 
             HyprlandToggleRow {
@@ -430,13 +410,11 @@ HubPageBase {
                 title: "Smart split"
                 subtitle: "Split based on pointer position inside the window"
                 checked: root._dwindle.smartSplit ?? false
-                isOverridden: MatusWindowsService.isOverridden("dwindle.smartSplit")
                 onToggled: MatusWindowsService.patch({
                     dwindle: {
                         smartSplit: !(root._dwindle.smartSplit ?? false)
                     }
                 }, true)
-                onResetClicked: MatusWindowsService.resetField("dwindle.smartSplit")
             }
 
             HyprlandToggleRow {
@@ -448,13 +426,11 @@ HubPageBase {
                 title: "Smart resizing"
                 subtitle: "Resize the nearest split edge when dragging borders"
                 checked: root._dwindle.smartResizing ?? true
-                isOverridden: MatusWindowsService.isOverridden("dwindle.smartResizing")
                 onToggled: MatusWindowsService.patch({
                     dwindle: {
                         smartResizing: !(root._dwindle.smartResizing ?? true)
                     }
                 }, true)
-                onResetClicked: MatusWindowsService.resetField("dwindle.smartResizing")
             }
         }
 
@@ -557,11 +533,6 @@ HubPageBase {
                 subtitle: "Whether newly opened windows become master or join the stack"
 
                 rightChildren: [
-                    MatusResetButton {
-                        tone: root.tone
-                        isModified: MatusWindowsService.isOverridden("master.newStatus")
-                        onClicked: MatusWindowsService.resetField("master.newStatus")
-                    },
                     MatusConnectedButton {
                         tone: root.tone
                         mode: MatusConnectedButton.Mode.TextOnly
@@ -614,13 +585,11 @@ HubPageBase {
                 title: "Fullscreen on single column"
                 subtitle: "Expand a lone column to fill the monitor"
                 checked: root._scrolling.fullscreenOnOneColumn ?? true
-                isOverridden: MatusWindowsService.isOverridden("scrolling.fullscreenOnOneColumn")
                 onToggled: MatusWindowsService.patch({
                     scrolling: {
                         fullscreenOnOneColumn: !(root._scrolling.fullscreenOnOneColumn ?? true)
                     }
                 }, true)
-                onResetClicked: MatusWindowsService.resetField("scrolling.fullscreenOnOneColumn")
             }
 
             MatusConnectedRow {
@@ -635,11 +604,6 @@ HubPageBase {
                 subtitle: "How focused columns align inside the viewport"
 
                 rightChildren: [
-                    MatusResetButton {
-                        tone: root.tone
-                        isModified: MatusWindowsService.isOverridden("scrolling.focusFitMethod")
-                        onClicked: MatusWindowsService.resetField("scrolling.focusFitMethod")
-                    },
                     MatusConnectedButton {
                         tone: root.tone
                         mode: MatusConnectedButton.Mode.TextOnly
@@ -663,13 +627,11 @@ HubPageBase {
                 title: "Follow focus"
                 subtitle: "Automatically scroll to keep the focused column visible"
                 checked: root._scrolling.followFocus ?? true
-                isOverridden: MatusWindowsService.isOverridden("scrolling.followFocus")
                 onToggled: MatusWindowsService.patch({
                     scrolling: {
                         followFocus: !(root._scrolling.followFocus ?? true)
                     }
                 }, true)
-                onResetClicked: MatusWindowsService.resetField("scrolling.followFocus")
             }
 
             HyprlandDecimalSliderRow {
@@ -966,11 +928,9 @@ HubPageBase {
             title: "Single opacity mode"
             subtitle: "Use one opacity value for both active and inactive windows"
             checked: root._opacitySingle
-            isOverridden: MatusWindowsService.isOverridden("opacitySingleMode")
             onToggled: MatusWindowsService.patch({
                 opacitySingleMode: !root._opacitySingle
             }, true)
-            onResetClicked: MatusWindowsService.resetField("opacitySingleMode")
         }
 
         HyprlandDecimalSliderRow {
@@ -1056,13 +1016,11 @@ HubPageBase {
             title: "Window blur"
             subtitle: "Apply frosted background blur behind translucent windows"
             checked: root._blur.enabled ?? true
-            isOverridden: MatusWindowsService.isOverridden("blur.enabled")
             onToggled: MatusWindowsService.patch({
                 blur: {
                     enabled: !(root._blur.enabled ?? true)
                 }
             }, true)
-            onResetClicked: MatusWindowsService.resetField("blur.enabled")
         }
 
         HyprlandDecimalSliderRow {
@@ -1148,13 +1106,11 @@ HubPageBase {
                 title: "X-ray blur"
                 subtitle: "Ignore other floating windows behind blur"
                 checked: root._blur.xray ?? false
-                isOverridden: MatusWindowsService.isOverridden("blur.xray")
                 onToggled: MatusWindowsService.patch({
                     blur: {
                         xray: !(root._blur.xray ?? false)
                     }
                 }, true)
-                onResetClicked: MatusWindowsService.resetField("blur.xray")
             }
 
             HyprlandToggleRow {
@@ -1166,13 +1122,11 @@ HubPageBase {
                 title: "Blur special workspaces"
                 subtitle: "Blur the background behind special workspaces"
                 checked: root._blur.special ?? true
-                isOverridden: MatusWindowsService.isOverridden("blur.special")
                 onToggled: MatusWindowsService.patch({
                     blur: {
                         special: !(root._blur.special ?? true)
                     }
                 }, true)
-                onResetClicked: MatusWindowsService.resetField("blur.special")
             }
 
             HyprlandToggleRow {
@@ -1184,13 +1138,11 @@ HubPageBase {
                 title: "Blur popups"
                 subtitle: "Blur context menus and dropdown popups"
                 checked: root._blur.popups ?? true
-                isOverridden: MatusWindowsService.isOverridden("blur.popups")
                 onToggled: MatusWindowsService.patch({
                     blur: {
                         popups: !(root._blur.popups ?? true)
                     }
                 }, true)
-                onResetClicked: MatusWindowsService.resetField("blur.popups")
             }
 
             HyprlandToggleRow {
@@ -1202,13 +1154,11 @@ HubPageBase {
                 title: "Blur input methods"
                 subtitle: "Blur candidate overlays from IMEs"
                 checked: root._blur.inputMethods ?? true
-                isOverridden: MatusWindowsService.isOverridden("blur.inputMethods")
                 onToggled: MatusWindowsService.patch({
                     blur: {
                         inputMethods: !(root._blur.inputMethods ?? true)
                     }
                 }, true)
-                onResetClicked: MatusWindowsService.resetField("blur.inputMethods")
             }
 
             HyprlandDecimalSliderRow {
@@ -1342,13 +1292,11 @@ HubPageBase {
             title: "Drop shadows"
             subtitle: "Render soft shadows behind windows"
             checked: root._shadow.enabled ?? true
-            isOverridden: MatusWindowsService.isOverridden("shadow.enabled")
             onToggled: MatusWindowsService.patch({
                 shadow: {
                     enabled: !(root._shadow.enabled ?? true)
                 }
             }, true)
-            onResetClicked: MatusWindowsService.resetField("shadow.enabled")
         }
 
         HyprlandDecimalSliderRow {
@@ -1478,13 +1426,11 @@ HubPageBase {
             title: "Motion blur"
             subtitle: "Blur fast-moving windows during animations"
             checked: root._motionBlur.enabled ?? false
-            isOverridden: MatusWindowsService.isOverridden("motionBlur.enabled")
             onToggled: MatusWindowsService.patch({
                 motionBlur: {
                     enabled: !(root._motionBlur.enabled ?? false)
                 }
             }, true)
-            onResetClicked: MatusWindowsService.resetField("motionBlur.enabled")
         }
 
         HyprlandDecimalSliderRow {
@@ -1530,13 +1476,11 @@ HubPageBase {
             title: "Wobbly windows"
             subtitle: "Spring-mesh deformation when dragging windows"
             checked: root._wobble.enabled ?? false
-            isOverridden: MatusWindowsService.isOverridden("wobble.enabled")
             onToggled: MatusWindowsService.patch({
                 wobble: {
                     enabled: !(root._wobble.enabled ?? false)
                 }
             }, true)
-            onResetClicked: MatusWindowsService.resetField("wobble.enabled")
         }
 
         ColumnLayout {

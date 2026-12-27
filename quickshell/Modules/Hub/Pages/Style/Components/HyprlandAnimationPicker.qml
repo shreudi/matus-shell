@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Core
 import qs.Components.Animations
-import qs.Components.Buttons
 import qs.Components.Rows
 import qs.Components.Shapes
 import qs.Components.Visual
@@ -15,7 +14,6 @@ MatusConnectedRect {
     id: root
 
     property string currentProfile: "m3-expressive"
-    property bool isOverridden: false
 
     property string _pendingHoverProfile: ""
 
@@ -54,7 +52,6 @@ MatusConnectedRect {
 
     signal profileSelected(string profileId)
     signal profileHovered(string profileId)
-    signal resetClicked
 
     implicitHeight: contentCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
 
@@ -75,25 +72,13 @@ MatusConnectedRect {
         anchors.margins: Math.round(16 * Theming.paddingMultiplier)
         spacing: Math.round(12 * Theming.spacingMultiplier)
 
-        RowLayout {
+        HubIllustratorHeader {
             Layout.fillWidth: true
-            spacing: Math.round(10 * Theming.spacingMultiplier)
-
-            HubIllustratorHeader {
-                Layout.fillWidth: true
-                icon: "animation"
-                shape: MaterialShape.Shape.Cookie9Sided
-                title: "Animation style"
-                subtitle: "Hover any card to preview its motion curve above"
-                tone: root.effTone
-            }
-
-            MatusResetButton {
-                Layout.alignment: Qt.AlignVCenter
-                tone: root.effTone
-                isModified: root.isOverridden
-                onClicked: root.resetClicked()
-            }
+            icon: "animation"
+            shape: MaterialShape.Shape.Cookie9Sided
+            title: "Animation style"
+            subtitle: "Hover any card to preview its motion curve above"
+            tone: root.effTone
         }
 
         GridLayout {
