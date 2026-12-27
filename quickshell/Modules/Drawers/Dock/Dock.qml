@@ -26,7 +26,7 @@ Item {
     readonly property int desiredWidth: Math.max(Theming.dockMinWidth, dockRow.implicitWidth + Theming.spacingLg * 2)
     readonly property int desiredHeight: Theming.dockHeight
     readonly property int exclusiveZoneHeight: (MatusConfig.dock.enabled && MatusConfig.dock.pinned && !visHideDock && !_fullscreenActive) ? Theming.dockHeight : 0
-    readonly property bool visHideDock: MatusConfig.visualiser.enabled && MatusConfig.visualiser.autoHideDock && MatusCavaService.active
+    readonly property bool visHideDock: MatusConfig.visualiser.enabled && MatusConfig.visualiser.autoHideDock && MatusCavaService.active && MatusConfig.visualiser.position === (root._dockAtTop ? "top" : "bottom")
 
     readonly property bool _dockAtTop: MatusConfig.bar.position === "bottom"
     readonly property var _currentMonitor: Hyprland.monitorFor(root.panelScreen)
