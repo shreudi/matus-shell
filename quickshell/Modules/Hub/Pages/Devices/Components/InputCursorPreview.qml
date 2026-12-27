@@ -2,25 +2,21 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import qs.Core
 import qs.Components.Buttons
 import qs.Components.Rows
 import qs.Components.Shapes
 import qs.Components.Visual
-import qs.Modules.Hub
 
 // Permanent hero preview card displaying the active cursor theme name, size, and up to 8 shape tiles.
 MatusConnectedRect {
     id: root
 
-    property var tone: null
     property var activeTheme: null
     property string themeId: ""
     property int cursorSize: 24
     property bool hasOverrides: false
 
-    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("devices")
     readonly property string _displayName: root.activeTheme?.name || root.themeId || "System default"
     readonly property var _shapeDefs: [
         {
@@ -75,8 +71,13 @@ MatusConnectedRect {
 
     signal resetRequested
 
+    function _fileUrl(path: string): string {
+        if (!path)
+            return ""
+        return "file://" + encodeURI(path).replace(/#/g, "%23").replace(/\?/g, "%3F")
+    }
+
     implicitHeight: contentCol.implicitHeight + Math.round(36 * Theming.paddingMultiplier)
-    color: root.effTone.row
 
     ColumnLayout {
         id: contentCol
@@ -132,7 +133,6 @@ MatusConnectedRect {
                 size: MatusButton.Size.XS
                 tone: root.effTone
                 enabled: root.hasOverrides
-                opacity: root.hasOverrides ? 1 : Theming.opacityDisabled
                 onClicked: root.resetRequested()
             }
         }
@@ -165,10 +165,11 @@ MatusConnectedRect {
                             Layout.alignment: Qt.AlignHCenter
                             Layout.preferredWidth: shapeTile._previewPx
                             Layout.preferredHeight: shapeTile._previewPx
-                            source: shapeTile.modelData.path ? ("file://" + shapeTile.modelData.path) : ""
+                            source: root._fileUrl(shapeTile.modelData.path)
                             sourceSize: Qt.size(Math.round(shapeTile._previewPx * Screen.devicePixelRatio), Math.round(shapeTile._previewPx * Screen.devicePixelRatio))
                             fillMode: Image.PreserveAspectFit
                             asynchronous: true
+                            cache: false
                             smooth: true
                         }
 

@@ -125,7 +125,7 @@ HubPageBase {
 
                 MatusText {
                     Layout.fillWidth: true
-                    text: "Changes won't persist across restarts until shell-override.lua is loaded."
+                    text: "Changes are disabled until shell-override.lua is loaded."
                     color: root.tone.onVariant
                     size: Math.round(12 * Theming.fontMultiplier)
                     wrapMode: Text.WordWrap
@@ -187,6 +187,7 @@ HubPageBase {
 
     // Section 1: Cursor
     ColumnLayout {
+        enabled: root._overrideActive
         Layout.fillWidth: true
         spacing: Math.round(2 * Theming.spacingMultiplier)
 
@@ -407,6 +408,7 @@ HubPageBase {
     }
 
     ColumnLayout {
+        enabled: root._overrideActive
         Layout.fillWidth: true
         spacing: Math.round(2 * Theming.spacingMultiplier)
 
@@ -575,6 +577,7 @@ HubPageBase {
 
     ColumnLayout {
         visible: MatusInputService.hasTouchpad
+        enabled: root._overrideActive
         Layout.fillWidth: true
         spacing: Math.round(2 * Theming.spacingMultiplier)
 
@@ -703,6 +706,7 @@ HubPageBase {
     }
 
     ColumnLayout {
+        enabled: root._overrideActive
         Layout.fillWidth: true
         spacing: Math.round(2 * Theming.spacingMultiplier)
 
@@ -714,6 +718,7 @@ HubPageBase {
             tone: root.tone
             activeLayouts: root._activeLayouts
             availableLayouts: MatusInputService.xkbLayouts
+            loading: MatusInputService.loadingLayouts
             onLayoutsChanged: nextLayouts => MatusInputService.applyKeyboard({
                     layouts: nextLayouts
                 }, true)

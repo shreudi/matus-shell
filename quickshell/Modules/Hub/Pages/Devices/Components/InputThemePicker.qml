@@ -9,20 +9,16 @@ import qs.Components.Buttons
 import qs.Components.Rows
 import qs.Components.Shapes
 import qs.Components.Visual
-import qs.Modules.Hub
 import qs.Modules.Hub.Components
 
 // Responsive 3-column cursor theme picker showing 6 themes by default with an "All N" toggle.
 MatusConnectedRect {
     id: root
 
-    property var tone: null
     property var themes: []
     property string activeThemeId: ""
     property bool loading: false
-    property bool _expanded: false
 
-    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("devices")
     readonly property var _visibleThemes: {
         const list = root.themes || []
         if (root._expanded || list.length <= 6)
@@ -35,8 +31,18 @@ MatusConnectedRect {
         return out
     }
     readonly property int _columns: root.width >= Math.round(620 * Theming.paddingMultiplier) ? 3 : (root.width >= Math.round(400 * Theming.paddingMultiplier) ? 2 : 1)
+    readonly property real _cellHeight: Math.round(94 * Theming.paddingMultiplier)
+    readonly property real _gridContentHeight: Math.ceil(root._visibleThemes.length / Math.max(1, root._columns)) * root._cellHeight
+
+    property bool _expanded: false
 
     signal themeSelected(string themeId)
+
+    function _fileUrl(path: string): string {
+        if (!path)
+            return ""
+        return "file://" + encodeURI(path).replace(/#/g, "%23").replace(/\?/g, "%3F")
+    }
 
     implicitHeight: contentCol.implicitHeight + Math.round(32 * Theming.paddingMultiplier)
 
@@ -100,30 +106,42 @@ MatusConnectedRect {
             size: Math.round(12 * Theming.fontMultiplier)
         }
 
-        // Responsive theme card grid
-        GridLayout {
+        // Virtualized responsive theme card grid
+        GridView {
+            id: themeGrid
+
             visible: root._visibleThemes.length > 0
             Layout.fillWidth: true
-            columns: root._columns
-            columnSpacing: Math.round(8 * Theming.spacingMultiplier)
-            rowSpacing: Math.round(8 * Theming.spacingMultiplier)
+            Layout.preferredHeight: root._expanded ? Math.min(Math.round(420 * Theming.paddingMultiplier), root._gridContentHeight) : root._gridContentHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: root._expanded && root._gridContentHeight > height
+            cellWidth: Math.floor(width / Math.max(1, root._columns))
+            cellHeight: root._cellHeight
+            model: ScriptModel {
+                objectProp: "id"
+                values: root._visibleThemes
+            }
+            delegate: Item {
+                id: cellHost
 
-            Repeater {
-                model: root._visibleThemes
+                required property var modelData
+
+                width: themeGrid.cellWidth
+                height: themeGrid.cellHeight
 
                 Rectangle {
                     id: themeCard
 
-                    required property var modelData
-                    readonly property bool selected: themeCard.modelData.id === root.activeThemeId
-                    readonly property var _shapes: themeCard.modelData.shapes ?? ({})
+                    readonly property bool selected: cellHost.modelData.id === root.activeThemeId
+                    readonly property var _shapes: cellHost.modelData.shapes ?? ({})
                     readonly property var _previewKeys: ["default", "pointer", "text", "wait"]
                     readonly property real _iconPx: Math.round(24 * Theming.paddingMultiplier)
 
-                    Layout.fillWidth: true
-                    implicitHeight: Math.round(86 * Theming.paddingMultiplier)
+                    anchors.fill: parent
+                    anchors.margins: Math.round(4 * Theming.spacingMultiplier)
                     radius: Math.round(16 * Theming.radiusMultiplier)
-                    color: themeCard.selected ? Theming.primaryContainer : (cardArea.containsPress ? Theming.withAlpha(root.effTone.on, Theming.opacityPress) : root.effTone.well)
+                    color: themeCard.selected ? root.effTone.acc : (cardArea.containsPress ? Theming.withAlpha(root.effTone.on, Theming.opacityPress) : root.effTone.well)
 
                     Behavior on color {
                         MatusColorAnim {
@@ -135,7 +153,7 @@ MatusConnectedRect {
                     Rectangle {
                         anchors.fill: parent
                         radius: parent.radius
-                        color: themeCard.selected ? Theming.primaryContainerOn : root.effTone.on
+                        color: themeCard.selected ? root.effTone.accOn : root.effTone.on
                         opacity: cardArea.containsMouse && !cardArea.containsPress ? Theming.opacityHover : 0
 
                         Behavior on opacity {
@@ -168,10 +186,11 @@ MatusConnectedRect {
                                     Image {
                                         anchors.fill: parent
                                         visible: parent._path !== ""
-                                        source: parent._path !== "" ? ("file://" + parent._path) : ""
+                                        source: root._fileUrl(parent._path)
                                         sourceSize: Qt.size(Math.round(themeCard._iconPx * Screen.devicePixelRatio), Math.round(themeCard._iconPx * Screen.devicePixelRatio))
                                         fillMode: Image.PreserveAspectFit
                                         asynchronous: true
+                                        cache: false
                                         smooth: true
                                     }
                                 }
@@ -185,7 +204,7 @@ MatusConnectedRect {
                             MatusIcon {
                                 visible: themeCard.selected
                                 text: "check_circle"
-                                color: Theming.primaryContainerOn
+                                color: root.effTone.accOn
                                 font.pixelSize: Math.round(18 * Theming.fontMultiplier)
                             }
                         }
@@ -193,8 +212,8 @@ MatusConnectedRect {
                         // Theme name
                         MatusText {
                             Layout.fillWidth: true
-                            text: themeCard.modelData.name || themeCard.modelData.id
-                            color: themeCard.selected ? Theming.primaryContainerOn : root.effTone.on
+                            text: cellHost.modelData.name || cellHost.modelData.id
+                            color: themeCard.selected ? root.effTone.accOn : root.effTone.on
                             size: Math.round(12 * Theming.fontMultiplier)
                             weight: themeCard.selected ? MatusText.Weight.DemiBold : MatusText.Weight.Medium
                             elide: Text.ElideRight
@@ -209,10 +228,14 @@ MatusConnectedRect {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             if (!themeCard.selected)
-                                root.themeSelected(themeCard.modelData.id)
+                                root.themeSelected(cellHost.modelData.id)
                         }
                     }
                 }
+            }
+
+            MatusTrackpadWheel {
+                flickable: themeGrid
             }
         }
     }

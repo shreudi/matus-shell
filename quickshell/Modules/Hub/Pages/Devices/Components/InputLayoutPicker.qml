@@ -4,33 +4,42 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.Core
-import qs.Services
 import qs.Components.Animations
 import qs.Components.Buttons
 import qs.Components.Inputs
 import qs.Components.Rows
 import qs.Components.Shapes
 import qs.Components.Visual
-import qs.Modules.Hub
 import qs.Modules.Hub.Components
 
 // Multi-layout keyboard selector (up to 4 layouts) with an inline searchable XKB picker.
 MatusConnectedRect {
     id: root
 
-    property var tone: null
     property var activeLayouts: ["us"]
     property var availableLayouts: []
-    property bool _pickerOpen: false
-    property string _searchQuery: ""
-    property var _filteredLayouts: []
+    property bool loading: false
 
-    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("devices")
     readonly property var _layouts: (root.activeLayouts && root.activeLayouts.length > 0) ? root.activeLayouts : ["us"]
     readonly property bool _canAdd: root._layouts.length < 4
     readonly property bool _canRemove: root._layouts.length > 1
 
+    property bool _pickerOpen: false
+    property string _searchQuery: ""
+    property var _filteredLayouts: []
+
     signal layoutsChanged(var nextLayouts)
+
+    function _layoutName(code: string): string {
+        if (!code)
+            return ""
+        const src = root.availableLayouts || []
+        for (let i = 0; i < src.length; i++) {
+            if (src[i] && src[i].code === code)
+                return src[i].name || code
+        }
+        return code.toUpperCase()
+    }
 
     function _removeAt(index: int): void {
         if (!root._canRemove)
@@ -49,6 +58,7 @@ MatusConnectedRect {
         next.push(code)
         root._pickerOpen = false
         root._searchQuery = ""
+        searchInput.text = ""
         searchTimer.stop()
         root._updateFilter()
         root.layoutsChanged(next)
@@ -132,7 +142,7 @@ MatusConnectedRect {
                     implicitHeight: addBtn.implicitHeight > 0 ? addBtn.implicitHeight : Math.round(36 * Theming.paddingMultiplier)
                     implicitWidth: chipRow.implicitWidth + _padLeft + _padRight
                     radius: height / 2
-                    color: Theming.primaryContainer
+                    color: root.effTone.acc
 
                     RowLayout {
                         id: chipRow
@@ -145,8 +155,8 @@ MatusConnectedRect {
                         MatusText {
                             Layout.alignment: Qt.AlignVCenter
                             verticalAlignment: Text.AlignVCenter
-                            text: MatusInputService.layoutName(layoutChip.modelData)
-                            color: Theming.primaryContainerOn
+                            text: root._layoutName(layoutChip.modelData)
+                            color: root.effTone.accOn
                             size: Math.round(13 * Theming.fontMultiplier)
                             weight: MatusText.Weight.DemiBold
                         }
@@ -158,8 +168,8 @@ MatusConnectedRect {
                             buttonSize: Math.round(20 * Theming.paddingMultiplier)
                             iconSize: Math.round(14 * Theming.fontMultiplier)
                             iconName: "close"
-                            iconColor: Theming.primaryContainerOn
-                            opacity: 0.85
+                            iconColor: root.effTone.accOn
+                            opacity: Theming.opacityNearFull
                             onClicked: root._removeAt(layoutChip.index)
                         }
                     }
@@ -178,6 +188,7 @@ MatusConnectedRect {
                     root._pickerOpen = !root._pickerOpen
                     if (root._pickerOpen) {
                         root._searchQuery = ""
+                        searchInput.text = ""
                         searchTimer.stop()
                         root._updateFilter()
                     }
@@ -222,8 +233,10 @@ MatusConnectedRect {
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
                     spacing: Math.round(4 * Theming.spacingMultiplier)
-                    model: root._filteredLayouts
-
+                    model: ScriptModel {
+                        objectProp: "code"
+                        values: root._filteredLayouts
+                    }
                     delegate: Rectangle {
                         id: resultRow
 
@@ -272,12 +285,16 @@ MatusConnectedRect {
                             onClicked: root._addLayout(resultRow.modelData.code)
                         }
                     }
+
+                    MatusTrackpadWheel {
+                        flickable: resultsList
+                    }
                 }
 
                 MatusText {
                     visible: root._filteredLayouts.length === 0
                     Layout.fillWidth: true
-                    text: "No matching keyboard layouts."
+                    text: root.loading ? "Loading keyboard layouts…" : "No matching keyboard layouts."
                     color: root.effTone.onVariant
                     size: Math.round(12 * Theming.fontMultiplier)
                 }

@@ -15,6 +15,7 @@ Item {
     property bool hasOverrides: false
     property bool loading: false
     property bool loadingThemes: false
+    property bool loadingLayouts: false
     property string error: ""
     property var cursor: ({
             theme: "",
@@ -47,6 +48,8 @@ Item {
     property int _reqCounter: 0
     property bool _themesLoaded: false
     property bool _layoutsLoaded: false
+    property bool _themesRequested: false
+    property bool _layoutsRequested: false
 
     function refresh(): void {
         root.loading = true
@@ -58,6 +61,7 @@ Item {
     }
 
     function loadCursorThemes(force: bool): void {
+        root._themesRequested = true
         if (!force && root._themesLoaded && root.cursorThemes.length > 0)
             return
         root.loadingThemes = true
@@ -66,37 +70,44 @@ Item {
     }
 
     function loadXkbLayouts(force: bool): void {
+        root._layoutsRequested = true
         if (!force && root._layoutsLoaded && root.xkbLayouts.length > 0)
             return
-        MatusDaemonService.send("get_xkb_layouts")
+        root.loadingLayouts = true
+        if (!MatusDaemonService.send("get_xkb_layouts")) {
+            root.loadingLayouts = false
+            root.error = "Unable to reach the Matushell daemon."
+        }
     }
 
     function applyCursor(patch: var, immediate: bool): void {
-        if (!patch)
-            return
-        root.cursor = Object.assign({}, root.cursor, patch)
-        root._queuePatch("cursor", patch, immediate === true)
+        root._applySection("cursor", patch, immediate === true)
     }
 
     function applyMouse(patch: var, immediate: bool): void {
-        if (!patch)
-            return
-        root.mouse = Object.assign({}, root.mouse, patch)
-        root._queuePatch("mouse", patch, immediate === true)
+        root._applySection("mouse", patch, immediate === true)
     }
 
     function applyTouchpad(patch: var, immediate: bool): void {
-        if (!patch)
-            return
-        root.touchpad = Object.assign({}, root.touchpad, patch)
-        root._queuePatch("touchpad", patch, immediate === true)
+        root._applySection("touchpad", patch, immediate === true)
     }
 
     function applyKeyboard(patch: var, immediate: bool): void {
+        root._applySection("keyboard", patch, immediate === true)
+    }
+
+    function _applySection(section: string, patch: var, immediate: bool): void {
         if (!patch)
             return
-        root.keyboard = Object.assign({}, root.keyboard, patch)
-        root._queuePatch("keyboard", patch, immediate === true)
+        if (section === "cursor")
+            root.cursor = Object.assign({}, root.cursor, patch)
+        else if (section === "mouse")
+            root.mouse = Object.assign({}, root.mouse, patch)
+        else if (section === "touchpad")
+            root.touchpad = Object.assign({}, root.touchpad, patch)
+        else if (section === "keyboard")
+            root.keyboard = Object.assign({}, root.keyboard, patch)
+        root._queuePatch(section, patch, immediate)
     }
 
     function resetToDefaults(): void {
@@ -172,14 +183,16 @@ Item {
         root.overrideActive = data.overrideActive ?? false
         root.hasTouchpad = data.hasTouchpad ?? false
         root.hasOverrides = data.hasOverrides ?? false
+        // Preserve optimistic edits still queued in _pendingPatch so late daemon updates do not clobber them.
+        const pending = root._pendingPatch || ({})
         if (data.cursor)
-            root.cursor = data.cursor
+            root.cursor = pending.cursor ? Object.assign({}, data.cursor, pending.cursor) : data.cursor
         if (data.mouse)
-            root.mouse = data.mouse
+            root.mouse = pending.mouse ? Object.assign({}, data.mouse, pending.mouse) : data.mouse
         if (data.touchpad)
-            root.touchpad = data.touchpad
+            root.touchpad = pending.touchpad ? Object.assign({}, data.touchpad, pending.touchpad) : data.touchpad
         if (data.keyboard)
-            root.keyboard = data.keyboard
+            root.keyboard = pending.keyboard ? Object.assign({}, data.keyboard, pending.keyboard) : data.keyboard
         root.loading = false
         root.error = ""
     }
@@ -187,6 +200,12 @@ Item {
     Component.onCompleted: {
         MatusDaemonService.subscribe("input", function (data) {
             root._applyState(data)
+        })
+        MatusDaemonService.subscribe("error", function (data) {
+            if (!data)
+                return
+            if (data.action === "apply_input" || data.action === "reset_input")
+                root.error = data.error || "Failed to update input settings."
         })
         MatusDaemonService.subscribe("cursor_themes", function (data) {
             root.cursorThemes = (data && data.themes) ? data.themes : []
@@ -196,10 +215,27 @@ Item {
         MatusDaemonService.subscribe("xkb_layouts", function (data) {
             root.xkbLayouts = (data && data.layouts) ? data.layouts : []
             root._layoutsLoaded = true
+            root.loadingLayouts = false
         })
         MatusDaemonService.subscribeConnected(function () {
             root.refresh()
+            if (root._themesRequested && !root._themesLoaded)
+                root.loadCursorThemes(true)
+            if (root._layoutsRequested && !root._layoutsLoaded)
+                root.loadXkbLayouts(true)
         })
+    }
+
+    Connections {
+        function onIsConnectedChanged(): void {
+            if (!MatusDaemonService.isConnected) {
+                root.loading = false
+                root.loadingThemes = false
+                root.loadingLayouts = false
+            }
+        }
+
+        target: MatusDaemonService
     }
 
     Timer {
