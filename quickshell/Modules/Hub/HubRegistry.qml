@@ -316,12 +316,6 @@ Singleton {
                     group: "Widgets"
                 },
                 {
-                    slug: "bar/dashboard",
-                    title: "Dashboard",
-                    iconName: "dashboard",
-                    group: "Widgets"
-                },
-                {
                     slug: "bar/notifications",
                     title: "Notifications",
                     iconName: "notifications",
@@ -540,7 +534,6 @@ Singleton {
             "bar/control-center": compControlCenterSettings,
             "bar/os-icon": compOsIconSettings,
             "bar/clock-tools": compClockToolsSettings,
-            "bar/dashboard": compDashboardSettings,
             "bar/notifications": compBarNotificationsSettings,
             "bar/taskbar": compTaskbarSettings,
 
@@ -1095,12 +1088,6 @@ Singleton {
         id: compClockToolsSettings
 
         ClockToolsSettings {}
-    }
-
-    Component {
-        id: compDashboardSettings
-
-        DashboardSettings {}
     }
 
     Component {
