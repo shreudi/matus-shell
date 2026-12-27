@@ -120,7 +120,6 @@ type WobbleSpec struct {
 type WindowsSpec struct {
 	AnimationsEnabled   *bool           `json:"animationsEnabled,omitempty"`
 	AnimationProfile    *string         `json:"animationProfile,omitempty"`
-	AnimationSpeed      *int            `json:"animationSpeed,omitempty"`
 	WorkspaceStyle      *string         `json:"workspaceStyle,omitempty"`
 	TilingLayout        *string         `json:"tilingLayout,omitempty"`
 	GapsIn              *int            `json:"gapsIn,omitempty"`
@@ -280,7 +279,6 @@ func (w *WobbleSpec) IsEmpty() bool {
 func (w WindowsSpec) IsEmpty() bool {
 	return w.AnimationsEnabled == nil &&
 		w.AnimationProfile == nil &&
-		w.AnimationSpeed == nil &&
 		w.WorkspaceStyle == nil &&
 		w.TilingLayout == nil &&
 		w.GapsIn == nil &&
@@ -549,7 +547,6 @@ func CloneWindowsSpec(w WindowsSpec) WindowsSpec {
 	return WindowsSpec{
 		AnimationsEnabled:   cloneBoolPtr(w.AnimationsEnabled),
 		AnimationProfile:    cloneStringPtr(w.AnimationProfile),
-		AnimationSpeed:      cloneIntPtr(w.AnimationSpeed),
 		WorkspaceStyle:      cloneStringPtr(w.WorkspaceStyle),
 		TilingLayout:        cloneStringPtr(w.TilingLayout),
 		GapsIn:              cloneIntPtr(w.GapsIn),

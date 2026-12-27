@@ -10,7 +10,7 @@ import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Hub.Components
 
-// 4-card animation profile selector with static cubic-bezier curve sparklines.
+// 5-card animation profile selector with static cubic-bezier curve sparklines.
 MatusConnectedRect {
     id: root
 
@@ -31,10 +31,16 @@ MatusConnectedRect {
             bezier: [0.22, 1.08, 0.26, 1.0]
         },
         {
+            id: "m3-emphasized",
+            label: "M3 Emphasized",
+            desc: "Asymmetric accel/decel",
+            bezier: [0.05, 0.7, 0.1, 1.0]
+        },
+        {
             id: "m3-standard",
             label: "M3 Standard",
-            desc: "Clean ease-out",
-            bezier: [0.2, 0.0, 0.0, 1.0]
+            desc: "Clean accel/decel",
+            bezier: [0.0, 0.0, 0.0, 1.0]
         },
         {
             id: "simple",

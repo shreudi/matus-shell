@@ -100,7 +100,6 @@ type WobbleState struct {
 type WindowsState struct {
 	AnimationsEnabled   bool            `json:"animationsEnabled"`
 	AnimationProfile    string          `json:"animationProfile"`
-	AnimationSpeed      int             `json:"animationSpeed"`
 	WorkspaceStyle      string          `json:"workspaceStyle"`
 	TilingLayout        string          `json:"tilingLayout"`
 	GapsIn              int             `json:"gapsIn"`
@@ -141,7 +140,6 @@ func DefaultState() WindowsState {
 	return WindowsState{
 		AnimationsEnabled:   true,
 		AnimationProfile:    "m3-hybrid",
-		AnimationSpeed:      8,
 		WorkspaceStyle:      "slide",
 		TilingLayout:        "dwindle",
 		GapsIn:              5,
@@ -449,7 +447,7 @@ func checkEnum(name string, v *string, allowed ...string) error {
 }
 
 func validatePatch(patch hyproverride.WindowsSpec) error {
-	if err := checkEnum("animationProfile", patch.AnimationProfile, "m3-expressive", "m3-hybrid", "m3-standard", "simple"); err != nil {
+	if err := checkEnum("animationProfile", patch.AnimationProfile, "m3-expressive", "m3-hybrid", "m3-emphasized", "m3-standard", "simple"); err != nil {
 		return err
 	}
 	if err := checkEnum("workspaceStyle", patch.WorkspaceStyle, "slide", "slidevert", "slidefade", "slidefadevert"); err != nil {
@@ -563,9 +561,6 @@ func mergeState(base WindowsState, ov hyproverride.WindowsSpec) WindowsState {
 	}
 	if ov.AnimationProfile != nil {
 		out.AnimationProfile = *ov.AnimationProfile
-	}
-	if ov.AnimationSpeed != nil {
-		out.AnimationSpeed = *ov.AnimationSpeed
 	}
 	if ov.WorkspaceStyle != nil {
 		out.WorkspaceStyle = *ov.WorkspaceStyle
@@ -756,10 +751,6 @@ func mergeWindowsSpec(dst *hyproverride.WindowsSpec, patch hyproverride.WindowsS
 	if patch.AnimationProfile != nil {
 		v := *patch.AnimationProfile
 		dst.AnimationProfile = &v
-	}
-	if patch.AnimationSpeed != nil {
-		v := *patch.AnimationSpeed
-		dst.AnimationSpeed = &v
 	}
 	if patch.WorkspaceStyle != nil {
 		v := *patch.WorkspaceStyle
@@ -1019,8 +1010,6 @@ func clearField(w *hyproverride.WindowsSpec, field string) error {
 		w.AnimationsEnabled = nil
 	case "animationProfile":
 		w.AnimationProfile = nil
-	case "animationSpeed":
-		w.AnimationSpeed = nil
 	case "workspaceStyle":
 		w.WorkspaceStyle = nil
 	case "tilingLayout":

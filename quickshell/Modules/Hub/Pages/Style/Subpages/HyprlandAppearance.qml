@@ -296,28 +296,6 @@ HubPageBase {
             onResetClicked: MatusWindowsService.resetField("animationProfile")
         }
 
-        HyprlandDecimalSliderRow {
-            visible: root._animProfile === "simple"
-            Layout.fillWidth: true
-            tone: root.tone
-            first: false
-            last: false
-            iconName: "speed"
-            title: "Animation speed"
-            subtitle: "Speed multiplier for simple animations"
-            minValue: 20
-            maxValue: 200
-            stepSize: 5
-            decimals: 0
-            unit: "%"
-            value: Number(root._s.animationSpeed ?? 100)
-            isOverridden: MatusWindowsService.isOverridden("animationSpeed")
-            onSliderValueChanged: v => MatusWindowsService.patch({
-                    animationSpeed: Math.round(v)
-                }, false)
-            onResetClicked: MatusWindowsService.resetField("animationSpeed")
-        }
-
         MatusConnectedRect {
             Layout.fillWidth: true
             tone: root.tone

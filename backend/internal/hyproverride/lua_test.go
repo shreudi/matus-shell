@@ -227,7 +227,6 @@ func TestWindowsSpecRoundTrip(t *testing.T) {
 		Windows: WindowsSpec{
 			AnimationsEnabled:   boolp(false),
 			AnimationProfile:    strp("simple"),
-			AnimationSpeed:      intp(6),
 			WorkspaceStyle:      strp("slidefade"),
 			TilingLayout:        strp("scrolling"),
 			GapsIn:              intp(8),
@@ -302,7 +301,6 @@ func TestWindowsSpecRoundTrip(t *testing.T) {
 		"windows = {",
 		"animations_enabled = false",
 		`animation_profile = "simple"`,
-		"animation_speed = 6",
 		`workspace_style = "slidefade"`,
 		`tiling_layout = "scrolling"`,
 		"gaps_in = 8",
@@ -338,7 +336,6 @@ func TestWindowsSpecRoundTrip(t *testing.T) {
 
 	assertBoolPtr(t, "windows.animations_enabled", w.AnimationsEnabled, ww.AnimationsEnabled)
 	assertStrPtr(t, "windows.animation_profile", w.AnimationProfile, ww.AnimationProfile)
-	assertIntPtr(t, "windows.animation_speed", w.AnimationSpeed, ww.AnimationSpeed)
 	assertStrPtr(t, "windows.workspace_style", w.WorkspaceStyle, ww.WorkspaceStyle)
 	assertStrPtr(t, "windows.tiling_layout", w.TilingLayout, ww.TilingLayout)
 	assertIntPtr(t, "windows.gaps_in", w.GapsIn, ww.GapsIn)

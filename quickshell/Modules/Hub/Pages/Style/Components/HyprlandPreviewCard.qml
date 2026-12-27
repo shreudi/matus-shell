@@ -40,25 +40,27 @@ MatusConnectedRect {
     readonly property real _shadowRange: Math.max(0, Math.min(40, Number(root.windowState?.shadow?.range ?? 16)))
     readonly property string _wsStyle: root._activeWsStyle !== "" ? root._activeWsStyle : String(root.windowState?.workspaceStyle ?? "slide")
     readonly property string _profile: root._activeProfile !== "" ? root._activeProfile : String(root.windowState?.animationProfile ?? "m3-expressive")
-    readonly property real _speedFactor: {
-        if (root._profile !== "simple")
-            return 1.0
-        const spd = Math.max(20, Math.min(200, Number(root.windowState?.animationSpeed ?? 100)))
-        return 100.0 / spd
-    }
     // Intentional raw ms / BezierSpline durations mirror Hyprland compositor animation profiles for live preview.
     readonly property int _wsDuration: {
         if (root._profile === "m3-expressive")
             return 700
-        if (root._profile === "m3-hybrid" || root._profile === "m3-standard")
+        if (root._profile === "m3-hybrid")
             return 800
-        return Math.round(500 * root._speedFactor)
+        if (root._profile === "m3-emphasized")
+            return 600
+        if (root._profile === "m3-standard")
+            return 600
+        return 500
     }
     readonly property var _wsCurve: {
         if (root._profile === "m3-expressive")
             return [0.39, 1.29, 0.35, 0.98, 1.0, 1.0]
-        if (root._profile === "m3-hybrid" || root._profile === "m3-standard")
+        if (root._profile === "m3-hybrid")
             return [0.27, 1.06, 0.18, 1.0, 1.0, 1.0]
+        if (root._profile === "m3-emphasized")
+            return [0.05, 0.7, 0.1, 1.0, 1.0, 1.0]
+        if (root._profile === "m3-standard")
+            return [0.0, 0.0, 0.0, 1.0, 1.0, 1.0]
         return [0.0, 0.75, 0.15, 1.0, 1.0, 1.0]
     }
     readonly property int _winDuration: {
@@ -66,13 +68,17 @@ MatusConnectedRect {
             return 450
         if (root._profile === "m3-hybrid")
             return 420
+        if (root._profile === "m3-emphasized")
+            return 400
         if (root._profile === "m3-standard")
             return 300
-        return Math.round(400 * root._speedFactor)
+        return 400
     }
     readonly property var _winCurve: {
         if (root._profile === "m3-expressive" || root._profile === "m3-hybrid")
             return [0.38, 1.21, 0.22, 1.0, 1.0, 1.0]
+        if (root._profile === "m3-emphasized")
+            return [0.05, 0.7, 0.1, 1.0, 1.0, 1.0]
         if (root._profile === "m3-standard")
             return [0.0, 0.0, 0.0, 1.0, 1.0, 1.0]
         return [0.0, 0.75, 0.15, 1.0, 1.0, 1.0]
@@ -83,6 +89,8 @@ MatusConnectedRect {
             return "M3 Expressive"
         if (id === "m3-hybrid")
             return "M3 Hybrid"
+        if (id === "m3-emphasized")
+            return "M3 Emphasized"
         if (id === "m3-standard")
             return "M3 Standard"
         return "Simple"

@@ -474,9 +474,6 @@ func formatWindowsTable(w WindowsSpec, indent string, multiline bool) string {
 		if w.AnimationProfile != nil {
 			add("animation_profile", QuoteLua(*w.AnimationProfile))
 		}
-		if w.AnimationSpeed != nil {
-			add("animation_speed", strconv.Itoa(*w.AnimationSpeed))
-		}
 		if w.WorkspaceStyle != nil {
 			add("workspace_style", QuoteLua(*w.WorkspaceStyle))
 		}
@@ -1314,10 +1311,6 @@ func parseWindows(section string) WindowsSpec {
 	for _, nm := range luaFieldNumRe.FindAllStringSubmatch(section, -1) {
 		raw := nm[3]
 		switch fieldKey(nm) {
-		case "animation_speed":
-			if n, err := strconv.Atoi(raw); err == nil {
-				spec.AnimationSpeed = &n
-			}
 		case "gaps_in":
 			if n, err := strconv.Atoi(raw); err == nil {
 				spec.GapsIn = &n

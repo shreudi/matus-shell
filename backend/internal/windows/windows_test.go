@@ -151,6 +151,7 @@ func TestSetValidation(t *testing.T) {
 		wantErr bool
 	}{
 		{name: "valid patch", patch: hyproverride.WindowsSpec{AnimationProfile: strp("simple"), ActiveOpacity: f64p(0.95)}, wantErr: false},
+		{name: "valid m3-emphasized", patch: hyproverride.WindowsSpec{AnimationProfile: strp("m3-emphasized")}, wantErr: false},
 		{name: "nan opacity", patch: hyproverride.WindowsSpec{ActiveOpacity: f64p(math.NaN())}, wantErr: true},
 		{name: "pos inf blur noise", patch: hyproverride.WindowsSpec{Blur: &hyproverride.BlurSpec{Noise: f64p(math.Inf(1))}}, wantErr: true},
 		{name: "neg inf wobble stiffness", patch: hyproverride.WindowsSpec{Wobble: &hyproverride.WobbleSpec{Stiffness: f64p(math.Inf(-1))}}, wantErr: true},
