@@ -77,6 +77,7 @@ Item {
     readonly property bool _isSpotlight: MatusConfig.launcher.mode === "spotlight"
     readonly property Loader _activeLauncherLoader: _isSpotlight ? spotlightLoader : launcherLoader
     readonly property bool _morphLauncherActive: !_isSpotlight && launcherActive
+    readonly property int _morphDuration: root._morphLauncherActive ? MatusMotion.durationDefaultSpatial : MatusMotion.durationLong3
     readonly property bool _spotlightActive: _isSpotlight && launcherActive
     readonly property bool _showDock: !_morphLauncherActive && dockInstance.isActive
     readonly property bool _dockHoverZoneActive: MatusConfig.dock.enabled && !MatusEditMode.presented && (!MatusConfig.dock.pinned || dockInstance.visHideDock)
@@ -310,7 +311,8 @@ Item {
                 enabled: !drawerMotion.isSlide || root.revealProgress >= 1
 
                 MatusAnim {
-                    type: MatusAnim.DefaultSpatial
+                    duration: root._morphDuration
+                    easing.bezierCurve: MatusMotion.curveDefaultSpatial
                 }
             }
         }
@@ -320,7 +322,8 @@ Item {
             enabled: !drawerMotion.isSlide || root.revealProgress >= 1
 
             MatusAnim {
-                type: MatusAnim.SlowEffects
+                duration: root._morphDuration
+                easing.bezierCurve: MatusMotion.curveDefaultSpatial
             }
         }
     }

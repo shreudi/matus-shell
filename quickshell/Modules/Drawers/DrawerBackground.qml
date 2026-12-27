@@ -88,6 +88,7 @@ Item {
     readonly property var _revealSurface: root.drawers && root.drawers.reveal && root.drawers.revealAnimating ? drawerRevealJelly : null
     readonly property var _deformSurface: closeSurface.stretch !== 1 ? closeSurface : _revealSurface
     readonly property bool _morphLauncherActive: drawers ? drawers.morphLauncherActive : false
+    readonly property int _morphDuration: root._morphLauncherActive ? MatusMotion.durationDefaultSpatial : MatusMotion.durationLong3
     readonly property bool _morphJellyActive: !root._isFloat && root.drawers && root.drawers.reveal && root.panelRevealProgress > 0 && !root._isSlide
     property bool _morphTransitionActive: false
     property real _morphAcrossSource: 0
@@ -166,7 +167,8 @@ Item {
         enabled: !root._isSlide || root.panelRevealProgress >= 1
 
         MatusAnim {
-            type: MatusAnim.SlowEffects
+            duration: root._morphDuration
+            easing.bezierCurve: MatusMotion.curveDefaultSpatial
         }
     }
 
@@ -174,7 +176,8 @@ Item {
         enabled: !root._isSlide || root.panelRevealProgress >= 1
 
         MatusAnim {
-            type: MatusAnim.DefaultSpatial
+            duration: root._morphDuration
+            easing.bezierCurve: MatusMotion.curveDefaultSpatial
         }
     }
 
@@ -200,7 +203,7 @@ Item {
     Timer {
         id: morphJellyTimer
 
-        interval: MatusMotion.durationDefaultSpatial
+        interval: root._morphDuration
         onTriggered: root._morphTransitionActive = false
     }
 
