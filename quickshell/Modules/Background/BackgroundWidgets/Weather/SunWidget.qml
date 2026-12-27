@@ -383,7 +383,7 @@ BackgroundWidgetRoot {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "of daylight"
                     size: 11
-                    weight: MatusText.Weight.Normal
+                    weight: MatusText.Weight.Regular
                     color: root.inkFaint
                 }
             }

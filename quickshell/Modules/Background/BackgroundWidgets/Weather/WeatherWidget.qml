@@ -361,7 +361,7 @@ BackgroundWidgetRoot {
                         elide: Text.ElideRight
                         text: root._condition
                         size: 12
-                        weight: MatusText.Weight.Normal
+                        weight: MatusText.Weight.Regular
                         color: root._inkDim
                     }
                 }
@@ -454,7 +454,7 @@ BackgroundWidgetRoot {
                 MatusText {
                     text: "High " + root._high + " · Low " + root._low
                     size: 12
-                    weight: MatusText.Weight.Normal
+                    weight: MatusText.Weight.Regular
                     color: root._inkDim
                 }
             }
@@ -632,7 +632,7 @@ BackgroundWidgetRoot {
                     MatusText {
                         text: root._place
                         size: 12
-                        weight: MatusText.Weight.Normal
+                        weight: MatusText.Weight.Regular
                         color: root._inkDim
                     }
                 }
