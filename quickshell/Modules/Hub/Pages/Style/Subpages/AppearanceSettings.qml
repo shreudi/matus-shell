@@ -15,6 +15,40 @@ HubPageBase {
 
     property string _selectedTransparencyPreset: ""
 
+    readonly property var borderColorRoles: [
+        {
+            text: "Outline variant",
+            value: "outlineVariant"
+        },
+        {
+            text: "Outline",
+            value: "outline"
+        },
+        {
+            text: "Primary",
+            value: "primary"
+        },
+        {
+            text: "Secondary",
+            value: "secondary"
+        },
+        {
+            text: "Tertiary",
+            value: "tertiary"
+        },
+        {
+            text: "On surface",
+            value: "surfaceOn"
+        },
+        {
+            text: "Primary cont.",
+            value: "primaryContainer"
+        },
+        {
+            text: "Surface high",
+            value: "surfaceContainerHighest"
+        }
+    ]
     readonly property var transparencyPresets: [
         {
             "label": "Frosted glass",
@@ -341,7 +375,126 @@ HubPageBase {
         }
     }
 
-    // Section 5: Animation
+    // Section 5: Surface Borders
+    HubSectionHeader {
+        first: false
+        text: "Surface Borders"
+    }
+
+    MatusToggleRow {
+        configKey: "appearance.shellBorderEnabled"
+        iconName: "border_outer"
+        title: "Shell surface borders"
+        subtitle: "Draw an outline around bars, drawers, popouts, and overlays"
+        checked: MatusConfig.appearance.shellBorderEnabled
+    }
+
+    MatusSliderRow {
+        id: borderWidthSlider
+
+        connected: true
+        Layout.fillWidth: true
+        visible: MatusConfig.appearance.shellBorderEnabled
+        title: "Border thickness"
+        subtitle: "Outline stroke width on shell surfaces"
+        iconName: "line_weight"
+        mode: MatusSliderRow.Mode.Title
+        revealActive: root.revealActive
+        configKey: "appearance.shellBorderWidth"
+        value: MatusConfig.appearance.shellBorderWidth
+        minValue: 1
+        maxValue: 6
+        unit: " px"
+        defaultValue: 1
+    }
+
+    MatusSliderRow {
+        id: borderOpacitySlider
+
+        connected: true
+        Layout.fillWidth: true
+        visible: MatusConfig.appearance.shellBorderEnabled
+        title: "Border opacity"
+        subtitle: "Transparency of the shell surface outline"
+        iconName: "opacity"
+        mode: MatusSliderRow.Mode.Title
+        revealActive: root.revealActive
+        value: Math.round(MatusConfig.appearance.shellBorderOpacity * 100)
+        minValue: 5
+        maxValue: 100
+        unit: "%"
+        defaultValue: 32
+        onSliderValueChanged: function (newValue) {
+            MatusConfig.appearance.shellBorderOpacity = Math.round(newValue) / 100
+            MatusLogger.log("Set", "Shell border opacity: " + MatusConfig.appearance.shellBorderOpacity)
+        }
+        onResetClicked: {
+            MatusConfig.appearance.shellBorderOpacity = 0.32
+            MatusLogger.log("Set", "Shell border opacity reset to 0.32")
+        }
+    }
+
+    HubIllustratorCard {
+        Layout.fillWidth: true
+        visible: MatusConfig.appearance.shellBorderEnabled
+        tone: root.tone
+        icon: "palette"
+        title: "Border colour"
+        subtitle: root.borderColorRoles.find(role => role.value === MatusConfig.appearance.shellBorderColor)?.text ?? "Primary"
+
+        // Swatch option grid — every role tile previews its resolved border colour
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 4
+            columnSpacing: Math.round(10 * Theming.spacingMultiplier)
+            rowSpacing: Math.round(10 * Theming.spacingMultiplier)
+
+            Repeater {
+                model: root.borderColorRoles
+
+                delegate: GridTile {
+                    id: borderSwatchTile
+
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.round(84 * Theming.paddingMultiplier)
+                    tone: root.tone
+                    active: MatusConfig.appearance.shellBorderColor === modelData.value
+                    onClicked: {
+                        MatusConfig.appearance.shellBorderColor = modelData.value
+                        MatusLogger.log("Set", "Shell border colour: " + modelData.value)
+                    }
+
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: Math.round(4 * Theming.spacingMultiplier)
+
+                        MatusColorSwatch {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            colors: [Theming.resolveShellBorderColor(borderSwatchTile.modelData.value)]
+                        }
+
+                        MatusText {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: borderSwatchTile.modelData.text
+                            size: Theming.fontSizeSmallest
+                            weight: MatusText.Weight.Medium
+                            color: borderSwatchTile.active ? root.tone.accOn : root.tone.on
+
+                            Behavior on color {
+                                MatusColorAnim {
+                                    type: MatusAnim.FastEffects
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Section 6: Animation
     HubSectionHeader {
         first: false
         text: "Animation"

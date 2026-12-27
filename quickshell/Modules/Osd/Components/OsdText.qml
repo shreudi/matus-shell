@@ -19,6 +19,8 @@ Rectangle {
     implicitHeight: Theming.barHeight
     radius: height / 2
     color: Theming.shellSurface
+    border.width: Theming.shellBorderWidth
+    border.color: Theming.shellBorderColor
 
     Row {
         id: contentRow

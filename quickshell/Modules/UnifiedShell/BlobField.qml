@@ -26,6 +26,9 @@ Item {
     property real shadowRadius: 0
     property color shadowColor: "transparent"
     property real shadowOpacity: 0
+    property real borderWidth: 0
+    property color borderColor: "transparent"
+    property real borderOpacity: 0
     readonly property int capacity: 12
     readonly property real reach: smoothing + 2
 
@@ -46,6 +49,8 @@ Item {
     readonly property vector4d _blendVec: Qt.vector4d(root.floatAlpha, root._blendMaterials ? 1 : 0, 0, 0)
     readonly property vector4d _shadowVec: (root.shadowEnabled && root.shadowRadius > 0 && root.shadowOpacity > 0) ? Qt.vector4d(root.shadowRadius, root.shadowOpacity, 0, 0) : Qt.vector4d(0, 0, 0, 0)
     readonly property vector4d _shadowColorVec: Qt.vector4d(root.shadowColor.r, root.shadowColor.g, root.shadowColor.b, root.shadowColor.a)
+    readonly property vector4d _borderVec: (root.borderWidth > 0 && root.borderOpacity > 0) ? Qt.vector4d(root.borderWidth, root.borderOpacity, 0, 0) : Qt.vector4d(0, 0, 0, 0)
+    readonly property vector4d _borderColorVec: Qt.vector4d(root.borderColor.r, root.borderColor.g, root.borderColor.b, root.borderColor.a)
 
     function _cornersEqual(a: var, b: var): bool {
         if (a === b)
@@ -562,6 +567,8 @@ Item {
             property vector4d extent: Qt.vector4d(0, root.reach, root.smoothing, 0)
             property vector4d shadow: root._shadowVec
             property vector4d shadowColor: root._shadowColorVec
+            property vector4d border: root._borderVec
+            property vector4d borderColor: root._borderColorVec
             property vector4d dent0: Qt.vector4d(0, 0, 0, 0)
             property vector4d dent1: Qt.vector4d(0, 0, 0, 0)
             property vector4d dent2: Qt.vector4d(0, 0, 0, 0)

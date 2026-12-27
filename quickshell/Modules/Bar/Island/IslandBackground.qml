@@ -92,6 +92,18 @@ Item {
             }
         }
 
+        // Crisp border painted outside the group-opacity FBO for pill mode
+        Rectangle {
+            visible: root.isPill && Theming.shellBorderEnabled
+            anchors.centerIn: parent
+            width: pillShape.width
+            height: pillShape.height
+            radius: pillShape.radius
+            color: "transparent"
+            border.width: Theming.shellBorderWidth
+            border.color: Theming.shellBorderColor
+        }
+
         // Independent notches use BlobField SDF shadow and flatten opacity when transparent.
         BlobField {
             id: notchField
@@ -106,6 +118,9 @@ Item {
             shadowRadius: Theming.shellShadowBlurMax
             shadowColor: Theming.shellShadowColor
             shadowOpacity: Theming.shellShadowOpacity
+            borderWidth: Theming.shellBorderWidth
+            borderColor: Theming.shellBorderBaseColor
+            borderOpacity: MatusConfig.bar.island.transparent ? Theming.shellBorderLayerOpacity : Theming.shellBorderOpacity
             smoothing: 14
             shapes: {
                 const islandWidth = root.width > 0 ? root.width : (root.bar && root.bar.dynamicIsland ? root.bar.dynamicIsland.currentWidth : 0)

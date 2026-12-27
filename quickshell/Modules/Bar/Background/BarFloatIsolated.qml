@@ -71,6 +71,8 @@ Item {
             height: modelData.rect.height
             radius: MatusConfig.bar.floatRadius
             color: Theming.surface
+            border.width: Theming.shellBorderWidth
+            border.color: Theming.shellBorderLayerColor
 
             MatusShellShadow {}
         }

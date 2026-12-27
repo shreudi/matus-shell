@@ -359,6 +359,8 @@ Item {
             layer.enabled: spotlightCard.visible && Theming.shellSurfaceOpacity < 0.999
 
             Rectangle {
+                id: spotlightBgRect
+
                 anchors.fill: parent
                 anchors.margins: spotlightBg._shadowMargin
                 radius: spotlightCard._expanded ? Theming.radiusLg : (height / 2)
@@ -376,6 +378,16 @@ Item {
                     active: spotlightCard.opacity > 0.01
                 }
             }
+        }
+
+        // Crisp border painted outside the group-opacity FBO
+        Rectangle {
+            anchors.fill: parent
+            visible: Theming.shellBorderEnabled
+            radius: spotlightBgRect.radius
+            color: "transparent"
+            border.width: Theming.shellBorderWidth
+            border.color: Theming.shellBorderColor
         }
 
         // Absorb clicks inside the card so they don't fall through to outsideClickCatcher

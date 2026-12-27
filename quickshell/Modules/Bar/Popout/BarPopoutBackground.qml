@@ -179,6 +179,8 @@ Item {
             height: modelData.bgHeight
             radius: Theming.radiusLg
             color: Theming.surface
+            border.width: Theming.shellBorderWidth
+            border.color: Theming.shellBorderLayerColor
 
             transform: Translate {
                 x: modelData.floatOffsetX

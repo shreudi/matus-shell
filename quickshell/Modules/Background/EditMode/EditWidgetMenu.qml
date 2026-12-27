@@ -87,6 +87,16 @@ Item {
             }
         }
 
+        // Crisp border painted outside the group-opacity FBO
+        Rectangle {
+            anchors.fill: parent
+            visible: Theming.shellBorderEnabled
+            radius: Theming.radiusLg
+            color: "transparent"
+            border.width: Theming.shellBorderWidth
+            border.color: Theming.shellBorderColor
+        }
+
         Column {
             id: menuColumn
 

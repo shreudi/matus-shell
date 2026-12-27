@@ -61,6 +61,8 @@ Item {
         height: menuColumn.height + 2 * root._cardPad
         radius: Theming.radiusLg
         color: Theming.shellSurface
+        border.width: Theming.shellBorderWidth
+        border.color: Theming.shellBorderColor
         opacity: root._isOpen ? 1 : 0
         scale: 0.82
         transformOrigin: Item.Center

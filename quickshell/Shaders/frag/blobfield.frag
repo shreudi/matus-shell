@@ -47,6 +47,9 @@ layout(std140, binding = 0) uniform buf {
     // x: shadow blur radius (px, <= 0 disables). y: shadow opacity.
     vec4 shadow;
     vec4 shadowColor;
+    // x: inner border width (px, <= 0 disables). y: border opacity.
+    vec4 border;
+    vec4 borderColor;
     // Jelly slap dents on the band, up to three: xy centre (window px), z radius, w depth (px — positive dents the band inward, negative lets it bulge back out).
     vec4 dent0;
     vec4 dent1;
@@ -273,6 +276,12 @@ void main() {
     float matFloat = (blendMaterials && nearSum > 0.0001) ? clamp(matSum / nearSum, 0.0, 1.0) : 0.0;
     float srcAlpha = coverage * mix(1.0, u.blend.x, matFloat);
     vec3 paint = mix(u.tint.rgb, u.floatTint.rgb, matFloat);
+    if (u.border.x > 0.0 && u.border.y > 0.0 && united < aa) {
+        float borderAa = max(aa * 0.5, 0.001);
+        float innerEdge = smoothstep(-u.border.x - borderAa, -u.border.x + borderAa, united);
+        float borderMix = innerEdge * u.border.y * u.borderColor.a;
+        paint = mix(paint, u.borderColor.rgb, borderMix);
+    }
     vec3 outRgb = paint * srcAlpha;
     float outAlpha = srcAlpha;
 

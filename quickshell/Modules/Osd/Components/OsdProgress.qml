@@ -20,6 +20,8 @@ Rectangle {
     implicitHeight: Theming.barHeight
     radius: height / 2
     color: Theming.shellSurface
+    border.width: Theming.shellBorderWidth
+    border.color: Theming.shellBorderColor
 
     RowLayout {
         anchors.fill: parent

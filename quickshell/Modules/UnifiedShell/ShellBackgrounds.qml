@@ -206,6 +206,9 @@ Item {
             shadowRadius: Theming.shellShadowBlurMax
             shadowColor: Theming.shellShadowColor
             shadowOpacity: Theming.shellShadowOpacity
+            borderWidth: Theming.shellBorderWidth
+            borderColor: Theming.shellBorderBaseColor
+            borderOpacity: Theming.shellBorderLayerOpacity
             dents: root._strongestDents()
             shapeDent: popoutBg.fieldFeed.shapeDent
             shapes: {

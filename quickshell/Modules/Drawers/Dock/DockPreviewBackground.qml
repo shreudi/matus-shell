@@ -27,6 +27,8 @@ Item {
         height: root._contentHeight
         radius: MatusConfig.dock.floatRadius
         color: Theming.surface
+        border.width: Theming.shellBorderWidth
+        border.color: Theming.shellBorderLayerColor
 
         transform: Translate {
             x: root._floatOffsetX

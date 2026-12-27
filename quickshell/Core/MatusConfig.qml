@@ -933,6 +933,10 @@ Item {
                 property int screenCornerRadius: 23
                 property real baseTransparency: 1.0
                 property real layerTransparency: 1.0
+                property bool shellBorderEnabled: false
+                property int shellBorderWidth: 1
+                property string shellBorderColor: "primary"
+                property real shellBorderOpacity: 0.32
                 property string popoutMode: "connected"
             }
 

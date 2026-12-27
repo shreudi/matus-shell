@@ -268,6 +268,8 @@ Item {
                 height: root._panelHeight
                 radius: root._floatRadius
                 color: Theming.surface
+                border.width: Theming.shellBorderWidth
+                border.color: Theming.shellBorderLayerColor
 
                 MatusShellShadow {
                     active: root.panelRevealProgress > 0.001

@@ -26,5 +26,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: Theming.surface
+        border.width: Theming.shellBorderWidth
+        border.color: Theming.shellBorderLayerColor
     }
 }
