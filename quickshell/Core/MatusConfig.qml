@@ -940,6 +940,10 @@ Item {
                 property real layerTransparency: 1.0
                 property string surfaceStyle: "material"
                 property string liquidGlassPreset: "liquid"
+                property bool liquidGlassRimEnabled: true
+                property int liquidGlassRimWidth: 1
+                property real liquidGlassRimStrength: 1.0
+                property string liquidGlassRimColor: "white"
                 property bool shellBorderEnabled: false
                 property int shellBorderWidth: 2
                 property string shellBorderColor: "primary"
@@ -959,6 +963,30 @@ Item {
                     if (valid.indexOf(liquidGlassPreset) === -1) {
                         MatusLogger.error("Cfg", "appearance.liquidGlassPreset '" + liquidGlassPreset + "' invalid, reset to liquid")
                         liquidGlassPreset = "liquid"
+                    }
+                }
+
+                onLiquidGlassRimWidthChanged: {
+                    const clamped = Math.max(1, Math.min(3, Math.round(liquidGlassRimWidth)))
+                    if (clamped !== liquidGlassRimWidth) {
+                        MatusLogger.error("Cfg", "appearance.liquidGlassRimWidth " + liquidGlassRimWidth + " out of range (1-3), clamped to " + clamped)
+                        liquidGlassRimWidth = clamped
+                    }
+                }
+
+                onLiquidGlassRimStrengthChanged: {
+                    const clamped = isNaN(liquidGlassRimStrength) ? 1.0 : Math.max(0.0, Math.min(2.0, liquidGlassRimStrength))
+                    if (clamped !== liquidGlassRimStrength) {
+                        MatusLogger.error("Cfg", "appearance.liquidGlassRimStrength " + liquidGlassRimStrength + " out of range (0.0-2.0), clamped to " + clamped)
+                        liquidGlassRimStrength = clamped
+                    }
+                }
+
+                onLiquidGlassRimColorChanged: {
+                    const valid = ["white", "primary", "secondary", "tertiary"]
+                    if (valid.indexOf(liquidGlassRimColor) === -1) {
+                        MatusLogger.error("Cfg", "appearance.liquidGlassRimColor '" + liquidGlassRimColor + "' invalid, reset to white")
+                        liquidGlassRimColor = "white"
                     }
                 }
 

@@ -68,13 +68,15 @@ Item {
     readonly property vector4d _blendVec: Qt.vector4d(root.floatAlpha, root._blendMaterials ? 1 : 0, 0, 0)
     readonly property vector4d _shadowVec: (root.shadowEnabled && root.shadowRadius > 0 && root.shadowOpacity > 0) ? Qt.vector4d(root.shadowRadius, root.shadowOpacity, 0, 0) : Qt.vector4d(0, 0, 0, 0)
     readonly property vector4d _shadowColorVec: Qt.vector4d(root.shadowColor.r, root.shadowColor.g, root.shadowColor.b, root.shadowColor.a)
-    readonly property vector4d _borderVec: (root.borderWidth > 0 && root.borderOpacity > 0) ? Qt.vector4d(root.borderWidth, root.borderOpacity, 0, 0) : Qt.vector4d(0, 0, 0, 0)
+    readonly property vector4d _borderVec: (!root.liquidGlass && root.borderWidth > 0 && root.borderOpacity > 0) ? Qt.vector4d(root.borderWidth, root.borderOpacity, 0, 0) : Qt.vector4d(0, 0, 0, 0)
     readonly property vector4d _borderColorVec: Qt.vector4d(root.borderColor.r, root.borderColor.g, root.borderColor.b, root.borderColor.a)
     readonly property vector4d _sceneVec: Qt.vector4d(root.sceneOrigin.x, root.sceneOrigin.y, Math.max(1, root._screenW), Math.max(1, root._screenH))
     readonly property vector4d _lensVec: Qt.vector4d(Theming.liquidBevel, Theming.liquidDepth, Theming.liquidStrength, Theming.liquidDispersion)
     readonly property vector4d _domeVec: Qt.vector4d(Theming.liquidBulge, Theming.liquidAdapt, Theming.liquidTint, root._backdropReady ? 1 : 0)
-    readonly property vector4d _sheenVec: Qt.vector4d(Theming.liquidEdgeColor.r, Theming.liquidEdgeColor.g, Theming.liquidEdgeColor.b, Theming.liquidEdgeColor.a * Theming.liquidRim)
-    readonly property vector4d _edgeGlassVec: Qt.vector4d(Theming.liquidEdgeLight, Theming.liquidEdgeLine, 1.0, root._devicePx)
+    readonly property vector4d _sheenVec: Qt.vector4d(Theming.liquidEdgeColor.r, Theming.liquidEdgeColor.g, Theming.liquidEdgeColor.b, Theming.liquidEdgeLight * Theming.liquidRim)
+    readonly property vector4d _rimVec: Qt.vector4d(Theming.liquidRimColor.r, Theming.liquidRimColor.g, Theming.liquidRimColor.b, Theming.liquidEdgeLine * Theming.liquidRim)
+    readonly property vector4d _edgeLipVec: Qt.vector4d(Theming.liquidEdgeLipColor.r, Theming.liquidEdgeLipColor.g, Theming.liquidEdgeLipColor.b, Theming.liquidEdgeLip * Theming.liquidRim)
+    readonly property vector4d _edgeGlassVec: Qt.vector4d(Theming.liquidEdgeWidth, root._devicePx, 0, 0)
 
     function _cornersEqual(a: var, b: var): bool {
         if (a === b)
@@ -676,6 +678,8 @@ Item {
             property vector4d lens: root._lensVec
             property vector4d dome: root._domeVec
             property vector4d sheen: root._sheenVec
+            property vector4d rim: root._rimVec
+            property vector4d edgeLip: root._edgeLipVec
             property vector4d edgeGlass: root._edgeGlassVec
             property var backdrop: (root._backdropReady && root._backdropSource !== null && root._backdropSource.texture !== null) ? root._backdropSource.texture : noBackdrop
 

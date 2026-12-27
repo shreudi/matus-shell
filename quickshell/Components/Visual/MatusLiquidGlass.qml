@@ -35,6 +35,12 @@ ShaderEffect {
     property real adapt: Theming.liquidAdapt
     property real rimStrength: Theming.liquidRim
     property color rimColor: Theming.liquidRimColor
+    property real edgeLineStrength: Theming.liquidEdgeLine
+    property real edgeLightStrength: Theming.liquidEdgeLight
+    property color edgeLightColor: Theming.liquidEdgeColor
+    property real edgeLipStrength: Theming.liquidEdgeLip
+    property color edgeLipColor: Theming.liquidEdgeLipColor
+    property real edgeWidth: Theming.liquidEdgeWidth
 
     readonly property Item _windowHost: root.QsWindow?.contentItem ?? null
     readonly property Item _sharedBackdrop: (root.visible && root.backdrop === null) ? MatusGlassBackdrops.find(root._windowHost) : null
@@ -57,7 +63,10 @@ ShaderEffect {
     readonly property vector4d lens: Qt.vector4d(root.depth, root.strength, root.dispersion, root.bulge)
     // Stay nearly solid while the backdrop loads so the surface is never a hole.
     readonly property vector4d tone: Qt.vector4d(root.tint.r, root.tint.g, root.tint.b, root.ready ? root.tintOpacity : Math.max(0.92, root.tintOpacity))
-    readonly property vector4d rim: Qt.vector4d(root.rimColor.r, root.rimColor.g, root.rimColor.b, root.rimColor.a * root.rimStrength)
+    readonly property vector4d rim: Qt.vector4d(root.rimColor.r, root.rimColor.g, root.rimColor.b, root.edgeLineStrength * root.rimStrength)
+    readonly property vector4d sheen: Qt.vector4d(root.edgeLightColor.r, root.edgeLightColor.g, root.edgeLightColor.b, root.edgeLightStrength * root.rimStrength)
+    readonly property vector4d edgeLip: Qt.vector4d(root.edgeLipColor.r, root.edgeLipColor.g, root.edgeLipColor.b, root.edgeLipStrength * root.rimStrength)
+    readonly property vector4d edgeGlass: Qt.vector4d(root.edgeWidth, 0, 0, 0)
     readonly property vector4d place: Qt.vector4d(root.screenX, root.screenY, root.screenWidth, root.screenHeight)
     readonly property vector4d back: Qt.vector4d(root.ready ? 1 : 0, root.blur / 3, root._texWidth / Math.max(1, root._texGrain), root._texHeight / Math.max(1, root._texGrain))
     readonly property vector4d read: Qt.vector4d(root.adapt, root.readable ? 1 : 0, root.light ? 1 : 0, 0)

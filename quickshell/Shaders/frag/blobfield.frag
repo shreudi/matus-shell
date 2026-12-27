@@ -74,9 +74,13 @@ layout(std140, binding = 0) uniform buf {
     vec4 lens;
     // x: dome bulge; y: adaptive clash veil; z: glass tint opacity; w: 1 when backdrop is ready.
     vec4 dome;
-    // Top-lit cut-glass specular edge highlight color; a: sheen multiplier.
+    // Top-lit specular highlight color; a: effective specular strength.
     vec4 sheen;
-    // x: upward-facing edge light; y: edge line elsewhere; z: line width (px); w: device px.
+    // All-around subtle glass hairline color; a: effective hairline strength.
+    vec4 rim;
+    // Bottom glass thickness lip color; a: effective lip strength.
+    vec4 edgeLip;
+    // x: rim width (device px multiplier); y: device px (item units).
     vec4 edgeGlass;
 #endif
 } u;
@@ -431,23 +435,28 @@ void main() {
         float frostTint = min(u.dome.z * (1.0 + u.dome.y * clash), max(u.dome.z, 0.76));
         paint = mix(behind, paint, frostTint) + (ign(gl_FragCoord.xy) - 0.5) / 255.0;
     }
-    if (u.border.x > 0.0 && u.border.y > 0.0 && united < aa) {
-        float borderAa = max(aa * 0.5, 0.001);
-        float innerEdge = smoothstep(-u.border.x - borderAa, -u.border.x + borderAa, united);
-        float borderMix = innerEdge * u.border.y * u.borderColor.a;
-        paint = mix(paint, u.borderColor.rgb, borderMix);
+    if (coverage > 0.0) {
+        float depth = max(0.0, -united);
+        float px = max(u.edgeGlass.y, 0.05);
+        float rimWidth = max(1.0, u.edgeGlass.x) * px;
+        float ring = 1.0 - smoothstep(rimWidth - 0.5 * px, rimWidth + 0.5 * px, depth);
+        float slopeLen = length(unitedSlope);
+        vec2 edgeNormal = slopeLen > 0.25 ? (unitedSlope / slopeLen) : (length(out_) > 1e-4 ? normalize(out_) : vec2(0.0, -1.0));
+        float up = clamp(-edgeNormal.y, 0.0, 1.0);
+        float down = clamp(edgeNormal.y, 0.0, 1.0);
+        float topSpec = smoothstep(0.0, 1.0, up) * (0.45 + 0.55 * up);
+        float botLip = smoothstep(0.0, 1.0, down) * (0.45 + 0.55 * down);
+
+        // Composite hairline, top-lit specular, and bottom thickness lip before applying coverage for crisp AA edges.
+        float baseA = ring * u.rim.a;
+        paint = u.rim.rgb * baseA + paint * (1.0 - baseA);
+        float specA = ring * u.sheen.a * topSpec;
+        paint = u.sheen.rgb * specA + paint * (1.0 - specA);
+        float lipA = ring * u.edgeLip.a * botLip;
+        paint = u.edgeLip.rgb * lipA + paint * (1.0 - lipA);
     }
     vec3 outRgb = paint * srcAlpha;
     float outAlpha = srcAlpha;
-    if (u.dome.w > 0.5 && coverage > 0.0) {
-        float depth = -united;
-        float facing = clamp(-unitedSlope.y / max(length(unitedSlope), 1e-4), 0.0, 1.0);
-        float px = max(u.edgeGlass.w, 0.05);
-        float lip = coverage * (1.0 - smoothstep((u.edgeGlass.z - 0.5) * px, (u.edgeGlass.z + 0.5) * px, depth));
-        float seal = lip * mix(u.edgeGlass.y, u.edgeGlass.x, facing * facing) * u.sheen.a;
-        outRgb = u.sheen.rgb * seal + outRgb * (1.0 - seal);
-        outAlpha = seal + outAlpha * (1.0 - seal);
-    }
 #else
     float srcAlpha = coverage * mix(1.0, u.blend.x, matFloat);
     vec3 paint = mix(u.tint.rgb, u.floatTint.rgb, matFloat);

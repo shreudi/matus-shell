@@ -181,7 +181,7 @@ Item {
                 Rectangle {
                     z: 1
                     anchors.fill: parent
-                    visible: Theming.shellBorderEnabled
+                    visible: Theming.shellBorderEnabled && !Theming.liquidGlassActive
                     color: "transparent"
                     radius: Theming.radiusLg
                     border.width: Theming.shellBorderWidth

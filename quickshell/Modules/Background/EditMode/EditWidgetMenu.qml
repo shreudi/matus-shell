@@ -99,7 +99,7 @@ Item {
         Rectangle {
             z: 1
             anchors.fill: parent
-            visible: Theming.shellBorderEnabled
+            visible: Theming.shellBorderEnabled && !Theming.liquidGlassActive
             radius: Theming.radiusLg
             color: "transparent"
             border.width: Theming.shellBorderWidth

@@ -160,11 +160,33 @@ Item {
     readonly property real liquidDispersion: _liquidRecipe.dispersion / 100.0
     readonly property real liquidBulge: _liquidRecipe.bulge / 100.0
     readonly property real liquidAdapt: _liquidRecipe.adapt / 100.0
-    readonly property real liquidRim: _liquidRecipe.rim / 100.0
-    readonly property color liquidRimColor: isDark ? withAlpha(primaryFixed, 0.14) : withAlpha(onPrimaryFixedVariant, 0.11)
-    readonly property real liquidEdgeLight: 0.14
-    readonly property real liquidEdgeLine: 0.0
-    readonly property color liquidEdgeColor: Qt.rgba(1, 1, 1, 1)
+    readonly property var liquidGlassRimColorRoles: [
+        {
+            "role": "white",
+            "label": "White"
+        },
+        {
+            "role": "primary",
+            "label": "Primary"
+        },
+        {
+            "role": "secondary",
+            "label": "Secondary"
+        },
+        {
+            "role": "tertiary",
+            "label": "Tertiary"
+        }
+    ]
+    readonly property bool liquidGlassRimEnabled: MatusConfig.appearance.liquidGlassRimEnabled
+    readonly property real liquidRim: liquidGlassRimEnabled ? (_liquidRecipe.rim / 100.0) * MatusConfig.appearance.liquidGlassRimStrength : 0.0
+    readonly property color liquidRimColor: isDark ? withAlpha(primaryFixed, 0.14) : withAlpha(onPrimaryFixedVariant, 0.14)
+    readonly property real liquidEdgeLight: isDark ? 0.44 : 0.92
+    readonly property real liquidEdgeLine: isDark ? 0.12 : 0.14
+    readonly property real liquidEdgeLip: isDark ? 0.40 : 0.16
+    readonly property color liquidEdgeColor: resolveLiquidGlassRimColor(MatusConfig.appearance.liquidGlassRimColor)
+    readonly property color liquidEdgeLipColor: shadow
+    readonly property real liquidEdgeWidth: Math.max(1.0, Math.min(3.0, MatusConfig.appearance.liquidGlassRimWidth === 1 ? 1.25 : MatusConfig.appearance.liquidGlassRimWidth))
     readonly property real liquidBlurMax: liquidBlur
     readonly property real liquidBlurAmount: liquidBlur > 0 ? 1.0 : 0.0
 
@@ -697,6 +719,19 @@ Item {
             return tertiaryContainerOn
 
         return surfaceOn
+    }
+
+    function resolveLiquidGlassRimColor(role: string): color {
+        if (role === "primary")
+            return primaryFixed
+
+        if (role === "secondary")
+            return secondaryFixed
+
+        if (role === "tertiary")
+            return tertiaryFixed
+
+        return Qt.rgba(1, 1, 1, 1)
     }
 
     function resolveShellBorderColor(role: string): color {

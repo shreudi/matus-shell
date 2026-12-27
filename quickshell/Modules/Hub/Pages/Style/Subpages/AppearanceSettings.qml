@@ -473,13 +473,14 @@ HubPageBase {
         }
     }
 
-    // Section 5: Surface Borders
+    // Section 5: Surface Borders / Liquid Glass Rim & Reflections
     HubSectionHeader {
         first: false
-        text: "Surface Borders"
+        text: root._isLiquidMode ? "Rim & Reflections" : "Surface Borders"
     }
 
     MatusToggleRow {
+        visible: !root._isLiquidMode
         configKey: "appearance.shellBorderEnabled"
         iconName: "border_outer"
         title: "Shell surface borders"
@@ -491,7 +492,7 @@ HubPageBase {
         id: borderWidthStepper
 
         Layout.fillWidth: true
-        visible: MatusConfig.appearance.shellBorderEnabled
+        visible: !root._isLiquidMode && MatusConfig.appearance.shellBorderEnabled
         title: "Border thickness"
         subtitle: "Outline stroke width on shell surfaces"
         iconName: "line_weight"
@@ -508,7 +509,7 @@ HubPageBase {
         id: borderOpacityStepper
 
         Layout.fillWidth: true
-        visible: MatusConfig.appearance.shellBorderEnabled
+        visible: !root._isLiquidMode && MatusConfig.appearance.shellBorderEnabled
         title: "Border opacity"
         subtitle: "Transparency of the shell surface outline"
         iconName: "opacity"
@@ -532,7 +533,7 @@ HubPageBase {
         id: borderColorCard
 
         Layout.fillWidth: true
-        visible: MatusConfig.appearance.shellBorderEnabled
+        visible: !root._isLiquidMode && MatusConfig.appearance.shellBorderEnabled
         tone: root.tone
         icon: "palette"
         title: "Border colour"
@@ -577,6 +578,121 @@ HubPageBase {
                             size: Theming.fontSizeSmallest
                             weight: MatusText.Weight.Medium
                             color: borderSwatchTile.active ? borderColorCard.effTone.accOn : borderColorCard.effTone.on
+
+                            Behavior on color {
+                                MatusColorAnim {
+                                    type: MatusAnim.FastEffects
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Liquid Glass Rim & Reflections controls
+    MatusToggleRow {
+        visible: root._isLiquidMode
+        configKey: "appearance.liquidGlassRimEnabled"
+        iconName: "flare"
+        title: "Glass rim & reflections"
+        subtitle: "Specular highlight, hairline edge, and bottom lip on Liquid Glass surfaces"
+        checked: MatusConfig.appearance.liquidGlassRimEnabled
+    }
+
+    MatusStepperRow {
+        id: liquidRimWidthStepper
+
+        Layout.fillWidth: true
+        visible: root._isLiquidMode && MatusConfig.appearance.liquidGlassRimEnabled
+        title: "Rim thickness"
+        subtitle: "Specular edge width on Liquid Glass surfaces"
+        iconName: "line_weight"
+        configKey: "appearance.liquidGlassRimWidth"
+        defaultValue: 1
+        value: Math.max(1, Math.min(3, Math.round(MatusConfig.appearance.liquidGlassRimWidth)))
+        from: 1
+        to: 3
+        stepSize: 1
+        suffix: " px"
+    }
+
+    MatusSliderRow {
+        id: liquidRimStrengthSlider
+
+        connected: true
+        Layout.fillWidth: true
+        visible: root._isLiquidMode && MatusConfig.appearance.liquidGlassRimEnabled
+        title: "Reflection intensity"
+        subtitle: "Strength of the specular rim, hairline, and bottom lip"
+        iconName: "brightness_6"
+        mode: MatusSliderRow.Mode.Title
+        revealActive: root.revealActive
+        value: Math.round(MatusConfig.appearance.liquidGlassRimStrength * 100)
+        minValue: 0
+        maxValue: 200
+        unit: "%"
+        defaultValue: 100
+        onSliderValueChanged: function (newValue) {
+            MatusConfig.appearance.liquidGlassRimStrength = Math.round(newValue) / 100
+            MatusLogger.log("Set", "Liquid glass rim strength: " + MatusConfig.appearance.liquidGlassRimStrength)
+        }
+        onResetClicked: {
+            MatusConfig.appearance.liquidGlassRimStrength = 1.0
+            MatusLogger.log("Set", "Liquid glass rim strength reset to 1.0")
+        }
+    }
+
+    HubIllustratorCard {
+        id: liquidRimColorCard
+
+        Layout.fillWidth: true
+        visible: root._isLiquidMode && MatusConfig.appearance.liquidGlassRimEnabled
+        tone: root.tone
+        icon: "palette"
+        title: "Rim colour"
+        subtitle: Theming.liquidGlassRimColorRoles.find(role => role.role === MatusConfig.appearance.liquidGlassRimColor)?.label ?? "White"
+
+        // Swatch option grid — every role tile previews its resolved rim colour
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 4
+            columnSpacing: Math.round(10 * Theming.spacingMultiplier)
+            rowSpacing: Math.round(10 * Theming.spacingMultiplier)
+
+            Repeater {
+                model: Theming.liquidGlassRimColorRoles
+
+                delegate: GridTile {
+                    id: rimSwatchTile
+
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.round(84 * Theming.paddingMultiplier)
+                    tone: liquidRimColorCard.effTone
+                    active: MatusConfig.appearance.liquidGlassRimColor === modelData.role
+                    onClicked: {
+                        MatusConfig.appearance.liquidGlassRimColor = modelData.role
+                        MatusLogger.log("Set", "Liquid glass rim colour: " + modelData.role)
+                    }
+
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: Math.round(4 * Theming.spacingMultiplier)
+
+                        MatusColorSwatch {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            colors: [Theming.resolveLiquidGlassRimColor(rimSwatchTile.modelData.role)]
+                        }
+
+                        MatusText {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: rimSwatchTile.modelData.label
+                            size: Theming.fontSizeSmallest
+                            weight: MatusText.Weight.Medium
+                            color: rimSwatchTile.active ? liquidRimColorCard.effTone.accOn : liquidRimColorCard.effTone.on
 
                             Behavior on color {
                                 MatusColorAnim {

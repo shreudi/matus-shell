@@ -392,7 +392,7 @@ Item {
         Rectangle {
             z: 1
             anchors.fill: parent
-            visible: Theming.shellBorderEnabled
+            visible: Theming.shellBorderEnabled && !Theming.liquidGlassActive
             radius: spotlightBgRect.radius
             color: "transparent"
             border.width: Theming.shellBorderWidth

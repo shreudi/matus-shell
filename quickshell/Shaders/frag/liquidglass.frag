@@ -3,7 +3,7 @@
 // LiquidGlass: exact port of iNiR's single-pass SDF-clipped refractive lens shader.
 // Samples a mipmapped wallpaper backdrop with a 13-tap golden-angle spiral blur,
 // Snell bevel refraction, RGB chromatic dispersion, center dome bulge, readability
-// luminance compression, adaptive clash veil, 1-bit IGN dither, and rim hairline.
+// luminance compression, adaptive clash veil, 1-bit IGN dither, and directional specular rim.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -19,8 +19,14 @@ layout(std140, binding = 0) uniform buf {
     vec4 lens;
     // Glass tint rgb (not premultiplied); a: base veil opacity.
     vec4 tone;
-    // Rim hairline rgb (not premultiplied); a: hairline opacity * rim strength.
+    // All-around subtle glass hairline rgb (not premultiplied); a: effective hairline strength.
     vec4 rim;
+    // Top-lit specular highlight rgb (not premultiplied); a: effective specular strength.
+    vec4 sheen;
+    // Bottom glass thickness lip rgb (not premultiplied); a: effective lip strength.
+    vec4 edgeLip;
+    // x: rim width (device px multiplier).
+    vec4 edgeGlass;
     // xy: surface origin on screen; zw: screen size.
     vec4 place;
     // x: 1 when backdrop is ready; y: blur sigma (item units); zw: texture size (px).
@@ -38,6 +44,14 @@ float plate(vec2 d, vec2 half_, vec4 r) {
     k = min(k, min(half_.x, half_.y));
     vec2 q = abs(d) - half_ + k;
     return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - k;
+}
+
+vec2 plateNormal(vec2 d, vec2 half_, vec4 r) {
+    float k = d.x < 0.0 ? (d.y < 0.0 ? r.x : r.w) : (d.y < 0.0 ? r.y : r.z);
+    k = min(k, min(half_.x, half_.y));
+    vec2 q = abs(d) - half_ + k;
+    vec2 g = q.x > 0.0 && q.y > 0.0 ? q : (q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+    return g / max(length(g), 1e-6) * vec2(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0);
 }
 
 // Mirror past screen edges so rims touching an edge still bend wallpaper content.
@@ -126,7 +140,21 @@ void main() {
         glass = vec4(mix(seen, u.tone.rgb, veil) + (ign(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
     }
 
-    float line = clamp(1.5 + edge / px, 0.0, 1.0) * u.rim.a;
-    glass = mix(glass, vec4(u.rim.rgb, 1.0), line);
+    float depth = max(0.0, -edge);
+    float rimWidth = max(1.0, u.edgeGlass.x) * px;
+    float ring = 1.0 - smoothstep(rimWidth - 0.5 * px, rimWidth + 0.5 * px, depth);
+    vec2 n = plateNormal(p, half_, u.radii);
+    float up = clamp(-n.y, 0.0, 1.0);
+    float down = clamp(n.y, 0.0, 1.0);
+    float topSpec = smoothstep(0.0, 1.0, up) * (0.45 + 0.55 * up);
+    float botLip = smoothstep(0.0, 1.0, down) * (0.45 + 0.55 * down);
+
+    // Composite hairline, top-lit specular, and bottom thickness lip before applying coverage for crisp AA edges.
+    float baseA = ring * u.rim.a;
+    glass = vec4(u.rim.rgb * baseA, baseA) + glass * (1.0 - baseA);
+    float specA = ring * u.sheen.a * topSpec;
+    glass = vec4(u.sheen.rgb * specA, specA) + glass * (1.0 - specA);
+    float lipA = ring * u.edgeLip.a * botLip;
+    glass = vec4(u.edgeLip.rgb * lipA, lipA) + glass * (1.0 - lipA);
     fragColor = glass * cover * u.qt_Opacity;
 }

@@ -144,7 +144,7 @@ Item {
         // Crisp border painted outside the group-opacity FBO for pill mode
         Rectangle {
             anchors.centerIn: parent
-            visible: root.isPill && Theming.shellBorderEnabled
+            visible: root.isPill && Theming.shellBorderEnabled && !Theming.liquidGlassActive
             width: pillShape.width
             height: pillShape.height
             radius: pillShape.radius
@@ -167,9 +167,9 @@ Item {
             shadowRadius: Theming.shellShadowBlurMax
             shadowColor: Theming.shellShadowColor
             shadowOpacity: Theming.shellShadowOpacity
-            borderWidth: Theming.shellBorderWidth
+            borderWidth: Theming.liquidGlassActive ? 0 : Theming.shellBorderWidth
             borderColor: Theming.shellBorderBaseColor
-            borderOpacity: MatusConfig.bar.island.transparent ? Theming.shellBorderLayerOpacity : Theming.shellBorderOpacity
+            borderOpacity: Theming.liquidGlassActive ? 0 : (MatusConfig.bar.island.transparent ? Theming.shellBorderLayerOpacity : Theming.shellBorderOpacity)
             liquidGlass: Theming.liquidGlassActive
             sceneOrigin: Qt.point(root._notchSceneX, root._notchSceneY)
             sceneSize: Qt.size(root.Window.window ? root.Window.window.width : 0, root.Window.window ? root.Window.window.height : 0)
