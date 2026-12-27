@@ -321,3 +321,56 @@ func TestSetReloadFailureWrapsBothErrors(t *testing.T) {
 		t.Fatalf("expected wrapped sentinel %v, got %v", sentinel, err)
 	}
 }
+
+func TestValidatePatchStrings(t *testing.T) {
+	strp := func(s string) *string { return &s }
+	cases := []struct {
+		name    string
+		patch   hyproverride.WindowsSpec
+		wantErr bool
+	}{
+		{
+			name:  "valid explicit column widths",
+			patch: hyproverride.WindowsSpec{Scrolling: &hyproverride.ScrollingSpec{ExplicitColumnWidths: strp("0.35, 0.5, 0.65, 1.0")}},
+		},
+		{
+			name:  "empty explicit column widths allowed",
+			patch: hyproverride.WindowsSpec{Scrolling: &hyproverride.ScrollingSpec{ExplicitColumnWidths: strp("")}},
+		},
+		{
+			name:    "out-of-range column width rejected",
+			patch:   hyproverride.WindowsSpec{Scrolling: &hyproverride.ScrollingSpec{ExplicitColumnWidths: strp("0.5, 1.5")}},
+			wantErr: true,
+		},
+		{
+			name:    "non-numeric column width rejected",
+			patch:   hyproverride.WindowsSpec{Scrolling: &hyproverride.ScrollingSpec{ExplicitColumnWidths: strp("0.5, wide")}},
+			wantErr: true,
+		},
+		{
+			name:  "valid shadow offset",
+			patch: hyproverride.WindowsSpec{Shadow: &hyproverride.ShadowSpec{Offset: strp("-4 8")}},
+		},
+		{
+			name:    "shadow offset wrong arity rejected",
+			patch:   hyproverride.WindowsSpec{Shadow: &hyproverride.ShadowSpec{Offset: strp("4")}},
+			wantErr: true,
+		},
+		{
+			name:    "shadow offset non-numeric rejected",
+			patch:   hyproverride.WindowsSpec{Shadow: &hyproverride.ShadowSpec{Offset: strp("0 abc")}},
+			wantErr: true,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := validatePatch(tc.patch)
+			if tc.wantErr && err == nil {
+				t.Fatalf("expected error, got nil")
+			}
+			if !tc.wantErr && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+		})
+	}
+}

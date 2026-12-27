@@ -29,7 +29,7 @@ HubPageBase {
     readonly property var _motionBlur: root._s.motionBlur ?? ({})
     readonly property var _wobble: root._s.wobble ?? ({})
     readonly property string _tilingLayout: String(root._s.tilingLayout ?? "dwindle")
-    readonly property string _animProfile: String(root._s.animationProfile ?? "m3-expressive")
+    readonly property string _animProfile: String(root._s.animationProfile ?? "m3-hybrid")
     readonly property string _wsStyle: String(root._s.workspaceStyle ?? "slide")
     readonly property bool _opacitySingle: root._s.opacitySingleMode ?? false
 
@@ -452,7 +452,7 @@ HubPageBase {
                 maxValue: 0.85
                 stepSize: 0.05
                 decimals: 2
-                value: Number(root._master.mfact ?? 0.55)
+                value: Number(root._master.mfact ?? 0.5)
                 isOverridden: MatusWindowsService.isOverridden("master.mfact")
                 onSliderValueChanged: v => MatusWindowsService.patch({
                         master: {
@@ -566,7 +566,7 @@ HubPageBase {
                 maxValue: 1.0
                 stepSize: 0.05
                 decimals: 2
-                value: Number(root._scrolling.columnWidth ?? 0.5)
+                value: Number(root._scrolling.columnWidth ?? 0.9)
                 isOverridden: MatusWindowsService.isOverridden("scrolling.columnWidth")
                 onSliderValueChanged: v => MatusWindowsService.patch({
                         scrolling: {
@@ -608,7 +608,7 @@ HubPageBase {
                         tone: root.tone
                         mode: MatusConnectedButton.Mode.TextOnly
                         model: ["Center", "Fit"]
-                        currentIndex: Math.max(0, Math.min(1, Math.round(root._scrolling.focusFitMethod ?? 1)))
+                        currentIndex: Math.max(0, Math.min(1, Math.round(root._scrolling.focusFitMethod ?? 0)))
                         onSelected: index => MatusWindowsService.patch({
                                 scrolling: {
                                     focusFitMethod: index
@@ -646,7 +646,7 @@ HubPageBase {
                 maxValue: 1.0
                 stepSize: 0.05
                 decimals: 2
-                value: Number(root._scrolling.followMinVisible ?? 0.4)
+                value: Number(root._scrolling.followMinVisible ?? 0.0)
                 isOverridden: MatusWindowsService.isOverridden("scrolling.followMinVisible")
                 onSliderValueChanged: v => MatusWindowsService.patch({
                         scrolling: {
@@ -664,7 +664,7 @@ HubPageBase {
                 iconName: "width"
                 title: "Explicit column widths"
                 subtitle: "Comma-separated preset widths cycled by resize actions"
-                placeholderText: "0.333, 0.5, 0.667, 1.0"
+                placeholderText: "0.35, 0.5, 0.65, 1.0"
                 inputText: String(root._scrolling.explicitColumnWidths ?? "")
                 isModified: MatusWindowsService.isOverridden("scrolling.explicitColumnWidths")
                 commitOnFocusLoss: true
@@ -748,7 +748,7 @@ HubPageBase {
             first: true
             last: false
             gapsIn: Number(root._s.gapsIn ?? 5)
-            gapsOut: Number(root._s.gapsOut ?? 10)
+            gapsOut: Number(root._s.gapsOut ?? 15)
         }
 
         HyprlandDecimalSliderRow {
@@ -785,7 +785,7 @@ HubPageBase {
             stepSize: 1
             decimals: 0
             unit: " px"
-            value: Number(root._s.gapsOut ?? 10)
+            value: Number(root._s.gapsOut ?? 15)
             isOverridden: MatusWindowsService.isOverridden("gapsOut")
             onSliderValueChanged: v => MatusWindowsService.patch({
                     gapsOut: Math.round(v)
@@ -827,7 +827,7 @@ HubPageBase {
             stepSize: 5
             decimals: 0
             unit: " px"
-            value: Number(root._s.gapsWorkspaces ?? 0)
+            value: Number(root._s.gapsWorkspaces ?? 20)
             isOverridden: MatusWindowsService.isOverridden("gapsWorkspaces")
             onSliderValueChanged: v => MatusWindowsService.patch({
                     gapsWorkspaces: Math.round(v)
@@ -859,7 +859,7 @@ HubPageBase {
             stepSize: 1
             decimals: 0
             unit: " px"
-            value: Number(root._s.rounding ?? 14)
+            value: Number(root._s.rounding ?? 18)
             isOverridden: MatusWindowsService.isOverridden("rounding")
             onSliderValueChanged: v => MatusWindowsService.patch({
                     rounding: Math.round(v)
@@ -879,7 +879,7 @@ HubPageBase {
             maxValue: 10.0
             stepSize: 0.25
             decimals: 2
-            value: Number(root._s.roundingPower ?? 2.0)
+            value: Number(root._s.roundingPower ?? 5.0)
             isOverridden: MatusWindowsService.isOverridden("roundingPower")
             onSliderValueChanged: v => MatusWindowsService.patch({
                     roundingPower: v
@@ -900,7 +900,7 @@ HubPageBase {
             stepSize: 1
             decimals: 0
             unit: " px"
-            value: Number(root._s.borderSize ?? 2)
+            value: Number(root._s.borderSize ?? 0)
             isOverridden: MatusWindowsService.isOverridden("borderSize")
             onSliderValueChanged: v => MatusWindowsService.patch({
                     borderSize: Math.round(v)
@@ -946,7 +946,7 @@ HubPageBase {
             maxValue: 1.0
             stepSize: 0.02
             decimals: 2
-            value: Number(root._s.singleWindowOpacity ?? 1.0)
+            value: Number(root._s.singleWindowOpacity ?? 0.92)
             isOverridden: MatusWindowsService.isOverridden("singleWindowOpacity")
             onSliderValueChanged: v => MatusWindowsService.patch({
                     singleWindowOpacity: v
@@ -967,7 +967,7 @@ HubPageBase {
             maxValue: 1.0
             stepSize: 0.02
             decimals: 2
-            value: Number(root._s.activeOpacity ?? 1.0)
+            value: Number(root._s.activeOpacity ?? 0.92)
             isOverridden: MatusWindowsService.isOverridden("activeOpacity")
             onSliderValueChanged: v => MatusWindowsService.patch({
                     activeOpacity: v
@@ -988,7 +988,7 @@ HubPageBase {
             maxValue: 1.0
             stepSize: 0.02
             decimals: 2
-            value: Number(root._s.inactiveOpacity ?? 0.92)
+            value: Number(root._s.inactiveOpacity ?? 0.86)
             isOverridden: MatusWindowsService.isOverridden("inactiveOpacity")
             onSliderValueChanged: v => MatusWindowsService.patch({
                     inactiveOpacity: v
@@ -1037,7 +1037,7 @@ HubPageBase {
             stepSize: 1
             decimals: 0
             unit: " px"
-            value: Number(root._blur.size ?? 8)
+            value: Number(root._blur.size ?? 10)
             isOverridden: MatusWindowsService.isOverridden("blur.size")
             onSliderValueChanged: v => MatusWindowsService.patch({
                     blur: {
@@ -1060,7 +1060,7 @@ HubPageBase {
             maxValue: 4
             stepSize: 1
             decimals: 0
-            value: Number(root._blur.passes ?? 2)
+            value: Number(root._blur.passes ?? 3)
             isOverridden: MatusWindowsService.isOverridden("blur.passes")
             onSliderValueChanged: v => MatusWindowsService.patch({
                     blur: {
@@ -1121,10 +1121,10 @@ HubPageBase {
                 iconName: "workspaces"
                 title: "Blur special workspaces"
                 subtitle: "Blur the background behind special workspaces"
-                checked: root._blur.special ?? true
+                checked: root._blur.special ?? false
                 onToggled: MatusWindowsService.patch({
                     blur: {
-                        special: !(root._blur.special ?? true)
+                        special: !(root._blur.special ?? false)
                     }
                 }, true)
             }
@@ -1173,7 +1173,7 @@ HubPageBase {
                 maxValue: 0.2
                 stepSize: 0.005
                 decimals: 4
-                value: Number(root._blur.noise ?? 0.0117)
+                value: Number(root._blur.noise ?? 0.04)
                 isOverridden: MatusWindowsService.isOverridden("blur.noise")
                 onSliderValueChanged: v => MatusWindowsService.patch({
                         blur: {
@@ -1195,7 +1195,7 @@ HubPageBase {
                 maxValue: 2.0
                 stepSize: 0.02
                 decimals: 3
-                value: Number(root._blur.brightness ?? 0.8172)
+                value: Number(root._blur.brightness ?? 1.0)
                 isOverridden: MatusWindowsService.isOverridden("blur.brightness")
                 onSliderValueChanged: v => MatusWindowsService.patch({
                         blur: {
@@ -1217,7 +1217,7 @@ HubPageBase {
                 maxValue: 2.0
                 stepSize: 0.02
                 decimals: 3
-                value: Number(root._blur.contrast ?? 0.8916)
+                value: Number(root._blur.contrast ?? 0.89)
                 isOverridden: MatusWindowsService.isOverridden("blur.contrast")
                 onSliderValueChanged: v => MatusWindowsService.patch({
                         blur: {
@@ -1239,7 +1239,7 @@ HubPageBase {
                 maxValue: 1.0
                 stepSize: 0.02
                 decimals: 3
-                value: Number(root._blur.vibrancy ?? 0.1696)
+                value: Number(root._blur.vibrancy ?? 0.2)
                 isOverridden: MatusWindowsService.isOverridden("blur.vibrancy")
                 onSliderValueChanged: v => MatusWindowsService.patch({
                         blur: {
@@ -1261,7 +1261,7 @@ HubPageBase {
                 maxValue: 1.0
                 stepSize: 0.02
                 decimals: 3
-                value: Number(root._blur.vibrancyDarkness ?? 0.0)
+                value: Number(root._blur.vibrancyDarkness ?? 0.2)
                 isOverridden: MatusWindowsService.isOverridden("blur.vibrancyDarkness")
                 onSliderValueChanged: v => MatusWindowsService.patch({
                         blur: {
@@ -1313,7 +1313,7 @@ HubPageBase {
             stepSize: 1
             decimals: 0
             unit: " px"
-            value: Number(root._shadow.range ?? 16)
+            value: Number(root._shadow.range ?? 25)
             isOverridden: MatusWindowsService.isOverridden("shadow.range")
             onSliderValueChanged: v => MatusWindowsService.patch({
                     shadow: {
@@ -1336,7 +1336,7 @@ HubPageBase {
             maxValue: 4
             stepSize: 1
             decimals: 0
-            value: Number(root._shadow.renderPower ?? 3)
+            value: Number(root._shadow.renderPower ?? 4)
             isOverridden: MatusWindowsService.isOverridden("shadow.renderPower")
             onSliderValueChanged: v => MatusWindowsService.patch({
                     shadow: {
@@ -1446,7 +1446,7 @@ HubPageBase {
             maxValue: 16
             stepSize: 1
             decimals: 0
-            value: Number(root._motionBlur.samples ?? 4)
+            value: Number(root._motionBlur.samples ?? 7)
             isOverridden: MatusWindowsService.isOverridden("motionBlur.samples")
             onSliderValueChanged: v => MatusWindowsService.patch({
                     motionBlur: {
@@ -1471,20 +1471,20 @@ HubPageBase {
             Layout.fillWidth: true
             tone: root.tone
             first: true
-            last: !(root._wobble.enabled ?? false)
+            last: !(root._wobble.enabled ?? true)
             iconName: "waves"
             title: "Wobbly windows"
             subtitle: "Spring-mesh deformation when dragging windows"
-            checked: root._wobble.enabled ?? false
+            checked: root._wobble.enabled ?? true
             onToggled: MatusWindowsService.patch({
                 wobble: {
-                    enabled: !(root._wobble.enabled ?? false)
+                    enabled: !(root._wobble.enabled ?? true)
                 }
             }, true)
         }
 
         ColumnLayout {
-            visible: root._wobble.enabled ?? false
+            visible: root._wobble.enabled ?? true
             Layout.fillWidth: true
             spacing: Math.round(2 * Theming.spacingMultiplier)
 
@@ -1500,7 +1500,7 @@ HubPageBase {
                 maxValue: 16
                 stepSize: 1
                 decimals: 0
-                value: Number(root._wobble.mesh ?? 6)
+                value: Number(root._wobble.mesh ?? 12)
                 isOverridden: MatusWindowsService.isOverridden("wobble.mesh")
                 onSliderValueChanged: v => MatusWindowsService.patch({
                         wobble: {
@@ -1522,7 +1522,7 @@ HubPageBase {
                 maxValue: 500
                 stepSize: 10
                 decimals: 0
-                value: Number(root._wobble.stiffness ?? 180.0)
+                value: Number(root._wobble.stiffness ?? 280.0)
                 isOverridden: MatusWindowsService.isOverridden("wobble.stiffness")
                 onSliderValueChanged: v => MatusWindowsService.patch({
                         wobble: {
@@ -1544,7 +1544,7 @@ HubPageBase {
                 maxValue: 60
                 stepSize: 1
                 decimals: 0
-                value: Number(root._wobble.damping ?? 18.0)
+                value: Number(root._wobble.damping ?? 20.0)
                 isOverridden: MatusWindowsService.isOverridden("wobble.damping")
                 onSliderValueChanged: v => MatusWindowsService.patch({
                         wobble: {
@@ -1584,11 +1584,11 @@ HubPageBase {
                 iconName: "flare"
                 title: "Intensity"
                 subtitle: "Overall amplitude of wobble deformation"
-                minValue: 0.1
+                minValue: 0.0
                 maxValue: 3.0
-                stepSize: 0.1
-                decimals: 1
-                value: Number(root._wobble.intensity ?? 1.0)
+                stepSize: 0.05
+                decimals: 2
+                value: Number(root._wobble.intensity ?? 0.15)
                 isOverridden: MatusWindowsService.isOverridden("wobble.intensity")
                 onSliderValueChanged: v => MatusWindowsService.patch({
                         wobble: {
@@ -1606,11 +1606,11 @@ HubPageBase {
                 iconName: "tune"
                 title: "Value epsilon"
                 subtitle: "Position threshold to stop simulating wobble"
-                minValue: 0.0001
-                maxValue: 0.05
-                stepSize: 0.0005
-                decimals: 4
-                value: Number(root._wobble.valueEpsilon ?? 0.001)
+                minValue: 0.0
+                maxValue: 1.0
+                stepSize: 0.05
+                decimals: 2
+                value: Number(root._wobble.valueEpsilon ?? 0.2)
                 isOverridden: MatusWindowsService.isOverridden("wobble.valueEpsilon")
                 onSliderValueChanged: v => MatusWindowsService.patch({
                         wobble: {
@@ -1628,11 +1628,11 @@ HubPageBase {
                 iconName: "speed"
                 title: "Velocity epsilon"
                 subtitle: "Velocity threshold to settle wobble simulation"
-                minValue: 0.0001
-                maxValue: 0.05
-                stepSize: 0.0005
-                decimals: 4
-                value: Number(root._wobble.velocityEpsilon ?? 0.001)
+                minValue: 0.0
+                maxValue: 1.0
+                stepSize: 0.05
+                decimals: 2
+                value: Number(root._wobble.velocityEpsilon ?? 0.2)
                 isOverridden: MatusWindowsService.isOverridden("wobble.velocityEpsilon")
                 onSliderValueChanged: v => MatusWindowsService.patch({
                         wobble: {

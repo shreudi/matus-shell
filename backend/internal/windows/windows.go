@@ -538,6 +538,11 @@ func validatePatch(patch hyproverride.WindowsSpec) error {
 		if sc.FocusFitMethod != nil && (*sc.FocusFitMethod < 0 || *sc.FocusFitMethod > 1) {
 			return fmt.Errorf("scrolling.focusFitMethod must be 0 or 1, got %d", *sc.FocusFitMethod)
 		}
+		if sc.ExplicitColumnWidths != nil {
+			if err := checkColumnWidths(*sc.ExplicitColumnWidths); err != nil {
+				return err
+			}
+		}
 		floatRanges = append(floatRanges,
 			floatRangeCheck{"scrolling.columnWidth", sc.ColumnWidth, 0.1, 1},
 			floatRangeCheck{"scrolling.followMinVisible", sc.FollowMinVisible, 0, 1},
@@ -561,6 +566,11 @@ func validatePatch(patch hyproverride.WindowsSpec) error {
 			intMinCheck{"shadow.range", sh.Range, 0},
 			intMinCheck{"shadow.renderPower", sh.RenderPower, 1},
 		)
+		if sh.Offset != nil {
+			if err := checkShadowOffset(*sh.Offset); err != nil {
+				return err
+			}
+		}
 	}
 	if mb := patch.MotionBlur; mb != nil {
 		intMins = append(intMins, intMinCheck{"motionBlur.samples", mb.Samples, 1})
@@ -599,6 +609,35 @@ func validatePatch(patch hyproverride.WindowsSpec) error {
 		}
 		if !c.exclusive && *c.val < c.min {
 			return fmt.Errorf("%s must be >= %g, got %g", c.name, c.min, *c.val)
+		}
+	}
+	return nil
+}
+
+func checkColumnWidths(raw string) error {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil
+	}
+	for _, part := range strings.Split(trimmed, ",") {
+		tok := strings.TrimSpace(part)
+		v, err := strconv.ParseFloat(tok, 64)
+		if err != nil || math.IsNaN(v) || math.IsInf(v, 0) || v <= 0 || v > 1 {
+			return fmt.Errorf("scrolling.explicitColumnWidths entries must be numbers in (0, 1], got %q", tok)
+		}
+	}
+	return nil
+}
+
+func checkShadowOffset(raw string) error {
+	parts := strings.Fields(raw)
+	if len(parts) != 2 {
+		return fmt.Errorf("shadow.offset must be \"<x> <y>\", got %q", raw)
+	}
+	for _, tok := range parts {
+		v, err := strconv.ParseFloat(tok, 64)
+		if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
+			return fmt.Errorf("shadow.offset coordinates must be finite numbers, got %q", tok)
 		}
 	}
 	return nil

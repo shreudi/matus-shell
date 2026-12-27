@@ -45,19 +45,6 @@ Item {
         return true
     }
 
-    function defaultFor(dotPath: string): var {
-        if (!dotPath || !root.defaults)
-            return undefined
-        const parts = dotPath.split(".")
-        let cur = root.defaults
-        for (let i = 0; i < parts.length; i++) {
-            if (cur === null || cur === undefined || typeof cur !== "object")
-                return undefined
-            cur = cur[parts[i]]
-        }
-        return cur
-    }
-
     function patch(obj: var, immediate: bool): void {
         if (!obj)
             return
@@ -83,15 +70,6 @@ Item {
         if (!MatusDaemonService.send("windows.reset", {
             "req_id": root._nextReqId(),
             "fields": [dotPath]
-        })) {
-            root.error = "Unable to reach the Matushell daemon."
-        }
-    }
-
-    function reloadHyprland(): void {
-        root.error = ""
-        if (!MatusDaemonService.send("windows.reload", {
-            "req_id": root._nextReqId()
         })) {
             root.error = "Unable to reach the Matushell daemon."
         }

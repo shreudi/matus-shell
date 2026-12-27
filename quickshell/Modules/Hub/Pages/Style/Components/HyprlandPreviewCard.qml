@@ -31,20 +31,20 @@ MatusConnectedRect {
     property real _wsProgress: 0.0
 
     readonly property bool _animationsEnabled: root.windowState?.animationsEnabled ?? true
-    readonly property int _rounding: Math.max(0, Math.min(28, Math.round(root.windowState?.rounding ?? 14)))
-    readonly property int _borderSize: Math.max(0, Math.min(8, Math.round(root.windowState?.borderSize ?? 2)))
+    readonly property int _rounding: Math.max(0, Math.min(28, Math.round(root.windowState?.rounding ?? 18)))
+    readonly property int _borderSize: Math.max(0, Math.min(8, Math.round(root.windowState?.borderSize ?? 0)))
     readonly property real _gapsIn: Math.max(0, Math.min(24, Number(root.windowState?.gapsIn ?? 5)))
-    readonly property real _gapsOut: Math.max(0, Math.min(32, Number(root.windowState?.gapsOut ?? 10)))
+    readonly property real _gapsOut: Math.max(0, Math.min(32, Number(root.windowState?.gapsOut ?? 15)))
     readonly property bool _singleMode: root.windowState?.opacitySingleMode ?? false
-    readonly property real _activeOpacity: Math.max(0.25, Math.min(1.0, Number(root._singleMode ? (root.windowState?.singleWindowOpacity ?? 1.0) : (root.windowState?.activeOpacity ?? 1.0))))
-    readonly property real _inactiveOpacity: Math.max(0.25, Math.min(1.0, Number(root._singleMode ? (root.windowState?.singleWindowOpacity ?? 1.0) : (root.windowState?.inactiveOpacity ?? 0.92))))
+    readonly property real _activeOpacity: Math.max(0.25, Math.min(1.0, Number(root._singleMode ? (root.windowState?.singleWindowOpacity ?? 0.92) : (root.windowState?.activeOpacity ?? 0.92))))
+    readonly property real _inactiveOpacity: Math.max(0.25, Math.min(1.0, Number(root._singleMode ? (root.windowState?.singleWindowOpacity ?? 0.92) : (root.windowState?.inactiveOpacity ?? 0.86))))
     readonly property bool _blurEnabled: root.windowState?.blur?.enabled ?? true
-    readonly property int _blurSize: Math.max(0, Math.min(20, Math.round(root.windowState?.blur?.size ?? 8)))
-    readonly property int _blurPasses: Math.max(1, Math.min(4, Math.round(root.windowState?.blur?.passes ?? 2)))
+    readonly property int _blurSize: Math.max(0, Math.min(20, Math.round(root.windowState?.blur?.size ?? 10)))
+    readonly property int _blurPasses: Math.max(1, Math.min(4, Math.round(root.windowState?.blur?.passes ?? 3)))
     readonly property bool _shadowEnabled: root.windowState?.shadow?.enabled ?? true
-    readonly property real _shadowRange: Math.max(0, Math.min(40, Number(root.windowState?.shadow?.range ?? 16)))
+    readonly property real _shadowRange: Math.max(0, Math.min(40, Number(root.windowState?.shadow?.range ?? 25)))
     readonly property string _wsStyle: root._activeWsStyle !== "" ? root._activeWsStyle : String(root.windowState?.workspaceStyle ?? "slide")
-    readonly property string _profile: root._activeProfile !== "" ? root._activeProfile : String(root.windowState?.animationProfile ?? "m3-expressive")
+    readonly property string _profile: root._activeProfile !== "" ? root._activeProfile : String(root.windowState?.animationProfile ?? "m3-hybrid")
 
     // Exact Hyprland profile specs mirrored from dots/hypr/animations/*.lua (speed * 100ms).
     readonly property var _spec: {
@@ -628,6 +628,7 @@ MatusConnectedRect {
             return Theming.withAlpha(base, alpha)
         }
 
+        // Uses RectangularShadow directly to preview Hyprland's compositor window shadow rather than shell chrome.
         RectangularShadow {
             anchors.fill: parent
             visible: root._shadowEnabled

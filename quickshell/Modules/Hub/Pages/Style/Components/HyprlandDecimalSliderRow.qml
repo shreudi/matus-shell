@@ -46,7 +46,6 @@ MatusConnectedRect {
 
     implicitWidth: parent ? parent.width : 0
     implicitHeight: layoutCol.implicitHeight + root._verticalInset + root._bottomInset
-    opacity: root.enabled ? 1 : Theming.opacityDisabled
     z: slider.pressed ? 2 : 0
 
     Column {
