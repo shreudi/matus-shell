@@ -714,7 +714,6 @@ Item {
                 }
 
                 property JsonObject dashboard: JsonObject {
-                    property bool showNav: false
                     property string mode: "connected"
                     property string headerStyle: "banner"
                     property JsonObject quickToggles: JsonObject {

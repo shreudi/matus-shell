@@ -4,11 +4,9 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Core
 import qs.Components.Animations
-import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Bar.Popout.Dashboard.Battery
 import qs.Modules.Bar.Popout.Dashboard.Clock
-import qs.Modules.Bar.Popout.Dashboard.Components
 import qs.Modules.Bar.Popout.Dashboard.ControlCenter as DashboardControlCenterModule
 import qs.Modules.Bar.Popout.Dashboard.Home
 import qs.Modules.Bar.Popout.Dashboard.Music
@@ -22,12 +20,9 @@ RowLayout {
     property bool isOpen: false
     property var bar: null
     property real maxHeight: 0
-    property bool showNav: true
     property bool island: false
     readonly property real effectiveMaxHeight: root.maxHeight > 0 ? root.maxHeight : (!root.bar || !root.bar.screen ? 600 : Math.max(300, root.bar.screen.height - root._popupMaxMargin))
     property int activeIndex: 0
-    property var backStack: [0]
-    readonly property bool canGoBack: root.backStack.length > 1
     readonly property var viewNames: ["home", "weather", "music", "clock", "notes", "notifications", "battery", "controlcenter"]
     readonly property string activeViewName: viewNames[activeIndex] ?? "home"
     readonly property var views: [homeView, weatherLoader, musicLoader, clockLoader, notesLoader, notificationsLoader, batteryLoader, controlCenterLoader]
@@ -49,25 +44,13 @@ RowLayout {
     function selectView(index) {
         if (index === activeIndex)
             return
-        root.backStack = root.backStack.concat([index])
         activeIndex = index
         if (index > 0)
             views[index].active = true
     }
 
-    function goBack() {
-        if (!root.canGoBack)
-            return
-        const next = root.backStack[root.backStack.length - 2]
-        root.backStack = root.backStack.slice(0, -1)
-        activeIndex = next
-        if (next > 0)
-            views[next].active = true
-    }
-
     // Reset to home view when the popout closes without destroying warm instances
     function closeSession() {
-        root.backStack = [0]
         activeIndex = 0
         if (controlCenterLoader.item)
             controlCenterLoader.item.resetSession()
@@ -259,64 +242,6 @@ RowLayout {
 
                 ViewFade {}
             }
-        }
-    }
-
-    // Rail column; back button sits on top of the nav (hidden with the rail)
-    ColumnLayout {
-        visible: root.showNav
-        Layout.alignment: Qt.AlignVCenter
-        spacing: Theming.spacingSm
-
-        Item {
-            id: backButton
-
-            readonly property bool isHovered: backMa.containsMouse
-
-            Layout.alignment: Qt.AlignHCenter
-            implicitWidth: Math.round(44 * Theming.paddingMultiplier)
-            implicitHeight: Math.round(44 * Theming.paddingMultiplier)
-            opacity: root.canGoBack ? 1 : 0.4
-
-            MaterialShape {
-                anchors.fill: parent
-                shape: backButton.isHovered && root.canGoBack ? MaterialShape.Shape.Cookie6Sided : MaterialShape.Shape.Pill
-                color: Theming.primaryContainer
-                scale: backButton.isHovered && root.canGoBack ? 1.06 : 1.0
-
-                Behavior on scale {
-                    MatusAnim {
-                        type: MatusAnim.FastSpatial
-                    }
-                }
-            }
-
-            MatusIcon {
-                anchors.centerIn: parent
-                text: "arrow_back"
-                color: Theming.primaryContainerOn
-                font.pixelSize: Theming.iconSizeLg
-            }
-
-            MatusRipple {
-                anchors.fill: parent
-                cornerRadius: parent.width / 2
-            }
-
-            MouseArea {
-                id: backMa
-
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.goBack()
-            }
-        }
-
-        // Vertical navigation rail on the right
-        DashboardNav {
-            activeIndex: root.activeIndex
-            onNavigate: index => root.selectView(index)
         }
     }
 

@@ -79,13 +79,11 @@ Item {
             root.closeFinished()
         }
 
-        // Active view + rail on the right (island host forces showNav:false)
         DashboardContent {
             id: content
 
             isOpen: overlay.isOpen
             bar: root.bar
-            showNav: MatusConfig.bar.dashboard.showNav
             anchors.fill: parent
             onFocusRequested: {
                 if (overlay.isOpen)

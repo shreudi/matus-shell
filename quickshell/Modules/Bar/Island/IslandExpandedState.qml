@@ -140,7 +140,6 @@ Item {
             isOpen: root.mode === IslandExpandedState.Mode.Dashboard
             island: true
             bar: root.bar
-            showNav: false
 
             onFocusRequested: root.focusRequested()
             onDispatchAfterCloseRequested: fn => root.dispatchAfterCloseRequested(fn)
