@@ -14,10 +14,8 @@ Item {
 
     enum PositionMode {
         Anchored,
-        Sectioned,
         Centered,
-        EdgeAnchoredTop,
-        SideOpen
+        EdgeAnchoredTop
     }
 
     property int positionMode: BarPopout.PositionMode.Anchored
@@ -64,7 +62,7 @@ Item {
     readonly property int barEdge: bar && bar.geometry ? bar.geometry.edge : ((MatusConfig.bar.position === "bottom" || MatusConfig.bar.position === "right") ? BarGeometry.Edge.End : BarGeometry.Edge.Start)
     // Vertical bars default to side-open unless edge-anchored
     readonly property bool isEdgeAnchored: positionMode === BarPopout.PositionMode.EdgeAnchoredTop
-    readonly property bool isSideOpen: positionMode === BarPopout.PositionMode.SideOpen || (barOrientation === BarGeometry.Orientation.Vertical && !isEdgeAnchored)
+    readonly property bool isSideOpen: barOrientation === BarGeometry.Orientation.Vertical && !isEdgeAnchored
     // Docked edge shared by background geometry and resize matrix
     readonly property int growthEdge: isSideOpen ? ((barOrientation === BarGeometry.Orientation.Vertical && barEdge === BarGeometry.Edge.Start) ? BarGeometry.Edge.Start : BarGeometry.Edge.End) : ((barOrientation === BarGeometry.Orientation.Horizontal && barEdge === BarGeometry.Edge.End) ? BarGeometry.Edge.End : BarGeometry.Edge.Start)
     readonly property bool isDockedLeft: !isSideOpen && isHugging && isConnected && (isAnchored ? (popoutHost.x <= (bar && bar.geometry ? bar.geometry.frameInset : 0) - shadowMargin) : effectiveAnchorSection === "left")
