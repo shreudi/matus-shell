@@ -16,6 +16,10 @@ Rectangle {
 
     readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("devices")
     readonly property int _tickCount: Math.max(10, Math.min(180, Math.round(root.hz * 0.5)))
+    readonly property int _majorCount: Math.ceil(root._tickCount / 10)
+    readonly property real _majorWidth: 2.5
+    readonly property real _minorWidth: 1.5
+    readonly property real _totalTickWidth: root._majorCount * root._majorWidth + (root._tickCount - root._majorCount) * root._minorWidth
 
     implicitHeight: Math.round(32 * Theming.paddingMultiplier)
     radius: Math.round(12 * Theming.radiusMultiplier)
@@ -30,7 +34,7 @@ Rectangle {
         anchors.rightMargin: Math.round(10 * Theming.paddingMultiplier)
         anchors.topMargin: Math.round(7 * Theming.paddingMultiplier)
         anchors.bottomMargin: Math.round(7 * Theming.paddingMultiplier)
-        spacing: Math.max(1, (width - root._tickCount * 2) / Math.max(1, root._tickCount - 1))
+        spacing: Math.max(1, (width - root._totalTickWidth) / Math.max(1, root._tickCount - 1))
 
         Repeater {
             model: root._tickCount
@@ -40,7 +44,7 @@ Rectangle {
 
                 readonly property bool major: (index % 10 === 0)
 
-                width: major ? 2.5 : 1.5
+                width: major ? root._majorWidth : root._minorWidth
                 height: major ? tickRow.height : (tickRow.height * 0.58)
                 anchors.verticalCenter: tickRow.verticalCenter
                 radius: width / 2
