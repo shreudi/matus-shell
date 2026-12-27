@@ -14,6 +14,7 @@ Item {
     readonly property real _contentY: drawers ? drawers.previewBgY : 0
     readonly property real _contentWidth: drawers ? drawers.previewBgWidth : 0
     readonly property real _contentHeight: drawers ? drawers.previewBgHeight : 0
+    readonly property real _floatOffsetX: drawers ? drawers.previewFloatOffsetX : 0
     readonly property real _floatOffsetY: drawers ? drawers.previewFloatOffsetY : 0
 
     anchors.fill: parent
@@ -28,6 +29,7 @@ Item {
         color: Theming.surface
 
         transform: Translate {
+            x: root._floatOffsetX
             y: root._floatOffsetY
         }
 

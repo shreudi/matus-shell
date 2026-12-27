@@ -55,6 +55,40 @@ HubPageBase {
         checked: MatusConfig.dock.showLauncherButton
     }
 
+    HubPositionOption {
+        readonly property var _allOptions: [
+            {
+                "label": "Top",
+                "value": "top",
+                "icon": "north"
+            },
+            {
+                "label": "Left",
+                "value": "left",
+                "icon": "west"
+            },
+            {
+                "label": "Bottom",
+                "value": "bottom",
+                "icon": "south"
+            },
+            {
+                "label": "Right",
+                "value": "right",
+                "icon": "east"
+            }
+        ]
+
+        visible: MatusConfig.dock.enabled && MatusConfig.launcher.mode === "spotlight"
+        subtitle: "Available edges not occupied by the bar, island, or dashboard (Spotlight mode only)"
+        currentValue: MatusConfig.effectiveDockPosition()
+        model: _allOptions.filter(o => MatusConfig.dockPositionAllowed(o.value))
+        onSelected: function (value) {
+            MatusConfig.dock.position = value
+            MatusLogger.log("Set", "Dock position: " + value)
+        }
+    }
+
     // Live dock preview with mode & style pickers
     HubSectionHeader {
         text: "Dock Look"

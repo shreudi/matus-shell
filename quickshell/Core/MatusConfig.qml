@@ -224,6 +224,33 @@ Item {
     // Emitted after the debounced config write has landed on disk (FileView saved)
     signal configSaved
 
+    function dockPositionAllowed(pos: string): bool {
+        if (pos !== "top" && pos !== "bottom" && pos !== "left" && pos !== "right")
+            return false
+        if (bar.position === pos)
+            return false
+        // Vertical bars reserve the top edge for the Dynamic Island or EdgeAnchoredTop Dashboard.
+        if ((bar.position === "left" || bar.position === "right") && pos === "top")
+            return false
+        return true
+    }
+
+    function effectiveDockPosition(): string {
+        const fallback = bar.position === "bottom" ? "top" : "bottom"
+        if (launcher.mode !== "spotlight")
+            return fallback
+        if (dockPositionAllowed(dock.position))
+            return dock.position
+        if (dockPositionAllowed(fallback))
+            return fallback
+        const order = ["bottom", "top", "right", "left"]
+        for (let i = 0; i < order.length; i++) {
+            if (dockPositionAllowed(order[i]))
+                return order[i]
+        }
+        return fallback
+    }
+
     // Dot-path access into the config tree ("bar.widgets.clock.style").
     // Reading configRevision inside pathValue keeps function-based bindings
     // reactive to internal and external config changes.
@@ -725,6 +752,7 @@ Item {
                 property bool pinned: false
                 property var pinnedApps: ["firefox", "kitty", "thunar"]
                 property bool enabled: true
+                property string position: "bottom"
                 property string style: "simple"
                 property int iconStyle: 0
                 property bool showPinButton: true
@@ -742,6 +770,13 @@ Item {
                 property int roundCornerRadius: 22
 
                 // Clamp hand-edited values to the Hub stepper ranges with logging if out of range
+                onPositionChanged: {
+                    if (position !== "top" && position !== "bottom" && position !== "left" && position !== "right") {
+                        MatusLogger.error("Cfg", "dock.position '" + position + "' invalid, reset to bottom")
+                        position = "bottom"
+                    }
+                }
+
                 onStyleChanged: {
                     if (style !== "simple" && style !== "material") {
                         MatusLogger.error("Cfg", "dock.style '" + style + "' invalid, reset to simple")

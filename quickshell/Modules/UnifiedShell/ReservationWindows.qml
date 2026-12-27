@@ -42,9 +42,9 @@ Item {
                     const bar = MatusOverlays.barContent
                     const drawers = MatusOverlays.drawersContent
                     const isBarTop = !bar || (bar.geometry.orientation === BarGeometry.Orientation.Horizontal && bar.geometry.edge === BarGeometry.Edge.Start)
-                    const isBarBottom = bar && bar.geometry.orientation === BarGeometry.Orientation.Horizontal && bar.geometry.edge === BarGeometry.Edge.End
+                    const isDockTop = drawers && drawers.dockPosition === "top"
                     const bz = (screenScope._isPrimary && isBarTop && bar) ? bar.geometry.reservationZone : -1
-                    const dz = (screenScope._isPrimary && isBarBottom && drawers) ? drawers.dockReservationZone : -1
+                    const dz = (screenScope._isPrimary && isDockTop) ? drawers.dockReservationZone : -1
                     const iz = (screenScope._isPrimary && bar && bar.geometry.isVertical && bar.geometry.isDynamicIslandActive && !bar.state.dynamicIslandEffectiveAutoHide) ? Math.round(bar.geometry.dynamicIslandFarEdge) : -1
                     return Math.max(screenScope._frameZone, Math.max(bz, Math.max(dz, iz)))
                 }
@@ -69,8 +69,9 @@ Item {
                     const bar = MatusOverlays.barContent
                     const drawers = MatusOverlays.drawersContent
                     const isBarBottom = bar && bar.geometry.orientation === BarGeometry.Orientation.Horizontal && bar.geometry.edge === BarGeometry.Edge.End
+                    const isDockBottom = drawers && drawers.dockPosition === "bottom"
                     const bz = (screenScope._isPrimary && isBarBottom && bar) ? bar.geometry.reservationZone : -1
-                    const dz = (screenScope._isPrimary && !isBarBottom && drawers) ? drawers.dockReservationZone : -1
+                    const dz = (screenScope._isPrimary && isDockBottom) ? drawers.dockReservationZone : -1
                     return Math.max(screenScope._frameZone, Math.max(bz, dz))
                 }
 
@@ -92,8 +93,10 @@ Item {
                 anchors.bottom: true
                 exclusiveZone: {
                     const bar = MatusOverlays.barContent
+                    const drawers = MatusOverlays.drawersContent
                     const bz = (screenScope._isPrimary && bar && bar.geometry.isVertical && bar.geometry.edge === BarGeometry.Edge.Start) ? bar.geometry.reservationZone : -1
-                    return Math.max(screenScope._frameZone, bz)
+                    const dz = (screenScope._isPrimary && drawers && drawers.dockPosition === "left") ? drawers.dockReservationZone : -1
+                    return Math.max(screenScope._frameZone, Math.max(bz, dz))
                 }
 
                 mask: Region {
@@ -114,8 +117,10 @@ Item {
                 anchors.bottom: true
                 exclusiveZone: {
                     const bar = MatusOverlays.barContent
+                    const drawers = MatusOverlays.drawersContent
                     const bz = (screenScope._isPrimary && bar && bar.geometry.isVertical && bar.geometry.edge === BarGeometry.Edge.End) ? bar.geometry.reservationZone : -1
-                    return Math.max(screenScope._frameZone, bz)
+                    const dz = (screenScope._isPrimary && drawers && drawers.dockPosition === "right") ? drawers.dockReservationZone : -1
+                    return Math.max(screenScope._frameZone, Math.max(bz, dz))
                 }
 
                 mask: Region {

@@ -10,6 +10,28 @@ HubIllustratorCard {
     id: root
 
     property string currentValue: "top"
+    property var model: [
+        {
+            "label": "Top",
+            "value": "top",
+            "icon": "north"
+        },
+        {
+            "label": "Left",
+            "value": "left",
+            "icon": "west"
+        },
+        {
+            "label": "Bottom",
+            "value": "bottom",
+            "icon": "south"
+        },
+        {
+            "label": "Right",
+            "value": "right",
+            "icon": "east"
+        }
+    ]
 
     signal selected(string value)
 
@@ -20,31 +42,10 @@ HubIllustratorCard {
     HubOptionGrid {
         Layout.fillWidth: true
         tone: root.effTone
-        columns: 4
+        columns: Math.max(1, root.model.length)
         tileHeight: Math.round(76 * Theming.paddingMultiplier)
         currentValue: root.currentValue
-        model: [
-            {
-                "label": "Top",
-                "value": "top",
-                "icon": "north"
-            },
-            {
-                "label": "Left",
-                "value": "left",
-                "icon": "west"
-            },
-            {
-                "label": "Bottom",
-                "value": "bottom",
-                "icon": "south"
-            },
-            {
-                "label": "Right",
-                "value": "right",
-                "icon": "east"
-            }
-        ]
+        model: root.model
         onSelected: function (value) {
             root.selected(value)
         }

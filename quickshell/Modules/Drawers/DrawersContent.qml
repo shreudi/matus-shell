@@ -34,10 +34,14 @@ Item {
     readonly property real previewBgY: dockPreview.bgY
     readonly property real previewBgWidth: dockPreview.bgWidth
     readonly property real previewBgHeight: dockPreview.bgHeight
+    readonly property real previewFloatOffsetX: dockPreview.floatOffsetX
     readonly property real previewFloatOffsetY: dockPreview.floatOffsetY
     // Float mode reserves frameInset so tiled windows clear the lifted dock strip.
     readonly property int dockReservationZone: _morphLauncherActive ? -1 : (dockInstance.exclusiveZoneHeight > 0 ? dockInstance.exclusiveZoneHeight + root.frameInset : -1)
-    readonly property bool isBottom: MatusConfig.bar.position === "bottom"
+    readonly property string dockPosition: MatusConfig.effectiveDockPosition()
+    readonly property bool isVerticalDock: root.dockPosition === "left" || root.dockPosition === "right"
+    readonly property bool dockAtStart: root.dockPosition === "top" || root.dockPosition === "left"
+    readonly property bool isBottom: root.dockPosition === "top"
     readonly property int frameInset: (MatusConfig.bar.mode === "connected" ? MatusConfig.bar.connectedFrameThickness : 0) + (MatusConfig.dock.mode === "float" ? MatusConfig.dock.floatEdgeMargin : 0)
     readonly property bool launcherActive: Boolean(_activeLauncherLoader.item && _activeLauncherLoader.item.isOpen)
     readonly property real roundedCornerRadius: MatusConfig.dock.roundCornerRadius
@@ -61,13 +65,14 @@ Item {
             return launcherLoader.item ? launcherLoader.item.implicitHeight : 400
         if (drawerMotion.isSlide)
             return drawerMotion.slideHeight > 0 ? drawerMotion.slideHeight : (launcherLoader.item ? launcherLoader.item.implicitHeight : 400)
-        return Theming.dockHeight
+        return dockInstance.desiredHeight
     }
 
-    readonly property bool _dockAtTop: isBottom
+    readonly property bool _dockAtTop: root.dockPosition === "top"
     readonly property int _overshootBuffer: MatusConfig.animation.overshootEnabled ? MatusMotion.panelOvershootBuffer : 0
     readonly property bool _isFloat: MatusConfig.dock.mode === "float"
-    readonly property real _floatTranslateY: (_dockAtTop ? -1 : 1) * (1 - Math.min(1, revealProgress)) * (drawerContent.height + frameInset + Math.round(10 * Theming.paddingMultiplier))
+    readonly property real _floatTranslateX: root.isVerticalDock ? ((root.dockAtStart ? -1 : 1) * (1 - Math.min(1, revealProgress)) * (drawerContent.width + frameInset + Math.round(10 * Theming.paddingMultiplier))) : 0
+    readonly property real _floatTranslateY: !root.isVerticalDock ? ((_dockAtTop ? -1 : 1) * (1 - Math.min(1, revealProgress)) * (drawerContent.height + frameInset + Math.round(10 * Theming.paddingMultiplier))) : 0
     readonly property int _dotOverhangBuffer: Theming.dockConnectedYOffset
     readonly property bool _isSpotlight: MatusConfig.launcher.mode === "spotlight"
     readonly property Loader _activeLauncherLoader: _isSpotlight ? spotlightLoader : launcherLoader
@@ -201,10 +206,10 @@ Item {
 
         visible: root._dockHoverZoneActive
         z: 9999
-        y: !root._dockAtTop ? (parent.height - height) : 0
-        x: (parent.width - width) / 2 + root.orientationOffsetX
-        width: root.panelWidth
-        height: root.reveal ? root.frameInset : (root.frameInset + 6)
+        x: root.isVerticalDock ? (root.dockAtStart ? 0 : (parent.width - width)) : ((parent.width - width) / 2 + root.orientationOffsetX)
+        y: root.isVerticalDock ? ((parent.height - height) / 2) : (!root._dockAtTop ? (parent.height - height) : 0)
+        width: root.isVerticalDock ? (root.reveal ? root.frameInset : (root.frameInset + 6)) : root.panelWidth
+        height: root.isVerticalDock ? root.panelHeight : (root.reveal ? root.frameInset : (root.frameInset + 6))
 
         HoverHandler {
             id: bottomEdgeZone
@@ -224,11 +229,11 @@ Item {
     Item {
         id: drawerViewport
 
-        width: root.panelWidth
-        height: drawerContent.height + (root._isFloat ? 0 : root._overshootBuffer + root._dotOverhangBuffer)
+        width: root.panelWidth + (root.isVerticalDock && !root._isFloat ? root._overshootBuffer + root._dotOverhangBuffer : 0)
+        height: drawerContent.height + (!root.isVerticalDock && !root._isFloat ? root._overshootBuffer + root._dotOverhangBuffer : 0)
         // Bake offsets into x/y (not transform: Translate) so mask Region tracks them.
-        y: (!root._dockAtTop ? (parent.height - height - (root.frameInset - root._dotOverhangBuffer)) : (root.frameInset - root._dotOverhangBuffer)) + (root._isFloat ? root._floatTranslateY : 0)
-        x: (parent.width - width) / 2 + root.orientationOffsetX
+        x: root.isVerticalDock ? ((root.dockAtStart ? (root.frameInset - root._dotOverhangBuffer) : (parent.width - width - (root.frameInset - root._dotOverhangBuffer))) + (root._isFloat ? root._floatTranslateX : 0)) : ((parent.width - width) / 2 + root.orientationOffsetX)
+        y: root.isVerticalDock ? ((parent.height - height) / 2) : ((!root._dockAtTop ? (parent.height - height - (root.frameInset - root._dotOverhangBuffer)) : (root.frameInset - root._dotOverhangBuffer)) + (root._isFloat ? root._floatTranslateY : 0))
         clip: true
         focus: true
 
@@ -245,12 +250,19 @@ Item {
                 matrix: BlobJelly.deform(root.deforms, "drawer")
             }
 
-            x: 0
-            y: {
+            x: {
+                if (!root.isVerticalDock || root._isFloat)
+                    return 0
                 const progress = MatusConfig.animation.jellyStrength > 0 ? Math.max(0, Math.min(1, root.revealProgress)) : root.revealProgress
-                return root._isFloat ? 0 : (root._dockAtTop ? (root._dotOverhangBuffer - (drawerContent.height + root._dotOverhangBuffer) * (1 - progress)) : (root._overshootBuffer + (drawerContent.height + root._dotOverhangBuffer) * (1 - progress)))
+                return root.dockAtStart ? (root._dotOverhangBuffer - (drawerContent.width + root._dotOverhangBuffer) * (1 - progress)) : (root._overshootBuffer + (drawerContent.width + root._dotOverhangBuffer) * (1 - progress))
             }
-            width: parent.width
+            y: {
+                if (root.isVerticalDock || root._isFloat)
+                    return 0
+                const progress = MatusConfig.animation.jellyStrength > 0 ? Math.max(0, Math.min(1, root.revealProgress)) : root.revealProgress
+                return root._dockAtTop ? (root._dotOverhangBuffer - (drawerContent.height + root._dotOverhangBuffer) * (1 - progress)) : (root._overshootBuffer + (drawerContent.height + root._dotOverhangBuffer) * (1 - progress))
+            }
+            width: root.panelWidth
             height: root.panelHeight
 
             Dock {
@@ -258,6 +270,7 @@ Item {
 
                 anchors.fill: parent
                 panelScreen: root.screen
+                dockPosition: root.dockPosition
                 hovered: root._dockHovered
                 previewCardHovered: dockPreview.hovered
                 opacity: (root._morphLauncherActive || drawerMotion.isSlide || (!dockInstance.isActive && root.revealProgress <= 0)) ? 0 : 1
@@ -430,10 +443,10 @@ Item {
 
         visible: root._dockHoverZoneActive && root.reveal
         z: 9999
-        y: !root._dockAtTop ? (drawerViewport.y - height) : (drawerViewport.y + drawerViewport.height)
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: root.panelWidth
-        height: Math.round(Theming.dockHeight / 2)
+        x: root.isVerticalDock ? (root.dockAtStart ? (drawerViewport.x + drawerViewport.width) : (drawerViewport.x - width)) : ((parent.width - width) / 2)
+        y: root.isVerticalDock ? ((parent.height - height) / 2) : (!root._dockAtTop ? (drawerViewport.y - height) : (drawerViewport.y + drawerViewport.height))
+        width: root.isVerticalDock ? Math.round(Theming.dockHeight / 2) : root.panelWidth
+        height: root.isVerticalDock ? root.panelHeight : Math.round(Theming.dockHeight / 2)
 
         HoverHandler {
             id: topBufferZone
@@ -446,13 +459,24 @@ Item {
 
         z: 10001
         dockAtTop: root._dockAtTop
-        y: root._dockAtTop ? drawerViewport.y + drawerContent.y + drawerContent.height + Theming.spacing : drawerViewport.y + drawerContent.y - height - Theming.spacing
+        dockPosition: root.dockPosition
         x: {
+            if (root.isVerticalDock)
+                return root.dockAtStart ? (drawerViewport.x + drawerContent.x + drawerContent.width + Theming.spacing) : (drawerViewport.x + drawerContent.x - width - Theming.spacing)
             const desired = drawerViewport.x + dockInstance.previewAnchorX - width / 2
             const margin = Theming.spacing
             const minX = screen ? screen.x + margin : margin
             const maxX = screen ? screen.x + screen.width - width - margin : drawerViewport.width - width - margin
             return Math.max(minX, Math.min(desired, Math.max(minX, maxX)))
+        }
+        y: {
+            if (!root.isVerticalDock)
+                return root._dockAtTop ? (drawerViewport.y + drawerContent.y + drawerContent.height + Theming.spacing) : (drawerViewport.y + drawerContent.y - height - Theming.spacing)
+            const desired = drawerViewport.y + dockInstance.previewAnchorY - height / 2
+            const margin = Theming.spacing
+            const minY = screen ? screen.y + margin : margin
+            const maxY = screen ? screen.y + screen.height - height - margin : parent.height - height - margin
+            return Math.max(minY, Math.min(desired, Math.max(minY, maxY)))
         }
         app: root.reveal && !MatusEditMode.presented ? dockInstance.previewApp : null
         // Width cap: largest whole-card count (capped at 3) that fits the screen width so

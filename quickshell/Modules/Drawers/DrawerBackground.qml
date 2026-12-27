@@ -14,7 +14,7 @@ Item {
     property bool frameActive: false
     property real panelRevealProgress: drawers ? drawers.revealProgress : 0
 
-    readonly property var contentDeformMatrix: _deformSurface ? _deformSurface.matrixFor(root._panelWidth, root._panelHeight, true, root._dockAtTop) : Qt.matrix4x4()
+    readonly property var contentDeformMatrix: _deformSurface ? _deformSurface.matrixFor(root._panelWidth, root._panelHeight, !root._isVertical, root._dockAtStart) : Qt.matrix4x4()
     readonly property var fieldFeed: ({
             shapes: (() => {
                     if (root._across <= 0)
@@ -22,6 +22,21 @@ Item {
                     const r = root._roundedCornerRadius
                     const across = root._across
                     const fuseScale = BlobJelly.fuseScale(across, r)
+                    if (root._isVertical) {
+                        const h = root._panelHeight + 2
+                        const bodyX = root._dockAtStart ? root._frameInset : (root.width - across - root._frameInset)
+                        const bodyY = (root.height - h) / 2
+                        const body = closeSurface.rectFor(Qt.rect(bodyX, bodyY, across, h), false, root._dockAtStart, true, root._blobStretch)
+                        const shapes = [BlobFieldShapes.bodyShape("drawer", body, BlobFieldShapes.edgeCorners(BlobFieldShapes.Vertical, root._dockAtStart, root._drawerRadius), {
+                                joins: root.frameActive ? "frame" : "drawerEdge",
+                                fuse: r * fuseScale
+                            })]
+                        if (!root.frameActive) {
+                            const edgeGuard = 2
+                            shapes.push(BlobFieldShapes.edgeShape("drawerEdge", Qt.rect(root._dockAtStart ? -r - edgeGuard : root.width + edgeGuard, -r, r, root.height + 2 * r)))
+                        }
+                        return shapes
+                    }
                     const width = root._panelWidth + 2
                     const bodyX = (root.width - width) / 2 + (root.drawers.orientationOffsetX || 0)
                     const bodyY = root._dockAtTop ? root._frameInset : (root.height - across - root._frameInset)
@@ -42,14 +57,17 @@ Item {
                 })
         })
 
-    readonly property bool _isBottom: drawers ? drawers.isBottom : (MatusConfig.bar.position === "bottom")
-    readonly property bool _dockAtTop: _isBottom
+    readonly property string _dockPosition: drawers ? drawers.dockPosition : MatusConfig.effectiveDockPosition()
+    readonly property bool _isVertical: _dockPosition === "left" || _dockPosition === "right"
+    readonly property bool _dockAtStart: _dockPosition === "top" || _dockPosition === "left"
+    readonly property bool _dockAtTop: _dockPosition === "top"
     readonly property int _frameInset: drawers ? drawers.frameInset : 0
     readonly property real _roundedCornerRadius: drawers ? drawers.roundedCornerRadius : MatusConfig.dock.roundCornerRadius
     readonly property real _drawerRadius: Theming.radiusLg
     readonly property real _floatRadius: MatusConfig.dock.floatRadius
     readonly property bool _isFloat: MatusConfig.dock.mode === "float"
     readonly property bool _isSlide: drawers ? drawers.isSlide : false
+    readonly property real _panelShapeExtent: Math.max(_drawerRadius + _roundedCornerRadius, root._isVertical ? _panelWidth : _panelHeight)
     readonly property real _panelShapeHeight: Math.max(_drawerRadius + _roundedCornerRadius, _panelHeight)
     property real _panelWidth: drawers ? drawers.panelWidth : 0
     property real _panelHeight: drawers ? drawers.panelHeight : 0
@@ -58,7 +76,7 @@ Item {
     readonly property var _revealSurface: root.drawers && root.drawers.reveal && root.drawers.revealAnimating ? drawerRevealJelly : null
     readonly property var _deformSurface: closeSurface.stretch !== 1 ? closeSurface : _revealSurface
     readonly property real _blobStretch: _deformSurface ? _deformSurface.stretch : 1
-    readonly property real _across: (!root._isFloat && root.drawers && root._panelWidth > 0 && root.panelRevealProgress > 0) ? BlobJelly.jellyExtent(root._panelShapeHeight, root._roundedCornerRadius, root.panelRevealProgress) : 0
+    readonly property real _across: (!root._isFloat && root.drawers && (root._isVertical ? root._panelHeight : root._panelWidth) > 0 && root.panelRevealProgress > 0) ? BlobJelly.jellyExtent(root._panelShapeExtent, root._roundedCornerRadius, root.panelRevealProgress) : 0
     // Latched-height twin of _across so reveal wobble doesn't fire on reflows.
     readonly property real _revealAcross: (!root._isFloat && root.drawers && root._revealJellyHeight > 0 && root.panelRevealProgress > 0 && root.drawers.reveal && root.drawers.revealAnimating) ? BlobJelly.jellyExtent(Math.max(root._drawerRadius + root._roundedCornerRadius, root._revealJellyHeight), root._roundedCornerRadius, root.panelRevealProgress) : 0
 
@@ -109,9 +127,9 @@ Item {
         source: root.drawers ? BlobJelly.closeDrive(root.drawers.reveal, root.panelRevealProgress) : 0
         driveGated: true
         dentEnabled: root.frameActive && root.drawers && !root._isFloat && !root.drawers.reveal && root._across <= 0
-        dentX: root.width / 2 + (root.drawers ? (root.drawers.orientationOffsetX || 0) : 0)
-        dentY: root._dockAtTop ? 0 : root.height
-        dentReach: Math.max(root._panelWidth, root._lastOpenWidth) / 2
+        dentX: root._isVertical ? (root._dockAtStart ? 0 : root.width) : (root.width / 2 + (root.drawers ? (root.drawers.orientationOffsetX || 0) : 0))
+        dentY: root._isVertical ? (root.height / 2) : (root._dockAtTop ? 0 : root.height)
+        dentReach: root._isVertical ? (root._panelHeight / 2) : (Math.max(root._panelWidth, root._lastOpenWidth) / 2)
         dentSlap: true
     }
 
@@ -134,27 +152,27 @@ Item {
 
         readonly property real _pillWidth: root._panelWidth + 2
 
-        width: _pillWidth + 2 * root._roundedCornerRadius
-        height: root._panelShapeHeight
-        y: !root._dockAtTop ? (parent.height - height - root._frameInset) : root._frameInset
-        anchors.horizontalCenter: parent.horizontalCenter
+        width: root._isVertical ? root._panelWidth : (_pillWidth + 2 * root._roundedCornerRadius)
+        height: root._isVertical ? root._panelHeight : root._panelShapeHeight
+        x: root._isVertical ? (root._dockAtStart ? root._frameInset : (parent.width - width - root._frameInset)) : ((parent.width - width) / 2)
+        y: root._isVertical ? ((parent.height - height) / 2) : (!root._dockAtTop ? (parent.height - height - root._frameInset) : root._frameInset)
 
         transform: Translate {
-            x: root.drawers ? root.drawers.orientationOffsetX : 0
-            y: root._isFloat ? ((root._dockAtTop ? -1 : 1) * (1 - root.panelRevealProgress) * (root._panelHeight + root._frameInset + Math.round(10 * Theming.paddingMultiplier))) : 0
+            x: root._isVertical ? (root._isFloat ? ((root._dockAtStart ? -1 : 1) * (1 - root.panelRevealProgress) * (root._panelWidth + root._frameInset + Math.round(10 * Theming.paddingMultiplier))) : 0) : (root.drawers ? root.drawers.orientationOffsetX : 0)
+            y: !root._isVertical && root._isFloat ? ((root._dockAtTop ? -1 : 1) * (1 - root.panelRevealProgress) * (root._panelHeight + root._frameInset + Math.round(10 * Theming.paddingMultiplier))) : 0
         }
 
         Item {
             id: drawerShapes
 
             width: parent.width
-            height: root._panelShapeHeight
-            y: !root._dockAtTop ? (parent.height - height) : 0
+            height: root._isVertical ? root._panelHeight : root._panelShapeHeight
+            y: root._isVertical ? 0 : (!root._dockAtTop ? (parent.height - height) : 0)
 
             // Float mode capsule
             Rectangle {
                 visible: root._isFloat
-                y: !root._dockAtTop ? (parent.height - height) : 0
+                y: root._isVertical ? 0 : (!root._dockAtTop ? (parent.height - height) : 0)
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: root._panelWidth
                 height: root._panelHeight

@@ -8,27 +8,32 @@ import qs.Services
 import qs.Components.Buttons
 import qs.Components.Overlays
 import qs.Components.Shapes
+import qs.Modules.Bar
 
 Item {
     id: root
 
     property var panelScreen: null
+    property string dockPosition: MatusConfig.effectiveDockPosition()
     property bool hovered: false
     property bool previewCardHovered: false
     property var previewApp: null
     property real previewAnchorX: 0
+    property real previewAnchorY: 0
 
+    readonly property bool isVertical: root.dockPosition === "left" || root.dockPosition === "right"
     readonly property bool isActive: {
         if (MatusEditMode.active)
             return MatusEditMode.showDock && MatusConfig.dock.enabled && MatusTaskbarService.apps.length > 0
         return MatusConfig.dock.enabled && MatusTaskbarService.apps.length > 0 && !_fullscreenActive && ((MatusConfig.dock.pinned && !visHideDock) || root.hovered || (!_hasWindows && !visHideDock))
     }
-    readonly property int desiredWidth: Math.max(Theming.dockMinWidth, dockRow.implicitWidth + Theming.spacingLg * 2)
-    readonly property int desiredHeight: Theming.dockHeight
+    readonly property int desiredWidth: root.isVertical ? Theming.dockHeight : Math.max(Theming.dockMinWidth, dockRow.implicitWidth + Theming.spacingLg * 2)
+    readonly property int desiredHeight: root.isVertical ? Math.max(Theming.dockMinWidth, dockRow.implicitHeight + Theming.spacingLg * 2) : Theming.dockHeight
     readonly property int exclusiveZoneHeight: (MatusConfig.dock.enabled && MatusConfig.dock.pinned && !visHideDock && !_fullscreenActive) ? Theming.dockHeight : 0
-    readonly property bool visHideDock: MatusConfig.visualiser.enabled && MatusConfig.visualiser.autoHideDock && MatusCavaService.active && MatusConfig.visualiser.position === (root._dockAtTop ? "top" : "bottom")
+    readonly property bool visHideDock: MatusConfig.visualiser.enabled && MatusConfig.visualiser.autoHideDock && MatusCavaService.active && MatusConfig.visualiser.position === root.dockPosition
 
-    readonly property bool _dockAtTop: MatusConfig.bar.position === "bottom"
+    readonly property bool _dockAtTop: root.dockPosition === "top"
+    readonly property bool _dockAtStart: root.dockPosition === "top" || root.dockPosition === "left"
     readonly property var _currentMonitor: Hyprland.monitorFor(root.panelScreen)
     readonly property string _visibleSpecialWorkspaceName: {
         if (!_currentMonitor || !_currentMonitor.lastIpcObject)
@@ -68,6 +73,7 @@ Item {
 
         _previewCandidate = entry
         previewAnchorX = entry.mapToItem(root, entry.width / 2, 0).x
+        previewAnchorY = entry.mapToItem(root, 0, entry.height / 2).y
 
         // Card already open: swap immediately; window-less icons close it.
         if (previewApp !== null) {
@@ -82,11 +88,14 @@ Item {
             _previewCandidate = null
     }
 
-    RowLayout {
+    GridLayout {
         id: dockRow
 
         anchors.centerIn: parent
-        spacing: Theming.dockIconSpacing
+        columns: root.isVertical ? 1 : -1
+        rows: root.isVertical ? -1 : 1
+        columnSpacing: Theming.dockIconSpacing
+        rowSpacing: Theming.dockIconSpacing
 
         MatusIconButton {
             id: pinButton
@@ -108,8 +117,9 @@ Item {
             engage: MatusIconButton.Engage.Leap
             buttonSize: Theming.dockMaterial ? Theming.dockContainerSize : Theming.iconCircleSize
             active: MatusConfig.dock.pinned
-            Layout.alignment: Qt.AlignVCenter
-            Layout.topMargin: (root._dockAtTop ? -1 : 1) * Theming.dockConnectedYOffset
+            Layout.alignment: root.isVertical ? Qt.AlignHCenter : Qt.AlignVCenter
+            Layout.topMargin: root.isVertical ? 0 : (root._dockAtTop ? -1 : 1) * Theming.dockConnectedYOffset
+            Layout.leftMargin: root.isVertical ? (root._dockAtStart ? -1 : 1) * Theming.dockConnectedYOffset : 0
 
             onClicked: {
                 MatusConfig.dock.pinned = !MatusConfig.dock.pinned
@@ -120,10 +130,11 @@ Item {
         // Divider
         Rectangle {
             visible: pinButton.visible
-            Layout.alignment: Qt.AlignVCenter
-            Layout.topMargin: (root._dockAtTop ? -1 : 1) * Theming.dockConnectedYOffset
-            implicitWidth: 2
-            implicitHeight: Theming.dockIconSize * 0.6
+            Layout.alignment: root.isVertical ? Qt.AlignHCenter : Qt.AlignVCenter
+            Layout.topMargin: root.isVertical ? 0 : (root._dockAtTop ? -1 : 1) * Theming.dockConnectedYOffset
+            Layout.leftMargin: root.isVertical ? (root._dockAtStart ? -1 : 1) * Theming.dockConnectedYOffset : 0
+            implicitWidth: root.isVertical ? Theming.dockIconSize * 0.6 : 2
+            implicitHeight: root.isVertical ? 2 : Theming.dockIconSize * 0.6
             color: Theming.withAlpha(Theming.surfaceOn, 0.15)
         }
 
@@ -135,7 +146,9 @@ Item {
 
                 required property var modelData
 
-                Layout.alignment: Qt.AlignVCenter
+                Layout.alignment: root.isVertical ? Qt.AlignHCenter : Qt.AlignVCenter
+                orientation: root.isVertical ? BarGeometry.Orientation.Vertical : BarGeometry.Orientation.Horizontal
+                edgeAtStart: root._dockAtStart
                 appToplevel: modelData
 
                 Component.onDestruction: {
@@ -159,10 +172,11 @@ Item {
         // Divider
         Rectangle {
             visible: launcherButton.visible
-            Layout.alignment: Qt.AlignVCenter
-            Layout.topMargin: (root._dockAtTop ? -1 : 1) * Theming.dockConnectedYOffset
-            implicitWidth: 2
-            implicitHeight: Theming.dockIconSize * 0.6
+            Layout.alignment: root.isVertical ? Qt.AlignHCenter : Qt.AlignVCenter
+            Layout.topMargin: root.isVertical ? 0 : (root._dockAtTop ? -1 : 1) * Theming.dockConnectedYOffset
+            Layout.leftMargin: root.isVertical ? (root._dockAtStart ? -1 : 1) * Theming.dockConnectedYOffset : 0
+            implicitWidth: root.isVertical ? Theming.dockIconSize * 0.6 : 2
+            implicitHeight: root.isVertical ? 2 : Theming.dockIconSize * 0.6
             color: Theming.withAlpha(Theming.surfaceOn, 0.15)
         }
 
@@ -179,8 +193,9 @@ Item {
             morphShape: Theming.dockMaterial ? MaterialShape.Shape.Cookie4Sided : MaterialShape.Shape.Slanted
             engage: Theming.dockMaterial ? MatusIconButton.Engage.Morph : MatusIconButton.Engage.Leap
             buttonSize: Theming.dockMaterial ? Theming.dockContainerSize : Theming.iconCircleSize
-            Layout.alignment: Qt.AlignVCenter
-            Layout.topMargin: (root._dockAtTop ? -1 : 1) * Theming.dockConnectedYOffset
+            Layout.alignment: root.isVertical ? Qt.AlignHCenter : Qt.AlignVCenter
+            Layout.topMargin: root.isVertical ? 0 : (root._dockAtTop ? -1 : 1) * Theming.dockConnectedYOffset
+            Layout.leftMargin: root.isVertical ? (root._dockAtStart ? -1 : 1) * Theming.dockConnectedYOffset : 0
 
             onClicked: root.launcherRequested()
         }
