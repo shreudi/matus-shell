@@ -502,6 +502,7 @@ func formatWindowsTable(w WindowsSpec, indent string, multiline bool) string {
 			add("border_size", strconv.Itoa(*w.BorderSize))
 		}
 		if w.OpacitySingleMode != nil {
+			// Written as 0/1 to match dots/hypr/hyprland/rules.lua.
 			val := "0"
 			if *w.OpacitySingleMode {
 				val = "1"

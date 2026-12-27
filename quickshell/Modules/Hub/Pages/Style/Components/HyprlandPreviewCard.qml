@@ -36,8 +36,8 @@ MatusConnectedRect {
     readonly property real _gapsIn: Math.max(0, Math.min(24, Number(root.windowState?.gapsIn ?? 5)))
     readonly property real _gapsOut: Math.max(0, Math.min(32, Number(root.windowState?.gapsOut ?? 10)))
     readonly property bool _singleMode: root.windowState?.opacitySingleMode ?? false
-    readonly property real _activeOpacity: Math.max(0.25, Math.min(1.0, Number(_singleMode ? (root.windowState?.singleWindowOpacity ?? 1.0) : (root.windowState?.activeOpacity ?? 1.0))))
-    readonly property real _inactiveOpacity: Math.max(0.25, Math.min(1.0, Number(_singleMode ? (root.windowState?.singleWindowOpacity ?? 1.0) : (root.windowState?.inactiveOpacity ?? 0.92))))
+    readonly property real _activeOpacity: Math.max(0.25, Math.min(1.0, Number(root._singleMode ? (root.windowState?.singleWindowOpacity ?? 1.0) : (root.windowState?.activeOpacity ?? 1.0))))
+    readonly property real _inactiveOpacity: Math.max(0.25, Math.min(1.0, Number(root._singleMode ? (root.windowState?.singleWindowOpacity ?? 1.0) : (root.windowState?.inactiveOpacity ?? 0.92))))
     readonly property bool _blurEnabled: root.windowState?.blur?.enabled ?? true
     readonly property int _blurSize: Math.max(0, Math.min(20, Math.round(root.windowState?.blur?.size ?? 8)))
     readonly property int _blurPasses: Math.max(1, Math.min(4, Math.round(root.windowState?.blur?.passes ?? 2)))
@@ -634,7 +634,7 @@ MatusConnectedRect {
             radius: root._rounding
             blur: win.active ? root._shadowRange : root._shadowRange * 0.72
             spread: 0
-            offset: Qt.vector2d(0, win.active ? 4 : 3)
+            offset: Qt.vector2d(0, Math.round((win.active ? 4 : 3) * Theming.paddingMultiplier))
             color: Theming.withAlpha(Theming.shadow, win.active ? 0.42 : 0.28)
             z: -1
         }

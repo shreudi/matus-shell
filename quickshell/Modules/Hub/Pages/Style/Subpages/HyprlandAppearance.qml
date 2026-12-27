@@ -534,6 +534,9 @@ HubPageBase {
                         columns: 5
                         tileHeight: Math.round(78 * Theming.paddingMultiplier)
                         currentValue: String(root._master.orientation ?? "left")
+                        showReset: true
+                        isModified: MatusWindowsService.isOverridden("master.orientation")
+                        onResetClicked: MatusWindowsService.resetField("master.orientation")
                         model: [
                             {
                                 value: "left",
@@ -762,6 +765,9 @@ HubPageBase {
                         columns: 4
                         tileHeight: Math.round(78 * Theming.paddingMultiplier)
                         currentValue: String(root._scrolling.direction ?? "right")
+                        showReset: true
+                        isModified: MatusWindowsService.isOverridden("scrolling.direction")
+                        onResetClicked: MatusWindowsService.resetField("scrolling.direction")
                         model: [
                             {
                                 value: "right",
@@ -1447,6 +1453,9 @@ HubPageBase {
                     columns: 5
                     tileHeight: Math.round(78 * Theming.paddingMultiplier)
                     currentValue: String(root._shadow.offset ?? "0 0")
+                    showReset: true
+                    isModified: MatusWindowsService.isOverridden("shadow.offset")
+                    onResetClicked: MatusWindowsService.resetField("shadow.offset")
                     model: [
                         {
                             value: "0 0",

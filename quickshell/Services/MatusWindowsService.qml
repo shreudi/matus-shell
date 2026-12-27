@@ -88,26 +88,6 @@ Item {
         }
     }
 
-    function _deleteDotPath(obj: var, dotPath: string): var {
-        if (!obj || typeof obj !== "object")
-            return ({})
-        const parts = dotPath.split(".")
-        const key = parts[0]
-        const out = Object.assign({}, obj)
-        if (parts.length === 1) {
-            delete out[key]
-            return out
-        }
-        if (!(key in out) || out[key] === null || typeof out[key] !== "object")
-            return out
-        const child = root._deleteDotPath(out[key], parts.slice(1).join("."))
-        if (Object.keys(child).length === 0)
-            delete out[key]
-        else
-            out[key] = child
-        return out
-    }
-
     function resetAll(): void {
         applyTimer.stop()
         root._pendingPatch = ({})
@@ -128,6 +108,26 @@ Item {
         })) {
             root.error = "Unable to reach the Matushell daemon."
         }
+    }
+
+    function _deleteDotPath(obj: var, dotPath: string): var {
+        if (!obj || typeof obj !== "object")
+            return ({})
+        const parts = dotPath.split(".")
+        const key = parts[0]
+        const out = Object.assign({}, obj)
+        if (parts.length === 1) {
+            delete out[key]
+            return out
+        }
+        if (!(key in out) || out[key] === null || typeof out[key] !== "object")
+            return out
+        const child = root._deleteDotPath(out[key], parts.slice(1).join("."))
+        if (Object.keys(child).length === 0)
+            delete out[key]
+        else
+            out[key] = child
+        return out
     }
 
     function _nextReqId(): string {

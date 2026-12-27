@@ -266,7 +266,10 @@ func (s *Service) handleSet(client net.Conn, raw []byte) error {
 		if err := s.Set(patch); err != nil {
 			logger.Warnf("Windows", "windows.set failed: %v", err)
 			res := s.Get()
-			if replyErr := s.srv.ReplyWithID(client, reqID, "windows", res); replyErr != nil {
+			// Broadcast persisted state when reload failed after updating the file.
+			if errors.Is(err, errReloadFailed) {
+				s.srv.Broadcast("windows", res)
+			} else if replyErr := s.srv.ReplyWithID(client, reqID, "windows", res); replyErr != nil {
 				logger.Warnf("Windows", "windows.set state reply failed: %v", replyErr)
 			}
 			if replyErr := s.srv.ReplyWithID(client, reqID, "error", map[string]string{
@@ -296,7 +299,10 @@ func (s *Service) handleReset(client net.Conn, raw []byte) error {
 		if err := s.Reset(req.Fields); err != nil {
 			logger.Warnf("Windows", "windows.reset failed: %v", err)
 			res := s.Get()
-			if replyErr := s.srv.ReplyWithID(client, reqID, "windows", res); replyErr != nil {
+			// Broadcast persisted state when reload failed after updating the file.
+			if errors.Is(err, errReloadFailed) {
+				s.srv.Broadcast("windows", res)
+			} else if replyErr := s.srv.ReplyWithID(client, reqID, "windows", res); replyErr != nil {
 				logger.Warnf("Windows", "windows.reset state reply failed: %v", replyErr)
 			}
 			if replyErr := s.srv.ReplyWithID(client, reqID, "error", map[string]string{
@@ -364,6 +370,8 @@ func (s *Service) Get() GetResult {
 	}
 }
 
+var errReloadFailed = errors.New("reload failed")
+
 // Set merges patch into M.windows in shell-override.lua and triggers a Hyprland reload.
 func (s *Service) Set(patch hyproverride.WindowsSpec) error {
 	if !s.checkOverrideActive() {
@@ -374,18 +382,18 @@ func (s *Service) Set(patch hyproverride.WindowsSpec) error {
 	}
 
 	s.mu.Lock()
-	_, err := hyproverride.Update(s.backend.OverrideAt, func(cfg *hyproverride.Config) error {
+	defer s.mu.Unlock()
+
+	if _, err := hyproverride.Update(s.backend.OverrideAt, func(cfg *hyproverride.Config) error {
 		mergeWindowsSpec(&cfg.Windows, patch)
 		return nil
-	})
-	s.mu.Unlock()
-	if err != nil {
+	}); err != nil {
 		return err
 	}
 
 	if _, err := s.backend.Query("reload"); err != nil {
 		logger.Warnf("Windows", "reload after windows.set failed: %v", err)
-		return fmt.Errorf("reload after windows.set failed: %w", err)
+		return fmt.Errorf("%w after windows.set: %w", errReloadFailed, err)
 	}
 	return nil
 }
@@ -398,7 +406,9 @@ func (s *Service) Reset(fields []string) error {
 	}
 
 	s.mu.Lock()
-	_, err := hyproverride.Update(s.backend.OverrideAt, func(cfg *hyproverride.Config) error {
+	defer s.mu.Unlock()
+
+	if _, err := hyproverride.Update(s.backend.OverrideAt, func(cfg *hyproverride.Config) error {
 		if len(fields) == 0 {
 			cfg.Windows = hyproverride.WindowsSpec{}
 			return nil
@@ -410,15 +420,13 @@ func (s *Service) Reset(fields []string) error {
 		}
 		pruneEmptySubtables(&cfg.Windows)
 		return nil
-	})
-	s.mu.Unlock()
-	if err != nil {
+	}); err != nil {
 		return err
 	}
 
 	if _, err := s.backend.Query("reload"); err != nil {
 		logger.Warnf("Windows", "reload after windows.reset failed: %v", err)
-		return fmt.Errorf("reload after windows.reset failed: %w", err)
+		return fmt.Errorf("%w after windows.reset: %w", errReloadFailed, err)
 	}
 	return nil
 }
@@ -468,6 +476,26 @@ func checkEnum(name string, v *string, allowed ...string) error {
 	return fmt.Errorf("invalid %s %q", name, *v)
 }
 
+type floatRangeCheck struct {
+	name string
+	val  *float64
+	min  float64
+	max  float64
+}
+
+type floatMinCheck struct {
+	name      string
+	val       *float64
+	min       float64
+	exclusive bool
+}
+
+type intMinCheck struct {
+	name string
+	val  *int
+	min  int
+}
+
 func validatePatch(patch hyproverride.WindowsSpec) error {
 	if err := checkEnum("animationProfile", patch.AnimationProfile, "m3-expressive", "m3-hybrid", "m3-emphasized", "m3-standard", "simple"); err != nil {
 		return err
@@ -479,106 +507,7 @@ func validatePatch(patch hyproverride.WindowsSpec) error {
 		return err
 	}
 
-	checks := []struct {
-		name string
-		val  *float64
-	}{
-		{"roundingPower", patch.RoundingPower},
-		{"activeOpacity", patch.ActiveOpacity},
-		{"inactiveOpacity", patch.InactiveOpacity},
-		{"singleWindowOpacity", patch.SingleWindowOpacity},
-	}
-	if m := patch.Master; m != nil {
-		if err := checkEnum("master.orientation", m.Orientation, "left", "right", "top", "bottom", "center"); err != nil {
-			return err
-		}
-		if err := checkEnum("master.newStatus", m.NewStatus, "master", "slave", "inherit"); err != nil {
-			return err
-		}
-		checks = append(checks, struct {
-			name string
-			val  *float64
-		}{"master.mfact", m.Mfact})
-	}
-	if sc := patch.Scrolling; sc != nil {
-		if err := checkEnum("scrolling.direction", sc.Direction, "right", "left", "down", "up"); err != nil {
-			return err
-		}
-		checks = append(checks,
-			struct {
-				name string
-				val  *float64
-			}{"scrolling.columnWidth", sc.ColumnWidth},
-			struct {
-				name string
-				val  *float64
-			}{"scrolling.followMinVisible", sc.FollowMinVisible},
-		)
-	}
-	if b := patch.Blur; b != nil {
-		checks = append(checks,
-			struct {
-				name string
-				val  *float64
-			}{"blur.noise", b.Noise},
-			struct {
-				name string
-				val  *float64
-			}{"blur.brightness", b.Brightness},
-			struct {
-				name string
-				val  *float64
-			}{"blur.contrast", b.Contrast},
-			struct {
-				name string
-				val  *float64
-			}{"blur.vibrancy", b.Vibrancy},
-			struct {
-				name string
-				val  *float64
-			}{"blur.vibrancyDarkness", b.VibrancyDarkness},
-		)
-	}
-	if w := patch.Wobble; w != nil {
-		checks = append(checks,
-			struct {
-				name string
-				val  *float64
-			}{"wobble.stiffness", w.Stiffness},
-			struct {
-				name string
-				val  *float64
-			}{"wobble.damping", w.Damping},
-			struct {
-				name string
-				val  *float64
-			}{"wobble.mass", w.Mass},
-			struct {
-				name string
-				val  *float64
-			}{"wobble.intensity", w.Intensity},
-			struct {
-				name string
-				val  *float64
-			}{"wobble.valueEpsilon", w.ValueEpsilon},
-			struct {
-				name string
-				val  *float64
-			}{"wobble.velocityEpsilon", w.VelocityEpsilon},
-		)
-	}
-
-	for _, c := range checks {
-		if err := checkFinite(c.name, c.val); err != nil {
-			return err
-		}
-	}
-
-	intMins := []struct {
-		name string
-		val  *int
-		min  int
-	}{
+	intMins := []intMinCheck{
 		{"gapsIn", patch.GapsIn, 0},
 		{"gapsOut", patch.GapsOut, 0},
 		{"gapsWorkspaces", patch.GapsWorkspaces, 0},
@@ -586,85 +515,91 @@ func validatePatch(patch hyproverride.WindowsSpec) error {
 		{"rounding", patch.Rounding, 0},
 		{"borderSize", patch.BorderSize, 0},
 	}
-	if patch.Blur != nil {
-		intMins = append(intMins,
-			struct {
-				name string
-				val  *int
-				min  int
-			}{"blur.size", patch.Blur.Size, 1},
-			struct {
-				name string
-				val  *int
-				min  int
-			}{"blur.passes", patch.Blur.Passes, 0},
-		)
-	}
-	if patch.Shadow != nil {
-		intMins = append(intMins,
-			struct {
-				name string
-				val  *int
-				min  int
-			}{"shadow.range", patch.Shadow.Range, 0},
-			struct {
-				name string
-				val  *int
-				min  int
-			}{"shadow.renderPower", patch.Shadow.RenderPower, 1},
-		)
-	}
-	if patch.Wobble != nil {
-		intMins = append(intMins,
-			struct {
-				name string
-				val  *int
-				min  int
-			}{"wobble.mesh", patch.Wobble.Mesh, 1},
-		)
-	}
-	for _, c := range intMins {
-		if err := checkMinInt(c.name, c.val, c.min); err != nil {
-			return err
-		}
-	}
-
-	floatRanges := []struct {
-		name string
-		val  *float64
-		min  float64
-		max  float64
-	}{
+	floatRanges := []floatRangeCheck{
 		{"roundingPower", patch.RoundingPower, 1, 10},
 		{"activeOpacity", patch.ActiveOpacity, 0, 1},
 		{"inactiveOpacity", patch.InactiveOpacity, 0, 1},
 		{"singleWindowOpacity", patch.SingleWindowOpacity, 0, 1},
 	}
-	if patch.Blur != nil {
+	var floatMins []floatMinCheck
+
+	if m := patch.Master; m != nil {
+		if err := checkEnum("master.orientation", m.Orientation, "left", "right", "top", "bottom", "center"); err != nil {
+			return err
+		}
+		if err := checkEnum("master.newStatus", m.NewStatus, "master", "slave", "inherit"); err != nil {
+			return err
+		}
+		floatRanges = append(floatRanges, floatRangeCheck{"master.mfact", m.Mfact, 0.05, 0.95})
+	}
+	if sc := patch.Scrolling; sc != nil {
+		if err := checkEnum("scrolling.direction", sc.Direction, "right", "left", "down", "up"); err != nil {
+			return err
+		}
+		if sc.FocusFitMethod != nil && (*sc.FocusFitMethod < 0 || *sc.FocusFitMethod > 1) {
+			return fmt.Errorf("scrolling.focusFitMethod must be 0 or 1, got %d", *sc.FocusFitMethod)
+		}
 		floatRanges = append(floatRanges,
-			struct {
-				name string
-				val  *float64
-				min  float64
-				max  float64
-			}{"blur.noise", patch.Blur.Noise, 0, 1},
-			struct {
-				name string
-				val  *float64
-				min  float64
-				max  float64
-			}{"blur.vibrancy", patch.Blur.Vibrancy, 0, 1},
-			struct {
-				name string
-				val  *float64
-				min  float64
-				max  float64
-			}{"blur.vibrancyDarkness", patch.Blur.VibrancyDarkness, 0, 1},
+			floatRangeCheck{"scrolling.columnWidth", sc.ColumnWidth, 0.1, 1},
+			floatRangeCheck{"scrolling.followMinVisible", sc.FollowMinVisible, 0, 1},
 		)
+	}
+	if b := patch.Blur; b != nil {
+		intMins = append(intMins,
+			intMinCheck{"blur.size", b.Size, 1},
+			intMinCheck{"blur.passes", b.Passes, 0},
+		)
+		floatRanges = append(floatRanges,
+			floatRangeCheck{"blur.noise", b.Noise, 0, 1},
+			floatRangeCheck{"blur.brightness", b.Brightness, 0, 2},
+			floatRangeCheck{"blur.contrast", b.Contrast, 0, 2},
+			floatRangeCheck{"blur.vibrancy", b.Vibrancy, 0, 1},
+			floatRangeCheck{"blur.vibrancyDarkness", b.VibrancyDarkness, 0, 1},
+		)
+	}
+	if sh := patch.Shadow; sh != nil {
+		intMins = append(intMins,
+			intMinCheck{"shadow.range", sh.Range, 0},
+			intMinCheck{"shadow.renderPower", sh.RenderPower, 1},
+		)
+	}
+	if mb := patch.MotionBlur; mb != nil {
+		intMins = append(intMins, intMinCheck{"motionBlur.samples", mb.Samples, 1})
+	}
+	if w := patch.Wobble; w != nil {
+		intMins = append(intMins, intMinCheck{"wobble.mesh", w.Mesh, 1})
+		floatMins = append(floatMins,
+			floatMinCheck{"wobble.stiffness", w.Stiffness, 0, true},
+			floatMinCheck{"wobble.damping", w.Damping, 0, false},
+			floatMinCheck{"wobble.mass", w.Mass, 0, true},
+			floatMinCheck{"wobble.intensity", w.Intensity, 0, false},
+			floatMinCheck{"wobble.valueEpsilon", w.ValueEpsilon, 0, false},
+			floatMinCheck{"wobble.velocityEpsilon", w.VelocityEpsilon, 0, false},
+		)
+	}
+
+	for _, c := range intMins {
+		if err := checkMinInt(c.name, c.val, c.min); err != nil {
+			return err
+		}
 	}
 	for _, c := range floatRanges {
 		if err := checkRange(c.name, c.val, c.min, c.max); err != nil {
 			return err
+		}
+	}
+	for _, c := range floatMins {
+		if c.val == nil {
+			continue
+		}
+		if err := checkFinite(c.name, c.val); err != nil {
+			return err
+		}
+		if c.exclusive && *c.val <= c.min {
+			return fmt.Errorf("%s must be > %g, got %g", c.name, c.min, *c.val)
+		}
+		if !c.exclusive && *c.val < c.min {
+			return fmt.Errorf("%s must be >= %g, got %g", c.name, c.min, *c.val)
 		}
 	}
 	return nil

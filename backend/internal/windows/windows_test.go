@@ -1,6 +1,7 @@
 package windows
 
 import (
+	"errors"
 	"math"
 	"path/filepath"
 	"slices"
@@ -166,6 +167,29 @@ func TestSetValidation(t *testing.T) {
 		{name: "negative gapsIn", patch: hyproverride.WindowsSpec{GapsIn: intp(-1)}, wantErr: true},
 		{name: "negative blur passes", patch: hyproverride.WindowsSpec{Blur: &hyproverride.BlurSpec{Passes: intp(-1)}}, wantErr: true},
 		{name: "zero wobble mesh", patch: hyproverride.WindowsSpec{Wobble: &hyproverride.WobbleSpec{Mesh: intp(0)}}, wantErr: true},
+		{name: "master.mfact too low", patch: hyproverride.WindowsSpec{Master: &hyproverride.MasterSpec{Mfact: f64p(0.01)}}, wantErr: true},
+		{name: "master.mfact too high", patch: hyproverride.WindowsSpec{Master: &hyproverride.MasterSpec{Mfact: f64p(0.99)}}, wantErr: true},
+		{name: "scrolling.columnWidth too low", patch: hyproverride.WindowsSpec{Scrolling: &hyproverride.ScrollingSpec{ColumnWidth: f64p(0.05)}}, wantErr: true},
+		{name: "scrolling.followMinVisible above 1", patch: hyproverride.WindowsSpec{Scrolling: &hyproverride.ScrollingSpec{FollowMinVisible: f64p(1.2)}}, wantErr: true},
+		{name: "scrolling.focusFitMethod invalid", patch: hyproverride.WindowsSpec{Scrolling: &hyproverride.ScrollingSpec{FocusFitMethod: intp(2)}}, wantErr: true},
+		{name: "scrolling.focusFitMethod negative", patch: hyproverride.WindowsSpec{Scrolling: &hyproverride.ScrollingSpec{FocusFitMethod: intp(-1)}}, wantErr: true},
+		{name: "blur.brightness negative", patch: hyproverride.WindowsSpec{Blur: &hyproverride.BlurSpec{Brightness: f64p(-0.1)}}, wantErr: true},
+		{name: "blur.contrast above 2", patch: hyproverride.WindowsSpec{Blur: &hyproverride.BlurSpec{Contrast: f64p(2.5)}}, wantErr: true},
+		{name: "motionBlur.samples zero", patch: hyproverride.WindowsSpec{MotionBlur: &hyproverride.MotionBlurSpec{Samples: intp(0)}}, wantErr: true},
+		{name: "wobble.stiffness zero", patch: hyproverride.WindowsSpec{Wobble: &hyproverride.WobbleSpec{Stiffness: f64p(0)}}, wantErr: true},
+		{name: "wobble.mass zero", patch: hyproverride.WindowsSpec{Wobble: &hyproverride.WobbleSpec{Mass: f64p(0)}}, wantErr: true},
+		{name: "wobble.mass negative", patch: hyproverride.WindowsSpec{Wobble: &hyproverride.WobbleSpec{Mass: f64p(-1)}}, wantErr: true},
+		{name: "wobble.damping negative", patch: hyproverride.WindowsSpec{Wobble: &hyproverride.WobbleSpec{Damping: f64p(-0.5)}}, wantErr: true},
+		{name: "wobble.intensity negative", patch: hyproverride.WindowsSpec{Wobble: &hyproverride.WobbleSpec{Intensity: f64p(-0.1)}}, wantErr: true},
+		{name: "wobble.valueEpsilon negative", patch: hyproverride.WindowsSpec{Wobble: &hyproverride.WobbleSpec{ValueEpsilon: f64p(-0.001)}}, wantErr: true},
+		{name: "wobble.velocityEpsilon negative", patch: hyproverride.WindowsSpec{Wobble: &hyproverride.WobbleSpec{VelocityEpsilon: f64p(-0.001)}}, wantErr: true},
+		{name: "valid new bounds", patch: hyproverride.WindowsSpec{
+			Master:     &hyproverride.MasterSpec{Mfact: f64p(0.55)},
+			Scrolling:  &hyproverride.ScrollingSpec{ColumnWidth: f64p(0.5), FollowMinVisible: f64p(0.4), FocusFitMethod: intp(1)},
+			Blur:       &hyproverride.BlurSpec{Brightness: f64p(0.8), Contrast: f64p(0.9)},
+			MotionBlur: &hyproverride.MotionBlurSpec{Samples: intp(4)},
+			Wobble:     &hyproverride.WobbleSpec{Stiffness: f64p(180), Damping: f64p(18), Mass: f64p(1), Intensity: f64p(1), ValueEpsilon: f64p(0.001), VelocityEpsilon: f64p(0.001)},
+		}, wantErr: false},
 	}
 
 	for _, tc := range tests {
@@ -278,5 +302,26 @@ func TestReload(t *testing.T) {
 	}
 	if !slices.Contains(cmds, "reload") {
 		t.Fatalf("expected reload command in %v", cmds)
+	}
+}
+
+func TestSetReloadFailureWrapsBothErrors(t *testing.T) {
+	sentinel := errors.New("socket down")
+	overridePath := filepath.Join(t.TempDir(), "shell-override.lua")
+	svc := newWithBackend(nil, Backend{
+		OverrideAt: overridePath,
+		Query: func(cmd string) ([]byte, error) {
+			if cmd == "repl return tostring(MATUSHELL_OVERRIDE or 0)" {
+				return []byte("1"), nil
+			}
+			return nil, sentinel
+		},
+	})
+	err := svc.Set(hyproverride.WindowsSpec{Rounding: intp(12)})
+	if !errors.Is(err, errReloadFailed) {
+		t.Fatalf("expected errReloadFailed, got %v", err)
+	}
+	if !errors.Is(err, sentinel) {
+		t.Fatalf("expected wrapped sentinel %v, got %v", sentinel, err)
 	}
 }
