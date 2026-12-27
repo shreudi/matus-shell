@@ -41,60 +41,14 @@ ColumnLayout {
     spacing: Math.round(10 * Theming.spacingMultiplier)
 
     // Header Row (Optional: rendered only if title, icon, or rightText is provided)
-    RowLayout {
+    HubIllustratorHeader {
         visible: root.title !== "" || root.iconName !== "" || root.rightText !== ""
-        Layout.fillWidth: true
-        spacing: Math.round(8 * Theming.spacingMultiplier)
-
-        MaterialShapeIcon {
-            visible: root.iconName !== ""
-            iconName: root.iconName
-            iconSize: Math.round(16 * Theming.fontMultiplier)
-            padding: Math.round(7 * Theming.paddingMultiplier)
-            leapOnHover: true
-            restShape: root.headerRestShape
-            morphShape: root.headerMorphShape
-            active: false
-            inactiveContainerColor: Theming.withAlpha(root.accColor, 0.16)
-            inactiveIconColor: root.accColor
-            Layout.alignment: Qt.AlignVCenter
-        }
-
-        ColumnLayout {
-            visible: root.title !== ""
-            Layout.fillWidth: root.rightText === ""
-            spacing: Theming.spacingXs
-
-            MatusText {
-                text: root.title
-                size: root.subtitle !== "" ? Theming.fontSizeNormal : Theming.fontSizeSmall
-                weight: MatusText.Weight.DemiBold
-                color: root.textColor
-            }
-
-            MatusText {
-                visible: root.subtitle !== ""
-                text: root.subtitle
-                size: Theming.fontSizeSmaller
-                weight: MatusText.Weight.Regular
-                color: root.textVariantColor
-                opacity: 0.80
-            }
-        }
-
-        Item {
-            visible: root.rightText !== ""
-            Layout.fillWidth: true
-        }
-
-        MatusText {
-            visible: root.rightText !== ""
-            text: root.rightText
-            size: Theming.fontSizeSmaller
-            weight: MatusText.Weight.Regular
-            color: root.textVariantColor
-            opacity: 0.80
-        }
+        icon: root.iconName
+        title: root.title
+        subtitle: root.subtitle
+        shape: root.headerRestShape
+        rightText: root.rightText
+        tone: root.effTone
     }
 
     // Grid of Tiles with Top and Bottom Padding

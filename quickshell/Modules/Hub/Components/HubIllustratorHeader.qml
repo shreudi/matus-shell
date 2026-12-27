@@ -16,6 +16,8 @@ RowLayout {
     property string title: ""
     property string subtitle: ""
     property int shape: MaterialShape.Shape.Cookie9Sided
+    property string rightText: ""
+    property alias trailing: trailingSlot.data
     property var tone: null
 
     readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
@@ -25,6 +27,7 @@ RowLayout {
     spacing: Math.round(10 * Theming.spacingMultiplier)
 
     MaterialShapeIcon {
+        visible: root.icon !== ""
         restShape: root.shape
         iconName: root.icon
         iconSize: Theming.iconSize
@@ -46,8 +49,8 @@ RowLayout {
             Layout.preferredWidth: 0
             elide: Text.ElideRight
             text: root.title
-            size: Theming.fontSizeLarge
-            weight: MatusText.Weight.DemiBold
+            size: Theming.fontSizeNormal
+            weight: MatusText.Weight.Medium
             color: root.effTone.on
         }
 
@@ -61,5 +64,22 @@ RowLayout {
             size: Theming.fontSizeSmallie
             color: Theming.withAlpha(root.effTone.on, Theming.opacityHint)
         }
+    }
+
+    MatusText {
+        visible: root.rightText !== ""
+        Layout.alignment: Qt.AlignVCenter
+        text: root.rightText
+        size: Theming.fontSizeSmallie
+        weight: MatusText.Weight.Medium
+        color: Theming.withAlpha(root.effTone.on, Theming.opacityHint)
+    }
+
+    RowLayout {
+        id: trailingSlot
+
+        visible: children.length > 0
+        Layout.alignment: Qt.AlignVCenter
+        spacing: Theming.spacingSm
     }
 }
