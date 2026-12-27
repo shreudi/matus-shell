@@ -15,6 +15,7 @@ RowLayout {
     property string icon: ""
     property string title: ""
     property string subtitle: ""
+    property int shape: MaterialShape.Shape.Cookie9Sided
     property var tone: null
 
     readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
@@ -24,6 +25,7 @@ RowLayout {
     spacing: Math.round(10 * Theming.spacingMultiplier)
 
     MaterialShapeIcon {
+        restShape: root.shape
         iconName: root.icon
         iconSize: Theming.iconSize
         padding: Math.round(6 * Theming.paddingMultiplier)

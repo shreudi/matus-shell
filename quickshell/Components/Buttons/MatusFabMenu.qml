@@ -22,8 +22,17 @@ Item {
     property int morphShape: MaterialShape.Shape.Square
     property int itemHeight: Math.round(38 * Theming.paddingMultiplier)
     property int buttonSize: MatusButton.Size.M
+    property var tone: null
     property bool enableScrim: false
     property color scrimColor: Theming.withAlpha(Theming.scrim, Theming.opacityScrim)
+
+    readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? null
+    readonly property color _fabBg: root.expanded ? (root.effTone ? root.effTone.well : Theming.primary) : (root.effTone ? root.effTone.acc : Theming.primaryContainer)
+    readonly property color _fabFg: root.expanded ? (root.effTone ? root.effTone.on : Theming.primaryOn) : (root.effTone ? root.effTone.accOn : Theming.primaryContainerOn)
+    readonly property color _miniBg: root.effTone ? root.effTone.acc : Theming.primary
+    readonly property color _miniFg: root.effTone ? root.effTone.accOn : Theming.primaryOn
+    readonly property color _pillBg: root.effTone ? root.effTone.row : Theming.surfaceContainerHigh
+    readonly property color _pillFg: root.effTone ? root.effTone.on : Theming.surfaceOn
 
     // Menu overlay extents for consumer reservation
     readonly property real menuWidth: menuCol.implicitWidth
@@ -73,10 +82,10 @@ Item {
         buttonSize: root.fabSize
         iconSize: Theming.iconSizeMd
         iconName: root.expanded ? "close" : root.iconName
-        bgColor: root.expanded ? Theming.primary : Theming.primaryContainer
-        hoverColor: root.expanded ? Theming.mix(Theming.primaryOn, Theming.primary, Theming.opacityHover) : Theming.mix(Theming.primaryContainerOn, Theming.primaryContainer, Theming.opacityHover)
-        iconColor: root.expanded ? Theming.primaryOn : Theming.primaryContainerOn
-        rippleColor: root.expanded ? Theming.primaryOn : Theming.primary
+        bgColor: root._fabBg
+        hoverColor: Theming.mix(root._fabFg, root._fabBg, Theming.opacityHover)
+        iconColor: root._fabFg
+        rippleColor: root._fabFg
         restShape: root.restShape
         morphShape: root.morphShape
         engage: MatusIconButton.Engage.Morph
@@ -193,7 +202,7 @@ Item {
                 implicitWidth: labelText.implicitWidth + Theming.spacingLg * 2
                 radius: height / 2
 
-                color: menuItem.isHovered ? Theming.mix(Theming.surfaceOn, Theming.surfaceContainerHigh, Theming.opacityHover) : Theming.surfaceContainerHigh
+                color: menuItem.isHovered ? Theming.mix(root._pillFg, root._pillBg, Theming.opacityHover) : root._pillBg
 
                 Behavior on color {
                     MatusColorAnim {
@@ -208,7 +217,7 @@ Item {
                     text: menuItem.itemLabel
                     size: Theming.fontSizeSmall
                     weight: MatusText.Weight.DemiBold
-                    color: Theming.surfaceOn
+                    color: root._pillFg
                 }
             }
 
@@ -220,7 +229,7 @@ Item {
                 implicitHeight: root.miniFabSize
                 radius: height / 2
 
-                color: menuItem.isHovered ? Theming.mix(Theming.primaryOn, Theming.primary, Theming.opacityHover) : Theming.primary
+                color: menuItem.isHovered ? Theming.mix(root._miniFg, root._miniBg, Theming.opacityHover) : root._miniBg
 
                 Behavior on color {
                     MatusColorAnim {
@@ -232,7 +241,7 @@ Item {
                     anchors.centerIn: parent
                     text: menuItem.itemIcon
                     font.pixelSize: Theming.iconSizeSm
-                    color: Theming.primaryOn
+                    color: root._miniFg
                     fill: 1
                 }
 
@@ -240,7 +249,7 @@ Item {
                     id: miniRipple
 
                     anchors.fill: parent
-                    rippleColor: Theming.primaryOn
+                    rippleColor: root._miniFg
                     cornerRadius: parent.radius
                 }
             }

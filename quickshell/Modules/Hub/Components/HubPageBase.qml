@@ -19,6 +19,7 @@ ColumnLayout {
     // opening section header that would repeat it
     property bool hideFirstSectionHeader: false
     property Item pinnedHeader: null
+    property Item floatingAction: null
     readonly property alias flickable: bodyFlickable
     default property alias contentData: contentCol.data
 
@@ -214,11 +215,23 @@ ColumnLayout {
             root.pinnedHeader.anchors.fill = pinnedSlot
         }
     }
+    onFloatingActionChanged: {
+        if (root.floatingAction && floatingSlot) {
+            root.floatingAction.parent = floatingSlot
+            root.floatingAction.anchors.right = floatingSlot.right
+            root.floatingAction.anchors.bottom = floatingSlot.bottom
+        }
+    }
 
     Component.onCompleted: {
         if (root.pinnedHeader && pinnedSlot) {
             root.pinnedHeader.parent = pinnedSlot
             root.pinnedHeader.anchors.fill = pinnedSlot
+        }
+        if (root.floatingAction && floatingSlot) {
+            root.floatingAction.parent = floatingSlot
+            root.floatingAction.anchors.right = floatingSlot.right
+            root.floatingAction.anchors.bottom = floatingSlot.bottom
         }
         Qt.callLater(() => {
             if (!root || root._destroyed)
@@ -293,6 +306,20 @@ ColumnLayout {
                 anchors.leftMargin: Math.round(16 * Theming.paddingMultiplier)
                 anchors.rightMargin: Math.round(16 * Theming.paddingMultiplier)
             }
+        }
+
+        // Optional floating action overlay anchored bottom-right above the scrollable body
+        Item {
+            id: floatingSlot
+
+            visible: root.floatingAction !== null
+            z: 30
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.rightMargin: Math.round(24 * Theming.paddingMultiplier)
+            anchors.bottomMargin: Math.round(24 * Theming.paddingMultiplier)
+            implicitWidth: root.floatingAction ? root.floatingAction.implicitWidth : 0
+            implicitHeight: root.floatingAction ? root.floatingAction.implicitHeight : 0
         }
 
         Item {

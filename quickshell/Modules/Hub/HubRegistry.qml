@@ -399,7 +399,7 @@ Singleton {
             slug: "devices",
             number: "07",
             name: "System & Devices",
-            desc: "Display, network connectivity, bluetooth devices, and audio volume.",
+            desc: "Network connectivity, bluetooth devices, audio volume, and display.",
             iconName: "devices_other",
             shape: MaterialShape.Shape.Clover8Leaf,
             hueType: "tertiary",
@@ -407,11 +407,6 @@ Singleton {
             hasOverview: false,
             defaultSubpage: "devices/network",
             subpages: [
-                {
-                    slug: "devices/display",
-                    title: "Display & monitors",
-                    iconName: "desktop_windows"
-                },
                 {
                     slug: "devices/network",
                     title: "Network & Wi-Fi",
@@ -426,6 +421,11 @@ Singleton {
                     slug: "devices/audio",
                     title: "Audio & sound",
                     iconName: "volume_up"
+                },
+                {
+                    slug: "devices/display",
+                    title: "Display & monitors",
+                    iconName: "desktop_windows"
                 }
             ]
         },
@@ -551,10 +551,10 @@ Singleton {
 
             // System & Devices
             "devices": compDevicesHome,
-            "devices/display": compDevicesDisplay,
             "devices/network": compDevicesNetwork,
             "devices/connected": compDevicesConnected,
             "devices/audio": compDevicesAudio,
+            "devices/display": compDevicesDisplay,
 
             // Plugins
             "plugins": compPluginsHome,
@@ -1168,14 +1168,6 @@ Singleton {
     }
 
     Component {
-        id: compDevicesDisplay
-
-        WipPage {
-            title: "Display & Monitors"
-        }
-    }
-
-    Component {
         id: compDevicesNetwork
 
         NetworkSettings {}
@@ -1191,6 +1183,12 @@ Singleton {
         id: compDevicesAudio
 
         AudioSettings {}
+    }
+
+    Component {
+        id: compDevicesDisplay
+
+        DisplaySettings {}
     }
 
     // Plugins page components

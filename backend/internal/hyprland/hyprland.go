@@ -23,6 +23,16 @@ var ErrNoSignature = errors.New("HYPRLAND_INSTANCE_SIGNATURE is not set")
 // SocketPath returns the path to the active Hyprland IPC command socket
 // ($XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket.sock).
 func SocketPath() (string, error) {
+	return socketFile(".socket.sock")
+}
+
+// EventSocketPath returns the path to the active Hyprland IPC event socket
+// ($XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock).
+func EventSocketPath() (string, error) {
+	return socketFile(".socket2.sock")
+}
+
+func socketFile(name string) (string, error) {
 	sig := os.Getenv("HYPRLAND_INSTANCE_SIGNATURE")
 	if sig == "" {
 		return "", ErrNoSignature
@@ -31,7 +41,7 @@ func SocketPath() (string, error) {
 	if runtimeDir == "" {
 		return "", errors.New("XDG_RUNTIME_DIR is not set")
 	}
-	return filepath.Join(runtimeDir, "hypr", sig, ".socket.sock"), nil
+	return filepath.Join(runtimeDir, "hypr", sig, name), nil
 }
 
 // Query sends a raw Hyprland IPC command (e.g. "eval ...", "reload", "j/monitors",

@@ -27,6 +27,7 @@ import (
 	"matus/internal/lyrics"
 	"matus/internal/matugen"
 	"matus/internal/metrics"
+	"matus/internal/monitors"
 	"matus/internal/mpris"
 	"matus/internal/nightlight"
 	"matus/internal/power"
@@ -617,8 +618,10 @@ func startDaemonServices(socketPath string) (func(), error) {
 	keyboardService := keyboard.New(srv)
 	screenshotService := screenshot.New(srv)
 	hyprlandService := hyprland.New(srv)
+	monitorsService := monitors.New(srv)
 
 	cleanup := func() {
+		monitorsService.Close()
 		hyprlandService.Close()
 		screenshotService.Close()
 		keyboardService.Close()

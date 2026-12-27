@@ -37,9 +37,11 @@ RowLayout {
         morphShape: MaterialShape.Shape.Circle
         engage: MatusIconButton.Engage.Morph
         onClicked: {
+            const ch = HubRegistry.chapterBySlug(root.hubState.currentChapterSlug)
+            const hasOverview = ch?.hasOverview !== false
             if (root.hubState.subPageStack.length > 1) {
                 root.hubState.closeSubPage()
-            } else if (root.hubState.currentSubPageSlug !== "" || root.hubState.subPageStack.length > 0) {
+            } else if (hasOverview && (root.hubState.currentSubPageSlug !== "" || root.hubState.subPageStack.length > 0)) {
                 root.hubState.openRoute(root.hubState.currentChapterSlug)
             } else {
                 root.hubState.openHome()
