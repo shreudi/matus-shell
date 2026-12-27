@@ -34,14 +34,14 @@ Item {
     }
 
     // Two projections of one deform, implemented together in BlobJelly.
-    function matrixFor(width, height, motionVertical, atStart, compressPerpendicular, intensity) {
+    function matrixFor(width, height, motionVertical, atStart, compressPerpendicular, intensity, crossPin) {
         const s = root.stretchFor(intensity)
-        return BlobJelly.matrixFor(width, height, motionVertical, atStart, compressPerpendicular, s)
+        return BlobJelly.matrixFor(width, height, motionVertical, atStart, compressPerpendicular, s, crossPin)
     }
 
-    function rectFor(rect, motionVertical, atStart, compress, stretchOverride) {
+    function rectFor(rect, motionVertical, atStart, compress, stretchOverride, crossPin) {
         const s = stretchOverride === undefined ? root.stretch : stretchOverride
-        return BlobJelly.rectFor(rect, motionVertical, s, atStart, compress)
+        return BlobJelly.rectFor(rect, motionVertical, s, atStart, compress, crossPin)
     }
 
     function _wake() {

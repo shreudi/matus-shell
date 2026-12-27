@@ -78,7 +78,7 @@ Item {
         const bodyWidth = orientation === BlobFieldShapes.Vertical ? acrossWidth : (p.bgWidth - bodyX - (flareRight ? filletSize : 0))
         const bodyHeight = orientation === BlobFieldShapes.Vertical ? Math.max(0, p.bgHeight - bodyY - (flareBottom ? filletSize : 0)) : acrossHeight
         const fuseScale = BlobJelly.fuseScale(Math.min(bodyWidth, bodyHeight), filletSize)
-        const body = BlobJelly.rectFor(Qt.rect(p.bgX + bodyX, p.bgY + bodyY, Math.max(0, bodyWidth), Math.max(0, bodyHeight)), orientation === BlobFieldShapes.Horizontal, p.stretch, edge === BarGeometry.Edge.Start, p.compressJelly)
+        const body = BlobJelly.rectFor(Qt.rect(p.bgX + bodyX, p.bgY + bodyY, Math.max(0, bodyWidth), Math.max(0, bodyHeight)), orientation === BlobFieldShapes.Horizontal, p.stretch, edge === BarGeometry.Edge.Start, p.compressJelly, p.jellyCrossPin)
         // Melt into the bar section it grew from; frame is the fallback.
         const joins = p.isLeft ? ["barLeft", "frame"] : p.isRight ? ["barRight", "frame"] : ["barMiddle", "frame"]
         return BlobFieldShapes.bodyShape("popout-" + index, body, corners, {

@@ -96,7 +96,15 @@ Item {
     }
     property real contentSpatialProgress: 0
     property int contentDuration: MatusMotion.durationDefaultSpatial
-    readonly property bool compressJelly: !root.isSideOpen && root.growthEdge === BarGeometry.Edge.Start
+    readonly property bool compressJelly: true
+    // Pin cross-axis compression to the adjacent frame edge when docked so the fillet stays fused.
+    readonly property int jellyCrossPin: {
+        if (!root.isHugging || !root.isConnected)
+            return 0
+        if (root.isSideOpen)
+            return root.isDockedTop ? -1 : (root.isDockedBottom ? 1 : 0)
+        return root.isLeft ? -1 : (root.isRight ? 1 : 0)
+    }
     // Waterdrop reveal/hide stretch and close dent slap
     readonly property real stretch: blobJelly.stretch
     readonly property var dent: closeSurface.dent
@@ -104,7 +112,7 @@ Item {
         if (!root.isConnected)
             return root.isOpen ? root._resizeMatrix : Qt.matrix4x4()
         if (root.stretch !== 1)
-            return blobJelly.matrixFor(root.popupWidth, root.contentHeight, !root.isSideOpen, root.growthEdge === BarGeometry.Edge.Start, root.compressJelly)
+            return blobJelly.matrixFor(root.popupWidth, root.contentHeight, !root.isSideOpen, root.growthEdge === BarGeometry.Edge.Start, root.compressJelly, undefined, root.jellyCrossPin)
         // Resize wobble rides while open; identity when closed or at rest.
         return root.isOpen ? root._resizeMatrix : Qt.matrix4x4()
     }
