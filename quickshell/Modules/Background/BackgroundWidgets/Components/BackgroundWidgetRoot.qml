@@ -52,7 +52,7 @@ Item {
     readonly property real cardBorderWidth: root.showBorders ? 1 : 0
     readonly property color cardBorderColor: MatusWidgetRegistry.resolveBorderColor(root._borderColorRole, root.normalizedStyle)
 
-    // Global soft drop shadow tokens (Arctic-style elevation)
+    // Global soft drop shadow tokens
     readonly property bool showShadows: MatusConfig.backgroundWidgets.showShadows
     readonly property color shadowColor: Theming.shadow
     readonly property real shadowOpacity: MatusWidgetRegistry.widgetShadowOpacity

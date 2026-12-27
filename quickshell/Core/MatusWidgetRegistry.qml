@@ -48,11 +48,11 @@ Singleton {
         }
     ]
 
-    // Shared soft drop shadow tokens for background widgets (Arctic-style elevation)
+    // Shared soft drop shadow tokens for background widgets (centered ambient elevation)
     readonly property real widgetShadowOpacity: 0.5
     readonly property real widgetShadowBlur: 36
     readonly property real widgetShadowSpread: -4
-    readonly property real widgetShadowOffsetY: 10
+    readonly property real widgetShadowOffsetY: 0
     readonly property real widgetShadowBlurNormalized: 0.8
 
     // Curated material shapes offered as custom-image widgets (Images category)
