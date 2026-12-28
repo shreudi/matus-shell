@@ -36,6 +36,14 @@ type Service struct {
 	thumbIndex     map[string]thumbEntry
 	thumbKeyToPath map[string]string
 
+	// Coalescing skwd-wall-scan batch queue
+	scanMu       sync.Mutex
+	scanPending  map[string]struct{}
+	scanInFlight map[string]struct{}
+	scanTimer    *time.Timer
+	scanDebounce time.Duration
+	scanFn       func([]string) error
+
 	// Parallax index-only walld session with idle auto-unload
 	indexMu       sync.Mutex
 	indexSession  bool
@@ -175,6 +183,7 @@ func New(srv *server.Server) *Service {
 // Close gracefully stops the client and supervisor.
 func (s *Service) Close() {
 	s.closeOnce.Do(func() {
+		s.stopScanTimer()
 		s.cancelIndexSession()
 		close(s.quit)
 		if s.cancel != nil {

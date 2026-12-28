@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -481,5 +482,121 @@ func TestSyncFoldersUpdatesConfigJSON(t *testing.T) {
 	}
 	if len(parsed.Library.Folders) != 2 || parsed.Library.Folders[0] != "/extra/one" || parsed.Library.Folders[1] != "/extra/two" {
 		t.Errorf("library.folders = %v, want [/extra/one /extra/two]", parsed.Library.Folders)
+	}
+}
+
+func TestEnsureThumbBatchAndDedupe(t *testing.T) {
+	tmpDir := t.TempDir()
+	cacheDir := filepath.Join(tmpDir, "skwd-cache")
+	configDir := filepath.Join(tmpDir, "config")
+	wallDir := filepath.Join(tmpDir, "walls")
+	_ = os.MkdirAll(wallDir, 0755)
+	_ = os.MkdirAll(filepath.Join(configDir, "matushell"), 0700)
+	_ = os.WriteFile(
+		filepath.Join(configDir, "matushell", "config.json"),
+		[]byte(`{"wallpaper":{"directories":["`+wallDir+`"]}}`),
+		0600,
+	)
+
+	t.Setenv("HOME", tmpDir)
+	t.Setenv("XDG_RUNTIME_DIR", tmpDir)
+	t.Setenv("XDG_CONFIG_HOME", configDir)
+	t.Setenv("SKWD_WALL_V2_CACHE", cacheDir)
+	t.Setenv("PATH", t.TempDir())
+
+	daemonSock := filepath.Join(tmpDir, "matus_batch_test.sock")
+	srv := server.New(daemonSock)
+	if err := srv.Start(); err != nil {
+		t.Fatalf("start server: %v", err)
+	}
+	defer func() { _ = srv.Close() }()
+
+	var mu sync.Mutex
+	var calls [][]string
+	done := make(chan struct{}, 2)
+	release := make(chan struct{})
+
+	svc := New(srv)
+	defer svc.Close()
+	svc.scanDebounce = 40 * time.Millisecond
+	svc.scanFn = func(paths []string) error {
+		mu.Lock()
+		cp := append([]string(nil), paths...)
+		calls = append(calls, cp)
+		mu.Unlock()
+		done <- struct{}{}
+		<-release
+		return nil
+	}
+
+	p1 := filepath.Join(wallDir, "a.jpg")
+	p2 := filepath.Join(wallDir, "b.mp4")
+
+	// Queue p1, duplicate p1, and p2 inside the debounce window.
+	svc.enqueueThumbScan(p1)
+	if added := svc.enqueueThumbScan(p1); added {
+		t.Error("expected duplicate pending path p1 to be ignored")
+	}
+	svc.enqueueThumbScan(p2)
+
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for batched scan")
+	}
+
+	// While batch is in flight, p1 must be rejected as duplicate.
+	if added := svc.enqueueThumbScan(p1); added {
+		t.Error("expected in-flight path p1 to be ignored")
+	}
+	close(release)
+
+	mu.Lock()
+	if len(calls) != 1 {
+		t.Fatalf("expected 1 batched scan call, got %d: %v", len(calls), calls)
+	}
+	if len(calls[0]) != 2 || calls[0][0] != p1 || calls[0][1] != p2 {
+		t.Errorf("batch = %v, want [%s %s]", calls[0], p1, p2)
+	}
+	mu.Unlock()
+
+	// Wait briefly for deferred scanInFlight cleanup, then verify p1 can be re-queued.
+	deadline := time.Now().Add(time.Second)
+	for {
+		svc.scanMu.Lock()
+		_, stillInFlight := svc.scanInFlight[p1]
+		svc.scanMu.Unlock()
+		if !stillInFlight {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("scanInFlight was not cleared after batch finished")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+
+	if added := svc.enqueueThumbScan(p1); !added {
+		t.Error("expected p1 to be re-queueable after batch completed")
+	}
+	svc.stopScanTimer()
+}
+
+func TestCloseStopsScanTimer(t *testing.T) {
+	called := make(chan struct{}, 1)
+	svc := &Service{
+		quit:         make(chan struct{}),
+		scanDebounce: 50 * time.Millisecond,
+		scanFn: func(paths []string) error {
+			called <- struct{}{}
+			return nil
+		},
+	}
+	svc.enqueueThumbScan("/tmp/never-scanned.jpg")
+	svc.Close()
+
+	select {
+	case <-called:
+		t.Fatal("scanFn should not run after Close()")
+	case <-time.After(120 * time.Millisecond):
 	}
 }

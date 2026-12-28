@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -15,6 +16,8 @@ import (
 	"matus/internal/logger"
 	"matus/internal/server"
 )
+
+const defaultScanDebounce = 100 * time.Millisecond
 
 var scanSeq atomic.Uint64
 
@@ -504,8 +507,123 @@ func (s *Service) handleThumbIndex(client net.Conn, raw []byte) error {
 	return nil
 }
 
-// handleEnsureThumb triggers a skwd delta scan and broadcasts thumb_ready once
-// the thumbnail is confirmed on disk (preferring the wall.list index).
+func (s *Service) scanDebounceDuration() time.Duration {
+	if s.scanDebounce > 0 {
+		return s.scanDebounce
+	}
+	return defaultScanDebounce
+}
+
+func (s *Service) runScan(paths []string) error {
+	if s.scanFn != nil {
+		return s.scanFn(paths)
+	}
+	return TriggerScanForPaths(paths)
+}
+
+func (s *Service) stopScanTimer() {
+	s.scanMu.Lock()
+	if s.scanTimer != nil {
+		s.scanTimer.Stop()
+		s.scanTimer = nil
+	}
+	clear(s.scanPending)
+	s.scanMu.Unlock()
+}
+
+// enqueueThumbScan adds a path to the coalescing scan queue if it is not
+// already pending or in flight, and resets the debounce timer.
+func (s *Service) enqueueThumbScan(clean string) bool {
+	s.scanMu.Lock()
+	defer s.scanMu.Unlock()
+	if s.scanPending == nil {
+		s.scanPending = make(map[string]struct{})
+	}
+	if s.scanInFlight == nil {
+		s.scanInFlight = make(map[string]struct{})
+	}
+	if _, ok := s.scanPending[clean]; ok {
+		return false
+	}
+	if _, ok := s.scanInFlight[clean]; ok {
+		return false
+	}
+	s.scanPending[clean] = struct{}{}
+	if s.scanTimer != nil {
+		s.scanTimer.Stop()
+	}
+	s.scanTimer = time.AfterFunc(s.scanDebounceDuration(), func() {
+		s.flushScanBatch()
+	})
+	return true
+}
+
+func (s *Service) flushScanBatch() {
+	s.scanMu.Lock()
+	if len(s.scanPending) == 0 {
+		s.scanTimer = nil
+		s.scanMu.Unlock()
+		return
+	}
+	batch := make([]string, 0, len(s.scanPending))
+	for p := range s.scanPending {
+		batch = append(batch, p)
+		s.scanInFlight[p] = struct{}{}
+	}
+	sort.Strings(batch)
+	clear(s.scanPending)
+	s.scanTimer = nil
+	s.scanMu.Unlock()
+
+	defer func() {
+		s.scanMu.Lock()
+		for _, p := range batch {
+			delete(s.scanInFlight, p)
+		}
+		s.scanMu.Unlock()
+	}()
+
+	if s.quit != nil {
+		select {
+		case <-s.quit:
+			return
+		default:
+		}
+	}
+
+	// Keep skwd-wall-v2/config.json in sync so newly added folders are scan-visible.
+	if s.supervisor != nil {
+		EnsureSkwdConfig(s.supervisor.batteryMode())
+	}
+	if s.client != nil && s.supervisor != nil {
+		s.ensureWalldForIndex()
+	}
+	if err := s.runScan(batch); err != nil {
+		logger.Warnf("SKWD", "ensure_thumb batch scan unavailable (%d paths): %v", len(batch), err)
+		return
+	}
+	if s.client != nil && s.client.IsConnected() {
+		if err := s.refreshThumbIndex(); err != nil {
+			logger.Debugf("SKWD", "ensure_thumb post-scan wall.list refresh failed: %v", err)
+		}
+	}
+	for _, clean := range batch {
+		if t, tsm := s.lookupThumbOnDisk(clean); t != "" || tsm != "" {
+			s.broadcastThumbReady(clean, t, tsm)
+			continue
+		}
+		if legacyThumb, legacyThumbSM, _ := ResolveThumbPaths(clean); legacyThumbSM != "" && FileNonEmpty(legacyThumbSM) {
+			t := ""
+			if legacyThumb != "" && FileNonEmpty(legacyThumb) {
+				t = legacyThumb
+			}
+			s.broadcastThumbReady(clean, t, legacyThumbSM)
+		}
+	}
+}
+
+// handleEnsureThumb queues a coalesced skwd delta scan and broadcasts
+// thumb_ready once the thumbnail is confirmed on disk (preferring wall.list).
 func (s *Service) handleEnsureThumb(client net.Conn, raw []byte) error {
 	var req struct {
 		Path string `json:"path"`
@@ -530,18 +648,7 @@ func (s *Service) handleEnsureThumb(client net.Conn, raw []byte) error {
 			s.broadcastThumbReady(clean, t, legacyThumbSM)
 			return
 		}
-		// Keep skwd-wall-v2/config.json in sync so newly added folders are scan-visible.
-		EnsureSkwdConfig(s.supervisor.batteryMode())
-		s.ensureWalldForIndex()
-		if err := TriggerScanForPaths([]string{clean}); err != nil {
-			logger.Warnf("SKWD", "ensure_thumb scan unavailable for %s: %v", clean, err)
-			return
-		}
-		if t, tsm := s.waitThumbForIndex(clean); t != "" || tsm != "" {
-			s.broadcastThumbReady(clean, t, tsm)
-			return
-		}
-		logger.Warnf("SKWD", "ensure_thumb: no thumb for %s within timeout; not broadcasting thumb_ready", clean)
+		s.enqueueThumbScan(clean)
 	})
 	return nil
 }

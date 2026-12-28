@@ -391,6 +391,8 @@ Item {
     property bool _pendingBatteryRefresh: false
     // wall.list thumbnail index: cleanPath -> thumbPath (authoritative for extra folders)
     property var _skwdThumbMap: ({})
+    // Deduplicates in-flight ensure_thumb requests across cards
+    property var _pendingThumbs: ({})
 
     signal thumbReady(string path)
     signal thumbIndexUpdated
@@ -977,15 +979,19 @@ Item {
         return "file://" + skwdThumbPathFor(clean)
     }
 
-    // Fire-and-forget thumbnail generation via daemon
+    // Fire-and-forget thumbnail generation via daemon (deduplicated per path)
     function ensureThumb(sourcePath) {
         var clean = cleanPath(sourcePath)
         if (!clean || isWallpaperEngine(clean))
             return
-        if (MatusDaemonService.isConnected)
-            MatusDaemonService.send("ensure_thumb", {
-                "path": clean
-            })
+        if (root._pendingThumbs[clean])
+            return
+        if (!MatusDaemonService.isConnected)
+            return
+        root._pendingThumbs[clean] = true
+        MatusDaemonService.send("ensure_thumb", {
+            "path": clean
+        })
     }
 
     function ensurePoster(sourcePath, cap) {
@@ -1136,6 +1142,7 @@ Item {
             root.weSearchError = ""
             root.weDownloads = ({})
             root._skwdThumbMap = ({})
+            root._pendingThumbs = ({})
         }
 
         function onMessageReceived(type, data) {
@@ -1144,9 +1151,12 @@ Item {
                 var changed = false
                 for (var k in data.thumbs) {
                     var tp = data.thumbs[k]
-                    if (tp && merged[k] !== tp) {
-                        merged[k] = tp
-                        changed = true
+                    if (tp) {
+                        delete root._pendingThumbs[cleanPath(k)]
+                        if (merged[k] !== tp) {
+                            merged[k] = tp
+                            changed = true
+                        }
                     }
                 }
                 if (changed) {
@@ -1155,6 +1165,7 @@ Item {
                 }
             } else if (type === "thumb_ready" && data && data.path) {
                 var readyClean = cleanPath(data.path)
+                delete root._pendingThumbs[readyClean]
                 if (data.thumb && root._skwdThumbMap[readyClean] !== data.thumb) {
                     var updated = Object.assign({}, root._skwdThumbMap)
                     updated[readyClean] = data.thumb
