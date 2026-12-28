@@ -317,6 +317,64 @@ HubPageBase {
         configKey: "bar.island.battery.showPercentage"
     }
 
+    // Bubbles
+    HubSectionHeader {
+        text: "Bubbles"
+    }
+
+    MatusToggleRow {
+        iconName: "bubble_chart"
+        title: "Island bubbles"
+        active: MatusConfig.bar.island.bubblesEnabled
+        subtitle: MatusConfig.bar.island.bubblesEnabled ? "Floating circular widgets flanking the Dynamic Island" : "Show optional circular widgets beside the Dynamic Island"
+        checked: MatusConfig.bar.island.bubblesEnabled
+        configKey: "bar.island.bubblesEnabled"
+        onCheckedChanged: {
+            if (!checked && (root.expandedSection === "Left Bubbles" || root.expandedSection === "Right Bubbles"))
+                root.expandedSection = ""
+        }
+    }
+
+    BarSectionLayout {
+        visible: MatusConfig.bar.island.bubblesEnabled
+        sectionTitle: "Left Bubbles"
+        layout: MatusConfig.bar.island.leftBubbles
+        availableWidgets: IslandBubbleRegistry.getAvailableWidgets(MatusConfig.bar.island.leftBubbles)
+        registry: IslandBubbleRegistry
+        expandedSection: root.expandedSection
+        hubState: root.hubState
+        maxWidgets: IslandBubbleRegistry.maxPerSide
+        itemLabel: "bubble"
+        itemLabelPlural: "bubbles"
+        headerIcon: "bubble_chart"
+        showReorderButtons: true
+        onToggleRequest: root.expandedSection = root.expandedSection === "Left Bubbles" ? "" : "Left Bubbles"
+        onUpdate: function (list) {
+            MatusConfig.bar.island.leftBubbles = list
+            MatusLogger.log("Set", "Island left bubbles: " + list.join(", "))
+        }
+    }
+
+    BarSectionLayout {
+        visible: MatusConfig.bar.island.bubblesEnabled
+        sectionTitle: "Right Bubbles"
+        layout: MatusConfig.bar.island.rightBubbles
+        availableWidgets: IslandBubbleRegistry.getAvailableWidgets(MatusConfig.bar.island.rightBubbles)
+        registry: IslandBubbleRegistry
+        expandedSection: root.expandedSection
+        hubState: root.hubState
+        maxWidgets: IslandBubbleRegistry.maxPerSide
+        itemLabel: "bubble"
+        itemLabelPlural: "bubbles"
+        headerIcon: "bubble_chart"
+        showReorderButtons: true
+        onToggleRequest: root.expandedSection = root.expandedSection === "Right Bubbles" ? "" : "Right Bubbles"
+        onUpdate: function (list) {
+            MatusConfig.bar.island.rightBubbles = list
+            MatusLogger.log("Set", "Island right bubbles: " + list.join(", "))
+        }
+    }
+
     // Glances & activities
     HubSectionHeader {
         text: "Rest Activities"

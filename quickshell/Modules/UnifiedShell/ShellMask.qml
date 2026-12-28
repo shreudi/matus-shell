@@ -47,6 +47,12 @@ Region {
         item: root.barContent ? root.barContent.dynamicIslandHitbox.hitboxMaskItem : null
     }
     Region {
+        item: root.barContent ? root.barContent.dynamicIslandHitbox.leftBubblesMaskItem : null
+    }
+    Region {
+        item: root.barContent ? root.barContent.dynamicIslandHitbox.rightBubblesMaskItem : null
+    }
+    Region {
         item: root.barContent ? root.barContent.dynamicIslandHitbox.outsideCatcherMaskItem : null
     }
 

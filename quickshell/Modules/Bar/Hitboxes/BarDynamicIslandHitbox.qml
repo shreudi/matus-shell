@@ -18,9 +18,15 @@ Item {
     readonly property var hitboxRect: dynamicIslandHitbox.hitboxRect
     readonly property var offsetDelta: dynamicIslandHitbox.offsetDelta
 
+    readonly property bool _islandRevealed: root.geometry.isDynamicIslandActive && (!(root.geometry.isVertical ? root.state.dynamicIslandEffectiveAutoHide : root.state.effectiveAutoHide) || (root.geometry.isVertical ? root.state.dynamicIslandReveal : root.state.barReveal))
+    readonly property var _bubbleRail: root.dynamicIsland ? root.dynamicIsland.bubbleRail : null
+    readonly property bool _bubblesActive: root._islandRevealed && root._bubbleRail !== null && root._bubbleRail.bubblesEnabled
+
     // Null while inactive so ShellMask omits the region.
-    readonly property Item hitboxMaskItem: root.geometry.isDynamicIslandActive && (!(root.geometry.isVertical ? root.state.dynamicIslandEffectiveAutoHide : root.state.effectiveAutoHide) || (root.geometry.isVertical ? root.state.dynamicIslandReveal : root.state.barReveal)) ? dynamicIslandHitbox : null
+    readonly property Item hitboxMaskItem: root._islandRevealed ? dynamicIslandHitbox : null
     readonly property Item outsideCatcherMaskItem: root.geometry.isDynamicIslandActive && root.expanded ? islandOutsideClickCatcher : null
+    readonly property Item leftBubblesMaskItem: root._bubblesActive && root._bubbleRail.leftStripWidth > 0 ? leftBubblesHitbox : null
+    readonly property Item rightBubblesMaskItem: root._bubblesActive && root._bubbleRail.rightStripWidth > 0 ? rightBubblesHitbox : null
 
     anchors.fill: parent
 
@@ -60,5 +66,33 @@ Item {
         y: hitboxRect.y + offsetDelta.y
         width: hitboxRect.width
         height: hitboxRect.height
+    }
+
+    Item {
+        id: leftBubblesHitbox
+
+        readonly property real clearance: root._bubbleRail ? root._bubbleRail.effectiveClearance : 0
+        readonly property real stripWidth: root._bubbleRail ? root._bubbleRail.leftStripWidth : 0
+        readonly property real bubbleY: root._bubbleRail ? root._bubbleRail.effectiveY : 0
+
+        visible: root._bubblesActive && stripWidth > 0
+        x: dynamicIslandHitbox.hitboxRect.x + dynamicIslandHitbox.offsetDelta.x - clearance - stripWidth
+        y: dynamicIslandHitbox.hitboxRect.y + bubbleY + dynamicIslandHitbox.offsetDelta.y
+        width: stripWidth
+        height: root._bubbleRail ? root._bubbleRail.diameter : 0
+    }
+
+    Item {
+        id: rightBubblesHitbox
+
+        readonly property real clearance: root._bubbleRail ? root._bubbleRail.effectiveClearance : 0
+        readonly property real stripWidth: root._bubbleRail ? root._bubbleRail.rightStripWidth : 0
+        readonly property real bubbleY: root._bubbleRail ? root._bubbleRail.effectiveY : 0
+
+        visible: root._bubblesActive && stripWidth > 0
+        x: dynamicIslandHitbox.hitboxRect.x + dynamicIslandHitbox.offsetDelta.x + dynamicIslandHitbox.hitboxRect.width + clearance
+        y: dynamicIslandHitbox.hitboxRect.y + bubbleY + dynamicIslandHitbox.offsetDelta.y
+        width: stripWidth
+        height: root._bubbleRail ? root._bubbleRail.diameter : 0
     }
 }

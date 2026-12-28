@@ -7,10 +7,12 @@ import qs.Core
 import qs.Services
 import qs.Components.Animations
 import qs.Modules.Bar
+import qs.Modules.Bar.Island.Bubbles as IslandBubbles // scanner anchor: `as` keeps bubble components registered (IGNORE UNUSED IMPORTS)
 
 Item {
     id: root
 
+    readonly property alias bubbleRail: bubbleRail
     property var bar: null
     property bool expanded: false
     readonly property bool isOpen: isExpanded
@@ -343,6 +345,15 @@ Item {
         morphCurve: root.morphCurve
         visible: !root.bar || (!root.bar.geometry.isConnectedIsolated && !(root.bar.geometry && root.bar.geometry.isVertical && MatusConfig.bar.mode === "connected"))
         z: 0
+    }
+
+    // Dedicated bubble rail (left/right strips flanking the island outside its viewport clip)
+    IslandBubbles.IslandBubbleRail {
+        id: bubbleRail
+
+        bar: root.bar
+        island: root
+        z: 2
     }
 
     // Clipped viewport container: frosted during rest ↔ expand and view crossfades

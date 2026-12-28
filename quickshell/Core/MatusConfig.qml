@@ -669,6 +669,9 @@ Item {
                     property bool notificationsPopup: true
                     property bool workspaces: true
                     property int roundCornerSize: 22
+                    property bool bubblesEnabled: false
+                    property var leftBubbles: ["media"]
+                    property var rightBubbles: ["controlcenter"]
 
                     property JsonObject clock: JsonObject {
                         property bool showDate: true

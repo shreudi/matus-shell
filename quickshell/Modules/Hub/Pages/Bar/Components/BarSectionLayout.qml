@@ -21,6 +21,11 @@ MatusConnectedRect {
     property var availableWidgets: []
     property var registry: BarWidgetRegistry
     property var onUpdate: function (list) {}
+    property int maxWidgets: 0
+    property string itemLabel: "widget"
+    property string itemLabelPlural: "widgets"
+    property string headerIcon: "widgets"
+    property bool showReorderButtons: false
     property bool allowCenterPin: false
     property string centeredWidget: ""
     property var onCenterPinChanged: function (id) {}
@@ -33,6 +38,7 @@ MatusConnectedRect {
     property bool isRemoving: false
     readonly property bool dropdownOpen: root.expandedSection === root.sectionTitle
     readonly property int widgetCount: root.layout ? root.layout.length : 0
+    readonly property bool _atLimit: root.maxWidgets > 0 && root.widgetCount >= root.maxWidgets
     readonly property int padX: Math.round(14 * Theming.paddingMultiplier)
     readonly property int padY: Math.round(14 * Theming.paddingMultiplier)
     readonly property int sectionGap: Math.round(10 * Theming.spacingMultiplier)
@@ -87,7 +93,7 @@ MatusConnectedRect {
             spacing: Theming.spacingMd
 
             MaterialShapeIcon {
-                iconName: "widgets"
+                iconName: root.headerIcon
                 iconSize: Theming.iconSizeSm
                 padding: Math.round(3 * Theming.paddingMultiplier)
                 containerColor: root.effTone.acc
@@ -117,7 +123,7 @@ MatusConnectedRect {
                 }
 
                 MatusText {
-                    text: root.widgetCount + (root.widgetCount === 1 ? " widget" : " widgets")
+                    text: (root.maxWidgets > 0 ? root.widgetCount + " / " + root.maxWidgets + " " : root.widgetCount + " ") + (root.widgetCount === 1 ? root.itemLabel : root.itemLabelPlural)
                     size: Theming.fontSizeSmall
                     color: root.effTone.acc
                     weight: MatusText.Weight.Medium
@@ -129,6 +135,7 @@ MatusConnectedRect {
             }
 
             MatusIconButton {
+                enabled: root.dropdownOpen || !root._atLimit
                 iconName: root.dropdownOpen ? "close" : "add"
                 buttonSize: Math.round(32 * Theming.paddingMultiplier)
                 iconSize: Theming.iconSizeSm
@@ -154,13 +161,13 @@ MatusConnectedRect {
                 spacing: Theming.spacingSm
 
                 MatusIcon {
-                    text: "widgets"
+                    text: root.headerIcon
                     color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
                     font.pixelSize: Theming.iconSizeSm
                 }
 
                 MatusText {
-                    text: "No widgets in this section. Click '+' above."
+                    text: "No " + root.itemLabelPlural + " in this section. Click '+' above."
                     size: Theming.fontSizeSmall
                     color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityDisabled)
                 }
@@ -426,6 +433,35 @@ MatusConnectedRect {
                             }
                         }
 
+                        // Reorder buttons (up/down)
+                        MatusIconButton {
+                            visible: root.showReorderButtons
+                            enabled: !root.isRemoving && rowCard.index > 0
+                            iconName: "arrow_upward"
+                            buttonSize: Math.round(28 * Theming.paddingMultiplier)
+                            iconSize: Theming.iconSize
+                            bgColor: root.effTone.bg
+                            iconColor: root.effTone.on
+                            hoverColor: Theming.mix(root.effTone.on, root.effTone.bg, Theming.opacityHover)
+                            hoverIconColor: root.effTone.on
+                            Layout.alignment: Qt.AlignVCenter
+                            onClicked: root.moveTo(rowCard.index, rowCard.index - 1)
+                        }
+
+                        MatusIconButton {
+                            visible: root.showReorderButtons
+                            enabled: !root.isRemoving && rowCard.index < root.widgetCount - 1
+                            iconName: "arrow_downward"
+                            buttonSize: Math.round(28 * Theming.paddingMultiplier)
+                            iconSize: Theming.iconSize
+                            bgColor: root.effTone.bg
+                            iconColor: root.effTone.on
+                            hoverColor: Theming.mix(root.effTone.on, root.effTone.bg, Theming.opacityHover)
+                            hoverIconColor: root.effTone.on
+                            Layout.alignment: Qt.AlignVCenter
+                            onClicked: root.moveTo(rowCard.index, rowCard.index + 1)
+                        }
+
                         // Remove widget button
                         MatusIconButton {
                             enabled: !root.isRemoving
@@ -503,8 +539,14 @@ MatusConnectedRect {
         Connections {
             function onWidgetPicked(id) {
                 let list = root.layout ? root.layout.slice() : []
+                if (root.maxWidgets > 0 && list.length >= root.maxWidgets)
+                    return
+                if (!root.registry.getWidget(id).repeatable && list.indexOf(id) >= 0)
+                    return
                 list.push(id)
                 root.onUpdate(list)
+                if (root.maxWidgets > 0 && list.length >= root.maxWidgets && root.dropdownOpen)
+                    root.toggleRequest()
             }
 
             ignoreUnknownSignals: true
