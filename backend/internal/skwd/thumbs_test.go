@@ -289,3 +289,197 @@ func TestEnsureThumbAndPosterHandlers(t *testing.T) {
 		})
 	}
 }
+
+func TestWallListThumbIndexExtraFolder(t *testing.T) {
+	tmpDir := t.TempDir()
+	cacheDir := filepath.Join(tmpDir, "skwd-cache")
+	extraDir := filepath.Join(tmpDir, "ExtraWalls")
+	_ = os.MkdirAll(extraDir, 0755)
+	_ = os.MkdirAll(filepath.Join(cacheDir, "video-thumbs"), 0755)
+	_ = os.MkdirAll(filepath.Join(cacheDir, "thumbs-sm"), 0755)
+
+	extraVid := filepath.Join(extraDir, "loop.mp4")
+	hashedThumb := filepath.Join(cacheDir, "video-thumbs", "source-deadbeef.webp")
+	hashedThumbSM := filepath.Join(cacheDir, "thumbs-sm", "vid--source-deadbeef.webp")
+	_ = os.WriteFile(hashedThumb, []byte("card"), 0644)
+	_ = os.WriteFile(hashedThumbSM, []byte("sm"), 0644)
+
+	t.Setenv("HOME", tmpDir)
+	t.Setenv("XDG_RUNTIME_DIR", tmpDir)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(tmpDir, "config"))
+	t.Setenv("SKWD_WALL_V2_CACHE", cacheDir)
+	t.Setenv("PATH", t.TempDir())
+
+	walldSock := filepath.Join(tmpDir, "mock_wall_list.sock")
+	listener, err := net.Listen("unix", walldSock)
+	if err != nil {
+		t.Fatalf("listen walld mock: %v", err)
+	}
+	defer func() { _ = listener.Close() }()
+
+	listResp, _ := json.Marshal(map[string]any{
+		"wallpapers": []map[string]any{
+			{
+				"key":                 "key-loop",
+				"path":                extraVid,
+				"thumb":               hashedThumb,
+				"thumb_sm":            hashedThumbSM,
+				"thumbnail_generated": true,
+			},
+		},
+		"count": 1,
+	})
+
+	go func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		defer func() { _ = conn.Close() }()
+		reader := bufio.NewReader(conn)
+		for {
+			line, err := reader.ReadBytes('\n')
+			if err != nil {
+				return
+			}
+			var req Request
+			if json.Unmarshal(line, &req) != nil {
+				continue
+			}
+			var resp Response
+			resp.ID = req.ID
+			if req.Method == "wall.list" {
+				resp.Result = listResp
+			} else {
+				resp.Result = json.RawMessage(`{"ok":true}`)
+			}
+			data, _ := json.Marshal(resp)
+			_, _ = conn.Write(append(data, '\n'))
+		}
+	}()
+
+	daemonSock := filepath.Join(tmpDir, "matus_index_test.sock")
+	srv := server.New(daemonSock)
+	if err := srv.Start(); err != nil {
+		t.Fatalf("start server: %v", err)
+	}
+	defer func() { _ = srv.Close() }()
+
+	svc := &Service{
+		srv:        srv,
+		supervisor: NewSupervisor(),
+		posterDir:  t.TempDir(),
+		quit:       make(chan struct{}),
+	}
+	svc.client = NewClient(walldSock, svc.handleWalldEvent, nil)
+	svc.client.Start()
+	defer svc.Close()
+
+	if !svc.waitConnected(3 * time.Second) {
+		t.Fatal("mock walld never connected")
+	}
+
+	if err := svc.refreshThumbIndex(); err != nil {
+		t.Fatalf("refreshThumbIndex: %v", err)
+	}
+
+	if got := svc.ResolveThumbSM(extraVid); got != hashedThumbSM {
+		t.Errorf("ResolveThumbSM = %q, want %q", got, hashedThumbSM)
+	}
+	if got := svc.ResolveImage(extraVid); got != hashedThumbSM {
+		t.Errorf("ResolveImage = %q, want %q", got, hashedThumbSM)
+	}
+	snap := svc.snapshotThumbs()
+	if snap[extraVid] != hashedThumb {
+		t.Errorf("snapshotThumbs[%q] = %q, want %q", extraVid, snap[extraVid], hashedThumb)
+	}
+
+	// Verify skwd_thumb_index reply and thumb_ready include thumb + thumb_sm.
+	svc.registerHandlers()
+	conn, err := net.Dial("unix", daemonSock)
+	if err != nil {
+		t.Fatalf("dial daemon: %v", err)
+	}
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetReadDeadline(time.Now().Add(3 * time.Second))
+	reader := bufio.NewReader(conn)
+
+	if _, err := conn.Write([]byte(`{"action":"ensure_thumb","path":"` + extraVid + `"}` + "\n")); err != nil {
+		t.Fatalf("write ensure_thumb: %v", err)
+	}
+	for {
+		line, err := reader.ReadBytes('\n')
+		if err != nil {
+			t.Fatalf("read thumb_ready: %v", err)
+		}
+		var msg struct {
+			Type string `json:"type"`
+			Data struct {
+				Path    string `json:"path"`
+				Thumb   string `json:"thumb"`
+				ThumbSM string `json:"thumb_sm"`
+			} `json:"data"`
+		}
+		if json.Unmarshal(line, &msg) != nil || msg.Type != "thumb_ready" {
+			continue
+		}
+		if msg.Data.Path != extraVid || msg.Data.Thumb != hashedThumb || msg.Data.ThumbSM != hashedThumbSM {
+			t.Errorf("thumb_ready = %+v, want path=%s thumb=%s thumb_sm=%s", msg.Data, extraVid, hashedThumb, hashedThumbSM)
+		}
+		break
+	}
+}
+
+func TestSyncFoldersUpdatesConfigJSON(t *testing.T) {
+	tmpDir := t.TempDir()
+	configDir := filepath.Join(tmpDir, "config")
+	t.Setenv("HOME", tmpDir)
+	t.Setenv("XDG_RUNTIME_DIR", tmpDir)
+	t.Setenv("XDG_CONFIG_HOME", configDir)
+	t.Setenv("PATH", t.TempDir())
+
+	daemonSock := filepath.Join(tmpDir, "matus_sync_test.sock")
+	srv := server.New(daemonSock)
+	if err := srv.Start(); err != nil {
+		t.Fatalf("start server: %v", err)
+	}
+	defer func() { _ = srv.Close() }()
+
+	svc := New(srv)
+	defer svc.Close()
+
+	conn, err := net.Dial("unix", daemonSock)
+	if err != nil {
+		t.Fatalf("dial daemon: %v", err)
+	}
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetReadDeadline(time.Now().Add(3 * time.Second))
+	reader := bufio.NewReader(conn)
+
+	if _, err := conn.Write([]byte(`{"action":"skwd_sync_folders","folders":["/extra/one","/extra/two/","/extra/one"]}` + "\n")); err != nil {
+		t.Fatalf("write skwd_sync_folders: %v", err)
+	}
+
+	reply := waitForReply(t, reader, "skwd_sync_folders_reply")
+	dataMap, ok := reply.Data.(map[string]any)
+	if !ok || dataMap["ok"] != true {
+		t.Fatalf("unexpected reply: %+v", reply)
+	}
+
+	cfgPath := filepath.Join(configDir, "skwd-wall-v2", "config.json")
+	raw, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatalf("read skwd config: %v", err)
+	}
+	var parsed struct {
+		Library struct {
+			Folders []string `json:"folders"`
+		} `json:"library"`
+	}
+	if err := json.Unmarshal(raw, &parsed); err != nil {
+		t.Fatalf("unmarshal skwd config: %v", err)
+	}
+	if len(parsed.Library.Folders) != 2 || parsed.Library.Folders[0] != "/extra/one" || parsed.Library.Folders[1] != "/extra/two" {
+		t.Errorf("library.folders = %v, want [/extra/one /extra/two]", parsed.Library.Folders)
+	}
+}

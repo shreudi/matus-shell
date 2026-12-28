@@ -44,6 +44,11 @@ Image {
                 root.applySource()
         }
 
+        function onThumbIndexUpdated() {
+            if (root.status !== Image.Ready && root.path)
+                root.applySource()
+        }
+
         target: MatusWallpaperService
     }
 }

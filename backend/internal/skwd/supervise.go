@@ -157,6 +157,24 @@ func (s *Supervisor) Restart() {
 // onBattery is the shell-reported power state, driving the battery-only
 // weRender.disableParticles scene optimization.
 func EnsureSkwdConfig(onBattery bool) {
+	ensureSkwdConfig(onBattery, nil)
+}
+
+func normalizeLibraryFolders(folders []string) []string {
+	out := make([]string, 0, len(folders))
+	seen := make(map[string]bool, len(folders))
+	for _, f := range folders {
+		clean := cleanPath(f)
+		if clean == "" || seen[clean] {
+			continue
+		}
+		seen[clean] = true
+		out = append(out, clean)
+	}
+	return out
+}
+
+func ensureSkwdConfig(onBattery bool, explicitFolders []string) {
 	configDir := os.Getenv("XDG_CONFIG_HOME")
 	if configDir == "" {
 		home, err := os.UserHomeDir()
@@ -265,10 +283,13 @@ func EnsureSkwdConfig(onBattery bool) {
 		}
 	}
 
-	// 7. library.folders = LibraryFolders(). Without this, files in extra
-	// matushell dirs are scan-invisible (watcher gates on the library
-	// policy) and never get skwd thumbs.
-	folders := LibraryFolders()
+	// 7. library.folders = explicitFolders (if provided & non-empty) or LibraryFolders().
+	// Without this, files in extra matushell dirs are scan-invisible (watcher gates
+	// on the library policy) and never get skwd thumbs.
+	folders := normalizeLibraryFolders(explicitFolders)
+	if len(folders) == 0 {
+		folders = LibraryFolders()
+	}
 	if len(folders) > 0 {
 		lib, ok := root["library"].(map[string]any)
 		if !ok || lib == nil {

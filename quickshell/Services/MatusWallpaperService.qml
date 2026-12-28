@@ -389,8 +389,25 @@ Item {
 
     // Waits for MatusConfig's debounced write to flush before daemon re-reads battery scene policy.
     property bool _pendingBatteryRefresh: false
+    // wall.list thumbnail index: cleanPath -> thumbPath (authoritative for extra folders)
+    property var _skwdThumbMap: ({})
 
     signal thumbReady(string path)
+    signal thumbIndexUpdated
+
+    function _syncLibraryFolders(dirs) {
+        if (!MatusDaemonService.isConnected)
+            return
+        MatusDaemonService.send("skwd_sync_folders", {
+            "folders": dirs
+        })
+    }
+
+    function requestThumbIndex() {
+        if (!MatusDaemonService.isConnected)
+            return
+        MatusDaemonService.send("skwd_thumb_index", {})
+    }
 
     // Dedupes by normalised path.
     function addDirectory(path) {
@@ -405,6 +422,7 @@ Item {
         dirs.push(clean)
         MatusConfig.wallpaper.directories = dirs
         root.selectedDirectoryIndex = dirs.length - 1
+        root._syncLibraryFolders(dirs)
         MatusLogger.log("Wp", "Added wallpaper dir: " + clean)
     }
 
@@ -416,6 +434,7 @@ Item {
         dirs.splice(index, 1)
         MatusConfig.wallpaper.directories = dirs
         root.selectedDirectoryIndex = Math.max(0, Math.min(root.selectedDirectoryIndex, dirs.length - 1))
+        root._syncLibraryFolders(dirs)
         MatusLogger.log("Wp", "Removed wallpaper dir at index " + index)
     }
 
@@ -926,6 +945,9 @@ Item {
 
     function skwdThumbPathFor(path) {
         var clean = cleanPath(path)
+        var indexed = root._skwdThumbMap[clean]
+        if (indexed && indexed.length > 0)
+            return indexed
         if (isWallpaperEngine(clean)) {
             var id = extractWeId(clean)
             if (id.length > 0)
@@ -1020,6 +1042,7 @@ Item {
         refreshStillImageUrl(false)
         if (MatusDaemonService.isConnected) {
             MatusDaemonService.send("skwd_status", {})
+            requestThumbIndex()
             refreshWallpaperEngine()
             refreshWorkshopInventory()
         }
@@ -1090,6 +1113,7 @@ Item {
         function onIsConnectedChanged() {
             if (MatusDaemonService.isConnected) {
                 MatusDaemonService.send("skwd_status", {})
+                root.requestThumbIndex()
                 root.refreshWallpaperEngine()
                 root.refreshWorkshopInventory()
                 return
@@ -1111,12 +1135,33 @@ Item {
             root.weSearching = false
             root.weSearchError = ""
             root.weDownloads = ({})
+            root._skwdThumbMap = ({})
         }
 
         function onMessageReceived(type, data) {
-            if (type === "thumb_ready" && data && data.path) {
+            if ((type === "skwd_thumb_index" || type === "skwd_thumb_index_reply") && data && data.thumbs) {
+                var merged = Object.assign({}, root._skwdThumbMap)
+                var changed = false
+                for (var k in data.thumbs) {
+                    var tp = data.thumbs[k]
+                    if (tp && merged[k] !== tp) {
+                        merged[k] = tp
+                        changed = true
+                    }
+                }
+                if (changed) {
+                    root._skwdThumbMap = merged
+                    root.thumbIndexUpdated()
+                }
+            } else if (type === "thumb_ready" && data && data.path) {
+                var readyClean = cleanPath(data.path)
+                if (data.thumb && root._skwdThumbMap[readyClean] !== data.thumb) {
+                    var updated = Object.assign({}, root._skwdThumbMap)
+                    updated[readyClean] = data.thumb
+                    root._skwdThumbMap = updated
+                }
                 root.thumbReady(data.path)
-                if (cleanPath(data.path) === cleanPath(resolvedPath()))
+                if (readyClean === cleanPath(resolvedPath()))
                     root.refreshStillImageUrl(true)
             } else if (type === "skwd_we_list_reply" && data) {
                 if (!data.ok) {

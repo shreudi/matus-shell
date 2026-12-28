@@ -278,7 +278,7 @@ func startMockWalld(t *testing.T, sockPath string) (chan recordedCall, func()) {
 					resp := Response{ID: req.ID, Result: json.RawMessage(`{"ok":true}`)}
 					data, _ := json.Marshal(resp)
 					_, _ = c.Write(append(data, '\n'))
-					if strings.HasPrefix(req.Method, "wall.") {
+					if strings.HasPrefix(req.Method, "wall.") && req.Method != "wall.list" {
 						params, _ := req.Params.(map[string]any)
 						recorded <- recordedCall{Method: req.Method, Params: params}
 					}
@@ -1164,5 +1164,46 @@ func TestHandleBatterySkipsNonSceneWallpaper(t *testing.T) {
 	svc.supervisor.mu.Unlock()
 	if newPid != firstPid {
 		t.Fatal("walld was respawned for a non-scene wallpaper")
+	}
+}
+
+func TestParallaxIndexOnlySessionKeepsWalldAliveAndIdlesOut(t *testing.T) {
+	recorded, svc := newReconcileHarness(t, `{"wallpaper":{"path":"file:///home/u/wall.png","enabled":true,"parallaxEnabled":true}}`)
+	svc.indexIdleWait = 200 * time.Millisecond
+
+	// Drain initial Reconcile unload pause (happens before we start index session).
+	// Wait briefly so initial connect-triggered Reconcile settles.
+	time.Sleep(100 * time.Millisecond)
+	svc.supervisor.Resume()
+
+	// Drain any queued calls from the initial connect reconcile.
+	for len(recorded) > 0 {
+		<-recorded
+	}
+
+	svc.startOrResetIndexSession()
+	svc.Reconcile()
+
+	if svc.supervisor.userStopped.Load() {
+		t.Fatal("Reconcile unloaded walld while index-only session was active")
+	}
+	select {
+	case call := <-recorded:
+		if call.Method == "wall.apply" {
+			t.Fatalf("Reconcile called wall.apply during index-only session: %+v", call)
+		}
+	case <-time.After(50 * time.Millisecond):
+	}
+
+	// Wait for the idle timer to fire and unload walld.
+	deadline := time.Now().Add(2 * time.Second)
+	for !svc.supervisor.userStopped.Load() && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if !svc.supervisor.userStopped.Load() {
+		t.Fatal("index-only idle timer did not unload walld in parallax mode")
+	}
+	if svc.isIndexSessionActive() {
+		t.Fatal("index session still active after idle timeout")
 	}
 }
