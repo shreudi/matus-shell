@@ -53,8 +53,7 @@ ShaderEffect {
     readonly property Item _windowHost: root.QsWindow?.contentItem ?? null
     readonly property Item _sharedBackdrop: (root.visible && root.backdrop === null) ? MatusGlassBackdrops.find(root._windowHost) : null
     readonly property Item _activeSource: root.backdrop !== null ? root.backdrop : (root._sharedBackdrop !== null ? root._sharedBackdrop : localBackdrop)
-    readonly property bool _useSharedClear: root.backdrop === null && root._sharedBackdrop !== null
-    readonly property Item _textureItem: root._useSharedClear ? root._sharedBackdrop.clearTexture : (root.backdrop !== null ? root.backdrop : localBackdrop.texture)
+    readonly property Item _textureItem: root.backdrop !== null ? root.backdrop : (root._sharedBackdrop !== null ? root._sharedBackdrop.texture : localBackdrop.texture)
     readonly property real _texWidth: root._textureItem && root._textureItem.width > 0 ? root._textureItem.width : root.screenWidth
     readonly property real _texHeight: root._textureItem && root._textureItem.height > 0 ? root._textureItem.height : root.screenHeight
     readonly property real _texGrain: (root._activeSource && root._activeSource.grain !== undefined) ? root._activeSource.grain : 1
@@ -79,10 +78,10 @@ ShaderEffect {
         id: localBackdrop
 
         active: root.visible && root.backdrop === null && root._sharedBackdrop === null && root.width > 0 && root.height > 0 && root.wallpaperUrl !== ""
-        preblur: false
+        preblur: true
         screen: root.QsWindow?.window?.screen ?? null
         wallpaperUrl: root.wallpaperUrl
-        blurMax: root.blur
+        blurMax: Theming.liquidBlurMax
     }
 
     Item {

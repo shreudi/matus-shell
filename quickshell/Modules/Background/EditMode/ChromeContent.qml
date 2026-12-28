@@ -41,7 +41,7 @@ Item {
 
         sourceComponent: MatusGlassSource {
             active: Theming.liquidGlassActive && root.visible
-            preblur: false
+            preblur: true
             screen: root._windowScreen
             wallpaperUrl: root._wallpaperUrl
             blurMax: Theming.liquidBlurMax
