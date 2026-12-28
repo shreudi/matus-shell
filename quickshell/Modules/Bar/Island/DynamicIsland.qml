@@ -51,6 +51,15 @@ Item {
 
     property int morphDuration: MatusMotion.durationFastSpatial
     property var morphCurve: MatusMotion.curveStandard
+    readonly property bool _isPillMode: !!(root.bar && root.bar.geometry && root.bar.geometry.isDynamicIslandPill)
+    readonly property bool _islandAtTop: !root.bar || !root.bar.geometry || root.bar.geometry.isVertical || root.bar.geometry.edge === BarGeometry.Edge.Start
+    readonly property real _targetHoverNudgeY: {
+        if (!root._isPillMode || !root.isExpanded)
+            return 0
+        const shift = Math.round(10 * Theming.paddingMultiplier)
+        return root._islandAtTop ? shift : -shift
+    }
+    property real hoverNudgeY: root._targetHoverNudgeY
     // Deform driven by connected notch spring or local IslandBackground spring.
     property var deforms: null
     readonly property var morphDeformMatrix: MatusConfig.bar.mode === "connected" ? BlobJelly.deform(root.deforms, "island") : islandBackground.deformMatrix
@@ -301,6 +310,14 @@ Item {
             duration: MatusMotion.durationFastSpatial
             easing.type: Easing.BezierSpline
             easing.bezierCurve: root.morphCurve
+        }
+    }
+
+    Behavior on hoverNudgeY {
+        enabled: MatusOverlays.shellReady
+
+        MatusAnim {
+            type: MatusAnim.FastSpatial
         }
     }
 

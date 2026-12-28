@@ -44,7 +44,8 @@ Item {
         return 0
     }
     readonly property real _targetNudgeY: {
-        if (!root.island || !root.island.isExpanded)
+        // Pill mode nudges DynamicIsland itself (and the rail moves with it), so only offset in notch mode.
+        if (!root.island || !root.island.isExpanded || (root.bar && root.bar.geometry && !root.bar.geometry.isDynamicIslandNotch))
             return 0
         const shift = Math.round(2 * Theming.paddingMultiplier)
         return root.islandAtTop ? shift : -shift
