@@ -1,10 +1,9 @@
 pragma ComponentBehavior: Bound
 
+import "../../UnifiedShell/BlobFieldShapes.js" as BlobFieldShapes
 import QtQuick
-import Quickshell
 import qs.Core
-import qs.Services
-import qs.Components.Visual
+import qs.Modules.UnifiedShell
 
 // Chrome visuals host; input is gated by EditModeChromeWindow's mask
 Item {
@@ -15,36 +14,69 @@ Item {
     readonly property alias menuItem: widgetMenu
     readonly property alias panelItem: widgetConfigPanel
     readonly property real progress: MatusEditMode.progress
-    property Item _lentBackdrop: null
     readonly property var _cardTransform: MatusEditMode.currentTransform
-    readonly property Item _windowHost: root.QsWindow?.contentItem ?? null
-    readonly property var _windowScreen: root.QsWindow?.window?.screen ?? null
-    readonly property string _wallpaperUrl: Theming.liquidGlassActive ? MatusWallpaperService.wallpaperUrlForScreen(root._windowScreen) : ""
 
-    Component.onDestruction: {
-        if (root._lentBackdrop)
-            MatusGlassBackdrops.unregister(root._lentBackdrop)
-    }
+    // Unified SDF field for EditModeDrawer + EditModeToolbar (exact concave fillets in both Material & Liquid Glass)
+    Item {
+        anchors.fill: parent
+        opacity: Theming.liquidGlassActive ? 1.0 : Theming.shellSurfaceOpacity
+        layer.enabled: !Theming.liquidGlassActive && Theming.shellSurfaceOpacity < 0.999
 
-    // Shared clear mipmapped backdrop for EditMode toolbar, menu, and config panel
-    Loader {
-        id: sharedGlassLoader
+        BlobField {
+            id: chromeField
 
-        active: Theming.liquidGlassActive && root.visible && root._wallpaperUrl !== ""
-        onItemChanged: {
-            if (sharedGlassLoader.item)
-                MatusGlassBackdrops.register(root._windowHost, sharedGlassLoader.item)
-            else
-                MatusGlassBackdrops.unregister(root._lentBackdrop)
-            root._lentBackdrop = sharedGlassLoader.item
-        }
+            anchors.fill: parent
+            tint: Theming.surface
+            floatTint: Theming.surface
+            smoothing: 14
+            framed: false
+            shadowEnabled: MatusConfig.appearance.shadowsEnabled
+            shadowRadius: Theming.shellShadowBlurMax
+            shadowColor: Theming.shellShadowColor
+            shadowOpacity: Theming.shellShadowOpacity
+            borderWidth: Theming.shellBorderWidth
+            borderColor: Theming.shellBorderBaseColor
+            borderOpacity: Theming.shellBorderLayerOpacity
+            liquidGlass: Theming.liquidGlassActive
+            providesBackdrop: true
+            shapes: {
+                const out = []
+                const tf = toolbar.filletSize
+                const df = drawer.filletSize
+                const showToolbar = toolbar.visible && toolbar.bodyWidth > 0 && toolbar.height > 0 && (toolbar.y + toolbar.height > 0)
+                const showDrawer = drawer.visible && drawer.width > df && drawer.height > 0 && (drawer.x + drawer.width - df > 0)
 
-        sourceComponent: MatusGlassSource {
-            active: Theming.liquidGlassActive && root.visible
-            preblur: true
-            screen: root._windowScreen
-            wallpaperUrl: root._wallpaperUrl
-            blurMax: Theming.liquidBlurMax
+                if (showToolbar || showDrawer) {
+                    const edgePad = Math.max(tf, df)
+                    out.push(BlobFieldShapes.edgeShape("editTopEdge", Qt.rect(-edgePad, -edgePad, root.width + 2 * edgePad, edgePad), 0))
+                }
+                if (showToolbar) {
+                    out.push(BlobFieldShapes.bodyShape("editToolbar", Qt.rect(toolbar.x + tf, toolbar.y, toolbar.bodyWidth, toolbar.height), {
+                        tl: 0,
+                        tr: 0,
+                        bl: tf,
+                        br: tf
+                    }, {
+                        joins: "editTopEdge",
+                        fuse: tf,
+                        material: 0
+                    }))
+                }
+                if (showDrawer) {
+                    out.push(BlobFieldShapes.edgeShape("editDrawerBottom", Qt.rect(-df, root.height, root.width + 2 * df, df), 0))
+                    out.push(BlobFieldShapes.bodyShape("editDrawer", Qt.rect(drawer.x, drawer.y, Math.max(0, drawer.width - df), drawer.height), {
+                        tl: 0,
+                        tr: 0,
+                        bl: 0,
+                        br: 0
+                    }, {
+                        joins: ["editTopEdge", "editDrawerBottom"],
+                        fuse: df,
+                        material: 0
+                    }))
+                }
+                return out
+            }
         }
     }
 

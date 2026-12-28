@@ -1,10 +1,8 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import qs.Core
 import qs.Components.Animations
-import qs.Components.Visual
 
 // Left-edge edit-mode sidebar dynamically loading section views like Hub chapters.
 Item {
@@ -12,11 +10,11 @@ Item {
 
     // Animated reveal scalar driven by MatusEditMode.drawerProgress
     property real progress: 0.0
+    readonly property real filletSize: Math.round(30 * Theming.radiusMultiplier)
 
     readonly property var _geometry: MatusEditMode.viewport
     readonly property real _drawerWidth: _geometry ? _geometry.drawerWidth : 0
     readonly property real _drawerHeight: _geometry ? _geometry.drawerHeight : 0
-    readonly property real _filletSize: Math.round(30 * Theming.radiusMultiplier)
     readonly property real _targetX: _geometry ? _geometry.drawerX : 0
     readonly property real _targetY: _geometry ? _geometry.drawerY : 0
     readonly property real _clampedProgress: Math.max(0.0, Math.min(1.0, root.progress))
@@ -130,72 +128,6 @@ Item {
         }
     }
 
-    // Edge-connected sidebar silhouette with decoupled shadow (gotchas §23)
-    Item {
-        anchors.fill: parent
-        layer.enabled: root.visible && MatusConfig.appearance.shadowsEnabled && !Theming.liquidGlassActive
-        layer.smooth: true
-
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            blurMax: Theming.shellShadowBlurMax
-            shadowColor: Theming.shellShadowColor
-            shadowOpacity: Theming.shellShadowOpacity
-        }
-
-        MatusConcavedRect {
-            anchors.fill: parent
-            visible: !Theming.liquidGlassActive
-            color: Theming.shellSurface
-            bodyX: 0
-            bodyY: 0
-            bodyWidth: width - root._filletSize
-            bodyHeight: height
-            topLeftRadius: 0
-            bottomLeftRadius: 0
-            topRightRadius: 0
-            bottomRightRadius: 0
-            fillets: root._filletSize <= 0 ? [] : [
-                {
-                    "x": width - root._filletSize,
-                    "y": 0,
-                    "size": root._filletSize,
-                    "corner": MatusConcavedRect.CornerEnum.TopLeft
-                },
-                {
-                    "x": width - root._filletSize,
-                    "y": height - root._filletSize,
-                    "size": root._filletSize,
-                    "corner": MatusConcavedRect.CornerEnum.BottomLeft
-                }
-            ]
-        }
-
-        Item {
-            x: 0
-            y: 0
-            width: parent.width - root._filletSize
-            height: parent.height
-            visible: Theming.liquidGlassActive
-
-            MatusShellShadow {
-                active: MatusConfig.appearance.shadowsEnabled
-                radius: Theming.radiusLg
-            }
-
-            MatusLiquidGlass {
-                anchors.fill: parent
-                visible: Theming.liquidGlassActive
-                topLeftRadius: 0
-                bottomLeftRadius: 0
-                topRightRadius: Theming.radiusLg
-                bottomRightRadius: Theming.radiusLg
-                screenX: root.x
-                screenY: root.y
-            }
-        }
-    }
-
     // Active section viewport swapped via Loader like Hub chapters
     Item {
         id: sectionContainer
@@ -203,7 +135,7 @@ Item {
         anchors.fill: parent
         anchors.leftMargin: Math.round(10 * Theming.paddingMultiplier)
         anchors.topMargin: Math.round(14 * Theming.paddingMultiplier)
-        anchors.rightMargin: root._filletSize + Math.round(10 * Theming.paddingMultiplier)
+        anchors.rightMargin: root.filletSize + Math.round(10 * Theming.paddingMultiplier)
         anchors.bottomMargin: Math.round(10 * Theming.paddingMultiplier)
 
         transform: Translate {
