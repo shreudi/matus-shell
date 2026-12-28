@@ -279,7 +279,73 @@ func (s *Service) broadcastThumbReady(clean, thumb, thumbSM string) {
 	s.srv.Broadcast("thumb_ready", payload)
 }
 
+func (s *Service) hasScanInFlight() bool {
+	s.scanMu.Lock()
+	inFlight := len(s.scanInFlight) > 0
+	s.scanMu.Unlock()
+	return inFlight
+}
+
+func (s *Service) handleWalldScanDone(raw json.RawMessage) {
+	s.scanDoneSeq.Add(1)
+	var ev struct {
+		Count *int `json:"count"`
+	}
+	_ = json.Unmarshal(raw, &ev)
+	if ev.Count != nil && *ev.Count <= 0 && !s.hasScanInFlight() {
+		return
+	}
+	go func() {
+		if err := s.refreshThumbIndex(); err != nil {
+			logger.Debugf("SKWD", "scan_done wall.list refresh failed: %v", err)
+		}
+	}()
+}
+
+// refreshThumbIndex performs a single-flight wall.list refresh. Concurrent
+// callers coalesce into at most one follow-up pass instead of issuing N
+// parallel wall.list RPCs.
 func (s *Service) refreshThumbIndex() error {
+	if s.client == nil || !s.client.IsConnected() {
+		return ErrNotConnected
+	}
+
+	waitCh := make(chan error, 1)
+	s.refreshMu.Lock()
+	if s.refreshRunning {
+		s.refreshAgain = true
+		s.refreshWaiters = append(s.refreshWaiters, waitCh)
+		s.refreshMu.Unlock()
+		return <-waitCh
+	}
+	s.refreshRunning = true
+	s.refreshWaiters = append(s.refreshWaiters, waitCh)
+	s.refreshMu.Unlock()
+
+	var lastErr error
+	for {
+		lastErr = s.doRefreshThumbIndex()
+
+		s.refreshMu.Lock()
+		if s.refreshAgain {
+			s.refreshAgain = false
+			s.refreshMu.Unlock()
+			continue
+		}
+		waiters := s.refreshWaiters
+		s.refreshWaiters = nil
+		s.refreshRunning = false
+		s.refreshMu.Unlock()
+
+		for _, ch := range waiters {
+			ch <- lastErr
+			close(ch)
+		}
+		return lastErr
+	}
+}
+
+func (s *Service) doRefreshThumbIndex() error {
 	if s.client == nil || !s.client.IsConnected() {
 		return ErrNotConnected
 	}
@@ -312,9 +378,17 @@ func (s *Service) refreshThumbIndex() error {
 	}
 
 	s.thumbMu.Lock()
+	prevIndex := s.thumbIndex
 	s.thumbIndex = newIndex
 	s.thumbKeyToPath = newKeys
 	s.thumbMu.Unlock()
+
+	for path, entry := range newIndex {
+		prev, existed := prevIndex[path]
+		if !existed || prev.thumb != entry.thumb || prev.thumbSM != entry.thumbSM {
+			s.broadcastThumbReady(path, entry.thumb, entry.thumbSM)
+		}
+	}
 
 	if s.srv != nil {
 		s.srv.Broadcast("skwd_thumb_index", map[string]any{"thumbs": s.snapshotThumbs()})
@@ -598,20 +672,17 @@ func (s *Service) flushScanBatch() {
 	if s.client != nil && s.supervisor != nil {
 		s.ensureWalldForIndex()
 	}
+	seqBefore := s.scanDoneSeq.Load()
 	if err := s.runScan(batch); err != nil {
 		logger.Warnf("SKWD", "ensure_thumb batch scan unavailable (%d paths): %v", len(batch), err)
 		return
 	}
-	if s.client != nil && s.client.IsConnected() {
+	if s.client != nil && s.client.IsConnected() && s.scanDoneSeq.Load() == seqBefore {
 		if err := s.refreshThumbIndex(); err != nil {
 			logger.Debugf("SKWD", "ensure_thumb post-scan wall.list refresh failed: %v", err)
 		}
 	}
 	for _, clean := range batch {
-		if t, tsm := s.lookupThumbOnDisk(clean); t != "" || tsm != "" {
-			s.broadcastThumbReady(clean, t, tsm)
-			continue
-		}
 		if legacyThumb, legacyThumbSM, _ := ResolveThumbPaths(clean); legacyThumbSM != "" && FileNonEmpty(legacyThumbSM) {
 			t := ""
 			if legacyThumb != "" && FileNonEmpty(legacyThumb) {

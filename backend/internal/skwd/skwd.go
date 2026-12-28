@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"matus/internal/logger"
@@ -35,6 +36,13 @@ type Service struct {
 	thumbMu        sync.RWMutex
 	thumbIndex     map[string]thumbEntry
 	thumbKeyToPath map[string]string
+
+	// Single-flight state for wall.list refreshes
+	refreshMu      sync.Mutex
+	refreshRunning bool
+	refreshAgain   bool
+	refreshWaiters []chan error
+	scanDoneSeq    atomic.Uint64
 
 	// Coalescing skwd-wall-scan batch queue
 	scanMu       sync.Mutex
@@ -250,6 +258,8 @@ func (s *Service) handleWalldEvent(ev Event) {
 		s.srv.Broadcast("skwd_playback_changed", ev.Data)
 	case "skwd.wall.thumbnail_updated":
 		s.handleWalldThumbnailUpdated(ev.Data)
+	case "skwd.wall.scan_done":
+		s.handleWalldScanDone(ev.Data)
 	}
 }
 

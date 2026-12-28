@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -598,5 +599,267 @@ func TestCloseStopsScanTimer(t *testing.T) {
 	case <-called:
 		t.Fatal("scanFn should not run after Close()")
 	case <-time.After(120 * time.Millisecond):
+	}
+}
+
+func TestScanDoneRefreshesIndexAndBroadcastsThumbReady(t *testing.T) {
+	tmpDir := t.TempDir()
+	wallA := filepath.Join(tmpDir, "a.jpg")
+	wallB := filepath.Join(tmpDir, "b.mp4")
+	thumbA := filepath.Join(tmpDir, "thumbs", "a.webp")
+	thumbB := filepath.Join(tmpDir, "video-thumbs", "b.webp")
+	thumbBSM := filepath.Join(tmpDir, "thumbs-sm", "vid--b.webp")
+
+	t.Setenv("HOME", tmpDir)
+	t.Setenv("XDG_RUNTIME_DIR", tmpDir)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(tmpDir, "config"))
+	t.Setenv("PATH", t.TempDir())
+
+	walldSock := filepath.Join(tmpDir, "mock_scan_done.sock")
+	listener, err := net.Listen("unix", walldSock)
+	if err != nil {
+		t.Fatalf("listen walld mock: %v", err)
+	}
+	defer func() { _ = listener.Close() }()
+
+	var listCalls atomic.Int32
+	var listPhase atomic.Int32
+	listPhase.Store(1)
+
+	go func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		defer func() { _ = conn.Close() }()
+		reader := bufio.NewReader(conn)
+		for {
+			line, err := reader.ReadBytes('\n')
+			if err != nil {
+				return
+			}
+			var req Request
+			if json.Unmarshal(line, &req) != nil {
+				continue
+			}
+			var resp Response
+			resp.ID = req.ID
+			if req.Method == "wall.list" {
+				listCalls.Add(1)
+				items := []map[string]any{
+					{"key": "k-a", "path": wallA, "thumb": thumbA},
+				}
+				if listPhase.Load() >= 2 {
+					items = append(items, map[string]any{
+						"key":      "k-b",
+						"path":     wallB,
+						"thumb":    thumbB,
+						"thumb_sm": thumbBSM,
+					})
+				}
+				raw, _ := json.Marshal(map[string]any{"wallpapers": items})
+				resp.Result = raw
+			} else {
+				resp.Result = json.RawMessage(`{"ok":true}`)
+			}
+			data, _ := json.Marshal(resp)
+			_, _ = conn.Write(append(data, '\n'))
+		}
+	}()
+
+	daemonSock := filepath.Join(tmpDir, "matus_scan_done_test.sock")
+	srv := server.New(daemonSock)
+	if err := srv.Start(); err != nil {
+		t.Fatalf("start server: %v", err)
+	}
+	defer func() { _ = srv.Close() }()
+
+	svc := &Service{
+		srv:        srv,
+		supervisor: NewSupervisor(),
+		posterDir:  t.TempDir(),
+		quit:       make(chan struct{}),
+	}
+	svc.client = NewClient(walldSock, svc.handleWalldEvent, nil)
+	svc.client.Start()
+	defer svc.Close()
+
+	if !svc.waitConnected(3 * time.Second) {
+		t.Fatal("mock walld never connected")
+	}
+
+	// Initial index load populates wallA.
+	if err := svc.refreshThumbIndex(); err != nil {
+		t.Fatalf("initial refreshThumbIndex: %v", err)
+	}
+	if listCalls.Load() != 1 {
+		t.Fatalf("listCalls = %d, want 1", listCalls.Load())
+	}
+
+	conn, err := net.Dial("unix", daemonSock)
+	if err != nil {
+		t.Fatalf("dial daemon: %v", err)
+	}
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetReadDeadline(time.Now().Add(3 * time.Second))
+	reader := bufio.NewReader(conn)
+
+	// scan_done with count=0 and no in-flight scans should be ignored.
+	svc.handleWalldEvent(Event{
+		Event: "skwd.wall.scan_done",
+		Data:  json.RawMessage(`{"count":0}`),
+	})
+	time.Sleep(80 * time.Millisecond)
+	if listCalls.Load() != 1 {
+		t.Fatalf("expected count=0 scan_done to skip wall.list, got %d calls", listCalls.Load())
+	}
+
+	// Add wallB and fire scan_done with count=1 -> must refresh and broadcast thumb_ready for wallB only.
+	listPhase.Store(2)
+	svc.handleWalldEvent(Event{
+		Event: "skwd.wall.scan_done",
+		Data:  json.RawMessage(`{"count":1}`),
+	})
+
+	foundB := false
+	for {
+		line, err := reader.ReadBytes('\n')
+		if err != nil {
+			t.Fatalf("read broadcast: %v", err)
+		}
+		var msg struct {
+			Type string `json:"type"`
+			Data struct {
+				Path    string `json:"path"`
+				Thumb   string `json:"thumb"`
+				ThumbSM string `json:"thumb_sm"`
+			} `json:"data"`
+		}
+		if json.Unmarshal(line, &msg) != nil {
+			continue
+		}
+		if msg.Type == "thumb_ready" {
+			if msg.Data.Path == wallA {
+				t.Errorf("unexpected thumb_ready for unchanged wallA")
+			}
+			if msg.Data.Path == wallB {
+				if msg.Data.Thumb != thumbB || msg.Data.ThumbSM != thumbBSM {
+					t.Errorf("thumb_ready for wallB = %+v, want thumb=%s thumb_sm=%s", msg.Data, thumbB, thumbBSM)
+				}
+				foundB = true
+				break
+			}
+		}
+	}
+	if !foundB {
+		t.Fatal("did not receive thumb_ready for wallB")
+	}
+	if listCalls.Load() != 2 {
+		t.Errorf("listCalls = %d, want 2", listCalls.Load())
+	}
+}
+
+func TestRefreshThumbIndexSingleFlight(t *testing.T) {
+	tmpDir := t.TempDir()
+	walldSock := filepath.Join(tmpDir, "mock_sf.sock")
+	listener, err := net.Listen("unix", walldSock)
+	if err != nil {
+		t.Fatalf("listen walld mock: %v", err)
+	}
+	defer func() { _ = listener.Close() }()
+
+	var listCalls atomic.Int32
+	var active atomic.Int32
+	var maxActive atomic.Int32
+	firstStarted := make(chan struct{}, 1)
+	releaseFirst := make(chan struct{})
+
+	go func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		defer func() { _ = conn.Close() }()
+		reader := bufio.NewReader(conn)
+		for {
+			line, err := reader.ReadBytes('\n')
+			if err != nil {
+				return
+			}
+			var req Request
+			if json.Unmarshal(line, &req) != nil {
+				continue
+			}
+			var resp Response
+			resp.ID = req.ID
+			if req.Method == "wall.list" {
+				cur := active.Add(1)
+				for {
+					prev := maxActive.Load()
+					if cur <= prev || maxActive.CompareAndSwap(prev, cur) {
+						break
+					}
+				}
+				n := listCalls.Add(1)
+				if n == 1 {
+					firstStarted <- struct{}{}
+					<-releaseFirst
+				}
+				active.Add(-1)
+				resp.Result = json.RawMessage(`{"wallpapers":[]}`)
+			} else {
+				resp.Result = json.RawMessage(`{"ok":true}`)
+			}
+			data, _ := json.Marshal(resp)
+			_, _ = conn.Write(append(data, '\n'))
+		}
+	}()
+
+	svc := &Service{
+		supervisor: NewSupervisor(),
+		posterDir:  t.TempDir(),
+		quit:       make(chan struct{}),
+	}
+	svc.client = NewClient(walldSock, nil, nil)
+	svc.client.Start()
+	defer svc.Close()
+
+	if !svc.waitConnected(3 * time.Second) {
+		t.Fatal("mock walld never connected")
+	}
+
+	const callers = 6
+	var wg sync.WaitGroup
+	errs := make(chan error, callers)
+
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		errs <- svc.refreshThumbIndex()
+	}()
+	<-firstStarted
+
+	for i := 1; i < callers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs <- svc.refreshThumbIndex()
+		}()
+	}
+	time.Sleep(40 * time.Millisecond)
+	close(releaseFirst)
+	wg.Wait()
+	close(errs)
+
+	for err := range errs {
+		if err != nil {
+			t.Errorf("refreshThumbIndex error: %v", err)
+		}
+	}
+	if maxActive.Load() > 1 {
+		t.Errorf("max concurrent wall.list = %d, want 1", maxActive.Load())
+	}
+	if listCalls.Load() > 2 {
+		t.Errorf("listCalls = %d, want <= 2 (single-flight + at most 1 follow-up)", listCalls.Load())
 	}
 }
