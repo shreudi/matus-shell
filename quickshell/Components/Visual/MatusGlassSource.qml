@@ -18,7 +18,6 @@ Item {
     readonly property int grain: (root.preblur && root.blurMax >= 8) ? 2 : 1
     readonly property size kept: Qt.size(Math.max(1, Math.round(root.width / root.grain)), Math.max(1, Math.round(root.height / root.grain)))
     readonly property bool ready: root.active && root.wallpaperUrl !== "" && wallpaperImage.status === Image.Ready && (!root.preblur || root.direct || frostLoader.item !== null)
-    readonly property Item clearTexture: wallpaperImage
     readonly property Item texture: (root.preblur && !root.direct) ? frostLoader.item : wallpaperImage
 
     width: root.screen ? root.screen.width : 0

@@ -5,7 +5,7 @@ import Quickshell
 import qs.Core
 import qs.Services
 
-// Standalone single-pass SDF-clipped Liquid Glass surface matching iNiR's LiquidGlass shader.
+// Standalone single-pass SDF-clipped Liquid Glass surface.
 ShaderEffect {
     id: root
 
@@ -22,10 +22,8 @@ ShaderEffect {
     property string wallpaperUrl: MatusWallpaperService.wallpaperUrlForScreen(root.QsWindow?.window?.screen ?? null)
     property Item backdrop: null
 
-    property bool light: !Theming.isDark
     property color tint: Theming.surface
     property real tintOpacity: Theming.liquidTint
-    property bool readable: true
     property real blur: Theming.liquidBlur
     property real bevel: Theming.liquidBevel
     property real depth: Theming.liquidDepth
@@ -44,7 +42,7 @@ ShaderEffect {
 
     readonly property bool ready: {
         if (root.backdrop !== null)
-            return true
+            return root.backdrop.width > 0 && root.backdrop.height > 0
         if (root._sharedBackdrop !== null)
             return root._sharedBackdrop.ready
         return localBackdrop.ready
@@ -69,7 +67,7 @@ ShaderEffect {
     readonly property vector4d edgeGlass: Qt.vector4d(root.edgeWidth, 0, 0, 0)
     readonly property vector4d place: Qt.vector4d(root.screenX, root.screenY, root.screenWidth, root.screenHeight)
     readonly property vector4d back: Qt.vector4d(root.ready ? 1 : 0, root.blur / 3, root._texWidth / Math.max(1, root._texGrain), root._texHeight / Math.max(1, root._texGrain))
-    readonly property vector4d read: Qt.vector4d(root.adapt, root.readable ? 1 : 0, root.light ? 1 : 0, 0)
+    readonly property vector4d read: Qt.vector4d(root.adapt, 0, 0, 0)
     readonly property var behind: (root.ready && root._textureItem !== null) ? root._textureItem : emptyTexture
 
     fragmentShader: Qt.resolvedUrl("../../Shaders/qsb/liquidglass.frag.qsb")

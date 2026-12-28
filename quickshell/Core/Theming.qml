@@ -107,7 +107,7 @@ Item {
 
     readonly property color barGroupColor: resolveBarGroupColor(MatusConfig.bar.groupColor)
 
-    // Liquid Glass surface mode and iNiR-matched lens recipe tokens (OLED always overrides to solid black).
+    // Liquid Glass surface mode and lens recipe tokens (OLED always overrides to solid black).
     readonly property bool liquidGlassActive: !oledMode && MatusConfig.appearance.surfaceStyle === "liquid"
     readonly property string liquidGlassPreset: MatusConfig.appearance.liquidGlassPreset
     readonly property var _liquidFactory: ({
@@ -244,7 +244,7 @@ Item {
         })
     readonly property var _liquidRimRecipe: (_liquidRimStyles[liquidGlassRimStyle] ?? _liquidRimStyles.specular)[isDark ? "dark" : "light"]
     readonly property real liquidRim: liquidGlassRimEnabled ? (_liquidRecipe.rim / 100.0) * MatusConfig.appearance.liquidGlassRimStrength : 0.0
-    readonly property color liquidRimColor: isDark ? withAlpha(primaryFixed, 0.14) : withAlpha(onPrimaryFixedVariant, 0.14)
+    readonly property color liquidRimColor: liquidGlassRimStyle === "hairline" ? liquidEdgeColor : (isDark ? withAlpha(primaryFixed, 0.14) : withAlpha(onPrimaryFixedVariant, 0.14))
     readonly property real liquidEdgeLight: _liquidRimRecipe.light
     readonly property real liquidEdgeLine: _liquidRimRecipe.line
     readonly property real liquidEdgeLip: _liquidRimRecipe.lip

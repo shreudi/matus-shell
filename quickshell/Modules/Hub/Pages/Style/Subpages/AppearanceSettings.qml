@@ -169,7 +169,7 @@ HubPageBase {
     }
     readonly property bool isCustomTransparency: currentTransparencyPreset === "custom"
     property string _selectedTransparencyPreset: ""
-    readonly property bool _isLiquidMode: MatusConfig.appearance.surfaceStyle === "liquid"
+    readonly property bool _isLiquidMode: Theming.liquidGlassActive
 
     function applySurfaceStyle(style) {
         if (style !== "material" && style !== "liquid")
