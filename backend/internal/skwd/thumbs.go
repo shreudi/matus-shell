@@ -599,6 +599,88 @@ func (s *Service) ResolveImage(wpPath string) string {
 	return clean
 }
 
+func (s *Service) swapSyncedFolders(next []string) []string {
+	s.syncedFoldersMu.Lock()
+	defer s.syncedFoldersMu.Unlock()
+	var prev []string
+	if s.syncedFoldersSet {
+		prev = s.syncedFolders
+	} else {
+		prev = LibraryFolders()
+	}
+	s.syncedFolders = append([]string(nil), next...)
+	s.syncedFoldersSet = true
+	return prev
+}
+
+func (s *Service) refreshConnectedIndex(logLabel string) {
+	if s.client == nil || !s.client.IsConnected() {
+		return
+	}
+	if !walldWantedByConfig() {
+		s.startOrResetIndexSession()
+	}
+	if err := s.refreshThumbIndex(); err != nil {
+		logger.Debugf("SKWD", "%s wall.list refresh failed: %v", logLabel, err)
+	}
+}
+
+func (s *Service) broadcastLegacyThumb(clean string) bool {
+	legacyThumb, legacyThumbSM, _ := ResolveThumbPaths(clean)
+	if legacyThumbSM == "" || !FileNonEmpty(legacyThumbSM) {
+		return false
+	}
+	t := ""
+	if legacyThumb != "" && FileNonEmpty(legacyThumb) {
+		t = legacyThumb
+	}
+	s.broadcastThumbReady(clean, t, legacyThumbSM)
+	return true
+}
+
+func (s *Service) runScanAndRefresh(paths []string, logLabel string, trackInFlight bool) error {
+	if trackInFlight {
+		s.scanMu.Lock()
+		if s.scanInFlight == nil {
+			s.scanInFlight = make(map[string]struct{})
+		}
+		for _, p := range paths {
+			s.scanInFlight[p] = struct{}{}
+		}
+		s.scanMu.Unlock()
+		defer func() {
+			s.scanMu.Lock()
+			for _, p := range paths {
+				delete(s.scanInFlight, p)
+			}
+			s.scanMu.Unlock()
+		}()
+	}
+
+	if s.quit != nil {
+		select {
+		case <-s.quit:
+			return context.Canceled
+		default:
+		}
+	}
+
+	if s.client != nil && s.supervisor != nil {
+		s.ensureWalldForIndex()
+	}
+	seqBefore := s.scanDoneSeq.Load()
+	if err := s.runScan(paths); err != nil {
+		logger.Warnf("SKWD", "%s failed (%d paths): %v", logLabel, len(paths), err)
+		return err
+	}
+	if s.client != nil && s.client.IsConnected() && s.scanDoneSeq.Load() == seqBefore {
+		if err := s.refreshThumbIndex(); err != nil {
+			logger.Debugf("SKWD", "%s wall.list refresh failed: %v", logLabel, err)
+		}
+	}
+	return nil
+}
+
 // handleSyncFolders immediately writes library.folders to skwd-wall-v2/config.json
 // without waiting for QML's debounced config write, proactively scans newly
 // added folders, and refreshes wall.list if walld is connected.
@@ -610,46 +692,20 @@ func (s *Service) handleSyncFolders(client net.Conn, raw []byte) error {
 			Folders []string `json:"folders"`
 		}
 		_ = json.Unmarshal(rawCopy, &req)
-		prevFolders := LibraryFolders()
+		prevFolders := s.swapSyncedFolders(req.Folders)
 		ensureSkwdConfig(s.supervisor.batteryMode(), req.Folders)
 
 		if len(req.Folders) > 0 {
 			if added := newlyAddedFolders(prevFolders, req.Folders); len(added) > 0 {
 				if files := collectMediaFiles(added); len(files) > 0 {
 					s.srv.Go(func() {
-						if s.quit != nil {
-							select {
-							case <-s.quit:
-								return
-							default:
-							}
-						}
-						if s.client != nil && s.supervisor != nil {
-							s.ensureWalldForIndex()
-						}
-						seqBefore := s.scanDoneSeq.Load()
-						if err := s.runScan(files); err != nil {
-							logger.Warnf("SKWD", "proactive folder scan failed (%d files): %v", len(files), err)
-							return
-						}
-						if s.client != nil && s.client.IsConnected() && s.scanDoneSeq.Load() == seqBefore {
-							if err := s.refreshThumbIndex(); err != nil {
-								logger.Debugf("SKWD", "proactive folder scan wall.list refresh failed: %v", err)
-							}
-						}
+						_ = s.runScanAndRefresh(files, "proactive folder scan", true)
 					})
 				}
 			}
 		}
 
-		if s.client != nil && s.client.IsConnected() {
-			if !walldWantedByConfig() {
-				s.startOrResetIndexSession()
-			}
-			if err := s.refreshThumbIndex(); err != nil {
-				logger.Debugf("SKWD", "skwd_sync_folders wall.list refresh failed: %v", err)
-			}
-		}
+		s.refreshConnectedIndex("skwd_sync_folders")
 		_ = s.srv.ReplyWithID(client, reqID, "skwd_sync_folders_reply", map[string]any{
 			"ok": true,
 		})
@@ -662,14 +718,7 @@ func (s *Service) handleSyncFolders(client net.Conn, raw []byte) error {
 func (s *Service) handleThumbIndex(client net.Conn, raw []byte) error {
 	reqID := server.RequestID(raw)
 	s.srv.Go(func() {
-		if s.client != nil && s.client.IsConnected() {
-			if !walldWantedByConfig() {
-				s.startOrResetIndexSession()
-			}
-			if err := s.refreshThumbIndex(); err != nil {
-				logger.Debugf("SKWD", "skwd_thumb_index wall.list refresh failed: %v", err)
-			}
-		}
+		s.refreshConnectedIndex("skwd_thumb_index")
 		_ = s.srv.ReplyWithID(client, reqID, "skwd_thumb_index_reply", map[string]any{
 			"ok":     true,
 			"thumbs": s.snapshotThumbs(),
@@ -752,41 +801,22 @@ func (s *Service) flushScanBatch() {
 			delete(s.scanInFlight, p)
 		}
 		s.scanMu.Unlock()
-	}()
-
-	if s.quit != nil {
-		select {
-		case <-s.quit:
-			return
-		default:
+		if s.srv != nil {
+			s.srv.Broadcast("thumb_scan_done", map[string]any{
+				"paths": batch,
+			})
 		}
-	}
+	}()
 
 	// Keep skwd-wall-v2/config.json in sync so newly added folders are scan-visible.
 	if s.supervisor != nil {
 		EnsureSkwdConfig(s.supervisor.batteryMode())
 	}
-	if s.client != nil && s.supervisor != nil {
-		s.ensureWalldForIndex()
-	}
-	seqBefore := s.scanDoneSeq.Load()
-	if err := s.runScan(batch); err != nil {
-		logger.Warnf("SKWD", "ensure_thumb batch scan unavailable (%d paths): %v", len(batch), err)
+	if err := s.runScanAndRefresh(batch, "ensure_thumb batch scan", false); err != nil {
 		return
 	}
-	if s.client != nil && s.client.IsConnected() && s.scanDoneSeq.Load() == seqBefore {
-		if err := s.refreshThumbIndex(); err != nil {
-			logger.Debugf("SKWD", "ensure_thumb post-scan wall.list refresh failed: %v", err)
-		}
-	}
 	for _, clean := range batch {
-		if legacyThumb, legacyThumbSM, _ := ResolveThumbPaths(clean); legacyThumbSM != "" && FileNonEmpty(legacyThumbSM) {
-			t := ""
-			if legacyThumb != "" && FileNonEmpty(legacyThumb) {
-				t = legacyThumb
-			}
-			s.broadcastThumbReady(clean, t, legacyThumbSM)
-		}
+		s.broadcastLegacyThumb(clean)
 	}
 }
 
@@ -808,12 +838,7 @@ func (s *Service) handleEnsureThumb(client net.Conn, raw []byte) error {
 			s.broadcastThumbReady(clean, t, tsm)
 			return
 		}
-		if legacyThumb, legacyThumbSM, _ := ResolveThumbPaths(clean); legacyThumbSM != "" && FileNonEmpty(legacyThumbSM) {
-			t := ""
-			if legacyThumb != "" && FileNonEmpty(legacyThumb) {
-				t = legacyThumb
-			}
-			s.broadcastThumbReady(clean, t, legacyThumbSM)
+		if s.broadcastLegacyThumb(clean) {
 			return
 		}
 		s.enqueueThumbScan(clean)

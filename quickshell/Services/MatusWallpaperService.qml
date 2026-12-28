@@ -1163,6 +1163,12 @@ Item {
                     root._skwdThumbMap = merged
                     root.thumbIndexUpdated()
                 }
+            } else if (type === "thumb_scan_done" && data && data.paths) {
+                for (var pi = 0; pi < data.paths.length; pi++) {
+                    var doneClean = cleanPath(data.paths[pi])
+                    if (doneClean)
+                        delete root._pendingThumbs[doneClean]
+                }
             } else if (type === "thumb_ready" && data && data.path) {
                 var readyClean = cleanPath(data.path)
                 delete root._pendingThumbs[readyClean]

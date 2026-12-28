@@ -44,6 +44,11 @@ type Service struct {
 	refreshWaiters []chan error
 	scanDoneSeq    atomic.Uint64
 
+	// Last synced library folders (avoids racing MatusConfig disk flush on sync)
+	syncedFoldersMu  sync.Mutex
+	syncedFolders    []string
+	syncedFoldersSet bool
+
 	// Coalescing skwd-wall-scan batch queue
 	scanMu       sync.Mutex
 	scanPending  map[string]struct{}
@@ -148,12 +153,14 @@ func New(srv *server.Server) *Service {
 	posterDir := defaultPosterDir()
 	_ = os.MkdirAll(posterDir, 0755)
 	s := &Service{
-		srv:        srv,
-		supervisor: NewSupervisor(),
-		posterDir:  posterDir,
-		quit:       make(chan struct{}),
-		ctx:        ctx,
-		cancel:     cancel,
+		srv:              srv,
+		supervisor:       NewSupervisor(),
+		posterDir:        posterDir,
+		quit:             make(chan struct{}),
+		syncedFolders:    LibraryFolders(),
+		syncedFoldersSet: true,
+		ctx:              ctx,
+		cancel:           cancel,
 	}
 
 	s.client = NewClient(
@@ -785,6 +792,13 @@ func (s *Service) handleStop(client net.Conn, raw []byte) error {
 func (s *Service) handleShutdown(client net.Conn, raw []byte) error {
 	reqID := server.RequestID(raw)
 	s.srv.Go(func() {
+		if s.isIndexSessionActive() {
+			logger.Debugf("SKWD", "Shutdown deferred: index-only session active")
+			_ = s.srv.ReplyWithID(client, reqID, "skwd_shutdown_reply", map[string]any{
+				"ok": true,
+			})
+			return
+		}
 		s.client.SetPaused(true)
 		s.supervisor.StopTemporarily()
 		logger.Infof("SKWD", "Walld unloaded by shell (VRAM reclaimed)")

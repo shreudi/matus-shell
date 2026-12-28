@@ -954,3 +954,61 @@ func TestSyncFoldersProactivelyScansNewFolder(t *testing.T) {
 	case <-time.After(100 * time.Millisecond):
 	}
 }
+
+func TestSwapSyncedFoldersAvoidsConfigRace(t *testing.T) {
+	s := &Service{
+		syncedFolders:    []string{"/a"},
+		syncedFoldersSet: true,
+	}
+	prev := s.swapSyncedFolders([]string{"/a", "/b"})
+	if added := newlyAddedFolders(prev, []string{"/a", "/b"}); len(added) != 1 || added[0] != "/b" {
+		t.Fatalf("added = %v, want [/b]", added)
+	}
+	prev2 := s.swapSyncedFolders([]string{"/a", "/b"})
+	if added := newlyAddedFolders(prev2, []string{"/a", "/b"}); len(added) != 0 {
+		t.Fatalf("repeat added = %v, want empty", added)
+	}
+}
+
+func TestFlushScanBatchBroadcastsThumbScanDoneOnFailure(t *testing.T) {
+	tmpDir := t.TempDir()
+	daemonSock := filepath.Join(tmpDir, "matus_scan_fail_test.sock")
+	srv := server.New(daemonSock)
+	if err := srv.Start(); err != nil {
+		t.Fatalf("start daemon server: %v", err)
+	}
+	defer func() { _ = srv.Close() }()
+
+	svc := &Service{
+		srv:          srv,
+		quit:         make(chan struct{}),
+		scanDebounce: 10 * time.Millisecond,
+		scanFn: func(paths []string) error {
+			return os.ErrNotExist
+		},
+	}
+	defer svc.Close()
+
+	conn, err := net.Dial("unix", daemonSock)
+	if err != nil {
+		t.Fatalf("dial daemon: %v", err)
+	}
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+	reader := bufio.NewReader(conn)
+
+	target := filepath.Join(tmpDir, "missing.mp4")
+	if !svc.enqueueThumbScan(target) {
+		t.Fatal("enqueueThumbScan returned false")
+	}
+
+	msg := waitForReply(t, reader, "thumb_scan_done")
+	dataMap, ok := msg.Data.(map[string]any)
+	if !ok {
+		t.Fatalf("unexpected thumb_scan_done data: %+v", msg.Data)
+	}
+	paths, ok := dataMap["paths"].([]any)
+	if !ok || len(paths) != 1 || paths[0] != target {
+		t.Fatalf("thumb_scan_done paths = %v, want [%s]", dataMap["paths"], target)
+	}
+}
