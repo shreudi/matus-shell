@@ -6,6 +6,7 @@ import qs.Core
 import qs.Services
 import qs.Components.Animations
 import qs.Components.Buttons
+import qs.Components.Shapes
 import qs.Components.Visual
 
 // Media bubble: circular album art + progress ring, hover-expands with transport controls.
@@ -26,9 +27,10 @@ IslandBubble {
         return 0
     }
     readonly property real ringInset: Math.round(3 * Theming.paddingMultiplier)
-    readonly property real artSize: Math.max(12, root.diameter - root.ringInset * 2 - Math.round(6 * Theming.paddingMultiplier))
-    readonly property real btnSize: Math.max(18, Math.round(root.diameter * 0.62))
-    readonly property real controlsWidth: controlsRow.implicitWidth + Math.round(8 * Theming.paddingMultiplier)
+    readonly property real artSize: Math.max(12, root.diameter - root.ringInset * 2 - Math.round((root.isMaterial ? 5 : 6) * Theming.paddingMultiplier))
+    readonly property real btnSize: Math.max(20, Math.round(root.diameter * 0.68))
+    readonly property real playBtnSize: root.isMaterial ? (root.isPlaying ? Math.max(26, root.diameter - Math.round(2 * Theming.paddingMultiplier)) : root.btnSize) : root.btnSize
+    readonly property real controlsWidth: controlsPill.implicitWidth + Math.round((root.isMaterial ? 10 : 8) * Theming.paddingMultiplier)
 
     bubbleId: "bubble-media"
     expanded: root.isHovered && root.hasPlayer
@@ -70,8 +72,9 @@ IslandBubble {
                 anchors.margins: root.ringInset
                 visible: root.hasTrack || root.isPlaying
                 progress: root.progress
+                strokeWidth: root.isMaterial ? Math.max(2.5, Math.round(2.8 * Theming.paddingMultiplier)) : Math.max(2, Math.round(2.2 * Theming.paddingMultiplier))
                 ringColor: Theming.primary
-                trackColor: Theming.withAlpha(Theming.primary, 0.22)
+                trackColor: root.isMaterial ? Theming.withAlpha(Theming.secondaryContainer, 0.85) : Theming.withAlpha(Theming.primary, 0.22)
             }
 
             Rectangle {
@@ -79,7 +82,21 @@ IslandBubble {
                 width: root.artSize
                 height: width
                 radius: width / 2
-                color: root.hasTrack ? Theming.secondaryContainer : Theming.withAlpha(Theming.surfaceOn, 0.08)
+                color: root.isMaterial ? "transparent" : (root.hasTrack ? Theming.secondaryContainer : Theming.withAlpha(Theming.surfaceOn, 0.08))
+
+                // Material expressive tonal badge plate
+                MaterialShape {
+                    anchors.fill: parent
+                    visible: root.isMaterial && !root.hasArt
+                    shape: root.isPlaying ? MaterialShape.Shape.Cookie9Sided : (root.hasTrack ? MaterialShape.Shape.Cookie6Sided : MaterialShape.Shape.Circle)
+                    color: root.hasTrack ? Theming.primaryContainer : Theming.secondaryContainer
+
+                    Behavior on color {
+                        MatusColorAnim {
+                            type: MatusAnim.FastEffects
+                        }
+                    }
+                }
 
                 ClippingRectangle {
                     anchors.fill: parent
@@ -102,19 +119,27 @@ IslandBubble {
                     anchors.centerIn: parent
                     visible: !root.hasArt
                     text: root.hasTrack ? "music_note" : "music_off"
+                    fill: root.isMaterial ? 1 : 0
                     font.pixelSize: Theming.iconSizeSm
-                    color: root.hasTrack ? Theming.secondaryContainerOn : Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
+                    color: root.isMaterial ? (root.hasTrack ? Theming.primaryContainerOn : Theming.secondaryContainerOn) : (root.hasTrack ? Theming.secondaryContainerOn : Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint))
                 }
             }
         }
 
-        // Transport controls revealed on hover
-        Row {
-            id: controlsRow
+        // Transport controls pill revealed on hover (MediaControlsPill-style in Material mode)
+        Rectangle {
+            id: controlsPill
 
-            x: root.isLeft ? Math.round(6 * Theming.paddingMultiplier) : (root.diameter + Math.round(2 * Theming.paddingMultiplier))
+            readonly property real padH: root.isMaterial ? Math.round(4 * Theming.paddingMultiplier) : 0
+
+            x: root.isLeft ? Math.round((root.isMaterial ? 6 : 6) * Theming.paddingMultiplier) : (root.diameter + Math.round(2 * Theming.paddingMultiplier))
             anchors.verticalCenter: parent.verticalCenter
-            spacing: Math.round(2 * Theming.spacingMultiplier)
+            implicitWidth: controlsRow.implicitWidth + padH * 2
+            implicitHeight: root.isMaterial ? Math.min(root.diameter, controlsRow.implicitHeight + Math.round(2 * Theming.paddingMultiplier)) : controlsRow.implicitHeight
+            width: implicitWidth
+            height: implicitHeight
+            radius: height / 2
+            color: root.isMaterial ? Theming.withAlpha(Theming.surfaceContainer, 0.85) : "transparent"
             opacity: root.isExpanded ? 1 : 0
             visible: opacity > 0.01
 
@@ -124,46 +149,180 @@ IslandBubble {
                 }
             }
 
-            MatusIconButton {
-                iconName: "skip_previous"
-                buttonSize: root.btnSize
-                iconSize: Theming.iconSizeSm
-                flat: true
-                bgColor: "transparent"
-                hoverColor: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHover)
-                rippleColor: Theming.withAlpha(Theming.surfaceOn, Theming.opacityPress)
-                iconColor: Theming.surfaceOn
-                hoverIconColor: Theming.surfaceOn
-                clickable: root.hasPlayer
-                onClicked: root.player.previous()
-            }
+            Row {
+                id: controlsRow
 
-            MatusIconButton {
-                iconName: root.isPlaying ? "pause" : "play_arrow"
-                buttonSize: root.btnSize
-                iconSize: Theming.iconSize
-                flat: true
-                bgColor: "transparent"
-                hoverColor: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHover)
-                rippleColor: Theming.withAlpha(Theming.surfaceOn, Theming.opacityPress)
-                iconColor: Theming.primary
-                hoverIconColor: Theming.primary
-                clickable: root.hasPlayer
-                onClicked: root.player.togglePlaying()
-            }
+                anchors.centerIn: parent
+                spacing: Math.round((root.isMaterial ? 5 : 2) * Theming.spacingMultiplier)
 
-            MatusIconButton {
-                iconName: "skip_next"
-                buttonSize: root.btnSize
-                iconSize: Theming.iconSizeSm
-                flat: true
-                bgColor: "transparent"
-                hoverColor: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHover)
-                rippleColor: Theming.withAlpha(Theming.surfaceOn, Theming.opacityPress)
-                iconColor: Theming.surfaceOn
-                hoverIconColor: Theming.surfaceOn
-                clickable: root.hasPlayer
-                onClicked: root.player.next()
+                // Prev button (plain Circle at rest, Square on hover/press in Material mode)
+                MatusIconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconName: "skip_previous"
+                    iconFill: root.isMaterial ? 1 : 0
+                    buttonSize: root.btnSize
+                    iconSize: Theming.iconSizeSm
+                    flat: !root.isMaterial
+                    restShape: MaterialShape.Shape.Circle
+                    morphShape: MaterialShape.Shape.Square
+                    bgColor: root.isMaterial ? Theming.primaryContainer : "transparent"
+                    hoverColor: root.isMaterial ? Theming.primary : Theming.withAlpha(Theming.surfaceOn, Theming.opacityHover)
+                    rippleColor: root.isMaterial ? Theming.primaryOn : Theming.withAlpha(Theming.surfaceOn, Theming.opacityPress)
+                    iconColor: root.isMaterial ? Theming.primaryContainerOn : Theming.surfaceOn
+                    hoverIconColor: root.isMaterial ? Theming.primaryOn : Theming.surfaceOn
+                    clickable: root.hasPlayer
+                    onClicked: {
+                        MatusSoundService.playUi("ui-click")
+                        MatusMprisService.previousOrRewind()
+                        playPauseHost.triggerSpin(180)
+                    }
+                }
+
+                // Hero Play/Pause button: slow-spinning SoftBurst on primary while playing, upright Cookie6Sided on primaryContainer when paused
+                Item {
+                    id: playPauseHost
+
+                    property real shapeRotation: 0
+
+                    function triggerSpin(extra: real): void {
+                        if (!root.isMaterial)
+                            return
+                        spinAnim.stop()
+                        leapAnim.stop()
+                        const current = playPauseHost.shapeRotation
+                        leapAnim.from = current
+                        leapAnim.to = (Math.floor(current / 180) * 180) + extra
+                        leapAnim.start()
+                    }
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: root.playBtnSize
+                    height: root.playBtnSize
+                    scale: playPauseMouse.pressed ? 0.92 : (playPauseMouse.containsMouse ? 1.1 : 1.0)
+
+                    Behavior on scale {
+                        MatusAnim {
+                            type: MatusAnim.FastSpatial
+                        }
+                    }
+
+                    Connections {
+                        function onIsPlayingChanged() {
+                            playPauseHost.triggerSpin(180)
+                        }
+
+                        function onIsExpandedChanged() {
+                            if (root.isExpanded && root.isPlaying)
+                                playPauseHost.triggerSpin(360)
+                        }
+
+                        target: root
+                    }
+
+                    Behavior on width {
+                        MatusAnim {
+                            type: MatusAnim.FastSpatial
+                        }
+                    }
+
+                    Behavior on height {
+                        MatusAnim {
+                            type: MatusAnim.FastSpatial
+                        }
+                    }
+
+                    NumberAnimation {
+                        id: leapAnim
+
+                        target: playPauseHost
+                        property: "shapeRotation"
+                        duration: MatusMotion.durationLong2
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: MatusMotion.curveDefaultSpatial
+                        onFinished: {
+                            if (root.visible && root.isExpanded && root.isMaterial && root.isPlaying) {
+                                spinAnim.from = playPauseHost.shapeRotation
+                                spinAnim.to = playPauseHost.shapeRotation + 360
+                                spinAnim.start()
+                            }
+                        }
+                    }
+
+                    RotationAnimation {
+                        id: spinAnim
+
+                        target: playPauseHost
+                        property: "shapeRotation"
+                        running: false
+                        direction: RotationAnimation.Clockwise
+                        duration: MatusMotion.durationExtraLong4 * 10
+                        loops: Animation.Infinite
+                    }
+
+                    MaterialShape {
+                        anchors.fill: parent
+                        visible: root.isMaterial
+                        rotation: playPauseHost.shapeRotation
+                        shape: root.isPlaying ? MaterialShape.Shape.SoftBurst : MaterialShape.Shape.Cookie6Sided
+                        color: root.isPlaying ? Theming.primary : Theming.primaryContainer
+
+                        Behavior on color {
+                            MatusColorAnim {
+                                type: MatusAnim.FastEffects
+                            }
+                        }
+                    }
+
+                    MatusIcon {
+                        anchors.centerIn: parent
+                        text: root.isPlaying ? "pause" : "play_arrow"
+                        fill: root.isMaterial ? 1 : 0
+                        font.pixelSize: root.isMaterial ? Theming.iconSizeMd : Theming.iconSize
+                        color: root.isMaterial ? (root.isPlaying ? Theming.primaryOn : Theming.primaryContainerOn) : Theming.primary
+
+                        Behavior on color {
+                            MatusColorAnim {
+                                type: MatusAnim.FastEffects
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        id: playPauseMouse
+
+                        anchors.fill: parent
+                        enabled: root.hasPlayer
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            MatusSoundService.playUi("ui-click")
+                            root.player.togglePlaying()
+                        }
+                    }
+                }
+
+                // Next button (plain Circle at rest, Square on hover/press in Material mode)
+                MatusIconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconName: "skip_next"
+                    iconFill: root.isMaterial ? 1 : 0
+                    buttonSize: root.btnSize
+                    iconSize: Theming.iconSizeSm
+                    flat: !root.isMaterial
+                    restShape: MaterialShape.Shape.Circle
+                    morphShape: MaterialShape.Shape.Square
+                    bgColor: root.isMaterial ? Theming.primaryContainer : "transparent"
+                    hoverColor: root.isMaterial ? Theming.primary : Theming.withAlpha(Theming.surfaceOn, Theming.opacityHover)
+                    rippleColor: root.isMaterial ? Theming.primaryOn : Theming.withAlpha(Theming.surfaceOn, Theming.opacityPress)
+                    iconColor: root.isMaterial ? Theming.primaryContainerOn : Theming.surfaceOn
+                    hoverIconColor: root.isMaterial ? Theming.primaryOn : Theming.surfaceOn
+                    clickable: root.hasPlayer
+                    onClicked: {
+                        MatusSoundService.playUi("ui-click")
+                        root.player.next()
+                        playPauseHost.triggerSpin(180)
+                    }
+                }
             }
         }
     }

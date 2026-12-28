@@ -13,6 +13,7 @@ Item {
 
     property var island: null
     property string bubbleId: ""
+    property string bubbleKey: ""
     property bool isLeft: true
     property bool islandAtTop: true
     property real diameter: Theming.islandHeight
@@ -22,6 +23,7 @@ Item {
 
     readonly property bool isHovered: bubbleHover.hovered
     readonly property bool isPressed: bubbleMouse.pressed
+    readonly property bool isMaterial: !!(MatusConfig.bar.island.bubbleStyles && MatusConfig.bar.island.bubbleStyles[root.bubbleKey] === "material")
     readonly property bool isExpanded: root.expanded || root.autoExpanded
     readonly property real targetWidth: root.isExpanded ? Math.max(root.diameter, root.expandedWidth) : root.diameter
     readonly property real morphStretch: jelly.stretch

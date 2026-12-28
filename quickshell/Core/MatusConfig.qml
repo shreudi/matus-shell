@@ -670,6 +670,7 @@ Item {
                     property bool workspaces: true
                     property int roundCornerSize: 22
                     property bool bubblesEnabled: false
+                    property var bubbleStyles: ({})
                     property var leftBubbles: ["media"]
                     property var rightBubbles: ["controlcenter"]
 

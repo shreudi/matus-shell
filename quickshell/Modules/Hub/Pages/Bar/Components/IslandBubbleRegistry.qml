@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import qs.Core
 
 // Metadata catalog for the Dynamic Island flanking bubbles
 Singleton {
@@ -10,36 +11,47 @@ Singleton {
 
     readonly property int maxPerSide: 3
 
+    readonly property list<var> _defaultStyleOptions: [
+        {
+            label: "Simple",
+            value: "simple"
+        },
+        {
+            label: "Material",
+            value: "material"
+        }
+    ]
+
     readonly property list<var> allBubbles: [
         {
             id: "media",
             name: "Media",
             icon: "music_note",
-            styleOptions: []
+            styleOptions: ["Simple", "Material"]
         },
         {
             id: "clocktools",
             name: "Clock Tools",
             icon: "timer",
-            styleOptions: []
+            styleOptions: ["Simple", "Material"]
         },
         {
             id: "controlcenter",
             name: "Control Center",
             icon: "tune",
-            styleOptions: []
+            styleOptions: ["Simple", "Material"]
         },
         {
             id: "notifications",
             name: "Notifications",
             icon: "notifications",
-            styleOptions: []
+            styleOptions: ["Simple", "Material"]
         },
         {
             id: "weather",
             name: "Weather",
             icon: "partly_cloudy_day",
-            styleOptions: []
+            styleOptions: ["Simple", "Material"]
         }
     ]
 
@@ -65,20 +77,30 @@ Singleton {
     }
 
     function getStyleOptions(id: string): var {
-        return []
+        const w = root.getWidget(id)
+        return w.styleOptions || []
     }
 
     function getStyleValue(id: string): string {
-        return ""
+        const styles = MatusConfig.bar.island.bubbleStyles
+        if (styles && styles[id] === "material")
+            return "material"
+        return "simple"
     }
 
     function setStyleValue(id: string, value: string): void {
+        const style = value === "material" ? "material" : "simple"
+        const next = Object.assign({}, MatusConfig.bar.island.bubbleStyles || {})
+        next[id] = style
+        MatusConfig.bar.island.bubbleStyles = next
+        MatusLogger.log("Set", "Island bubble style (" + id + "): " + style)
     }
 
     function getStyleIndex(id: string): int {
-        return 0
+        return root.getStyleValue(id) === "material" ? 1 : 0
     }
 
     function setStyleByIndex(id: string, index: int): void {
+        root.setStyleValue(id, index === 1 ? "material" : "simple")
     }
 }

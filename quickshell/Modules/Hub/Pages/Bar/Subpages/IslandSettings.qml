@@ -347,7 +347,6 @@ HubPageBase {
         itemLabel: "bubble"
         itemLabelPlural: "bubbles"
         headerIcon: "bubble_chart"
-        showReorderButtons: true
         onToggleRequest: root.expandedSection = root.expandedSection === "Left Bubbles" ? "" : "Left Bubbles"
         onUpdate: function (list) {
             MatusConfig.bar.island.leftBubbles = list
@@ -367,7 +366,6 @@ HubPageBase {
         itemLabel: "bubble"
         itemLabelPlural: "bubbles"
         headerIcon: "bubble_chart"
-        showReorderButtons: true
         onToggleRequest: root.expandedSection = root.expandedSection === "Right Bubbles" ? "" : "Right Bubbles"
         onUpdate: function (list) {
             MatusConfig.bar.island.rightBubbles = list

@@ -260,6 +260,7 @@ Item {
                         item.islandAtTop = Qt.binding(() => root.islandAtTop)
                         item.diameter = Qt.binding(() => root.diameter)
                         item.bubbleId = "left-" + index + "-" + modelData
+                        item.bubbleKey = modelData
                     }
                 }
             }
@@ -295,6 +296,7 @@ Item {
                         item.islandAtTop = Qt.binding(() => root.islandAtTop)
                         item.diameter = Qt.binding(() => root.diameter)
                         item.bubbleId = "right-" + index + "-" + modelData
+                        item.bubbleKey = modelData
                     }
                 }
             }

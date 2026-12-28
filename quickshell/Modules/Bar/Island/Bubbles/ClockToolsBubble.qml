@@ -5,6 +5,7 @@ import qs.Core
 import qs.Services
 import qs.Components.Animations
 import qs.Components.Buttons
+import qs.Components.Shapes
 import qs.Components.Visual
 
 // ClockTools bubble: clock/timer glyph + progress ring, auto-expands when timer/stopwatch/pomodoro is running.
@@ -61,6 +62,51 @@ IslandBubble {
         }
     }
 
+    readonly property color toolContainerColor: {
+        switch (root.activeKind) {
+        case "alarm":
+            return Theming.errorContainer
+        case "timer":
+            return root.isTimerOverrun ? Theming.errorContainer : Theming.secondaryContainer
+        case "pomodoro":
+            return MatusPomodoroService.mode === 0 ? Theming.primaryContainer : Theming.tertiaryContainer
+        case "stopwatch":
+            return Theming.primaryContainer
+        default:
+            return Theming.secondaryContainer
+        }
+    }
+
+    readonly property color toolContainerOnColor: {
+        switch (root.activeKind) {
+        case "alarm":
+            return Theming.errorContainerOn
+        case "timer":
+            return root.isTimerOverrun ? Theming.errorContainerOn : Theming.secondaryContainerOn
+        case "pomodoro":
+            return MatusPomodoroService.mode === 0 ? Theming.primaryContainerOn : Theming.tertiaryContainerOn
+        case "stopwatch":
+            return Theming.primaryContainerOn
+        default:
+            return Theming.secondaryContainerOn
+        }
+    }
+
+    readonly property int badgeShape: {
+        switch (root.activeKind) {
+        case "alarm":
+            return MaterialShape.Shape.SoftBurst
+        case "timer":
+            return root.isTimerOverrun ? MaterialShape.Shape.SoftBurst : MaterialShape.Shape.Cookie6Sided
+        case "pomodoro":
+            return MaterialShape.Shape.Cookie9Sided
+        case "stopwatch":
+            return MaterialShape.Shape.Cookie6Sided
+        default:
+            return MaterialShape.Shape.Circle
+        }
+    }
+
     readonly property string timeText: {
         switch (root.activeKind) {
         case "alarm":
@@ -84,9 +130,39 @@ IslandBubble {
         return 0
     }
 
+    readonly property bool isViewOpen: root.island !== null && root.island.dashboardView === "clock"
     readonly property bool showRing: root.activeKind === "timer" || root.activeKind === "pomodoro"
     readonly property real btnSize: Math.max(18, Math.round(root.diameter * 0.6))
     readonly property real ringInset: Math.round(3 * Theming.paddingMultiplier)
+    readonly property real outerBadgeSize: Math.max(20, root.diameter - Math.round(4 * Theming.paddingMultiplier))
+    readonly property real innerBadgeSize: Math.max(14, root.outerBadgeSize - Math.round(5 * Theming.paddingMultiplier))
+    readonly property color materialOuterColor: {
+        if (root.activeKind === "alarm" || (root.activeKind === "timer" && root.isTimerOverrun))
+            return Theming.error
+        if (root.isViewOpen)
+            return Theming.primaryContainer
+        if (root.activeKind === "pomodoro" && MatusPomodoroService.mode !== 0)
+            return Theming.tertiary
+        return Theming.primary
+    }
+    readonly property color materialInnerColor: {
+        if (root.activeKind === "alarm" || (root.activeKind === "timer" && root.isTimerOverrun))
+            return Theming.errorContainer
+        if (root.isViewOpen)
+            return Theming.primaryContainerOn
+        if (root.activeKind === "pomodoro" && MatusPomodoroService.mode !== 0)
+            return Theming.tertiaryContainer
+        return Theming.primaryContainer
+    }
+    readonly property color materialIconColor: {
+        if (root.activeKind === "alarm" || (root.activeKind === "timer" && root.isTimerOverrun))
+            return Theming.error
+        if (root.isViewOpen)
+            return Theming.primaryContainer
+        if (root.activeKind === "pomodoro" && MatusPomodoroService.mode !== 0)
+            return Theming.tertiary
+        return Theming.primary
+    }
     readonly property real expandedContentWidth: detailRow.implicitWidth + Math.round(12 * Theming.paddingMultiplier)
 
     function _togglePause(): void {
@@ -145,17 +221,56 @@ IslandBubble {
             BubbleProgressRing {
                 anchors.fill: parent
                 anchors.margins: root.ringInset
-                visible: root.showRing
+                visible: !root.isMaterial && root.showRing
                 progress: root.ringProgress
                 ringColor: root.toolColor
                 trackColor: Theming.withAlpha(root.toolColor, 0.22)
             }
 
+            // Outer accent circle + inner scalloped container (M3 expressive badge)
+            Rectangle {
+                anchors.centerIn: parent
+                width: root.outerBadgeSize
+                height: width
+                radius: width / 2
+                visible: root.isMaterial
+                color: root.materialOuterColor
+
+                Behavior on color {
+                    MatusColorAnim {
+                        type: MatusAnim.FastEffects
+                    }
+                }
+
+                MaterialShape {
+                    anchors.centerIn: parent
+                    width: Math.max(12, parent.width - Math.round(5 * Theming.paddingMultiplier))
+                    height: width
+                    shape: (root.activeKind === "alarm" || root.isTimerOverrun) ? MaterialShape.Shape.SoftBurst : (root.isViewOpen ? MaterialShape.Shape.Clover4Leaf : MaterialShape.Shape.Cookie9Sided)
+                    color: root.materialInnerColor
+
+                    Behavior on color {
+                        MatusColorAnim {
+                            type: MatusAnim.FastEffects
+                        }
+                    }
+
+                    RotationAnimation on rotation {
+                        running: root.visible && root.isMaterial && root.isViewOpen && root.activeKind !== "alarm" && !root.isTimerOverrun
+                        from: 0
+                        to: 360
+                        duration: MatusMotion.durationExtraLong4 * 4
+                        loops: Animation.Infinite
+                    }
+                }
+            }
+
             MatusIcon {
                 anchors.centerIn: parent
                 text: root.toolIcon
-                font.pixelSize: Theming.iconSize
-                color: root.toolColor
+                fill: root.isMaterial ? 1 : 0
+                font.pixelSize: root.isMaterial ? Theming.iconSizeSm : Theming.iconSize
+                color: root.isMaterial ? root.materialIconColor : root.toolColor
 
                 Behavior on color {
                     MatusColorAnim {
@@ -169,7 +284,7 @@ IslandBubble {
         Row {
             id: detailRow
 
-            x: root.isLeft ? Math.round(10 * Theming.paddingMultiplier) : (root.diameter + Math.round(2 * Theming.paddingMultiplier))
+            x: root.isLeft ? Math.round((root.isMaterial ? 8 : 10) * Theming.paddingMultiplier) : (root.diameter + Math.round(2 * Theming.paddingMultiplier))
             anchors.verticalCenter: parent.verticalCenter
             spacing: Math.round(4 * Theming.spacingMultiplier)
             opacity: root.isExpanded ? 1 : 0
@@ -181,41 +296,61 @@ IslandBubble {
                 }
             }
 
-            MatusText {
+            Rectangle {
+                readonly property real padH: root.isMaterial ? Math.round(8 * Theming.paddingMultiplier) : 0
+
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.timeText
-                size: Theming.fontSizeSmall
-                weight: MatusText.Weight.Medium
-                color: Theming.surfaceOn
-                features: ({
-                        "tnum": 1
-                    })
+                width: timeLabel.implicitWidth + padH * 2
+                height: root.isMaterial ? root.btnSize : timeLabel.implicitHeight
+                radius: height / 2
+                color: root.isMaterial ? root.toolContainerColor : "transparent"
+
+                Behavior on color {
+                    MatusColorAnim {
+                        type: MatusAnim.FastEffects
+                    }
+                }
+
+                MatusText {
+                    id: timeLabel
+
+                    anchors.centerIn: parent
+                    text: root.timeText
+                    size: Theming.fontSizeSmall
+                    weight: MatusText.Weight.Medium
+                    color: root.isMaterial ? root.toolContainerOnColor : Theming.surfaceOn
+                    features: ({
+                            "tnum": 1
+                        })
+                }
             }
 
             MatusIconButton {
                 visible: root.activeKind !== "alarm" && !root.isPomodoroFinished
                 iconName: "pause"
+                iconFill: root.isMaterial ? 1 : 0
                 buttonSize: root.btnSize
                 iconSize: Theming.iconSizeSm
-                flat: true
-                bgColor: "transparent"
-                hoverColor: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHover)
-                rippleColor: Theming.withAlpha(Theming.surfaceOn, Theming.opacityPress)
-                iconColor: Theming.surfaceOn
-                hoverIconColor: Theming.surfaceOn
+                flat: !root.isMaterial
+                bgColor: root.isMaterial ? Theming.secondaryContainer : "transparent"
+                hoverColor: root.isMaterial ? Theming.primaryContainer : Theming.withAlpha(Theming.surfaceOn, Theming.opacityHover)
+                rippleColor: root.isMaterial ? Theming.primaryContainerOn : Theming.withAlpha(Theming.surfaceOn, Theming.opacityPress)
+                iconColor: root.isMaterial ? Theming.secondaryContainerOn : Theming.surfaceOn
+                hoverIconColor: root.isMaterial ? Theming.primaryContainerOn : Theming.surfaceOn
                 onClicked: root._togglePause()
             }
 
             MatusIconButton {
                 iconName: "stop"
+                iconFill: root.isMaterial ? 1 : 0
                 buttonSize: root.btnSize
                 iconSize: Theming.iconSizeSm
-                flat: true
-                bgColor: "transparent"
-                hoverColor: Theming.withAlpha(Theming.error, Theming.opacityHover)
-                rippleColor: Theming.withAlpha(Theming.error, Theming.opacityPress)
-                iconColor: Theming.error
-                hoverIconColor: Theming.error
+                flat: !root.isMaterial
+                bgColor: root.isMaterial ? Theming.errorContainer : "transparent"
+                hoverColor: root.isMaterial ? Theming.error : Theming.withAlpha(Theming.error, Theming.opacityHover)
+                rippleColor: root.isMaterial ? Theming.errorOn : Theming.withAlpha(Theming.error, Theming.opacityPress)
+                iconColor: root.isMaterial ? Theming.errorContainerOn : Theming.error
+                hoverIconColor: root.isMaterial ? Theming.errorOn : Theming.error
                 onClicked: root._stopActive()
             }
         }
