@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"net"
 	"os"
 	"os/exec"
@@ -18,6 +19,72 @@ import (
 )
 
 const defaultScanDebounce = 100 * time.Millisecond
+
+var stillScanExts = map[string]bool{
+	".jpg":  true,
+	".jpeg": true,
+	".png":  true,
+	".webp": true,
+	".avif": true,
+}
+
+func isScannableMedia(name string) bool {
+	ext := strings.ToLower(filepath.Ext(name))
+	return stillScanExts[ext] || animatedExts[ext]
+}
+
+func newlyAddedFolders(prev, next []string) []string {
+	existing := make(map[string]struct{}, len(prev))
+	for _, f := range prev {
+		if clean := cleanPath(f); clean != "" {
+			existing[clean] = struct{}{}
+		}
+	}
+	seen := make(map[string]struct{}, len(next))
+	var added []string
+	for _, f := range next {
+		clean := cleanPath(f)
+		if clean == "" {
+			continue
+		}
+		if _, ok := existing[clean]; ok {
+			continue
+		}
+		if _, ok := seen[clean]; ok {
+			continue
+		}
+		seen[clean] = struct{}{}
+		added = append(added, clean)
+	}
+	return added
+}
+
+func collectMediaFiles(folders []string) []string {
+	seen := make(map[string]struct{})
+	var files []string
+	for _, folder := range folders {
+		_ = filepath.WalkDir(folder, func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return nil
+			}
+			if !isScannableMedia(d.Name()) {
+				return nil
+			}
+			clean := cleanPath(p)
+			if clean == "" {
+				return nil
+			}
+			if _, ok := seen[clean]; ok {
+				return nil
+			}
+			seen[clean] = struct{}{}
+			files = append(files, clean)
+			return nil
+		})
+	}
+	sort.Strings(files)
+	return files
+}
 
 var scanSeq atomic.Uint64
 
@@ -533,8 +600,8 @@ func (s *Service) ResolveImage(wpPath string) string {
 }
 
 // handleSyncFolders immediately writes library.folders to skwd-wall-v2/config.json
-// without waiting for QML's debounced config write, and refreshes wall.list if
-// walld is connected.
+// without waiting for QML's debounced config write, proactively scans newly
+// added folders, and refreshes wall.list if walld is connected.
 func (s *Service) handleSyncFolders(client net.Conn, raw []byte) error {
 	rawCopy := append([]byte(nil), raw...)
 	reqID := server.RequestID(raw)
@@ -543,7 +610,37 @@ func (s *Service) handleSyncFolders(client net.Conn, raw []byte) error {
 			Folders []string `json:"folders"`
 		}
 		_ = json.Unmarshal(rawCopy, &req)
+		prevFolders := LibraryFolders()
 		ensureSkwdConfig(s.supervisor.batteryMode(), req.Folders)
+
+		if len(req.Folders) > 0 {
+			if added := newlyAddedFolders(prevFolders, req.Folders); len(added) > 0 {
+				if files := collectMediaFiles(added); len(files) > 0 {
+					s.srv.Go(func() {
+						if s.quit != nil {
+							select {
+							case <-s.quit:
+								return
+							default:
+							}
+						}
+						if s.client != nil && s.supervisor != nil {
+							s.ensureWalldForIndex()
+						}
+						seqBefore := s.scanDoneSeq.Load()
+						if err := s.runScan(files); err != nil {
+							logger.Warnf("SKWD", "proactive folder scan failed (%d files): %v", len(files), err)
+							return
+						}
+						if s.client != nil && s.client.IsConnected() && s.scanDoneSeq.Load() == seqBefore {
+							if err := s.refreshThumbIndex(); err != nil {
+								logger.Debugf("SKWD", "proactive folder scan wall.list refresh failed: %v", err)
+							}
+						}
+					})
+				}
+			}
+		}
 
 		if s.client != nil && s.client.IsConnected() {
 			if !walldWantedByConfig() {

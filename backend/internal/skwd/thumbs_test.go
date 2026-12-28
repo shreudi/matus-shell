@@ -863,3 +863,94 @@ func TestRefreshThumbIndexSingleFlight(t *testing.T) {
 		t.Errorf("listCalls = %d, want <= 2 (single-flight + at most 1 follow-up)", listCalls.Load())
 	}
 }
+
+func TestSyncFoldersProactivelyScansNewFolder(t *testing.T) {
+	tmpDir := t.TempDir()
+	configDir := filepath.Join(tmpDir, "config")
+	oldDir := filepath.Join(tmpDir, "OldWalls")
+	newDir := filepath.Join(tmpDir, "NewWalls")
+	subDir := filepath.Join(newDir, "nested")
+	_ = os.MkdirAll(oldDir, 0755)
+	_ = os.MkdirAll(subDir, 0755)
+	_ = os.MkdirAll(filepath.Join(configDir, "matushell"), 0700)
+	_ = os.WriteFile(
+		filepath.Join(configDir, "matushell", "config.json"),
+		[]byte(`{"wallpaper":{"directories":["`+oldDir+`"]}}`),
+		0600,
+	)
+
+	// Files in oldDir should NOT be re-scanned.
+	_ = os.WriteFile(filepath.Join(oldDir, "existing.jpg"), []byte("x"), 0644)
+	// Media files in newDir (including nested) should be scanned; readme.txt ignored.
+	wantImg := filepath.Join(newDir, "sky.png")
+	wantVid := filepath.Join(subDir, "waves.mp4")
+	_ = os.WriteFile(wantImg, []byte("x"), 0644)
+	_ = os.WriteFile(wantVid, []byte("x"), 0644)
+	_ = os.WriteFile(filepath.Join(newDir, "readme.txt"), []byte("ignore"), 0644)
+
+	t.Setenv("HOME", tmpDir)
+	t.Setenv("XDG_RUNTIME_DIR", tmpDir)
+	t.Setenv("XDG_CONFIG_HOME", configDir)
+	t.Setenv("PATH", t.TempDir())
+
+	daemonSock := filepath.Join(tmpDir, "matus_sync_scan_test.sock")
+	srv := server.New(daemonSock)
+	if err := srv.Start(); err != nil {
+		t.Fatalf("start server: %v", err)
+	}
+	defer func() { _ = srv.Close() }()
+
+	scanCh := make(chan []string, 2)
+	svc := New(srv)
+	defer svc.Close()
+	svc.scanFn = func(paths []string) error {
+		cp := append([]string(nil), paths...)
+		scanCh <- cp
+		return nil
+	}
+
+	conn, err := net.Dial("unix", daemonSock)
+	if err != nil {
+		t.Fatalf("dial daemon: %v", err)
+	}
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetReadDeadline(time.Now().Add(3 * time.Second))
+	reader := bufio.NewReader(conn)
+
+	payload, _ := json.Marshal(map[string]any{
+		"action":  "skwd_sync_folders",
+		"folders": []string{oldDir, newDir},
+	})
+	if _, err := conn.Write(append(payload, '\n')); err != nil {
+		t.Fatalf("write skwd_sync_folders: %v", err)
+	}
+	reply := waitForReply(t, reader, "skwd_sync_folders_reply")
+	dataMap, ok := reply.Data.(map[string]any)
+	if !ok || dataMap["ok"] != true {
+		t.Fatalf("unexpected reply: %+v", reply)
+	}
+
+	select {
+	case got := <-scanCh:
+		if len(got) != 2 || got[0] != wantVid || got[1] != wantImg {
+			t.Errorf("scanned files = %v, want [%s %s]", got, wantVid, wantImg)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for proactive folder scan")
+	}
+
+	// Syncing only already-configured folders must not trigger a scan.
+	payloadSame, _ := json.Marshal(map[string]any{
+		"action":  "skwd_sync_folders",
+		"folders": []string{oldDir},
+	})
+	if _, err := conn.Write(append(payloadSame, '\n')); err != nil {
+		t.Fatalf("write repeat skwd_sync_folders: %v", err)
+	}
+	_ = waitForReply(t, reader, "skwd_sync_folders_reply")
+	select {
+	case got := <-scanCh:
+		t.Errorf("unexpected scan for already-configured folder: %v", got)
+	case <-time.After(100 * time.Millisecond):
+	}
+}
