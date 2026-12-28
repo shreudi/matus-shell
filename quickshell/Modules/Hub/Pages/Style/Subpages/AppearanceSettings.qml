@@ -13,9 +13,6 @@ import qs.Modules.Hub.Components
 HubPageBase {
     id: root
 
-    property string _selectedTransparencyPreset: ""
-
-    readonly property bool _isLiquidMode: MatusConfig.appearance.surfaceStyle === "liquid"
     readonly property var surfaceStyleOptions: [
         {
             "label": "Material",
@@ -171,6 +168,8 @@ HubPageBase {
         return "custom"
     }
     readonly property bool isCustomTransparency: currentTransparencyPreset === "custom"
+    property string _selectedTransparencyPreset: ""
+    readonly property bool _isLiquidMode: MatusConfig.appearance.surfaceStyle === "liquid"
 
     function applySurfaceStyle(style) {
         if (style !== "material" && style !== "liquid")

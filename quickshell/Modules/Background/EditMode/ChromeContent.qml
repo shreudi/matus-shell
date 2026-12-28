@@ -10,13 +10,12 @@ import qs.Components.Visual
 Item {
     id: root
 
-    property Item _lentBackdrop: null
-
     readonly property alias toolbarItem: toolbar
     readonly property alias drawerItem: drawer
     readonly property alias menuItem: widgetMenu
     readonly property alias panelItem: widgetConfigPanel
     readonly property real progress: MatusEditMode.progress
+    property Item _lentBackdrop: null
     readonly property var _cardTransform: MatusEditMode.currentTransform
     readonly property Item _windowHost: root.QsWindow?.contentItem ?? null
     readonly property var _windowScreen: root.QsWindow?.window?.screen ?? null

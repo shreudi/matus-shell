@@ -42,10 +42,6 @@ ShaderEffect {
     property color edgeLipColor: Theming.liquidEdgeLipColor
     property real edgeWidth: Theming.liquidEdgeWidth
 
-    readonly property Item _windowHost: root.QsWindow?.contentItem ?? null
-    readonly property Item _sharedBackdrop: (root.visible && root.backdrop === null) ? MatusGlassBackdrops.find(root._windowHost) : null
-    readonly property Item _activeSource: root.backdrop !== null ? root.backdrop : (root._sharedBackdrop !== null ? root._sharedBackdrop : localBackdrop)
-    readonly property bool _useSharedClear: root.backdrop === null && root._sharedBackdrop !== null
     readonly property bool ready: {
         if (root.backdrop !== null)
             return true
@@ -53,6 +49,11 @@ ShaderEffect {
             return root._sharedBackdrop.ready
         return localBackdrop.ready
     }
+
+    readonly property Item _windowHost: root.QsWindow?.contentItem ?? null
+    readonly property Item _sharedBackdrop: (root.visible && root.backdrop === null) ? MatusGlassBackdrops.find(root._windowHost) : null
+    readonly property Item _activeSource: root.backdrop !== null ? root.backdrop : (root._sharedBackdrop !== null ? root._sharedBackdrop : localBackdrop)
+    readonly property bool _useSharedClear: root.backdrop === null && root._sharedBackdrop !== null
     readonly property Item _textureItem: root._useSharedClear ? root._sharedBackdrop.clearTexture : (root.backdrop !== null ? root.backdrop : localBackdrop.texture)
     readonly property real _texWidth: root._textureItem && root._textureItem.width > 0 ? root._textureItem.width : root.screenWidth
     readonly property real _texHeight: root._textureItem && root._textureItem.height > 0 ? root._textureItem.height : root.screenHeight

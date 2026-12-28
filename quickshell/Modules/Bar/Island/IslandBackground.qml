@@ -84,6 +84,7 @@ Item {
         }
 
         target: root.Window.window
+        enabled: Theming.liquidGlassActive && root.visible
     }
 
     // Feed height directly (ungated) so grow reads as opening and shrink as closing.
