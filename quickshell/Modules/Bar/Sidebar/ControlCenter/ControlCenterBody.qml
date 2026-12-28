@@ -23,6 +23,7 @@ Item {
     property bool fillGridHeight: false
     property bool fadeOnOverflow: false
     property bool scrollableTray: false
+    property bool translucentRecordingBg: false
     property real clampedHeight: -1
     property real blurProgress: 0
     property alias editMode: quickGrid.editMode
@@ -192,7 +193,7 @@ Item {
         anchors.right: parent.right
         height: recordingBanner.implicitHeight + Theming.spacingSm * 2
         radius: Theming.radiusLg
-        color: Theming.surfaceContainerLow
+        color: root.translucentRecordingBg ? Theming.withAlpha(Theming.surfaceContainerLow, MatusConfig.appearance.layerTransparency) : Theming.surfaceContainerLow
         z: 20
 
         opacity: MatusRecorderService.isRecording ? 1.0 : 0.0
@@ -219,6 +220,7 @@ Item {
 
             anchors.fill: parent
             anchors.margins: Theming.spacingSm
+            translucentBg: root.translucentRecordingBg
         }
     }
 

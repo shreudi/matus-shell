@@ -14,6 +14,7 @@ Item {
     property color innerColor: Theming.primaryContainer
     property int innerShape: MaterialShape.Shape.Cookie9Sided
     property bool spinning: false
+    property real innerRotation: 0
 
     readonly property real _outerSize: Math.max(Math.round(20 * Theming.paddingMultiplier), root.diameter - Math.round(4 * Theming.paddingMultiplier))
     readonly property real _innerSize: Math.max(Math.round(14 * Theming.paddingMultiplier), root._outerSize - Math.round(5 * Theming.paddingMultiplier))
@@ -38,10 +39,19 @@ Item {
             height: width
             shape: root.innerShape
             color: root.innerColor
+            rotation: root.innerRotation
 
             Behavior on color {
                 MatusColorAnim {
                     type: MatusAnim.FastEffects
+                }
+            }
+
+            Behavior on rotation {
+                enabled: !root.spinning
+
+                MatusAnim {
+                    type: MatusAnim.FastSpatial
                 }
             }
 

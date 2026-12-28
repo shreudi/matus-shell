@@ -4,29 +4,31 @@ import QtQuick
 import qs.Core
 import qs.Services
 import qs.Components.Animations
-import qs.Components.Buttons
 import qs.Components.Shapes
 import qs.Components.Visual
 
-// Control Center bubble: tune icon, auto-expands to error-tinted recording pill when screen recording is active.
+// Control Center bubble: tune icon, turns red with blinking record icon when recording; hover-expands to show time and pause status.
 IslandBubble {
     id: root
 
     readonly property bool isRecording: MatusRecorderService.isRecording
+    readonly property bool isPaused: MatusRecorderService.isPaused
     readonly property bool ccOpen: {
         const overlay = MatusOverlays.activeOverlay
         if (!overlay)
             return false
         return overlay.dashboardView === "controlcenter" || ((overlay.isPopout === true || overlay.isSidebar === true) && overlay.toggleWidgetId === "controlCenterToggle")
     }
-    readonly property color materialOuterColor: root.isRecording ? Theming.error : (root.ccOpen ? Theming.primaryContainer : Theming.primary)
-    readonly property color materialInnerColor: root.isRecording ? Theming.errorContainer : (root.ccOpen ? Theming.primaryContainerOn : Theming.primaryContainer)
-    readonly property color materialIconColor: root.isRecording ? Theming.error : (root.ccOpen ? Theming.primaryContainer : Theming.primary)
-    readonly property real btnSize: Math.max(Math.round(18 * Theming.paddingMultiplier), Math.round(root.diameter * 0.6))
-    readonly property real expandedContentWidth: recordRow.implicitWidth + Math.round(14 * Theming.paddingMultiplier)
+    readonly property color _recordRed: "#FF5449" // hardcode red on purpose
+    readonly property color _recordRedContainer: "#93000A" // hardcode red on purpose
+    readonly property color _recordWhite: "#FFFFFF" // hardcode white on purpose
+    readonly property color materialOuterColor: root.isRecording ? root._recordRed : (root.ccOpen ? Theming.primaryContainer : Theming.primary)
+    readonly property color materialInnerColor: root.isRecording ? root._recordRedContainer : (root.ccOpen ? Theming.primaryContainerOn : Theming.primaryContainer)
+    readonly property color materialIconColor: root.isRecording ? root._recordRed : (root.ccOpen ? Theming.primaryContainer : Theming.primary)
+    readonly property real expandedContentWidth: recordPill.implicitWidth + Math.round(6 * Theming.paddingMultiplier)
 
     bubbleId: "bubble-controlcenter"
-    autoExpanded: root.isRecording
+    expanded: root.isHovered && root.isRecording
     expandedWidth: root.diameter + root.expandedContentWidth
     onClicked: {
         if (root.island)
@@ -42,22 +44,7 @@ IslandBubble {
             matrix: root.deformMatrix
         }
 
-        // Error-tinted wash over the bubble silhouette while recording is active
-        Rectangle {
-            anchors.fill: parent
-            radius: root.radius
-            color: root.isMaterial ? Theming.withAlpha(Theming.errorContainer, 0.72) : Theming.withAlpha(Theming.error, 0.22)
-            opacity: root.isRecording ? 1 : 0
-            visible: opacity > 0.01
-
-            Behavior on opacity {
-                MatusAnim {
-                    type: MatusAnim.FastEffects
-                }
-            }
-        }
-
-        // Tune icon / pulsing record dot pinned to the edge facing the island
+        // Tune icon / blinking red record icon pinned to the edge facing the island
         Item {
             width: root.diameter
             height: root.diameter
@@ -76,13 +63,13 @@ IslandBubble {
 
             MatusIcon {
                 anchors.centerIn: parent
-                text: root.isRecording ? (MatusRecorderService.isPaused ? "pause" : "radio_button_checked") : "tune"
+                text: root.isRecording ? (root.isPaused ? "pause" : "radio_button_checked") : "tune"
                 fill: root.isMaterial ? 1 : 0
                 font.pixelSize: root.isMaterial ? Theming.iconSizeSm : Theming.iconSize
-                color: root.isMaterial ? root.materialIconColor : (root.isRecording ? Theming.error : Theming.withAlpha(Theming.surfaceOn, Theming.opacityNearFull))
+                color: root.isMaterial ? root.materialIconColor : (root.isRecording ? root._recordRed : Theming.withAlpha(Theming.surfaceOn, Theming.opacityNearFull))
 
                 SequentialAnimation on opacity {
-                    running: root.visible && root.isRecording && !MatusRecorderService.isPaused
+                    running: root.visible && root.isRecording && !root.isPaused
                     loops: Animation.Infinite
 
                     MatusAnim {
@@ -98,13 +85,16 @@ IslandBubble {
             }
         }
 
-        // Recording elapsed time + direct stop button
-        Row {
-            id: recordRow
+        // Recording time pill revealed on hover
+        Rectangle {
+            id: recordPill
 
-            x: root.isLeft ? Math.round((root.isMaterial ? 8 : 10) * Theming.paddingMultiplier) : (root.diameter + Math.round(2 * Theming.paddingMultiplier))
+            x: root.isLeft ? Math.round(4 * Theming.paddingMultiplier) : root.diameter
             anchors.verticalCenter: parent.verticalCenter
-            spacing: Math.round(4 * Theming.spacingMultiplier)
+            implicitWidth: elapsedLabel.implicitWidth + Math.round(12 * Theming.paddingMultiplier)
+            implicitHeight: Math.round(24 * Theming.paddingMultiplier)
+            radius: Theming.radiusPill
+            color: root._recordRedContainer
             opacity: root.isExpanded ? 1 : 0
             visible: opacity > 0.01
 
@@ -114,42 +104,18 @@ IslandBubble {
                 }
             }
 
-            Rectangle {
-                readonly property real padH: root.isMaterial ? Math.round(8 * Theming.paddingMultiplier) : 0
+            MatusText {
+                id: elapsedLabel
 
-                anchors.verticalCenter: parent.verticalCenter
-                width: elapsedLabel.implicitWidth + padH * 2
-                height: root.isMaterial ? root.btnSize : elapsedLabel.implicitHeight
-                radius: height / 2
-                color: root.isMaterial ? Theming.errorContainer : "transparent"
-
-                MatusText {
-                    id: elapsedLabel
-
-                    anchors.centerIn: parent
-                    text: MatusRecorderService.formattedElapsed
-                    family: Theming.fontFamilyMono
-                    size: Theming.fontSizeSmall
-                    weight: MatusText.Weight.Medium
-                    color: root.isMaterial ? Theming.errorContainerOn : Theming.surfaceOn
-                    features: ({
-                            "tnum": 1
-                        })
-                }
-            }
-
-            MatusIconButton {
-                iconName: "stop"
-                iconFill: root.isMaterial ? 1 : 0
-                buttonSize: root.btnSize
-                iconSize: Theming.iconSizeSm
-                flat: !root.isMaterial
-                bgColor: root.isMaterial ? Theming.error : "transparent"
-                hoverColor: root.isMaterial ? Theming.errorContainer : Theming.withAlpha(Theming.error, Theming.opacityHover)
-                rippleColor: root.isMaterial ? Theming.errorOn : Theming.withAlpha(Theming.error, Theming.opacityPress)
-                iconColor: root.isMaterial ? Theming.errorOn : Theming.error
-                hoverIconColor: root.isMaterial ? Theming.errorContainerOn : Theming.error
-                onClicked: MatusRecorderService.stopRecording()
+                anchors.centerIn: parent
+                text: MatusRecorderService.formattedElapsed
+                family: Theming.fontFamilyMono
+                size: Theming.fontSizeSmall
+                weight: MatusText.Weight.Medium
+                color: root._recordWhite
+                features: ({
+                        "tnum": 1
+                    })
             }
         }
     }

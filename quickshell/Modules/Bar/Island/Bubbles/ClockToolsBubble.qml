@@ -105,11 +105,13 @@ IslandBubble {
             return MatusTimerService.progress
         if (root.activeKind === "pomodoro")
             return MatusPomodoroService.progress
+        if (root.activeKind === "stopwatch")
+            return 0.28
         return 0
     }
 
     readonly property bool isViewOpen: root.island !== null && root.island.dashboardView === "clock"
-    readonly property bool showRing: root.activeKind === "timer" || root.activeKind === "pomodoro"
+    readonly property bool showRing: root.activeKind === "timer" || root.activeKind === "pomodoro" || root.activeKind === "stopwatch"
     readonly property bool _isUrgent: root.activeKind === "alarm" || (root.activeKind === "timer" && root.isTimerOverrun)
     readonly property real btnSize: Math.max(Math.round(18 * Theming.paddingMultiplier), Math.round(root.diameter * 0.6))
     readonly property real ringInset: Math.round(3 * Theming.paddingMultiplier)
@@ -117,6 +119,11 @@ IslandBubble {
     readonly property color materialInnerColor: (!root._isUrgent && root.isViewOpen) ? Theming.primaryContainerOn : root._activeMeta.matInner
     readonly property color materialIconColor: (!root._isUrgent && root.isViewOpen) ? Theming.primaryContainer : root._activeMeta.matIcon
     readonly property real expandedContentWidth: detailRow.implicitWidth + Math.round(12 * Theming.paddingMultiplier)
+    readonly property bool _shouldFlipHourglass: root.visible && root.isMaterial && root.activeKind === "timer" && root.isTimerActive && !root.isTimerOverrun
+    readonly property bool _shouldStepPomodoro: root.visible && root.isMaterial && root.activeKind === "pomodoro" && root.isPomodoroActive && !root.isPomodoroFinished
+    readonly property bool _shouldSpinStopwatch: root.isMaterial && root.activeKind === "stopwatch" && root.isStopwatchActive
+
+    property real _pomoShapeRotation: 0
 
     function _togglePause(): void {
         if (root.activeKind === "timer") {
@@ -149,11 +156,34 @@ IslandBubble {
     }
 
     bubbleId: "bubble-clocktools"
-    autoExpanded: root.hasActiveTool
+    expanded: root.isHovered && root.hasActiveTool
     expandedWidth: root.diameter + root.expandedContentWidth
+    onActiveKindChanged: {
+        if (root.activeKind !== "stopwatch")
+            progressRing.rotation = 0
+        if (root.activeKind !== "timer")
+            toolGlyph.rotation = 0
+        if (root.activeKind !== "pomodoro")
+            root._pomoShapeRotation = 0
+    }
+
+    on_ShouldFlipHourglassChanged: {
+        if (!root._shouldFlipHourglass)
+            toolGlyph.rotation = 0
+    }
+
     onClicked: {
         if (root.island)
             root.island.toggleWithView("clock")
+    }
+
+    Connections {
+        function onRemainingTimeChanged() {
+            root._pomoShapeRotation += 40
+        }
+
+        target: MatusPomodoroService
+        enabled: root._shouldStepPomodoro
     }
 
     Item {
@@ -172,12 +202,22 @@ IslandBubble {
             x: root.isLeft ? (parent.width - width) : 0
 
             BubbleProgressRing {
+                id: progressRing
+
                 anchors.fill: parent
                 anchors.margins: root.ringInset
                 visible: !root.isMaterial && root.showRing
                 progress: root.ringProgress
                 ringColor: root.toolColor
                 trackColor: Theming.withAlpha(root.toolColor, 0.22)
+
+                RotationAnimation on rotation {
+                    running: root.visible && !root.isMaterial && root.activeKind === "stopwatch" && root.isStopwatchActive
+                    from: 0
+                    to: 360
+                    duration: MatusMotion.durationExtraLong4 * 2
+                    loops: Animation.Infinite
+                }
             }
 
             // Outer accent circle + inner scalloped container (M3 expressive badge)
@@ -188,10 +228,13 @@ IslandBubble {
                 outerColor: root.materialOuterColor
                 innerColor: root.materialInnerColor
                 innerShape: (root.activeKind === "alarm" || root.isTimerOverrun) ? MaterialShape.Shape.SoftBurst : (root.isViewOpen ? MaterialShape.Shape.Clover4Leaf : MaterialShape.Shape.Cookie9Sided)
-                spinning: root.isMaterial && root.isViewOpen && root.activeKind !== "alarm" && !root.isTimerOverrun
+                innerRotation: root.activeKind === "pomodoro" ? root._pomoShapeRotation : 0
+                spinning: root.isMaterial && (root._shouldSpinStopwatch || (root.isViewOpen && root.activeKind !== "pomodoro" && root.activeKind !== "timer")) && root.activeKind !== "alarm" && !root.isTimerOverrun
             }
 
             MatusIcon {
+                id: toolGlyph
+
                 anchors.centerIn: parent
                 text: root.toolIcon
                 fill: root.isMaterial ? 1 : 0
@@ -201,6 +244,34 @@ IslandBubble {
                 Behavior on color {
                     MatusColorAnim {
                         type: MatusAnim.FastEffects
+                    }
+                }
+
+                // Flip hourglass upside-down and back up while timer runs in Material mode
+                SequentialAnimation on rotation {
+                    running: root._shouldFlipHourglass
+                    loops: Animation.Infinite
+
+                    PauseAnimation {
+                        duration: MatusMotion.durationExtraLong4
+                    }
+
+                    MatusAnim {
+                        type: MatusAnim.DefaultSpatial
+                        to: 180
+                    }
+
+                    PauseAnimation {
+                        duration: MatusMotion.durationExtraLong4
+                    }
+
+                    MatusAnim {
+                        type: MatusAnim.DefaultSpatial
+                        to: 360
+                    }
+
+                    PropertyAction {
+                        value: 0
                     }
                 }
             }
@@ -267,7 +338,7 @@ IslandBubble {
             }
 
             MatusIconButton {
-                iconName: "stop"
+                iconName: "stop_circle"
                 iconFill: root.isMaterial ? 1 : 0
                 buttonSize: root.btnSize
                 iconSize: Theming.iconSizeSm

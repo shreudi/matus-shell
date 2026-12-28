@@ -11,6 +11,7 @@ Rectangle {
     id: root
 
     property real buttonHeight: Math.round(44 * Theming.paddingMultiplier)
+    property bool translucentBg: false
 
     readonly property bool paused: MatusRecorderService.isPaused
     readonly property color recordRed: "#e53935"
@@ -21,7 +22,7 @@ Rectangle {
     height: Math.round(52 * Theming.paddingMultiplier)
     implicitHeight: height
     radius: height / 2
-    color: Theming.surfaceContainer
+    color: root.translucentBg ? Theming.withAlpha(Theming.surfaceContainer, MatusConfig.appearance.layerTransparency) : Theming.surfaceContainer
 
     RowLayout {
         anchors.fill: parent
