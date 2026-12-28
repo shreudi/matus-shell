@@ -60,12 +60,20 @@ Item {
         width: menuColumn.width + 2 * root._cardPad
         height: menuColumn.height + 2 * root._cardPad
         radius: Theming.radiusLg
-        color: Theming.shellSurface
-        border.width: Theming.shellBorderWidth
+        color: Theming.liquidGlassActive ? "transparent" : Theming.shellSurface
+        border.width: Theming.liquidGlassActive ? 0 : Theming.shellBorderWidth
         border.color: Theming.shellBorderColor
         opacity: root._isOpen ? 1 : 0
         scale: 0.82
         transformOrigin: Item.Center
+
+        MatusLiquidGlass {
+            anchors.fill: parent
+            visible: Theming.liquidGlassActive
+            radius: cardBg.radius
+            screenX: root.x
+            screenY: root.y
+        }
 
         MatusAnim {
             id: scaleAnim

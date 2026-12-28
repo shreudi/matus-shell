@@ -12,15 +12,24 @@ Rectangle {
     property string text: ""
     property bool showIcon: true
     property bool showText: true
+    property bool chromeEnabled: true
 
     readonly property real _paddingHorizontal: Math.round(18 * Theming.paddingMultiplier)
 
     implicitWidth: contentRow.implicitWidth + root._paddingHorizontal * 2
     implicitHeight: Theming.barHeight
     radius: height / 2
-    color: Theming.shellSurface
-    border.width: Theming.shellBorderWidth
+    color: root.chromeEnabled && !Theming.liquidGlassActive ? Theming.shellSurface : "transparent"
+    border.width: root.chromeEnabled && !Theming.liquidGlassActive ? Theming.shellBorderWidth : 0
     border.color: Theming.shellBorderColor
+
+    MatusLiquidGlass {
+        anchors.fill: parent
+        visible: root.chromeEnabled && Theming.liquidGlassActive
+        radius: root.radius
+        screenX: (screenWidth - width) / 2
+        screenY: root.y
+    }
 
     Row {
         id: contentRow

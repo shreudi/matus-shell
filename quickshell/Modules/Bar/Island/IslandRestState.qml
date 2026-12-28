@@ -113,6 +113,7 @@ Item {
             id: progressOsd
 
             anchors.fill: parent
+            chromeEnabled: false
             color: "transparent"
             iconName: MatusOsdModel.progressIcon
             value: MatusOsdModel.progressValue / 100
@@ -139,6 +140,7 @@ Item {
             id: textOsd
 
             anchors.centerIn: parent
+            chromeEnabled: false
             color: "transparent"
             iconName: MatusOsdModel.textIcon
             text: MatusOsdModel.textText

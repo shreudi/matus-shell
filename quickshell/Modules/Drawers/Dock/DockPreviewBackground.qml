@@ -21,13 +21,15 @@ Item {
     visible: root._previewVisible
 
     Rectangle {
+        id: previewCard
+
         x: Math.round(root._contentX)
         y: Math.round(root._contentY)
         width: root._contentWidth
         height: root._contentHeight
         radius: MatusConfig.dock.floatRadius
-        color: Theming.surface
-        border.width: Theming.shellBorderWidth
+        color: Theming.liquidGlassActive ? "transparent" : Theming.surface
+        border.width: Theming.liquidGlassActive ? 0 : Theming.shellBorderWidth
         border.color: Theming.shellBorderLayerColor
 
         transform: Translate {
@@ -36,5 +38,13 @@ Item {
         }
 
         MatusShellShadow {}
+
+        MatusLiquidGlass {
+            anchors.fill: parent
+            visible: Theming.liquidGlassActive
+            radius: previewCard.radius
+            screenX: previewCard.x + root._floatOffsetX
+            screenY: previewCard.y + root._floatOffsetY
+        }
     }
 }

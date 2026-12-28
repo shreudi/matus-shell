@@ -169,6 +169,8 @@ Item {
         model: root._overlays
 
         delegate: Rectangle {
+            id: floatPopoutCard
+
             required property var modelData
 
             visible: modelData !== null && !modelData.isConnected && (modelData.isOpen || modelData.contentSpatialProgress > 0)
@@ -177,16 +179,24 @@ Item {
             width: modelData.bgWidth
             height: modelData.bgHeight
             radius: Theming.radiusLg
-            color: Theming.surface
-            border.width: Theming.shellBorderWidth
+            color: Theming.liquidGlassActive ? "transparent" : Theming.surface
+            border.width: Theming.liquidGlassActive ? 0 : Theming.shellBorderWidth
             border.color: Theming.shellBorderLayerColor
 
             transform: Translate {
-                x: modelData.floatOffsetX
-                y: modelData.floatOffsetY
+                x: floatPopoutCard.modelData.floatOffsetX
+                y: floatPopoutCard.modelData.floatOffsetY
             }
 
             MatusShellShadow {}
+
+            MatusLiquidGlass {
+                anchors.fill: parent
+                visible: Theming.liquidGlassActive
+                radius: floatPopoutCard.radius
+                screenX: floatPopoutCard.x + floatPopoutCard.modelData.floatOffsetX
+                screenY: floatPopoutCard.y + floatPopoutCard.modelData.floatOffsetY
+            }
         }
     }
 }

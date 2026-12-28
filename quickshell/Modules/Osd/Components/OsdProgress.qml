@@ -15,13 +15,22 @@ Rectangle {
     property string label: ""
     property bool showIcon: true
     property bool showLabel: true
+    property bool chromeEnabled: true
 
     implicitWidth: Math.round(360 * Theming.paddingMultiplier)
     implicitHeight: Theming.barHeight
     radius: height / 2
-    color: Theming.shellSurface
-    border.width: Theming.shellBorderWidth
+    color: root.chromeEnabled && !Theming.liquidGlassActive ? Theming.shellSurface : "transparent"
+    border.width: root.chromeEnabled && !Theming.liquidGlassActive ? Theming.shellBorderWidth : 0
     border.color: Theming.shellBorderColor
+
+    MatusLiquidGlass {
+        anchors.fill: parent
+        visible: root.chromeEnabled && Theming.liquidGlassActive
+        radius: root.radius
+        screenX: (screenWidth - width) / 2
+        screenY: root.y
+    }
 
     RowLayout {
         anchors.fill: parent

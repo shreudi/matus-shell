@@ -93,6 +93,8 @@ Item {
         model: root._overlays
 
         Rectangle {
+            id: floatSidebarCard
+
             required property var modelData
 
             visible: modelData !== null && modelData.effectiveMode === "float" && modelData.revealProgress > 0
@@ -101,11 +103,19 @@ Item {
             width: modelData.bgWidth
             height: modelData.bgHeight
             radius: Theming.radiusLg
-            color: Theming.surface
-            border.width: Theming.shellBorderWidth
+            color: Theming.liquidGlassActive ? "transparent" : Theming.surface
+            border.width: Theming.liquidGlassActive ? 0 : Theming.shellBorderWidth
             border.color: Theming.shellBorderLayerColor
 
             MatusShellShadow {}
+
+            MatusLiquidGlass {
+                anchors.fill: parent
+                visible: Theming.liquidGlassActive
+                radius: floatSidebarCard.radius
+                screenX: floatSidebarCard.x
+                screenY: floatSidebarCard.y
+            }
         }
     }
 }

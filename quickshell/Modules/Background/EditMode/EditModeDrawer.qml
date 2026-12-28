@@ -133,7 +133,7 @@ Item {
     // Edge-connected sidebar silhouette with decoupled shadow (gotchas §23)
     Item {
         anchors.fill: parent
-        layer.enabled: root.visible && MatusConfig.appearance.shadowsEnabled
+        layer.enabled: root.visible && MatusConfig.appearance.shadowsEnabled && !Theming.liquidGlassActive
         layer.smooth: true
 
         layer.effect: MultiEffect {
@@ -145,6 +145,7 @@ Item {
 
         MatusConcavedRect {
             anchors.fill: parent
+            visible: !Theming.liquidGlassActive
             color: Theming.shellSurface
             bodyX: 0
             bodyY: 0
@@ -168,6 +169,30 @@ Item {
                     "corner": MatusConcavedRect.CornerEnum.BottomLeft
                 }
             ]
+        }
+
+        Item {
+            x: 0
+            y: 0
+            width: parent.width - root._filletSize
+            height: parent.height
+            visible: Theming.liquidGlassActive
+
+            MatusShellShadow {
+                active: MatusConfig.appearance.shadowsEnabled
+                radius: Theming.radiusLg
+            }
+
+            MatusLiquidGlass {
+                anchors.fill: parent
+                visible: Theming.liquidGlassActive
+                topLeftRadius: 0
+                bottomLeftRadius: 0
+                topRightRadius: Theming.radiusLg
+                bottomRightRadius: Theming.radiusLg
+                screenX: root.x
+                screenY: root.y
+            }
         }
     }
 

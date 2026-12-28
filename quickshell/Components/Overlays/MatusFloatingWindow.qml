@@ -60,23 +60,31 @@ FloatingWindow {
         }
     }
 
-    // Background + shadow (group-opacity FBO when translucent)
+    // Background + shadow (group-opacity FBO when translucent; bypassed in Liquid Glass mode)
     Item {
         id: bgGroup
 
         anchors.fill: parent
-        opacity: Theming.shellSurfaceOpacity
-        layer.enabled: root.visible && root.enableShadow && Theming.shellSurfaceOpacity < 0.999
+        opacity: Theming.liquidGlassActive ? 1.0 : Theming.shellSurfaceOpacity
+        layer.enabled: root.visible && root.enableShadow && !Theming.liquidGlassActive && Theming.shellSurfaceOpacity < 0.999
 
         Rectangle {
             id: bgRect
 
             anchors.fill: parent
-            color: root.surfaceColor
+            color: Theming.liquidGlassActive ? "transparent" : root.surfaceColor
 
             // Square surface: Hyprland decoration:rounding owns window corners
             MatusShellShadow {
                 active: root.enableShadow
+            }
+
+            MatusLiquidGlass {
+                anchors.fill: parent
+                visible: Theming.liquidGlassActive
+                radius: 0
+                screenX: (screenWidth - width) / 2
+                screenY: (screenHeight - height) / 2
             }
         }
     }
@@ -85,7 +93,7 @@ FloatingWindow {
     Rectangle {
         z: 1
         anchors.fill: parent
-        visible: Theming.shellBorderEnabled
+        visible: Theming.shellBorderEnabled && !Theming.liquidGlassActive
         color: "transparent"
         border.width: Theming.shellBorderWidth
         border.color: Theming.shellBorderColor

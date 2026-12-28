@@ -248,6 +248,8 @@ Item {
         y: root._isVertical ? ((parent.height - height) / 2) : (!root._dockAtTop ? (parent.height - height - root._frameInset) : root._frameInset)
 
         transform: Translate {
+            id: drawerVisualsTransform
+
             x: root._isVertical ? (root._isFloat ? ((root._dockAtStart ? -1 : 1) * (1 - root.panelRevealProgress) * (root._panelWidth + root._frameInset + Math.round(10 * Theming.paddingMultiplier))) : 0) : (root.drawers ? root.drawers.orientationOffsetX : 0)
             y: !root._isVertical && root._isFloat ? ((root._dockAtTop ? -1 : 1) * (1 - root.panelRevealProgress) * (root._panelHeight + root._frameInset + Math.round(10 * Theming.paddingMultiplier))) : 0
         }
@@ -261,18 +263,28 @@ Item {
 
             // Float mode capsule
             Rectangle {
+                id: floatCapsule
+
                 visible: root._isFloat
                 y: root._isVertical ? 0 : (!root._dockAtTop ? (parent.height - height) : 0)
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: root._panelWidth
                 height: root._panelHeight
                 radius: root._floatRadius
-                color: Theming.surface
-                border.width: Theming.shellBorderWidth
+                color: Theming.liquidGlassActive ? "transparent" : Theming.surface
+                border.width: Theming.liquidGlassActive ? 0 : Theming.shellBorderWidth
                 border.color: Theming.shellBorderLayerColor
 
                 MatusShellShadow {
                     active: root.panelRevealProgress > 0.001
+                }
+
+                MatusLiquidGlass {
+                    anchors.fill: parent
+                    visible: Theming.liquidGlassActive
+                    radius: floatCapsule.radius
+                    screenX: drawerVisuals.x + drawerVisualsTransform.x + floatCapsule.x
+                    screenY: drawerVisuals.y + drawerVisualsTransform.y + drawerShapes.y + floatCapsule.y
                 }
             }
         }

@@ -62,6 +62,8 @@ Item {
         model: root.islandRects
 
         Rectangle {
+            id: islandCard
+
             required property var modelData
 
             visible: modelData.visible
@@ -70,11 +72,19 @@ Item {
             width: modelData.rect.width
             height: modelData.rect.height
             radius: MatusConfig.bar.floatRadius
-            color: Theming.surface
-            border.width: Theming.shellBorderWidth
+            color: Theming.liquidGlassActive ? "transparent" : Theming.surface
+            border.width: Theming.liquidGlassActive ? 0 : Theming.shellBorderWidth
             border.color: Theming.shellBorderLayerColor
 
             MatusShellShadow {}
+
+            MatusLiquidGlass {
+                anchors.fill: parent
+                visible: Theming.liquidGlassActive
+                radius: islandCard.radius
+                screenX: islandCard.x + root.offsetDelta.x
+                screenY: islandCard.y + root.offsetDelta.y
+            }
         }
     }
 }
