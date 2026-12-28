@@ -26,11 +26,11 @@ Item {
     readonly property real diameter: Math.round(32 * Theming.paddingMultiplier)
     readonly property real _compactHeight: root.island ? root.island.compactHeight : Theming.islandHeight
     readonly property real _frameClearance: (root.bar && root.bar.geometry && root.bar.geometry.isDynamicIslandNotch) ? root.bar.geometry.frameInset : 0
-    readonly property real _floatInset: (root.bar && root.bar.geometry && root.bar.geometry.isDynamicIslandNotch) ? Math.max(root._frameClearance + Math.round(4 * Theming.paddingMultiplier), Math.round((root._compactHeight - root.diameter) / 2)) : Math.round((root._compactHeight - root.diameter) / 2)
-    // Tuck circles into the concave notch curve rather than pushing past the full corner radius.
+    readonly property real _floatInset: (root.bar && root.bar.geometry && root.bar.geometry.isDynamicIslandNotch) ? Math.max(root._frameClearance + Math.round(8 * Theming.paddingMultiplier), Math.round((root._compactHeight - root.diameter) / 2)) : Math.round((root._compactHeight - root.diameter) / 2)
+    // Clear the concave notch flare in connected mode so bubbles never merge with the frame or island silhouette.
     readonly property real flareClearance: (root.bar && root.bar.geometry && root.bar.geometry.isDynamicIslandNotch) ? Math.round(MatusConfig.bar.island.roundCornerSize * 0.1) : 0
-    readonly property real edgeGap: Math.round(3 * Theming.spacingMultiplier)
-    readonly property real bubbleGap: Math.round(6 * Theming.spacingMultiplier)
+    readonly property real edgeGap: Math.round(1 * Theming.spacingMultiplier)
+    readonly property real bubbleGap: Math.round(10 * Theming.spacingMultiplier)
     readonly property real restY: root.islandAtTop ? root._floatInset : (root.height - root._floatInset - root.diameter)
 
     // Reactive nudge & recoil driven by island hover, expand, and width morphs.
