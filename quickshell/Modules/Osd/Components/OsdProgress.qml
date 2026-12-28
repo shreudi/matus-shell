@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.Core
 import qs.Components.Sliders
 import qs.Components.Visual
@@ -29,7 +30,14 @@ Rectangle {
         visible: root.chromeEnabled && Theming.liquidGlassActive
         radius: root.radius
         screenX: (screenWidth - width) / 2
-        screenY: root.y
+        screenY: {
+            const win = root.QsWindow?.window
+            if (!win)
+                return root.y
+            if (win.anchors?.bottom && !win.anchors?.top)
+                return Math.max(0, screenHeight - (win.margins?.bottom ?? 0) - win.height + root.y)
+            return (win.margins?.top ?? 0) + root.y
+        }
     }
 
     RowLayout {

@@ -34,7 +34,7 @@ Item {
         sourceSize: root.kept
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        cache: true
+        cache: false
         layer.enabled: root.active && root.wallpaperUrl !== "" && status === Image.Ready
         layer.mipmap: true
         layer.smooth: true

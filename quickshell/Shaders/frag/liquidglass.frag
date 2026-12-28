@@ -1,9 +1,9 @@
 #version 450
 
-// LiquidGlass: exact port of iNiR's single-pass SDF-clipped refractive lens shader.
-// Samples a mipmapped wallpaper backdrop with a 13-tap golden-angle spiral blur,
-// Snell bevel refraction, RGB chromatic dispersion, center dome bulge, readability
-// luminance compression, adaptive clash veil, 1-bit IGN dither, and directional specular rim.
+// LiquidGlass: single-pass SDF-clipped refractive lens shader.
+// Samples a pre-blurred mipmapped wallpaper backdrop with 1 tap + RGB chromatic
+// dispersion, Snell bevel refraction, center dome bulge, adaptive clash veil,
+// 1-bit IGN dither, and a 3-layer directional specular rim.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;

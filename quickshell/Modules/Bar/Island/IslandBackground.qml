@@ -173,7 +173,6 @@ Item {
             borderOpacity: Theming.liquidGlassActive ? 0 : (MatusConfig.bar.island.transparent ? Theming.shellBorderLayerOpacity : Theming.shellBorderOpacity)
             liquidGlass: Theming.liquidGlassActive
             sceneOrigin: Qt.point(root._notchSceneX, root._notchSceneY)
-            sceneSize: Qt.size(root.Window.window ? root.Window.window.width : 0, root.Window.window ? root.Window.window.height : 0)
             smoothing: 14
             shapes: {
                 const islandWidth = root.width > 0 ? root.width : (root.bar && root.bar.dynamicIsland ? root.bar.dynamicIsland.currentWidth : 0)
