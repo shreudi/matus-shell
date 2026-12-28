@@ -179,10 +179,27 @@ type thumbEntry struct {
 }
 
 type wallListItem struct {
-	Key     string `json:"key"`
-	Path    string `json:"path"`
-	Thumb   string `json:"thumb"`
-	ThumbSM string `json:"thumb_sm"`
+	Key       string `json:"key"`
+	Path      string `json:"path"`
+	VideoFile string `json:"video_file"`
+	Thumb     string `json:"thumb"`
+	ThumbSM   string `json:"thumb_sm"`
+}
+
+func (it wallListItem) resolvedPath() string {
+	if clean := cleanPath(it.Path); clean != "" {
+		return clean
+	}
+	if clean := cleanPath(it.VideoFile); clean != "" {
+		return clean
+	}
+	if idx := strings.IndexByte(it.Key, ':'); idx != -1 {
+		rest := it.Key[idx+1:]
+		if filepath.IsAbs(rest) {
+			return cleanPath(rest)
+		}
+	}
+	return ""
 }
 
 func parseWallList(raw json.RawMessage) ([]wallListItem, error) {
@@ -277,7 +294,7 @@ func (s *Service) refreshThumbIndex() error {
 	newIndex := make(map[string]thumbEntry, len(items))
 	newKeys := make(map[string]string, len(items))
 	for _, it := range items {
-		clean := cleanPath(it.Path)
+		clean := it.resolvedPath()
 		if clean == "" {
 			continue
 		}
