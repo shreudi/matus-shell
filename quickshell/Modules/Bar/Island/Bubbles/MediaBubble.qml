@@ -221,11 +221,12 @@ IslandBubble {
 
                     Connections {
                         function onIsPlayingChanged() {
-                            playPauseHost.triggerSpin(180)
+                            if (root.visible && root.isExpanded)
+                                playPauseHost.triggerSpin(180)
                         }
 
                         function onIsExpandedChanged() {
-                            if (root.isExpanded && root.isPlaying)
+                            if (root.visible && root.isExpanded && root.isPlaying)
                                 playPauseHost.triggerSpin(360)
                         }
 

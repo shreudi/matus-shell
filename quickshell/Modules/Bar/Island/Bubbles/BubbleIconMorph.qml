@@ -31,6 +31,15 @@ Item {
         swapAnim.restart()
     }
 
+    onVisibleChanged: {
+        if (!root.visible && swapAnim.running) {
+            swapAnim.stop()
+            glyph.scale = 1.0
+            glyph.opacity = 1.0
+            root._displayedIcon = root.iconName
+        }
+    }
+
     MatusIcon {
         id: glyph
 

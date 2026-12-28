@@ -50,7 +50,7 @@ Item {
         readonly property real dynamicIslandHeight: root.dynamicIsland ? (root.dynamicIsland.height > 0 ? root.dynamicIsland.height : root.dynamicIsland.currentHeight) : 0
         readonly property real dynamicIslandNudgeY: root.dynamicIsland ? root.dynamicIsland.hoverNudgeY : 0
         readonly property real dynamicIslandAlongPos: root.geometry.isVertical ? ((root.geometry.isDynamicIslandNotch ? 0 : root.geometry.padAlong) + dynamicIslandNudgeY) : ((root.geometry.windowWidth - dynamicIslandWidth) / 2)
-        readonly property real dynamicIslandAcrossPos: root.geometry.isVertical ? ((root.geometry.windowWidth - dynamicIslandWidth) / 2) : (root.geometry.edge === BarGeometry.Edge.Start ? ((root.geometry.isDynamicIslandNotch ? 0 : (root.geometry.dynamicIslandPad + Math.floor(Theming.barPadding / 2) + Math.round((root.contentArea.height - (root.dynamicIsland ? root.dynamicIsland.compactHeight : Theming.islandHeight)) / 2))) + dynamicIslandNudgeY) : (root.geometry.windowHeight - dynamicIslandHeight - (root.geometry.isDynamicIslandNotch ? 0 : (root.geometry.dynamicIslandPad + Math.floor(Theming.barPadding / 2) + Math.round((root.contentArea.height - (root.dynamicIsland ? root.dynamicIsland.compactHeight : Theming.islandHeight)) / 2))) + dynamicIslandNudgeY))
+        readonly property real dynamicIslandAcrossPos: root.geometry.isVertical ? ((root.geometry.windowWidth - dynamicIslandWidth) / 2) : (root.geometry.edge === BarGeometry.Edge.Start ? (_pillAcrossInset + dynamicIslandNudgeY) : (root.geometry.windowHeight - dynamicIslandHeight - _pillAcrossInset + dynamicIslandNudgeY))
         readonly property var hitboxRect: root.geometry.project({
             alongPos: dynamicIslandAlongPos,
             acrossPos: dynamicIslandAcrossPos,
@@ -60,6 +60,7 @@ Item {
         readonly property real alongOffset: root.geometry.isVertical ? (root.state.alongOffset + root.state.dynamicIslandRevealTranslateY) : root.state.alongOffset
         readonly property real acrossOffset: root.geometry.isVertical ? 0 : root.state.dynamicIslandRevealTranslateY
         readonly property var offsetDelta: root.geometry.offsetDelta(alongOffset, acrossOffset)
+        readonly property real _pillAcrossInset: root.geometry.isDynamicIslandNotch ? 0 : (root.geometry.dynamicIslandPad + Math.floor(Theming.barPadding / 2) + Math.round((root.contentArea.height - (root.dynamicIsland ? root.dynamicIsland.compactHeight : Theming.islandHeight)) / 2))
 
         visible: root.geometry.isDynamicIslandActive
         // Bake offset into x/y (not Translate) so Quickshell's mask Region rebuilds.
