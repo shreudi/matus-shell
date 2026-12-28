@@ -881,7 +881,9 @@ Item {
     }
 
     function wallpaperUrlForScreen(screen) {
-        return stillImageUrl
+        if (root.enabled && MatusConfig.wallpaper.enabled && MatusConfig.wallpaper.livePreview && root.previewPath.length > 0)
+            return root.posterUrlFor(root.previewPath)
+        return root.stillImageUrl
     }
 
     // Recomputes stillImageUrl
