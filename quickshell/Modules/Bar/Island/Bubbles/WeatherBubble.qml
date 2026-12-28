@@ -73,7 +73,7 @@ IslandBubble {
             implicitWidth: tempLabel.implicitWidth + padH * 2
             implicitHeight: root.isMaterial ? pillHeight : tempLabel.implicitHeight
             radius: height / 2
-            color: root.isMaterial ? Theming.secondaryContainer : "transparent"
+            color: root.isMaterial ? Theming.primaryContainer : "transparent"
             opacity: root.isExpanded ? 1 : 0
             visible: opacity > 0.01
 
@@ -90,7 +90,10 @@ IslandBubble {
                 text: root.tempText
                 size: Theming.fontSizeSmall
                 weight: MatusText.Weight.Medium
-                color: root.isMaterial ? Theming.secondaryContainerOn : Theming.surfaceOn
+                color: root.isMaterial ? Theming.primaryContainerOn : Theming.surfaceOn
+                features: ({
+                        "tnum": 1
+                    })
             }
         }
     }

@@ -61,12 +61,12 @@ IslandBubble {
                 spinning: root.isMaterial && root.ccOpen && !root.isRecording
             }
 
-            MatusIcon {
+            BubbleIconMorph {
                 anchors.centerIn: parent
-                text: root.isRecording ? (root.isPaused ? "pause" : "radio_button_checked") : "tune"
-                fill: root.isMaterial ? 1 : 0
-                font.pixelSize: root.isMaterial ? Theming.iconSizeSm : Theming.iconSize
-                color: root.isMaterial ? root.materialIconColor : (root.isRecording ? root._recordRed : Theming.withAlpha(Theming.surfaceOn, Theming.opacityNearFull))
+                iconName: root.isRecording ? (root.isPaused ? "pause" : "radio_button_checked") : "tune"
+                iconFill: root.isMaterial ? 1 : 0
+                iconSize: root.isMaterial ? Theming.iconSizeSm : Theming.iconSize
+                iconColor: root.isMaterial ? root.materialIconColor : (root.isRecording ? root._recordRed : Theming.withAlpha(Theming.surfaceOn, Theming.opacityNearFull))
 
                 SequentialAnimation on opacity {
                     running: root.visible && root.isRecording && !root.isPaused

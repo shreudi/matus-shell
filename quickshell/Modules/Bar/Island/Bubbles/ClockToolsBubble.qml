@@ -232,20 +232,14 @@ IslandBubble {
                 spinning: root.isMaterial && (root._shouldSpinStopwatch || (root.isViewOpen && root.activeKind !== "pomodoro" && root.activeKind !== "timer")) && root.activeKind !== "alarm" && !root.isTimerOverrun
             }
 
-            MatusIcon {
+            BubbleIconMorph {
                 id: toolGlyph
 
                 anchors.centerIn: parent
-                text: root.toolIcon
-                fill: root.isMaterial ? 1 : 0
-                font.pixelSize: root.isMaterial ? Theming.iconSizeSm : Theming.iconSize
-                color: root.isMaterial ? root.materialIconColor : root.toolColor
-
-                Behavior on color {
-                    MatusColorAnim {
-                        type: MatusAnim.FastEffects
-                    }
-                }
+                iconName: root.toolIcon
+                iconFill: root.isMaterial ? 1 : 0
+                iconSize: root.isMaterial ? Theming.iconSizeSm : Theming.iconSize
+                iconColor: root.isMaterial ? root.materialIconColor : root.toolColor
 
                 // Flip hourglass upside-down and back up while timer runs in Material mode
                 SequentialAnimation on rotation {

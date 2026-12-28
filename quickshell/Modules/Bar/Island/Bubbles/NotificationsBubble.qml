@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Core
 import qs.Services
+import qs.Components.Animations
 import qs.Components.Shapes
 import qs.Components.Visual
 
@@ -40,19 +41,22 @@ IslandBubble {
             spinning: root.isMaterial && root.isViewOpen
         }
 
-        MatusIcon {
+        BubbleIconMorph {
             anchors.centerIn: parent
-            text: root.dnd ? "notifications_off" : "notifications"
-            fill: root.isMaterial ? 1 : 0
-            font.pixelSize: root.isMaterial ? Theming.iconSizeSm : Theming.iconSize
-            color: root.isMaterial ? root.materialIconColor : (root.dnd ? Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint) : Theming.withAlpha(Theming.surfaceOn, Theming.opacityNearFull))
+            iconName: root.dnd ? "notifications_off" : "notifications"
+            iconFill: root.isMaterial ? 1 : 0
+            iconSize: root.isMaterial ? Theming.iconSizeSm : Theming.iconSize
+            iconColor: root.isMaterial ? root.materialIconColor : (root.dnd ? Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint) : Theming.withAlpha(Theming.surfaceOn, Theming.opacityNearFull))
         }
 
         // Subtle unread indicator dot on the upper-right corner (simple style)
         Rectangle {
             readonly property real dotSize: Math.round(7 * Theming.paddingMultiplier)
+            readonly property bool shown: !root.isMaterial && root.hasUnread
 
-            visible: !root.isMaterial && root.hasUnread
+            opacity: shown ? 1 : 0
+            scale: shown ? 1 : 0.35
+            visible: opacity > 0.01
             width: dotSize
             height: dotSize
             radius: dotSize / 2
@@ -60,14 +64,29 @@ IslandBubble {
             anchors.centerIn: parent
             anchors.horizontalCenterOffset: Math.round(7 * Theming.paddingMultiplier)
             anchors.verticalCenterOffset: -Math.round(7 * Theming.paddingMultiplier)
+
+            Behavior on opacity {
+                MatusAnim {
+                    type: MatusAnim.FastEffects
+                }
+            }
+
+            Behavior on scale {
+                MatusAnim {
+                    type: MatusAnim.FastSpatial
+                }
+            }
         }
 
         // High-contrast unread count pill (material style)
         Rectangle {
             readonly property real pad: Math.round(5 * Theming.paddingMultiplier)
             readonly property real pillHeight: Math.round(14 * Theming.paddingMultiplier)
+            readonly property bool shown: root.isMaterial && root.hasUnread
 
-            visible: root.isMaterial && root.hasUnread
+            opacity: shown ? 1 : 0
+            scale: shown ? 1 : 0.4
+            visible: opacity > 0.01
             width: Math.max(height, countLabel.implicitWidth + pad)
             height: pillHeight
             radius: height / 2
@@ -76,6 +95,24 @@ IslandBubble {
             anchors.top: parent.top
             anchors.topMargin: Math.round(1 * Theming.paddingMultiplier)
             anchors.rightMargin: Math.round(1 * Theming.paddingMultiplier)
+
+            Behavior on opacity {
+                MatusAnim {
+                    type: MatusAnim.FastEffects
+                }
+            }
+
+            Behavior on scale {
+                MatusAnim {
+                    type: MatusAnim.FastSpatial
+                }
+            }
+
+            Behavior on width {
+                MatusAnim {
+                    type: MatusAnim.FastSpatial
+                }
+            }
 
             MatusText {
                 id: countLabel
