@@ -13,8 +13,6 @@ IslandBubble {
 
     readonly property bool isViewOpen: root.island !== null && root.island.dashboardView === "weather"
     readonly property string tempText: MatusWeatherService.loading ? "..." : MatusWeatherService.temperature
-    readonly property real outerBadgeSize: Math.max(20, root.diameter - Math.round(4 * Theming.paddingMultiplier))
-    readonly property real innerBadgeSize: Math.max(14, root.outerBadgeSize - Math.round(5 * Theming.paddingMultiplier))
     readonly property color materialOuterColor: root.isViewOpen ? Theming.primaryContainer : Theming.primary
     readonly property color materialInnerColor: root.isViewOpen ? Theming.primaryContainerOn : Theming.primaryContainer
     readonly property color materialIconColor: root.isViewOpen ? Theming.primaryContainer : Theming.primary
@@ -44,41 +42,14 @@ IslandBubble {
             x: root.isLeft ? (parent.width - width) : 0
 
             // Outer accent circle + inner scalloped container (morphs to spinning Clover4Leaf when weather view is open)
-            Rectangle {
+            BubbleMaterialBadge {
                 anchors.centerIn: parent
-                width: root.outerBadgeSize
-                height: width
-                radius: width / 2
                 visible: root.isMaterial
-                color: root.materialOuterColor
-
-                Behavior on color {
-                    MatusColorAnim {
-                        type: MatusAnim.FastEffects
-                    }
-                }
-
-                MaterialShape {
-                    anchors.centerIn: parent
-                    width: root.innerBadgeSize
-                    height: width
-                    shape: root.isViewOpen ? MaterialShape.Shape.Clover4Leaf : MaterialShape.Shape.Cookie9Sided
-                    color: root.materialInnerColor
-
-                    Behavior on color {
-                        MatusColorAnim {
-                            type: MatusAnim.FastEffects
-                        }
-                    }
-
-                    RotationAnimation on rotation {
-                        running: root.visible && root.isMaterial && root.isViewOpen
-                        from: 0
-                        to: 360
-                        duration: MatusMotion.durationExtraLong4 * 4
-                        loops: Animation.Infinite
-                    }
-                }
+                diameter: root.diameter
+                outerColor: root.materialOuterColor
+                innerColor: root.materialInnerColor
+                innerShape: root.isViewOpen ? MaterialShape.Shape.Clover4Leaf : MaterialShape.Shape.Cookie9Sided
+                spinning: root.isMaterial && root.isViewOpen
             }
 
             MatusIcon {
@@ -101,8 +72,6 @@ IslandBubble {
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: tempLabel.implicitWidth + padH * 2
             implicitHeight: root.isMaterial ? pillHeight : tempLabel.implicitHeight
-            width: implicitWidth
-            height: implicitHeight
             radius: height / 2
             color: root.isMaterial ? Theming.secondaryContainer : "transparent"
             opacity: root.isExpanded ? 1 : 0

@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 
-import "../../../../Components/Animations/BlobJelly.js" as BlobJelly
 import "../../../UnifiedShell/BlobFieldShapes.js" as BlobFieldShapes
 import QtQuick
 import qs.Core
@@ -67,30 +66,24 @@ Item {
     Behavior on hoverScale {
         enabled: MatusOverlays.shellReady
 
-        NumberAnimation {
-            duration: MatusMotion.durationFastSpatial
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: MatusMotion.curveStandard
+        MatusAnim {
+            type: MatusAnim.FastSpatial
         }
     }
 
     Behavior on hoverNudgeY {
         enabled: MatusOverlays.shellReady
 
-        NumberAnimation {
-            duration: MatusMotion.durationFastSpatial
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: MatusMotion.curveStandard
+        MatusAnim {
+            type: MatusAnim.FastSpatial
         }
     }
 
     Behavior on width {
         enabled: MatusOverlays.shellReady
 
-        NumberAnimation {
-            duration: MatusMotion.durationFastSpatial
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: MatusMotion.curveStandard
+        MatusAnim {
+            type: MatusAnim.FastSpatial
         }
     }
 

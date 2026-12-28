@@ -111,7 +111,7 @@ IslandBubble {
                         asynchronous: true
                         cache: false
                         smooth: true
-                        sourceSize: Qt.size(Math.round(root.artSize * 2), Math.round(root.artSize * 2))
+                        sourceSize: Qt.size(Math.round(root.artSize * Screen.devicePixelRatio), Math.round(root.artSize * Screen.devicePixelRatio))
                     }
                 }
 
@@ -136,8 +136,6 @@ IslandBubble {
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: controlsRow.implicitWidth + padH * 2
             implicitHeight: root.isMaterial ? Math.min(root.diameter, controlsRow.implicitHeight + Math.round(2 * Theming.paddingMultiplier)) : controlsRow.implicitHeight
-            width: implicitWidth
-            height: implicitHeight
             radius: height / 2
             color: root.isMaterial ? Theming.withAlpha(Theming.surfaceContainer, 0.85) : "transparent"
             opacity: root.isExpanded ? 1 : 0
@@ -200,6 +198,18 @@ IslandBubble {
                     height: root.playBtnSize
                     scale: playPauseMouse.pressed ? 0.92 : (playPauseMouse.containsMouse ? 1.1 : 1.0)
 
+                    Behavior on width {
+                        MatusAnim {
+                            type: MatusAnim.FastSpatial
+                        }
+                    }
+
+                    Behavior on height {
+                        MatusAnim {
+                            type: MatusAnim.FastSpatial
+                        }
+                    }
+
                     Behavior on scale {
                         MatusAnim {
                             type: MatusAnim.FastSpatial
@@ -217,18 +227,6 @@ IslandBubble {
                         }
 
                         target: root
-                    }
-
-                    Behavior on width {
-                        MatusAnim {
-                            type: MatusAnim.FastSpatial
-                        }
-                    }
-
-                    Behavior on height {
-                        MatusAnim {
-                            type: MatusAnim.FastSpatial
-                        }
                     }
 
                     NumberAnimation {

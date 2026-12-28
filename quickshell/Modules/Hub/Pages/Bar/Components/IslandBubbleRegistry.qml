@@ -11,17 +11,6 @@ Singleton {
 
     readonly property int maxPerSide: 3
 
-    readonly property list<var> _defaultStyleOptions: [
-        {
-            label: "Simple",
-            value: "simple"
-        },
-        {
-            label: "Material",
-            value: "material"
-        }
-    ]
-
     readonly property list<var> allBubbles: [
         {
             id: "media",

@@ -67,7 +67,8 @@ Item {
     property real _sceneY: 0
 
     function _normalizedIds(raw): var {
-        if (!raw || !Array.isArray(raw))
+        // JsonAdapter arrays can arrive as QML/V4 sequences where Array.isArray() is false.
+        if (!raw || raw.length === undefined || typeof raw === "string")
             return []
         const valid = []
         for (let i = 0; i < raw.length; i++) {
@@ -108,43 +109,31 @@ Item {
             root._sceneY = p.y
     }
 
+    function _appendRepeaterShapes(repeater: Repeater, stripX: real, fieldLeft: real, baseY: real, shapes: var): void {
+        for (let i = 0; i < repeater.count; i++) {
+            const slot = repeater.itemAt(i)
+            const item = slot ? slot.bubble : null
+            if (!item || item.width <= 0)
+                continue
+            // Reading geometry properties keeps shapes reactive during expansion and jelly morphs.
+            const _w = item.width
+            const _s = item.morphStretch
+            const _hs = item.hoverScale
+            const _hy = item.hoverNudgeY
+            const _bx = slot.bubbleX
+            shapes.push(item.shapeFor(stripX + slot.x + _bx - fieldLeft, baseY))
+        }
+    }
+
     function _collectShapes(): var {
         const shapes = []
         const fieldLeft = -root._leftSpan - root._fieldPad
         const baseY = root._fieldPad
 
-        if (root.leftStripWidth > 0) {
-            const stripX = leftStrip.x
-            for (let i = 0; i < leftRepeater.count; i++) {
-                const loader = leftRepeater.itemAt(i)
-                const item = loader ? loader.item : null
-                if (!item || item.width <= 0)
-                    continue
-                // Reading item.width & morphStretch keeps shapes reactive during expansion and jelly morphs.
-                const _w = item.width
-                const _s = item.morphStretch
-                const _hs = item.hoverScale
-                const _hy = item.hoverNudgeY
-                const ox = stripX + loader.x - fieldLeft
-                shapes.push(item.shapeFor(ox, baseY))
-            }
-        }
-
-        if (root.rightStripWidth > 0) {
-            const stripX = rightStrip.x
-            for (let i = 0; i < rightRepeater.count; i++) {
-                const loader = rightRepeater.itemAt(i)
-                const item = loader ? loader.item : null
-                if (!item || item.width <= 0)
-                    continue
-                const _w = item.width
-                const _s = item.morphStretch
-                const _hs = item.hoverScale
-                const _hy = item.hoverNudgeY
-                const ox = stripX + loader.x - fieldLeft
-                shapes.push(item.shapeFor(ox, baseY))
-            }
-        }
+        if (root.leftStripWidth > 0)
+            root._appendRepeaterShapes(leftRepeater, leftStrip.x, fieldLeft, baseY, shapes)
+        if (root.rightStripWidth > 0)
+            root._appendRepeaterShapes(rightRepeater, rightStrip.x, fieldLeft, baseY, shapes)
 
         return shapes
     }
@@ -171,20 +160,16 @@ Item {
     Behavior on _actionNudgeX {
         enabled: MatusOverlays.shellReady
 
-        NumberAnimation {
-            duration: MatusMotion.durationDefaultSpatial
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: MatusMotion.curveDefaultSpatial
+        MatusAnim {
+            type: MatusAnim.DefaultSpatial
         }
     }
 
     Behavior on _actionNudgeY {
         enabled: MatusOverlays.shellReady
 
-        NumberAnimation {
-            duration: MatusMotion.durationDefaultSpatial
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: MatusMotion.curveDefaultSpatial
+        MatusAnim {
+            type: MatusAnim.DefaultSpatial
         }
     }
 
@@ -214,8 +199,7 @@ Item {
             anchors.fill: parent
             tint: Theming.surface
             floatTint: Theming.surface
-            opacity: (!Theming.liquidGlassActive && MatusConfig.bar.island.transparent) ? Theming.shellSurfaceOpacity : 1.0
-            layer.enabled: root.visible && !Theming.liquidGlassActive && MatusConfig.bar.island.transparent && Theming.shellSurfaceOpacity < 0.999
+            floatAlpha: (!Theming.liquidGlassActive && MatusConfig.bar.island.transparent) ? Theming.shellSurfaceOpacity : 1.0
             shadowEnabled: MatusConfig.appearance.shadowsEnabled
             shadowRadius: Theming.shellShadowBlurMax
             shadowColor: Theming.shellShadowColor
@@ -245,22 +229,38 @@ Item {
 
             model: root.bubblesEnabled ? root.leftIds : []
 
-            delegate: Loader {
+            delegate: Item {
+                id: leftSlot
+
                 required property string modelData
                 required property int index
 
-                width: item ? item.width : 0
-                height: root.diameter
-                sourceComponent: root._componentFor(modelData)
+                readonly property var bubble: leftLoader.item
+                readonly property real _rawW: bubble ? bubble.width : 0
+                readonly property real _scaleExtent: bubble ? Math.max(1, bubble.hoverScale) : 1
+                readonly property real _jellyExtent: bubble ? Math.max(1, bubble.morphStretch) : 1
+                readonly property real _hoverPadX: (_rawW * _jellyExtent * (_scaleExtent - 1)) / 2
+                readonly property real bubbleX: width - _rawW - _hoverPadX
 
-                onLoaded: {
-                    if (item) {
-                        item.island = root.island
-                        item.isLeft = true
-                        item.islandAtTop = Qt.binding(() => root.islandAtTop)
-                        item.diameter = Qt.binding(() => root.diameter)
-                        item.bubbleId = "left-" + index + "-" + modelData
-                        item.bubbleKey = modelData
+                width: _rawW * _jellyExtent * _scaleExtent
+                height: root.diameter
+
+                Loader {
+                    id: leftLoader
+
+                    x: leftSlot.bubbleX
+                    y: 0
+                    sourceComponent: root._componentFor(leftSlot.modelData)
+
+                    onLoaded: {
+                        if (item) {
+                            item.island = root.island
+                            item.isLeft = true
+                            item.islandAtTop = Qt.binding(() => root.islandAtTop)
+                            item.diameter = Qt.binding(() => root.diameter)
+                            item.bubbleId = "left-" + leftSlot.index + "-" + leftSlot.modelData
+                            item.bubbleKey = leftSlot.modelData
+                        }
                     }
                 }
             }
@@ -281,22 +281,38 @@ Item {
 
             model: root.bubblesEnabled ? root.rightIds : []
 
-            delegate: Loader {
+            delegate: Item {
+                id: rightSlot
+
                 required property string modelData
                 required property int index
 
-                width: item ? item.width : 0
-                height: root.diameter
-                sourceComponent: root._componentFor(modelData)
+                readonly property var bubble: rightLoader.item
+                readonly property real _rawW: bubble ? bubble.width : 0
+                readonly property real _scaleExtent: bubble ? Math.max(1, bubble.hoverScale) : 1
+                readonly property real _jellyExtent: bubble ? Math.max(1, bubble.morphStretch) : 1
+                readonly property real _hoverPadX: (_rawW * _jellyExtent * (_scaleExtent - 1)) / 2
+                readonly property real bubbleX: _hoverPadX
 
-                onLoaded: {
-                    if (item) {
-                        item.island = root.island
-                        item.isLeft = false
-                        item.islandAtTop = Qt.binding(() => root.islandAtTop)
-                        item.diameter = Qt.binding(() => root.diameter)
-                        item.bubbleId = "right-" + index + "-" + modelData
-                        item.bubbleKey = modelData
+                width: _rawW * _jellyExtent * _scaleExtent
+                height: root.diameter
+
+                Loader {
+                    id: rightLoader
+
+                    x: rightSlot.bubbleX
+                    y: 0
+                    sourceComponent: root._componentFor(rightSlot.modelData)
+
+                    onLoaded: {
+                        if (item) {
+                            item.island = root.island
+                            item.isLeft = false
+                            item.islandAtTop = Qt.binding(() => root.islandAtTop)
+                            item.diameter = Qt.binding(() => root.diameter)
+                            item.bubbleId = "right-" + rightSlot.index + "-" + rightSlot.modelData
+                            item.bubbleKey = rightSlot.modelData
+                        }
                     }
                 }
             }

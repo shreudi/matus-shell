@@ -25,7 +25,6 @@ MatusConnectedRect {
     property string itemLabel: "widget"
     property string itemLabelPlural: "widgets"
     property string headerIcon: "widgets"
-    property bool showReorderButtons: false
     property bool allowCenterPin: false
     property string centeredWidget: ""
     property var onCenterPinChanged: function (id) {}
@@ -431,35 +430,6 @@ MatusConnectedRect {
                                 if (root.hubState && (rowCard.widgetInfo.settingsRoute ?? "") !== "")
                                     root.hubState.openSubPage(rowCard.widgetInfo.settingsRoute)
                             }
-                        }
-
-                        // Reorder buttons (up/down)
-                        MatusIconButton {
-                            visible: root.showReorderButtons
-                            enabled: !root.isRemoving && rowCard.index > 0
-                            iconName: "arrow_upward"
-                            buttonSize: Math.round(28 * Theming.paddingMultiplier)
-                            iconSize: Theming.iconSize
-                            bgColor: root.effTone.bg
-                            iconColor: root.effTone.on
-                            hoverColor: Theming.mix(root.effTone.on, root.effTone.bg, Theming.opacityHover)
-                            hoverIconColor: root.effTone.on
-                            Layout.alignment: Qt.AlignVCenter
-                            onClicked: root.moveTo(rowCard.index, rowCard.index - 1)
-                        }
-
-                        MatusIconButton {
-                            visible: root.showReorderButtons
-                            enabled: !root.isRemoving && rowCard.index < root.widgetCount - 1
-                            iconName: "arrow_downward"
-                            buttonSize: Math.round(28 * Theming.paddingMultiplier)
-                            iconSize: Theming.iconSize
-                            bgColor: root.effTone.bg
-                            iconColor: root.effTone.on
-                            hoverColor: Theming.mix(root.effTone.on, root.effTone.bg, Theming.opacityHover)
-                            hoverIconColor: root.effTone.on
-                            Layout.alignment: Qt.AlignVCenter
-                            onClicked: root.moveTo(rowCard.index, rowCard.index + 1)
                         }
 
                         // Remove widget button

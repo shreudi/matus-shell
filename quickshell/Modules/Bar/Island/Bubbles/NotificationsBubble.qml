@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Core
 import qs.Services
-import qs.Components.Animations
 import qs.Components.Shapes
 import qs.Components.Visual
 
@@ -15,8 +14,6 @@ IslandBubble {
     readonly property int count: MatusNotificationService.notificationCount
     readonly property bool hasUnread: root.count > 0 && !root.dnd
     readonly property bool isViewOpen: root.island !== null && root.island.dashboardView === "notifications"
-    readonly property real outerBadgeSize: Math.max(20, root.diameter - Math.round(4 * Theming.paddingMultiplier))
-    readonly property real innerBadgeSize: Math.max(14, root.outerBadgeSize - Math.round(5 * Theming.paddingMultiplier))
     readonly property color materialOuterColor: root.isViewOpen ? Theming.primaryContainer : (root.dnd ? Theming.tertiary : Theming.primary)
     readonly property color materialInnerColor: root.isViewOpen ? Theming.primaryContainerOn : (root.dnd ? Theming.tertiaryContainer : Theming.primaryContainer)
     readonly property color materialIconColor: root.isViewOpen ? Theming.primaryContainer : (root.dnd ? Theming.tertiary : Theming.primary)
@@ -33,41 +30,14 @@ IslandBubble {
         z: 1
 
         // Outer accent circle + inner scalloped container (M3 expressive badge)
-        Rectangle {
+        BubbleMaterialBadge {
             anchors.centerIn: parent
-            width: root.outerBadgeSize
-            height: width
-            radius: width / 2
             visible: root.isMaterial
-            color: root.materialOuterColor
-
-            Behavior on color {
-                MatusColorAnim {
-                    type: MatusAnim.FastEffects
-                }
-            }
-
-            MaterialShape {
-                anchors.centerIn: parent
-                width: root.innerBadgeSize
-                height: width
-                shape: root.isViewOpen ? MaterialShape.Shape.Clover4Leaf : MaterialShape.Shape.Cookie9Sided
-                color: root.materialInnerColor
-
-                Behavior on color {
-                    MatusColorAnim {
-                        type: MatusAnim.FastEffects
-                    }
-                }
-
-                RotationAnimation on rotation {
-                    running: root.visible && root.isMaterial && root.isViewOpen
-                    from: 0
-                    to: 360
-                    duration: MatusMotion.durationExtraLong4 * 4
-                    loops: Animation.Infinite
-                }
-            }
+            diameter: root.diameter
+            outerColor: root.materialOuterColor
+            innerColor: root.materialInnerColor
+            innerShape: root.isViewOpen ? MaterialShape.Shape.Clover4Leaf : MaterialShape.Shape.Cookie9Sided
+            spinning: root.isMaterial && root.isViewOpen
         }
 
         MatusIcon {
