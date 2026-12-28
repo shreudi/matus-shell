@@ -25,8 +25,8 @@ Item {
     // Null while inactive so ShellMask omits the region.
     readonly property Item hitboxMaskItem: root._islandRevealed ? dynamicIslandHitbox : null
     readonly property Item outsideCatcherMaskItem: root.geometry.isDynamicIslandActive && root.expanded ? islandOutsideClickCatcher : null
-    readonly property Item leftBubblesMaskItem: root._bubblesActive && root._bubbleRail.leftStripWidth > 0 ? leftBubblesHitbox : null
-    readonly property Item rightBubblesMaskItem: root._bubblesActive && root._bubbleRail.rightStripWidth > 0 ? rightBubblesHitbox : null
+    readonly property Item leftBubblesMaskItem: root._bubblesActive ? leftBubblesHitbox : null
+    readonly property Item rightBubblesMaskItem: root._bubblesActive ? rightBubblesHitbox : null
 
     anchors.fill: parent
 
