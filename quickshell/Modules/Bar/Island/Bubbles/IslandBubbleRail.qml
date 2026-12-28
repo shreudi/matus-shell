@@ -57,7 +57,7 @@ Item {
     readonly property real effectiveY: root.restY + root._actionNudgeY
 
     readonly property int shadowMargin: Theming.shellShadowBlurMax
-    readonly property int _fieldPad: root.shadowMargin + 12
+    readonly property int _fieldPad: root.shadowMargin + Math.round(12 * Theming.paddingMultiplier)
 
     readonly property real leftStripWidth: root.bubblesEnabled && root.leftIds.length > 0 ? leftStrip.width : 0
     readonly property real rightStripWidth: root.bubblesEnabled && root.rightIds.length > 0 ? rightStrip.width : 0

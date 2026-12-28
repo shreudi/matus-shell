@@ -37,31 +37,46 @@ IslandBubble {
                 icon: "notifications_active",
                 color: Theming.error,
                 container: Theming.errorContainer,
-                containerOn: Theming.errorContainerOn
+                containerOn: Theming.errorContainerOn,
+                matOuter: Theming.error,
+                matInner: Theming.errorContainer,
+                matIcon: Theming.error
             },
             timer: {
                 icon: root.isTimerOverrun ? "timer_off" : "hourglass_top",
                 color: root.isTimerOverrun ? Theming.error : Theming.secondary,
                 container: root.isTimerOverrun ? Theming.errorContainer : Theming.secondaryContainer,
-                containerOn: root.isTimerOverrun ? Theming.errorContainerOn : Theming.secondaryContainerOn
+                containerOn: root.isTimerOverrun ? Theming.errorContainerOn : Theming.secondaryContainerOn,
+                matOuter: root.isTimerOverrun ? Theming.error : Theming.primary,
+                matInner: root.isTimerOverrun ? Theming.errorContainer : Theming.primaryContainer,
+                matIcon: root.isTimerOverrun ? Theming.error : Theming.primary
             },
             pomodoro: {
                 icon: root.isPomodoroFinished ? "task_alt" : (MatusPomodoroService.mode === 0 ? "psychology" : "local_cafe"),
                 color: MatusPomodoroService.mode === 0 ? Theming.primary : Theming.tertiary,
                 container: MatusPomodoroService.mode === 0 ? Theming.primaryContainer : Theming.tertiaryContainer,
-                containerOn: MatusPomodoroService.mode === 0 ? Theming.primaryContainerOn : Theming.tertiaryContainerOn
+                containerOn: MatusPomodoroService.mode === 0 ? Theming.primaryContainerOn : Theming.tertiaryContainerOn,
+                matOuter: MatusPomodoroService.mode === 0 ? Theming.primary : Theming.tertiary,
+                matInner: MatusPomodoroService.mode === 0 ? Theming.primaryContainer : Theming.tertiaryContainer,
+                matIcon: MatusPomodoroService.mode === 0 ? Theming.primary : Theming.tertiary
             },
             stopwatch: {
                 icon: "pace",
                 color: Theming.primary,
                 container: Theming.primaryContainer,
-                containerOn: Theming.primaryContainerOn
+                containerOn: Theming.primaryContainerOn,
+                matOuter: Theming.primary,
+                matInner: Theming.primaryContainer,
+                matIcon: Theming.primary
             },
             idle: {
                 icon: "schedule",
                 color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityNearFull),
                 container: Theming.secondaryContainer,
-                containerOn: Theming.secondaryContainerOn
+                containerOn: Theming.secondaryContainerOn,
+                matOuter: Theming.primary,
+                matInner: Theming.primaryContainer,
+                matIcon: Theming.primary
             }
         })
     readonly property var _activeMeta: root._kindMeta[root.activeKind]
@@ -95,35 +110,12 @@ IslandBubble {
 
     readonly property bool isViewOpen: root.island !== null && root.island.dashboardView === "clock"
     readonly property bool showRing: root.activeKind === "timer" || root.activeKind === "pomodoro"
-    readonly property real btnSize: Math.max(18, Math.round(root.diameter * 0.6))
+    readonly property bool _isUrgent: root.activeKind === "alarm" || (root.activeKind === "timer" && root.isTimerOverrun)
+    readonly property real btnSize: Math.max(Math.round(18 * Theming.paddingMultiplier), Math.round(root.diameter * 0.6))
     readonly property real ringInset: Math.round(3 * Theming.paddingMultiplier)
-    readonly property color materialOuterColor: {
-        if (root.activeKind === "alarm" || (root.activeKind === "timer" && root.isTimerOverrun))
-            return Theming.error
-        if (root.isViewOpen)
-            return Theming.primaryContainer
-        if (root.activeKind === "pomodoro" && MatusPomodoroService.mode !== 0)
-            return Theming.tertiary
-        return Theming.primary
-    }
-    readonly property color materialInnerColor: {
-        if (root.activeKind === "alarm" || (root.activeKind === "timer" && root.isTimerOverrun))
-            return Theming.errorContainer
-        if (root.isViewOpen)
-            return Theming.primaryContainerOn
-        if (root.activeKind === "pomodoro" && MatusPomodoroService.mode !== 0)
-            return Theming.tertiaryContainer
-        return Theming.primaryContainer
-    }
-    readonly property color materialIconColor: {
-        if (root.activeKind === "alarm" || (root.activeKind === "timer" && root.isTimerOverrun))
-            return Theming.error
-        if (root.isViewOpen)
-            return Theming.primaryContainer
-        if (root.activeKind === "pomodoro" && MatusPomodoroService.mode !== 0)
-            return Theming.tertiary
-        return Theming.primary
-    }
+    readonly property color materialOuterColor: (!root._isUrgent && root.isViewOpen) ? Theming.primaryContainer : root._activeMeta.matOuter
+    readonly property color materialInnerColor: (!root._isUrgent && root.isViewOpen) ? Theming.primaryContainerOn : root._activeMeta.matInner
+    readonly property color materialIconColor: (!root._isUrgent && root.isViewOpen) ? Theming.primaryContainer : root._activeMeta.matIcon
     readonly property real expandedContentWidth: detailRow.implicitWidth + Math.round(12 * Theming.paddingMultiplier)
 
     function _togglePause(): void {

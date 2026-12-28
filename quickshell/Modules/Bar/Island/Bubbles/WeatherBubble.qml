@@ -66,7 +66,7 @@ IslandBubble {
             id: tempPill
 
             readonly property real padH: root.isMaterial ? Math.round(8 * Theming.paddingMultiplier) : 0
-            readonly property real pillHeight: Math.max(18, Math.round(root.diameter * 0.6))
+            readonly property real pillHeight: Math.max(Math.round(18 * Theming.paddingMultiplier), Math.round(root.diameter * 0.6))
 
             x: root.isLeft ? Math.round((root.isMaterial ? 8 : 10) * Theming.paddingMultiplier) : (root.diameter + Math.round(2 * Theming.paddingMultiplier))
             anchors.verticalCenter: parent.verticalCenter

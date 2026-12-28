@@ -15,8 +15,8 @@ Item {
     property int innerShape: MaterialShape.Shape.Cookie9Sided
     property bool spinning: false
 
-    readonly property real _outerSize: Math.max(20, root.diameter - Math.round(4 * Theming.paddingMultiplier))
-    readonly property real _innerSize: Math.max(14, root._outerSize - Math.round(5 * Theming.paddingMultiplier))
+    readonly property real _outerSize: Math.max(Math.round(20 * Theming.paddingMultiplier), root.diameter - Math.round(4 * Theming.paddingMultiplier))
+    readonly property real _innerSize: Math.max(Math.round(14 * Theming.paddingMultiplier), root._outerSize - Math.round(5 * Theming.paddingMultiplier))
 
     width: root._outerSize
     height: root._outerSize

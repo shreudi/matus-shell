@@ -22,7 +22,7 @@ IslandBubble {
     readonly property color materialOuterColor: root.isRecording ? Theming.error : (root.ccOpen ? Theming.primaryContainer : Theming.primary)
     readonly property color materialInnerColor: root.isRecording ? Theming.errorContainer : (root.ccOpen ? Theming.primaryContainerOn : Theming.primaryContainer)
     readonly property color materialIconColor: root.isRecording ? Theming.error : (root.ccOpen ? Theming.primaryContainer : Theming.primary)
-    readonly property real btnSize: Math.max(18, Math.round(root.diameter * 0.6))
+    readonly property real btnSize: Math.max(Math.round(18 * Theming.paddingMultiplier), Math.round(root.diameter * 0.6))
     readonly property real expandedContentWidth: recordRow.implicitWidth + Math.round(14 * Theming.paddingMultiplier)
 
     bubbleId: "bubble-controlcenter"
@@ -85,18 +85,14 @@ IslandBubble {
                     running: root.visible && root.isRecording && !MatusRecorderService.isPaused
                     loops: Animation.Infinite
 
-                    NumberAnimation {
+                    MatusAnim {
+                        type: MatusAnim.StandardLarge
                         to: Theming.opacityDisabled
-                        duration: MatusMotion.durationLong2
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: MatusMotion.curveStandard
                     }
 
-                    NumberAnimation {
+                    MatusAnim {
+                        type: MatusAnim.StandardLarge
                         to: 1.0
-                        duration: MatusMotion.durationLong2
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: MatusMotion.curveStandard
                     }
                 }
             }

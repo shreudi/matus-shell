@@ -27,9 +27,9 @@ IslandBubble {
         return 0
     }
     readonly property real ringInset: Math.round(3 * Theming.paddingMultiplier)
-    readonly property real artSize: Math.max(12, root.diameter - root.ringInset * 2 - Math.round((root.isMaterial ? 5 : 6) * Theming.paddingMultiplier))
-    readonly property real btnSize: Math.max(20, Math.round(root.diameter * 0.68))
-    readonly property real playBtnSize: root.isMaterial ? (root.isPlaying ? Math.max(26, root.diameter - Math.round(2 * Theming.paddingMultiplier)) : root.btnSize) : root.btnSize
+    readonly property real artSize: Math.max(Math.round(12 * Theming.paddingMultiplier), root.diameter - root.ringInset * 2 - Math.round((root.isMaterial ? 5 : 6) * Theming.paddingMultiplier))
+    readonly property real btnSize: Math.max(Math.round(20 * Theming.paddingMultiplier), Math.round(root.diameter * 0.68))
+    readonly property real playBtnSize: root.isMaterial ? (root.isPlaying ? Math.max(Math.round(26 * Theming.paddingMultiplier), root.diameter - Math.round(2 * Theming.paddingMultiplier)) : root.btnSize) : root.btnSize
     readonly property real controlsWidth: controlsPill.implicitWidth + Math.round((root.isMaterial ? 10 : 8) * Theming.paddingMultiplier)
 
     bubbleId: "bubble-media"
@@ -72,7 +72,7 @@ IslandBubble {
                 anchors.margins: root.ringInset
                 visible: root.hasTrack || root.isPlaying
                 progress: root.progress
-                strokeWidth: root.isMaterial ? Math.max(2.5, Math.round(2.8 * Theming.paddingMultiplier)) : Math.max(2, Math.round(2.2 * Theming.paddingMultiplier))
+                strokeWidth: Math.max(1, Math.round((root.isMaterial ? 2.8 : 2.2) * Theming.paddingMultiplier))
                 ringColor: Theming.primary
                 trackColor: root.isMaterial ? Theming.withAlpha(Theming.secondaryContainer, 0.85) : Theming.withAlpha(Theming.primary, 0.22)
             }
@@ -82,7 +82,7 @@ IslandBubble {
                 width: root.artSize
                 height: width
                 radius: width / 2
-                color: root.isMaterial ? "transparent" : (root.hasTrack ? Theming.secondaryContainer : Theming.withAlpha(Theming.surfaceOn, 0.08))
+                color: root.isMaterial ? "transparent" : (root.hasTrack ? Theming.secondaryContainer : Theming.withAlpha(Theming.surfaceOn, Theming.opacityHover))
 
                 // Material expressive tonal badge plate
                 MaterialShape {
@@ -132,7 +132,7 @@ IslandBubble {
 
             readonly property real padH: root.isMaterial ? Math.round(4 * Theming.paddingMultiplier) : 0
 
-            x: root.isLeft ? Math.round((root.isMaterial ? 6 : 6) * Theming.paddingMultiplier) : (root.diameter + Math.round(2 * Theming.paddingMultiplier))
+            x: root.isLeft ? Math.round(6 * Theming.paddingMultiplier) : (root.diameter + Math.round(2 * Theming.paddingMultiplier))
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: controlsRow.implicitWidth + padH * 2
             implicitHeight: root.isMaterial ? Math.min(root.diameter, controlsRow.implicitHeight + Math.round(2 * Theming.paddingMultiplier)) : controlsRow.implicitHeight
@@ -181,15 +181,18 @@ IslandBubble {
                     id: playPauseHost
 
                     property real shapeRotation: 0
+                    property real _spinBase: 0
+                    readonly property bool _shouldSpin: root.visible && root.isExpanded && root.isMaterial && root.isPlaying
 
                     function triggerSpin(extra: real): void {
                         if (!root.isMaterial)
                             return
-                        spinAnim.stop()
                         leapAnim.stop()
                         const current = playPauseHost.shapeRotation
+                        const target = (Math.floor(current / 180) * 180) + extra
+                        playPauseHost._spinBase = target
                         leapAnim.from = current
-                        leapAnim.to = (Math.floor(current / 180) * 180) + extra
+                        leapAnim.to = target
                         leapAnim.start()
                     }
 
@@ -229,21 +232,13 @@ IslandBubble {
                         target: root
                     }
 
-                    NumberAnimation {
+                    MatusAnim {
                         id: leapAnim
 
+                        type: MatusAnim.DefaultSpatial
+                        duration: MatusMotion.durationLong2
                         target: playPauseHost
                         property: "shapeRotation"
-                        duration: MatusMotion.durationLong2
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: MatusMotion.curveDefaultSpatial
-                        onFinished: {
-                            if (root.visible && root.isExpanded && root.isMaterial && root.isPlaying) {
-                                spinAnim.from = playPauseHost.shapeRotation
-                                spinAnim.to = playPauseHost.shapeRotation + 360
-                                spinAnim.start()
-                            }
-                        }
                     }
 
                     RotationAnimation {
@@ -251,7 +246,9 @@ IslandBubble {
 
                         target: playPauseHost
                         property: "shapeRotation"
-                        running: false
+                        from: playPauseHost._spinBase
+                        to: playPauseHost._spinBase + 360
+                        running: playPauseHost._shouldSpin && !leapAnim.running
                         direction: RotationAnimation.Clockwise
                         duration: MatusMotion.durationExtraLong4 * 10
                         loops: Animation.Infinite

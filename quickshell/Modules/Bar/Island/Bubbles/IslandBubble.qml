@@ -19,6 +19,8 @@ Item {
     property real expandedWidth: root.diameter
     property bool expanded: false
     property bool autoExpanded: false
+    property real hoverScale: root.isPressed ? 0.94 : (root.isHovered ? 1.14 : 1.0)
+    property real hoverNudgeY: root.isHovered ? (root.islandAtTop ? Math.round(3 * Theming.paddingMultiplier) : -Math.round(3 * Theming.paddingMultiplier)) : 0
 
     readonly property bool isHovered: bubbleHover.hovered
     readonly property bool isPressed: bubbleMouse.pressed
@@ -28,8 +30,6 @@ Item {
     readonly property real morphStretch: jelly.stretch
     readonly property real radius: root.diameter / 2
     readonly property var deformMatrix: jelly.matrixFor(root.width, root.height, false, !root.isLeft, false, 1, 0)
-    property real hoverScale: root.isPressed ? 0.94 : (root.isHovered ? 1.14 : 1.0)
-    property real hoverNudgeY: root.isHovered ? (root.islandAtTop ? Math.round(3 * Theming.paddingMultiplier) : -Math.round(3 * Theming.paddingMultiplier)) : 0
 
     signal clicked
     signal middleClicked

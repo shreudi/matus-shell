@@ -16,30 +16,35 @@ Singleton {
             id: "media",
             name: "Media",
             icon: "music_note",
+            repeatable: false,
             styleOptions: ["Simple", "Material"]
         },
         {
             id: "clocktools",
             name: "Clock Tools",
             icon: "timer",
+            repeatable: false,
             styleOptions: ["Simple", "Material"]
         },
         {
             id: "controlcenter",
             name: "Control Center",
             icon: "tune",
+            repeatable: false,
             styleOptions: ["Simple", "Material"]
         },
         {
             id: "notifications",
             name: "Notifications",
             icon: "notifications",
+            repeatable: false,
             styleOptions: ["Simple", "Material"]
         },
         {
             id: "weather",
             name: "Weather",
             icon: "partly_cloudy_day",
+            repeatable: false,
             styleOptions: ["Simple", "Material"]
         }
     ]
@@ -54,6 +59,7 @@ Singleton {
             id: id,
             name: id,
             icon: "bubble_chart",
+            repeatable: false,
             styleOptions: []
         }
     }

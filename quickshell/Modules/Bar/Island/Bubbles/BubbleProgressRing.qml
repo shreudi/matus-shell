@@ -11,7 +11,7 @@ Item {
     property real progress: 0
     property color ringColor: Theming.primary
     property color trackColor: Theming.withAlpha(Theming.primary, 0.2)
-    property real strokeWidth: Math.max(2, Math.round(2.2 * Theming.paddingMultiplier))
+    property real strokeWidth: Math.max(1, Math.round(2.2 * Theming.paddingMultiplier))
     property bool showTrack: true
 
     readonly property real _clampedProgress: Math.max(0, Math.min(1, root.progress))
