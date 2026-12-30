@@ -201,10 +201,11 @@ Item {
             tint: Theming.surface
             floatTint: Theming.surface
             floatAlpha: (!Theming.liquidGlassActive && MatusConfig.bar.island.transparent) ? Theming.shellSurfaceOpacity : 1.0
+            // Bubbles shadows are slightly reduced in opacity to avoid too much shadows
             shadowEnabled: MatusConfig.appearance.shadowsEnabled
-            shadowRadius: Theming.shellShadowBlurMax
+            shadowRadius: Math.round(Theming.shellShadowBlurMax * 0.6)
             shadowColor: Theming.shellShadowColor
-            shadowOpacity: Theming.shellShadowOpacity
+            shadowOpacity: Theming.shellShadowOpacity * 0.7
             borderWidth: Theming.liquidGlassActive ? 0 : Theming.shellBorderWidth
             borderColor: Theming.shellBorderBaseColor
             borderOpacity: Theming.liquidGlassActive ? 0 : (MatusConfig.bar.island.transparent ? Theming.shellBorderLayerOpacity : Theming.shellBorderOpacity)
