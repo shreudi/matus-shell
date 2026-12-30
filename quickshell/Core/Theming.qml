@@ -953,7 +953,7 @@ Item {
         if (key === "surface")
             return primaryOn
         if (key === "inverseSurface")
-            return surface
+            return primaryContainerOn
         if (key === "outline")
             return surfaceOn
         if (key === "surfaceOn")
