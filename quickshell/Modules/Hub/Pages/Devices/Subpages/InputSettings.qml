@@ -88,7 +88,7 @@ HubPageBase {
         last: true
         tone: root.tone
         icon: "lock"
-        title: "Input overrides require Matushell's Hyprland Lua config"
+        title: "Input overrides requires Matus's Hyprland Lua config"
         subtitle: "Changes are disabled until shell-override.lua is loaded."
 
         trailing: [

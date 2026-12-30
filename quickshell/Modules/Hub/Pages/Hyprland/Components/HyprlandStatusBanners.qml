@@ -56,7 +56,7 @@ ColumnLayout {
 
                 MatusText {
                     Layout.fillWidth: true
-                    text: "Window overrides require Matushell's Hyprland Lua config"
+                    text: "Window overrides requires Matus's Hyprland Lua config"
                     color: root.tone ? root.tone.on : Theming.surfaceOn
                     size: Math.round(14 * Theming.fontMultiplier)
                     weight: MatusText.Weight.DemiBold

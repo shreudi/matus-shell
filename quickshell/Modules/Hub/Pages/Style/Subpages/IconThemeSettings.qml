@@ -69,7 +69,7 @@ ColumnLayout {
 
                 MatusText {
                     Layout.fillWidth: true
-                    text: "GTK & Qt icon sync requires Matushell's matugen config"
+                    text: "GTK & Qt icon sync requires Matus's matugen config"
                     color: root.tone ? root.tone.on : Theming.surfaceOn
                     size: Math.round(14 * Theming.fontMultiplier)
                     weight: MatusText.Weight.DemiBold
