@@ -160,7 +160,7 @@ void main() {
         float outerGlow = exp(-absPerp / 12.0) * 0.10 * edgeFade;
         float glowAlpha = clamp(innerGlow + outerGlow, 0.0, 0.68) * ubuf.colorAlt.a;
 
-        vec3 coreColor = mix(ubuf.colorAlt.rgb, vec3(1.0), 0.30);
+        vec3 coreColor = mix(ubuf.colorAlt.rgb, vec3(1.0), 0.12);
         float fillAlpha = fillMask * waveColor.a * 0.68;
         float strokeAlpha = strokeMask * min(1.0, ubuf.colorAlt.a * 1.05);
 

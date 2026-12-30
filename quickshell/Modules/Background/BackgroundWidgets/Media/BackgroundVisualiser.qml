@@ -33,7 +33,7 @@ Item {
     readonly property var _stylePalette: {
         const base = root.palette.colors[0]
         const tip = root.palette.colors[1]
-        if (root._style === "bars_cap" || root._style === "bars" || root._style === "glow") {
+        if (root._style === "bars_cap" || root._style === "bars" || root._style === "glow" || root._style === "wave_outlined") {
             let darkBase = Qt.darker(Theming.primaryContainer, 1.8)
             let midColor = Theming.primary
             let accent = Theming.tertiary
@@ -50,6 +50,8 @@ Item {
                 midColor = base
                 accent = tip
             }
+            if (root._style === "wave_outlined")
+                return [darkBase, midColor, accent]
             return [darkBase, root._liftColor(midColor, 0.56, 0.62, 0.82), root._liftColor(accent, 0.62, 0.68, 0.86)]
         }
         return [base, tip, Theming.tertiary]
