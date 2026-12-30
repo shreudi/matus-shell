@@ -73,6 +73,12 @@ Button {
         const entryIcon = root._desktopEntry?.icon || ""
         const rawAppId = root.appToplevel?.appId || ""
 
+        if (root.materialStyle) {
+            const mono = MatusIconThemeService.resolveMonochrome(entryIcon, rawAppId)
+            if (mono !== "")
+                return mono
+        }
+
         const themed = MatusIconThemeService.resolve(entryIcon, rawAppId)
         if (themed !== "")
             return themed

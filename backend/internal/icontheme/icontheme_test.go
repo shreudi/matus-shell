@@ -418,4 +418,31 @@ func TestApplyManagedAndUnmanaged(t *testing.T) {
 			t.Fatalf("state file should be removed when applying empty theme")
 		}
 	})
+
+	t.Run("non_matugen_empty_falls_back_to_system_theme", func(t *testing.T) {
+		tmp := t.TempDir()
+		svc := newWithBackend(nil, Backend{
+			ConfigDir: filepath.Join(tmp, "config"),
+			CacheDir:  filepath.Join(tmp, "cache"),
+			IconRoots: []string{filepath.Join(tmp, "icons")},
+			GetEnv: func(key string) string {
+				if key == "QS_ICON_THEME" {
+					return "Breeze"
+				}
+				return ""
+			},
+			RunCmd: func(name string, args ...string) error {
+				t.Fatalf("unexpected RunCmd %s %v when not matugen-managed", name, args)
+				return nil
+			},
+		})
+
+		res := svc.Apply("", true)
+		if res.MatugenManaged {
+			t.Fatalf("MatugenManaged = true, want false")
+		}
+		if res.AppliedTheme != "Breeze" {
+			t.Fatalf("AppliedTheme = %q, want Breeze", res.AppliedTheme)
+		}
+	})
 }

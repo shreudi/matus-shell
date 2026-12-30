@@ -17,6 +17,11 @@ ColumnLayout {
 
     property var tone: null
     property bool _expanded: false
+    readonly property color _toneAcc: root.tone ? root.tone.acc : Theming.primary
+    readonly property color _toneAccOn: root.tone ? root.tone.accOn : Theming.primaryOn
+    readonly property color _toneOn: root.tone ? root.tone.on : Theming.surfaceOn
+    readonly property color _toneOnVariant: root.tone ? root.tone.onVariant : Theming.surfaceVariantOn
+    readonly property color _toneWell: root.tone ? root.tone.well : Theming.surfaceContainerHigh
     readonly property var _pack: MatusIconThemeService.current
     readonly property var _showcaseItems: root._pack?.showcase ?? []
     readonly property var _allThemes: MatusIconThemeService.themes ?? []
@@ -58,8 +63,8 @@ ColumnLayout {
                 iconName: "info"
                 iconSize: Theming.iconSizeSm
                 padding: Math.round(11 * Theming.paddingMultiplier)
-                containerColor: root.tone ? root.tone.acc : Theming.primary
-                iconColor: root.tone ? root.tone.accOn : Theming.primaryOn
+                containerColor: root._toneAcc
+                iconColor: root._toneAccOn
             }
 
             ColumnLayout {
@@ -70,7 +75,7 @@ ColumnLayout {
                 MatusText {
                     Layout.fillWidth: true
                     text: "GTK & Qt icon sync requires Matus's matugen config"
-                    color: root.tone ? root.tone.on : Theming.surfaceOn
+                    color: root._toneOn
                     size: Math.round(14 * Theming.fontMultiplier)
                     weight: MatusText.Weight.DemiBold
                     wrapMode: Text.WordWrap
@@ -79,7 +84,7 @@ ColumnLayout {
                 MatusText {
                     Layout.fillWidth: true
                     text: "Shell icons still apply live. Enable matugen template management to sync GTK and Qt apps."
-                    color: root.tone ? root.tone.onVariant : Theming.surfaceVariantOn
+                    color: root._toneOnVariant
                     size: Math.round(12 * Theming.fontMultiplier)
                     wrapMode: Text.WordWrap
                 }
@@ -88,7 +93,7 @@ ColumnLayout {
             Rectangle {
                 Layout.alignment: Qt.AlignVCenter
                 radius: height / 2
-                color: root.tone ? root.tone.well : Theming.surfaceContainerHigh
+                color: root._toneWell
                 implicitWidth: setupBadgeRow.implicitWidth + Math.round(16 * Theming.paddingMultiplier)
                 implicitHeight: Math.round(28 * Theming.paddingMultiplier)
 
@@ -100,13 +105,13 @@ ColumnLayout {
 
                     MatusIcon {
                         text: "terminal"
-                        color: root.tone ? root.tone.on : Theming.surfaceOn
+                        color: root._toneOn
                         font.pixelSize: Math.round(14 * Theming.fontMultiplier)
                     }
 
                     MatusText {
                         text: "matus setup"
-                        color: root.tone ? root.tone.on : Theming.surfaceOn
+                        color: root._toneOn
                         size: Math.round(12 * Theming.fontMultiplier)
                         weight: MatusText.Weight.Medium
                         font.family: Theming.fontFamilyMono
@@ -152,7 +157,7 @@ ColumnLayout {
                     MatusText {
                         Layout.fillWidth: true
                         text: root._pack?.name ?? (MatusIconThemeService.loading ? "Scanning icon packs…" : (MatusIconThemeService.activeTheme || "System default"))
-                        color: root.tone ? root.tone.on : Theming.surfaceOn
+                        color: root._toneOn
                         size: Math.round(17 * Theming.fontMultiplier)
                         weight: MatusText.Weight.DemiBold
                         elide: Text.ElideRight
@@ -161,7 +166,7 @@ ColumnLayout {
                     MatusText {
                         Layout.fillWidth: true
                         text: root._pack?.comment || (root._pack ? "Installed icon theme (" + root._pack.id + ")" : (MatusIconThemeService.matugenManaged ? "Applies across Matushell, GTK and Qt apps" : "Applies live to Matushell"))
-                        color: root.tone ? root.tone.onVariant : Theming.surfaceVariantOn
+                        color: root._toneOnVariant
                         size: Math.round(12 * Theming.fontMultiplier)
                         elide: Text.ElideRight
                     }
@@ -174,14 +179,14 @@ ColumnLayout {
                     implicitWidth: countText.implicitWidth + Math.round(18 * Theming.paddingMultiplier)
                     implicitHeight: Math.round(28 * Theming.paddingMultiplier)
                     radius: height / 2
-                    color: root.tone ? root.tone.well : Theming.surfaceContainerHigh
+                    color: root._toneWell
 
                     MatusText {
                         id: countText
 
                         anchors.centerIn: parent
                         text: (root._pack?.count ?? 0) + " icons"
-                        color: root.tone ? root.tone.on : Theming.surfaceOn
+                        color: root._toneOn
                         size: Math.round(12 * Theming.fontMultiplier)
                         weight: MatusText.Weight.Medium
                         font.features: ({
@@ -243,7 +248,7 @@ ColumnLayout {
                             anchors.top: parent.top
                             implicitHeight: Math.round(68 * Theming.paddingMultiplier)
                             radius: Math.round(16 * Theming.radiusMultiplier)
-                            color: slotHover.hovered ? Theming.withAlpha(root.tone ? root.tone.acc : Theming.primary, Theming.opacityHover) : (root.tone ? root.tone.well : Theming.surfaceContainerHigh)
+                            color: slotHover.hovered ? Theming.withAlpha(root._toneAcc, Theming.opacityHover) : root._toneWell
 
                             Behavior on color {
                                 MatusColorAnim {
@@ -288,7 +293,7 @@ ColumnLayout {
                             horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideRight
                             text: showcaseTile.modelData.label ?? ""
-                            color: slotHover.hovered ? (root.tone ? root.tone.on : Theming.surfaceOn) : (root.tone ? root.tone.onVariant : Theming.surfaceVariantOn)
+                            color: slotHover.hovered ? root._toneOn : root._toneOnVariant
                             size: Math.round(11 * Theming.fontMultiplier)
                             weight: slotHover.hovered ? MatusText.Weight.Medium : MatusText.Weight.Regular
 
@@ -327,7 +332,7 @@ ColumnLayout {
             MatusIcon {
                 Layout.alignment: Qt.AlignVCenter
                 text: "apps"
-                color: root.tone ? root.tone.acc : Theming.primary
+                color: root._toneAcc
                 font.pixelSize: Theming.iconSize
             }
 
@@ -338,7 +343,7 @@ ColumnLayout {
                 MatusText {
                     Layout.fillWidth: true
                     text: "Icon packs list"
-                    color: root.tone ? root.tone.on : Theming.surfaceOn
+                    color: root._toneOn
                     size: Math.round(15 * Theming.fontMultiplier)
                     weight: MatusText.Weight.DemiBold
                 }
@@ -346,7 +351,7 @@ ColumnLayout {
                 MatusText {
                     Layout.fillWidth: true
                     text: MatusIconThemeService.matugenManaged ? "Applies live to Matushell, GTK and Qt; open apps may keep old icons until restart" : "Applies live to Matushell"
-                    color: root.tone ? root.tone.onVariant : Theming.surfaceVariantOn
+                    color: root._toneOnVariant
                     size: Math.round(12 * Theming.fontMultiplier)
                     wrapMode: Text.WordWrap
                 }
@@ -419,7 +424,7 @@ ColumnLayout {
                 anchors.centerIn: parent
                 visible: !MatusIconThemeService.loading && root._allThemes.length === 0
                 text: "No icon packs found"
-                color: root.tone ? root.tone.onVariant : Theming.surfaceVariantOn
+                color: root._toneOnVariant
                 size: Theming.fontSizeSmall
                 weight: MatusText.Weight.Medium
             }
@@ -535,8 +540,8 @@ ColumnLayout {
                 Rectangle {
                     visible: packCard.active
                     Layout.alignment: Qt.AlignVCenter
-                    width: Math.round(22 * Theming.paddingMultiplier)
-                    height: width
+                    Layout.preferredWidth: Math.round(22 * Theming.paddingMultiplier)
+                    Layout.preferredHeight: Math.round(22 * Theming.paddingMultiplier)
                     radius: width / 2
                     color: packCard.effTone ? packCard.effTone.acc : Theming.primary
 
