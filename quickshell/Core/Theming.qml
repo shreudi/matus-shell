@@ -872,92 +872,106 @@ Item {
         return pairRoles[0]
     }
 
-    // Matugen color role by config key
-    function roleColor(key) {
+    // Single lookup table for matugen role colors, on-colors, and adaptive accents
+    function _roleEntry(key: string): var {
         if (key === "primary")
-            return primary
+            return {
+                color: primary,
+                on: primaryOn,
+                accent: primaryContainer,
+                accentOn: primaryContainerOn
+            }
         if (key === "primaryContainer")
-            return primaryContainer
+            return {
+                color: primaryContainer,
+                on: primaryContainerOn,
+                accent: primary,
+                accentOn: primaryOn
+            }
         if (key === "secondary")
-            return secondary
+            return {
+                color: secondary,
+                on: secondaryOn,
+                accent: secondaryContainer,
+                accentOn: secondaryContainerOn
+            }
         if (key === "tertiary")
-            return tertiary
+            return {
+                color: tertiary,
+                on: tertiaryOn,
+                accent: tertiaryContainer,
+                accentOn: tertiaryContainerOn
+            }
         if (key === "error")
-            return error
+            return {
+                color: error,
+                on: surfaceOn,
+                accent: errorContainer,
+                accentOn: errorContainerOn
+            }
         if (key === "surface")
-            return surface
+            return {
+                color: surface,
+                on: surfaceOn,
+                accent: primary,
+                accentOn: primaryOn
+            }
         if (key === "inverseSurface")
-            return inverseSurface
+            return {
+                color: inverseSurface,
+                on: inverseOnSurface,
+                accent: inversePrimary,
+                accentOn: primaryContainerOn
+            }
         if (key === "outline")
-            return outline
+            return {
+                color: outline,
+                on: surfaceOn,
+                accent: surface,
+                accentOn: surfaceOn
+            }
         if (key === "surfaceOn")
-            return surfaceOn
+            return {
+                color: surfaceOn,
+                on: surfaceOn,
+                accent: surface,
+                accentOn: surfaceOn
+            }
+        return null
+    }
+
+    // Matugen color role by config key
+    function roleColor(key: string): color {
+        const entry = _roleEntry(key)
+        if (entry)
+            return entry.color
         MatusLogger.warn("Theme", "Unknown role color key: " + key + ", falling back to primary")
         return primary
     }
 
     // Readable on-color counterpart for a pickable background role (M3 pairing)
-    function roleOnColor(key) {
-        if (key === "primary")
-            return primaryOn
-        if (key === "primaryContainer")
-            return primaryContainerOn
-        if (key === "secondary")
-            return secondaryOn
-        if (key === "tertiary")
-            return tertiaryOn
-        if (key === "surface")
-            return surfaceOn
-        if (key === "inverseSurface")
-            return inverseOnSurface
+    function roleOnColor(key: string): color {
+        const entry = _roleEntry(key)
+        if (entry)
+            return entry.on
         MatusLogger.warn("Theme", "Unknown role on-color key: " + key + ", falling back to surfaceOn")
         return surfaceOn
     }
 
     // M3 family-paired accent color for a pickable background role
-    function roleAccentColor(key) {
-        if (key === "primaryContainer")
-            return primary
-        if (key === "primary")
-            return primaryContainer
-        if (key === "secondary")
-            return secondaryContainer
-        if (key === "tertiary")
-            return tertiaryContainer
-        if (key === "error")
-            return errorContainer
-        if (key === "surface")
-            return primary
-        if (key === "inverseSurface")
-            return inversePrimary
-        if (key === "outline")
-            return surface
-        if (key === "surfaceOn")
-            return surface
+    function roleAccentColor(key: string): color {
+        const entry = _roleEntry(key)
+        if (entry)
+            return entry.accent
         MatusLogger.warn("Theme", "Unknown role accent color key: " + key + ", falling back to primary")
         return primary
     }
 
     // Readable on-color counterpart for roleAccentColor(key)
-    function roleAccentOnColor(key) {
-        if (key === "primaryContainer")
-            return primaryOn
-        if (key === "primary")
-            return primaryContainerOn
-        if (key === "secondary")
-            return secondaryContainerOn
-        if (key === "tertiary")
-            return tertiaryContainerOn
-        if (key === "error")
-            return errorContainerOn
-        if (key === "surface")
-            return primaryOn
-        if (key === "inverseSurface")
-            return primaryContainerOn
-        if (key === "outline")
-            return surfaceOn
-        if (key === "surfaceOn")
-            return surfaceOn
+    function roleAccentOnColor(key: string): color {
+        const entry = _roleEntry(key)
+        if (entry)
+            return entry.accentOn
         MatusLogger.warn("Theme", "Unknown role accent on-color key: " + key + ", falling back to primaryOn")
         return primaryOn
     }
