@@ -115,7 +115,7 @@ BackgroundWidgetRoot {
                         anchors.rightMargin: 14 * root.renderScale
                         anchors.verticalCenter: parent.verticalCenter
                         size: Math.round(24 * root.renderScale)
-                        color: cityRow.index === 0 ? root.accentColor : root.onSurface
+                        color: root.onSurface
                         text: MatusWorldClockService.cityShortTimeString(cityRow.modelData.timeZone)
                         axes: ({
                                 "wght": 600,
