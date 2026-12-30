@@ -427,7 +427,6 @@ Variants {
                             sizeMode: "1x1"
                             style: MatusConfig.backgroundWidgets.weather.card.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.card.backgroundColor
-                            accentColorRole: MatusConfig.backgroundWidgets.weather.card.accentColor
                             widgetScale: MatusConfig.backgroundWidgets.weather.card.v1x1.scale ?? 1.0
                         }
                     }
@@ -449,7 +448,6 @@ Variants {
                             sizeMode: "1x2"
                             style: MatusConfig.backgroundWidgets.weather.card.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.card.backgroundColor
-                            accentColorRole: MatusConfig.backgroundWidgets.weather.card.accentColor
                             widgetScale: MatusConfig.backgroundWidgets.weather.card.v1x2.scale ?? 1.0
                         }
                     }
@@ -471,7 +469,6 @@ Variants {
                             sizeMode: "1x3"
                             style: MatusConfig.backgroundWidgets.weather.card.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.card.backgroundColor
-                            accentColorRole: MatusConfig.backgroundWidgets.weather.card.accentColor
                             widgetScale: MatusConfig.backgroundWidgets.weather.card.v1x3.scale ?? 1.0
                         }
                     }
@@ -493,7 +490,6 @@ Variants {
                             sizeMode: "2x3"
                             style: MatusConfig.backgroundWidgets.weather.card.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.card.backgroundColor
-                            accentColorRole: MatusConfig.backgroundWidgets.weather.card.accentColor
                             widgetScale: MatusConfig.backgroundWidgets.weather.card.v2x3.scale ?? 1.0
                         }
                     }
@@ -531,7 +527,6 @@ Variants {
                             variant: "compact"
                             style: MatusConfig.backgroundWidgets.weather.sun.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.sun.backgroundColor
-                            accentColorRole: MatusConfig.backgroundWidgets.weather.sun.accentColor
                             widgetScale: MatusConfig.backgroundWidgets.weather.sun.compact.scale ?? 1.0
                         }
                     }
@@ -553,7 +548,6 @@ Variants {
                             variant: "times"
                             style: MatusConfig.backgroundWidgets.weather.sun.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.sun.backgroundColor
-                            accentColorRole: MatusConfig.backgroundWidgets.weather.sun.accentColor
                             widgetScale: MatusConfig.backgroundWidgets.weather.sun.times.scale ?? 1.0
                         }
                     }
@@ -575,7 +569,6 @@ Variants {
                             variant: "arc"
                             style: MatusConfig.backgroundWidgets.weather.sun.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.sun.backgroundColor
-                            accentColorRole: MatusConfig.backgroundWidgets.weather.sun.accentColor
                             widgetScale: MatusConfig.backgroundWidgets.weather.sun.arc.scale ?? 1.0
                         }
                     }
@@ -597,7 +590,6 @@ Variants {
                             variant: "compact"
                             style: MatusConfig.backgroundWidgets.weather.widget.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
-                            accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
                             widgetScale: MatusConfig.backgroundWidgets.weather.widget.compact.scale ?? 1.0
                         }
                     }
@@ -619,7 +611,6 @@ Variants {
                             variant: "current"
                             style: MatusConfig.backgroundWidgets.weather.widget.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
-                            accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
                             widgetScale: MatusConfig.backgroundWidgets.weather.widget.current.scale ?? 1.0
                         }
                     }
@@ -641,7 +632,6 @@ Variants {
                             variant: "details"
                             style: MatusConfig.backgroundWidgets.weather.widget.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
-                            accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
                             widgetScale: MatusConfig.backgroundWidgets.weather.widget.details.scale ?? 1.0
                         }
                     }
@@ -663,7 +653,6 @@ Variants {
                             variant: "forecast"
                             style: MatusConfig.backgroundWidgets.weather.widget.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
-                            accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
                             widgetScale: MatusConfig.backgroundWidgets.weather.widget.forecast.scale ?? 1.0
                         }
                     }
@@ -685,7 +674,6 @@ Variants {
                             variant: "hourly"
                             style: MatusConfig.backgroundWidgets.weather.widget.style
                             backgroundColorRole: MatusConfig.backgroundWidgets.weather.widget.backgroundColor
-                            accentColorRole: MatusConfig.backgroundWidgets.weather.widget.accentColor
                             widgetScale: MatusConfig.backgroundWidgets.weather.widget.hourly.scale ?? 1.0
                         }
                     }

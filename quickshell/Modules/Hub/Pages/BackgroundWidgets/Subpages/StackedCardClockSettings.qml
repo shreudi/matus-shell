@@ -9,7 +9,7 @@ import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 HubPageBase {
     id: root
 
-    readonly property bool _materialMode: MatusConfig.backgroundWidgets.clock.stackedCard.style === "material"
+    readonly property bool _materialMode: MatusWidgetRegistry.normalizeWidgetStyle(MatusConfig.backgroundWidgets.clock.stackedCard.style) === "material"
 
     title: "Stacked Card Clock Settings"
     isSubPage: true
@@ -62,7 +62,7 @@ HubPageBase {
     }
 
     HubSectionHeader {
-        visible: MatusConfig.backgroundWidgets.clock.stackedCard.enabled
+        visible: MatusConfig.backgroundWidgets.clock.stackedCard.enabled && root._materialMode
         text: "Colors"
     }
 
@@ -76,19 +76,6 @@ HubPageBase {
         onPicked: function (value) {
             MatusConfig.backgroundWidgets.clock.stackedCard.backgroundColor = value
             MatusLogger.log("Set", "Stacked card clock background: " + value)
-        }
-    }
-
-    ColorPaletteGrid {
-        visible: MatusConfig.backgroundWidgets.clock.stackedCard.enabled
-        iconName: "palette"
-        title: "Minute accent"
-        subtitle: "Matugen role for the minute digits"
-        model: Theming.singleRoles
-        currentKey: MatusConfig.backgroundWidgets.clock.stackedCard.accentColor
-        onPicked: function (value) {
-            MatusConfig.backgroundWidgets.clock.stackedCard.accentColor = value
-            MatusLogger.log("Set", "Stacked card clock accent: " + value)
         }
     }
 }

@@ -8,7 +8,7 @@ import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 HubPageBase {
     id: root
 
-    readonly property bool _cardMaterialMode: MatusConfig.backgroundWidgets.weather.card.style === "material"
+    readonly property bool _cardMaterialMode: MatusWidgetRegistry.normalizeWidgetStyle(MatusConfig.backgroundWidgets.weather.card.style) === "material"
 
     title: "Weather Card Settings"
     isSubPage: true
@@ -40,19 +40,6 @@ HubPageBase {
         onPicked: function (value) {
             MatusConfig.backgroundWidgets.weather.card.backgroundColor = value
             MatusLogger.log("Set", "Weather card background: " + value)
-        }
-    }
-
-    ColorPaletteGrid {
-        visible: root._cardMaterialMode
-        iconName: "palette"
-        title: "Card accent"
-        subtitle: "Matugen role for temperature, icons and highlights"
-        model: Theming.singleRoles
-        currentKey: MatusConfig.backgroundWidgets.weather.card.accentColor
-        onPicked: function (value) {
-            MatusConfig.backgroundWidgets.weather.card.accentColor = value
-            MatusLogger.log("Set", "Weather card accent: " + value)
         }
     }
 }

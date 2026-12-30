@@ -9,7 +9,7 @@ import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 HubPageBase {
     id: root
 
-    readonly property bool _sunMaterialMode: MatusConfig.backgroundWidgets.weather.sun.style === "material"
+    readonly property bool _sunMaterialMode: MatusWidgetRegistry.normalizeWidgetStyle(MatusConfig.backgroundWidgets.weather.sun.style) === "material"
 
     title: "Sun & Daylight Settings"
     isSubPage: true
@@ -58,6 +58,7 @@ HubPageBase {
     }
 
     HubSectionHeader {
+        visible: root._sunMaterialMode
         text: "Colors"
     }
 
@@ -71,18 +72,6 @@ HubPageBase {
         onPicked: function (value) {
             MatusConfig.backgroundWidgets.weather.sun.backgroundColor = value
             MatusLogger.log("Set", "Sun widget background: " + value)
-        }
-    }
-
-    ColorPaletteGrid {
-        iconName: "palette"
-        title: "Widget accent"
-        subtitle: "Matugen role for sun icons, arc progress, and highlights"
-        model: Theming.singleRoles
-        currentKey: MatusConfig.backgroundWidgets.weather.sun.accentColor
-        onPicked: function (value) {
-            MatusConfig.backgroundWidgets.weather.sun.accentColor = value
-            MatusLogger.log("Set", "Sun widget accent: " + value)
         }
     }
 }

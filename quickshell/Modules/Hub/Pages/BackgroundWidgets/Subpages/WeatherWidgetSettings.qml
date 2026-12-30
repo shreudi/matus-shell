@@ -9,7 +9,7 @@ import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 HubPageBase {
     id: root
 
-    readonly property bool _weatherMaterialMode: MatusConfig.backgroundWidgets.weather.widget.style === "material"
+    readonly property bool _weatherMaterialMode: MatusWidgetRegistry.normalizeWidgetStyle(MatusConfig.backgroundWidgets.weather.widget.style) === "material"
 
     title: "Weather Widget Settings"
     isSubPage: true
@@ -76,6 +76,7 @@ HubPageBase {
     }
 
     HubSectionHeader {
+        visible: root._weatherMaterialMode
         text: "Colors"
     }
 
@@ -89,18 +90,6 @@ HubPageBase {
         onPicked: function (value) {
             MatusConfig.backgroundWidgets.weather.widget.backgroundColor = value
             MatusLogger.log("Set", "Weather widget background: " + value)
-        }
-    }
-
-    ColorPaletteGrid {
-        iconName: "palette"
-        title: "Widget accent"
-        subtitle: "Matugen role for weather icons, metrics, and highlights"
-        model: Theming.singleRoles
-        currentKey: MatusConfig.backgroundWidgets.weather.widget.accentColor
-        onPicked: function (value) {
-            MatusConfig.backgroundWidgets.weather.widget.accentColor = value
-            MatusLogger.log("Set", "Weather widget accent: " + value)
         }
     }
 }

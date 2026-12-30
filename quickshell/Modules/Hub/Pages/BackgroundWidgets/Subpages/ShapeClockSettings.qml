@@ -9,7 +9,7 @@ import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 HubPageBase {
     id: root
 
-    readonly property bool _materialMode: MatusConfig.backgroundWidgets.clock.shape.style === "material"
+    readonly property bool _materialMode: MatusWidgetRegistry.normalizeWidgetStyle(MatusConfig.backgroundWidgets.clock.shape.style) === "material"
 
     title: "Shape Clock Settings"
     isSubPage: true
@@ -62,7 +62,7 @@ HubPageBase {
     }
 
     HubSectionHeader {
-        visible: MatusConfig.backgroundWidgets.clock.shape.enabled
+        visible: MatusConfig.backgroundWidgets.clock.shape.enabled && root._materialMode
         text: "Colors"
     }
 
@@ -76,19 +76,6 @@ HubPageBase {
         onPicked: function (value) {
             MatusConfig.backgroundWidgets.clock.shape.backgroundColor = value
             MatusLogger.log("Set", "Shape clock background: " + value)
-        }
-    }
-
-    ColorPaletteGrid {
-        visible: MatusConfig.backgroundWidgets.clock.shape.enabled
-        iconName: "palette"
-        title: "Shape accent"
-        subtitle: "Matugen role for the inner expressive shape"
-        model: Theming.singleRoles
-        currentKey: MatusConfig.backgroundWidgets.clock.shape.accentColor
-        onPicked: function (value) {
-            MatusConfig.backgroundWidgets.clock.shape.accentColor = value
-            MatusLogger.log("Set", "Shape clock accent: " + value)
         }
     }
 }

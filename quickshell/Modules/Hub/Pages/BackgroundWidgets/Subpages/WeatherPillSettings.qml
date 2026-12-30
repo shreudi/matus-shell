@@ -9,7 +9,7 @@ import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 HubPageBase {
     id: root
 
-    readonly property bool _pillMaterialMode: MatusConfig.backgroundWidgets.weather.pill.enabled && (MatusConfig.backgroundWidgets.weather.pill.style === "material" || !MatusConfig.backgroundWidgets.weather.pill.style)
+    readonly property bool _pillMaterialMode: MatusConfig.backgroundWidgets.weather.pill.enabled && MatusWidgetRegistry.normalizeWidgetStyle(MatusConfig.backgroundWidgets.weather.pill.style) === "material"
 
     title: "Weather Pill Settings"
     isSubPage: true
@@ -57,19 +57,6 @@ HubPageBase {
         onPicked: function (value) {
             MatusConfig.backgroundWidgets.weather.pill.backgroundColor = value
             MatusLogger.log("Set", "Weather pill background: " + value)
-        }
-    }
-
-    ColorPaletteGrid {
-        visible: root._pillMaterialMode
-        iconName: "palette"
-        title: "Pill accent"
-        subtitle: "Matugen role for the condition icon and temperature"
-        model: Theming.singleRoles
-        currentKey: MatusConfig.backgroundWidgets.weather.pill.accentColor
-        onPicked: function (value) {
-            MatusConfig.backgroundWidgets.weather.pill.accentColor = value
-            MatusLogger.log("Set", "Weather pill accent: " + value)
         }
     }
 }

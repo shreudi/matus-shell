@@ -682,17 +682,6 @@ Singleton {
             optionsFrom: "singleRoles"
         },
         {
-            route: "widgets/weather-pill",
-            section: "WEATHER PILL",
-            title: "Pill accent",
-            subtitle: "Matugen role for the condition icon and temperature",
-            keywords: "weather pill accent color role icon temperature palette",
-            controlType: "option",
-            iconName: "palette",
-            configKey: "backgroundWidgets.weather.pill.accentColor",
-            optionsFrom: "singleRoles"
-        },
-        {
             route: "widgets/weather-card",
             section: "WEATHER CARD",
             title: "Weather Card 1×1",
@@ -755,17 +744,6 @@ Singleton {
             optionsFrom: "singleRoles"
         },
         {
-            route: "widgets/weather-card",
-            section: "WEATHER CARD",
-            title: "Card accent",
-            subtitle: "Matugen role for temperature, icons and highlights",
-            keywords: "weather card accent color role highlights palette",
-            controlType: "option",
-            iconName: "palette",
-            configKey: "backgroundWidgets.weather.card.accentColor",
-            optionsFrom: "singleRoles"
-        },
-        {
             route: "widgets/weather-sun",
             section: "SUN & DAYLIGHT",
             title: "Sun Compact",
@@ -815,17 +793,6 @@ Singleton {
             controlType: "option",
             iconName: "palette",
             configKey: "backgroundWidgets.weather.sun.backgroundColor",
-            optionsFrom: "singleRoles"
-        },
-        {
-            route: "widgets/weather-sun",
-            section: "SUN & DAYLIGHT",
-            title: "Widget accent",
-            subtitle: "Matugen role for sun icons, arc progress, and highlights",
-            keywords: "sun widget accent color role highlights palette weather",
-            controlType: "option",
-            iconName: "palette",
-            configKey: "backgroundWidgets.weather.sun.accentColor",
             optionsFrom: "singleRoles"
         },
         {
@@ -898,17 +865,6 @@ Singleton {
             controlType: "option",
             iconName: "palette",
             configKey: "backgroundWidgets.weather.widget.backgroundColor",
-            optionsFrom: "singleRoles"
-        },
-        {
-            route: "widgets/weather-widget",
-            section: "WEATHER WIDGETS",
-            title: "Widget accent",
-            subtitle: "Matugen role for weather icons, metrics, and highlights",
-            keywords: "weather widget accent color role highlights palette",
-            controlType: "option",
-            iconName: "palette",
-            configKey: "backgroundWidgets.weather.widget.accentColor",
             optionsFrom: "singleRoles"
         },
         {

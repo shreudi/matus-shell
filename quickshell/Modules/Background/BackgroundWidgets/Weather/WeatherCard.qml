@@ -56,7 +56,6 @@ BackgroundWidgetRoot {
     style: MatusConfig.backgroundWidgets.weather.card.style || "material"
     styleConfig: MatusConfig.backgroundWidgets.weather.card
     backgroundColorRole: MatusConfig.backgroundWidgets.weather.card.backgroundColor
-    accentColorRole: MatusConfig.backgroundWidgets.weather.card.accentColor
     implicitWidth: root.snapWidth3
     implicitHeight: root.cardHeight
     width: implicitWidth

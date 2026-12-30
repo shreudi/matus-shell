@@ -9,7 +9,7 @@ import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 HubPageBase {
     id: root
 
-    readonly property bool _materialMode: MatusConfig.backgroundWidgets.clock.oval.style === "material"
+    readonly property bool _materialMode: MatusWidgetRegistry.normalizeWidgetStyle(MatusConfig.backgroundWidgets.clock.oval.style) === "material"
 
     title: "Oval Clock Settings"
     isSubPage: true
@@ -62,7 +62,7 @@ HubPageBase {
     }
 
     HubSectionHeader {
-        visible: MatusConfig.backgroundWidgets.clock.oval.enabled
+        visible: MatusConfig.backgroundWidgets.clock.oval.enabled && root._materialMode
         text: "Colors"
     }
 
@@ -76,19 +76,6 @@ HubPageBase {
         onPicked: function (value) {
             MatusConfig.backgroundWidgets.clock.oval.backgroundColor = value
             MatusLogger.log("Set", "Oval clock background: " + value)
-        }
-    }
-
-    ColorPaletteGrid {
-        visible: MatusConfig.backgroundWidgets.clock.oval.enabled
-        iconName: "palette"
-        title: "Pill accent"
-        subtitle: "Matugen role for the center time band and seconds dot"
-        model: Theming.singleRoles
-        currentKey: MatusConfig.backgroundWidgets.clock.oval.accentColor
-        onPicked: function (value) {
-            MatusConfig.backgroundWidgets.clock.oval.accentColor = value
-            MatusLogger.log("Set", "Oval clock accent: " + value)
         }
     }
 }

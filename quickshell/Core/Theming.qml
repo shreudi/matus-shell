@@ -914,6 +914,54 @@ Item {
         return surfaceOn
     }
 
+    // M3 family-paired accent color for a pickable background role
+    function roleAccentColor(key) {
+        if (key === "primaryContainer")
+            return primary
+        if (key === "primary")
+            return primaryContainer
+        if (key === "secondary")
+            return secondaryContainer
+        if (key === "tertiary")
+            return tertiaryContainer
+        if (key === "error")
+            return errorContainer
+        if (key === "surface")
+            return primary
+        if (key === "inverseSurface")
+            return inversePrimary
+        if (key === "outline")
+            return surface
+        if (key === "surfaceOn")
+            return surface
+        MatusLogger.warn("Theme", "Unknown role accent color key: " + key + ", falling back to primary")
+        return primary
+    }
+
+    // Readable on-color counterpart for roleAccentColor(key)
+    function roleAccentOnColor(key) {
+        if (key === "primaryContainer")
+            return primaryOn
+        if (key === "primary")
+            return primaryContainerOn
+        if (key === "secondary")
+            return secondaryContainerOn
+        if (key === "tertiary")
+            return tertiaryContainerOn
+        if (key === "error")
+            return errorContainerOn
+        if (key === "surface")
+            return primaryOn
+        if (key === "inverseSurface")
+            return surface
+        if (key === "outline")
+            return surfaceOn
+        if (key === "surfaceOn")
+            return surfaceOn
+        MatusLogger.warn("Theme", "Unknown role accent on-color key: " + key + ", falling back to primaryOn")
+        return primaryOn
+    }
+
     // Encapsulates active or opposite-mode palette roles so callers never touch raw colors.* JSON keys
     function rolePalette(inverted) {
         if (!inverted) {

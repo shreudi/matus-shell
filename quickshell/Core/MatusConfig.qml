@@ -1157,7 +1157,6 @@ Item {
                         property bool showDate: true
                         property bool showSeconds: false
                         property string backgroundColor: "primaryContainer"
-                        property string accentColor: "primary"
                     }
 
                     property StyledWidgetConfig oval: StyledWidgetConfig {
@@ -1168,7 +1167,6 @@ Item {
                         property bool showDate: true
                         property bool showSeconds: false
                         property string backgroundColor: "primaryContainer"
-                        property string accentColor: "primary"
                     }
 
                     property StyledWidgetConfig stackedCard: StyledWidgetConfig {
@@ -1179,7 +1177,6 @@ Item {
                         property bool showDate: true
                         property bool showSeconds: false
                         property string backgroundColor: "primaryContainer"
-                        property string accentColor: "primary"
                     }
 
                     property StyledWidgetConfig world: StyledWidgetConfig {
@@ -1188,7 +1185,6 @@ Item {
                         property real y: -1
                         property real scale: 1.0
                         property string backgroundColor: "primaryContainer"
-                        property string accentColor: "primary"
                     }
                 }
 
@@ -1213,7 +1209,6 @@ Item {
                 property JsonObject weather: JsonObject {
                     property StyledWidgetConfig card: StyledWidgetConfig {
                         property string backgroundColor: "primaryContainer"
-                        property string accentColor: "primary"
 
                         property JsonObject v1x1: JsonObject {
                             property bool enabled: false
@@ -1250,12 +1245,10 @@ Item {
                         property real y: 360
                         property real scale: 1.0
                         property string backgroundColor: "primaryContainer"
-                        property string accentColor: "primary"
                     }
 
                     property StyledWidgetConfig sun: StyledWidgetConfig {
                         property string backgroundColor: "primaryContainer"
-                        property string accentColor: "primary"
 
                         property JsonObject compact: JsonObject {
                             property bool enabled: false
@@ -1281,7 +1274,6 @@ Item {
 
                     property StyledWidgetConfig widget: StyledWidgetConfig {
                         property string backgroundColor: "primaryContainer"
-                        property string accentColor: "primary"
 
                         property JsonObject compact: JsonObject {
                             property bool enabled: false

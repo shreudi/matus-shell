@@ -17,7 +17,6 @@ BackgroundWidgetRoot {
     style: root.cfg.style || "material"
     styleConfig: root.cfg
     backgroundColorRole: root.cfg.backgroundColor
-    accentColorRole: root.cfg.accentColor
     widgetScale: MatusConfig.backgroundWidgets.weather.pill.scale ?? 1.0
 
     implicitWidth: 240

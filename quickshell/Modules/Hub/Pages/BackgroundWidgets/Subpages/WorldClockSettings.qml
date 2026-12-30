@@ -11,7 +11,7 @@ import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 HubPageBase {
     id: root
 
-    readonly property bool _materialMode: MatusConfig.backgroundWidgets.clock.world.style === "material"
+    readonly property bool _materialMode: MatusWidgetRegistry.normalizeWidgetStyle(MatusConfig.backgroundWidgets.clock.world.style) === "material"
 
     title: "World Clock Settings"
     isSubPage: true
@@ -61,7 +61,7 @@ HubPageBase {
     }
 
     HubSectionHeader {
-        visible: MatusConfig.backgroundWidgets.clock.world.enabled
+        visible: MatusConfig.backgroundWidgets.clock.world.enabled && root._materialMode
         text: "Colors"
     }
 
@@ -75,19 +75,6 @@ HubPageBase {
         onPicked: function (value) {
             MatusConfig.backgroundWidgets.clock.world.backgroundColor = value
             MatusLogger.log("Set", "World clock background: " + value)
-        }
-    }
-
-    ColorPaletteGrid {
-        visible: MatusConfig.backgroundWidgets.clock.world.enabled
-        iconName: "palette"
-        title: "Primary city accent"
-        subtitle: "Matugen role highlighting the first city's time"
-        model: Theming.singleRoles
-        currentKey: MatusConfig.backgroundWidgets.clock.world.accentColor
-        onPicked: function (value) {
-            MatusConfig.backgroundWidgets.clock.world.accentColor = value
-            MatusLogger.log("Set", "World clock accent: " + value)
         }
     }
 

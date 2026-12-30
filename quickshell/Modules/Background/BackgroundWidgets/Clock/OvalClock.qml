@@ -28,7 +28,6 @@ BackgroundWidgetRoot {
     style: MatusConfig.backgroundWidgets.clock.oval.style || "material"
     styleConfig: MatusConfig.backgroundWidgets.clock.oval
     backgroundColorRole: MatusConfig.backgroundWidgets.clock.oval.backgroundColor
-    accentColorRole: MatusConfig.backgroundWidgets.clock.oval.accentColor
     widgetScale: MatusConfig.backgroundWidgets.clock.oval.scale ?? 1.0
     marginBaseX: root.baseSize
     marginBaseY: root.baseSize

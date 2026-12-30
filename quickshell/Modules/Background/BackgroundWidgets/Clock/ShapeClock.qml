@@ -30,7 +30,6 @@ BackgroundWidgetRoot {
     style: MatusConfig.backgroundWidgets.clock.shape.style || "material"
     styleConfig: MatusConfig.backgroundWidgets.clock.shape
     backgroundColorRole: MatusConfig.backgroundWidgets.clock.shape.backgroundColor
-    accentColorRole: MatusConfig.backgroundWidgets.clock.shape.accentColor
     widgetScale: MatusConfig.backgroundWidgets.clock.shape.scale ?? 1.0
     marginBaseX: root.baseSize
     marginBaseY: root.baseSize

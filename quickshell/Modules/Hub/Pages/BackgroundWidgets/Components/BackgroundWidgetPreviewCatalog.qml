@@ -42,7 +42,6 @@ Item {
         ClockWidgets.ShapeClock {
             style: "material"
             backgroundColorRole: "primaryContainer"
-            accentColorRole: "primary"
             widgetScale: 1.0
         }
     }
@@ -50,7 +49,6 @@ Item {
         ClockWidgets.OvalClock {
             style: "material"
             backgroundColorRole: "primaryContainer"
-            accentColorRole: "primary"
             widgetScale: 1.0
         }
     }
@@ -58,7 +56,6 @@ Item {
         ClockWidgets.StackedCardClock {
             style: "material"
             backgroundColorRole: "primaryContainer"
-            accentColorRole: "primary"
             widgetScale: 1.0
         }
     }
@@ -66,7 +63,6 @@ Item {
         ClockWidgets.WorldClock {
             style: "material"
             backgroundColorRole: "primaryContainer"
-            accentColorRole: "primary"
             widgetScale: 1.0
         }
     }
@@ -74,7 +70,6 @@ Item {
         WeatherWidgets.WeatherPill {
             style: "material"
             backgroundColorRole: "primaryContainer"
-            accentColorRole: "primary"
             widgetScale: 1.0
         }
     }
@@ -82,7 +77,6 @@ Item {
         WeatherWidgets.WeatherCard {
             style: "material"
             backgroundColorRole: "primaryContainer"
-            accentColorRole: "primary"
             widgetScale: 1.0
         }
     }
@@ -90,7 +84,6 @@ Item {
         WeatherWidgets.SunWidget {
             style: "material"
             backgroundColorRole: "primaryContainer"
-            accentColorRole: "primary"
             preview: true
             widgetScale: 1.0
         }
@@ -99,7 +92,6 @@ Item {
         WeatherWidgets.WeatherWidget {
             style: "material"
             backgroundColorRole: "primaryContainer"
-            accentColorRole: "primary"
             widgetScale: 1.0
             preview: true
         }

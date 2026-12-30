@@ -25,7 +25,6 @@ Item {
     // Unified preset style & M3 color roles (override per widget as needed)
     property string style: "material"
     property string backgroundColorRole: "primaryContainer"
-    property string accentColorRole: "primary"
     property var styleConfig: null
 
     // Normalize legacy "glass" config values to "wallpaper"
@@ -42,8 +41,8 @@ Item {
     // Consistent M3 background, ink, and accent tokens
     readonly property color bgColor: (Theming.oledMode && root.isMaterial) ? Theming.surface : Theming.roleColor(root.backgroundColorRole)
     readonly property color bgColorOn: (Theming.oledMode && root.isMaterial) ? Theming.surfaceOn : Theming.roleOnColor(root.backgroundColorRole)
-    readonly property color accentColor: Theming.roleColor(root.accentColorRole)
-    readonly property color accentColorOn: Theming.roleOnColor(root.accentColorRole)
+    readonly property color accentColor: root.isMaterial ? (Theming.oledMode ? Theming.primary : Theming.roleAccentColor(root.backgroundColorRole)) : Theming.primary
+    readonly property color accentColorOn: root.isMaterial ? (Theming.oledMode ? Theming.primaryOn : Theming.roleAccentOnColor(root.backgroundColorRole)) : Theming.primaryOn
     readonly property color onSurface: root.isMaterial ? root.bgColorOn : Theming.surfaceOn
     readonly property real dimOpacity: 0.65
 
