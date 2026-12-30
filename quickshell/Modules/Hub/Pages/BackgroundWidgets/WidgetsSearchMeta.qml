@@ -1479,7 +1479,17 @@ Singleton {
             controlType: "option",
             iconName: "cadence",
             configKey: "visualiser.style",
-            options: ["wave", "wave_outlined", "bars", "glow"]
+            options: ["wave", "wave_outlined", "bars", "glow", "bars_cap"]
+        },
+        {
+            route: "widgets/visualiser",
+            section: "AUDIO VISUALISER",
+            title: "Outline glow",
+            subtitle: "Add a soft luminous glow around the wave crest",
+            keywords: "visualiser wave outline glow bloom crest",
+            controlType: "toggle",
+            iconName: "flare",
+            configKey: "visualiser.waveGlow"
         },
         {
             route: "widgets/visualiser",

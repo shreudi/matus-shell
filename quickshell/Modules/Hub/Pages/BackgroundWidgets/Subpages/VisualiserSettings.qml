@@ -127,8 +127,18 @@ HubPageBase {
         }
     }
 
+    MatusToggleRow {
+        visible: MatusConfig.visualiser.enabled && MatusConfig.visualiser.style === "wave_outlined"
+        configKey: "visualiser.waveGlow"
+        iconName: "flare"
+        title: "Outline glow"
+        subtitle: "Add a soft luminous glow around the wave crest"
+        active: MatusConfig.visualiser.waveGlow
+        checked: MatusConfig.visualiser.waveGlow
+    }
+
     MatusStepperRow {
-        visible: MatusConfig.visualiser.enabled && MatusConfig.visualiser.style === "bars"
+        visible: MatusConfig.visualiser.enabled && (MatusConfig.visualiser.style === "bars" || MatusConfig.visualiser.style === "bars_cap")
         title: "Corner rounding"
         subtitle: "Rounding of bar inner corners"
         iconName: "rounded_corner"
@@ -142,7 +152,7 @@ HubPageBase {
     }
 
     MatusStepperRow {
-        visible: MatusConfig.visualiser.enabled && MatusConfig.visualiser.style === "bars"
+        visible: MatusConfig.visualiser.enabled && (MatusConfig.visualiser.style === "bars" || MatusConfig.visualiser.style === "bars_cap")
         title: "Bar spacing"
         subtitle: "Gap between individual frequency bars"
         iconName: "space_bar"

@@ -22,6 +22,30 @@ Item {
 
     readonly property real frameInset: root.preview ? 0 : (MatusConfig.bar.mode === "connected" ? MatusConfig.bar.connectedFrameThickness : 0)
     readonly property var palette: Theming.visualiserPalette(root.colorRole)
+    readonly property var _stylePalette: {
+        const base = root.palette.colors[0]
+        const tip = root.palette.colors[1]
+        if (root._style === "bars_cap" || root._style === "bars" || root._style === "glow") {
+            let darkBase = Qt.darker(Theming.primaryContainer, 1.8)
+            let midColor = Theming.primary
+            let accent = Theming.tertiary
+            if (root.colorRole === "secondary") {
+                darkBase = Qt.darker(Theming.secondaryContainer, 1.8)
+                midColor = Theming.secondary
+                accent = Theming.tertiary
+            } else if (root.colorRole === "tertiary") {
+                darkBase = Qt.darker(Theming.tertiaryContainer, 1.8)
+                midColor = Theming.tertiary
+                accent = Theming.primary
+            } else if (root.colorRole !== "primary") {
+                darkBase = Qt.darker(base, 3.0)
+                midColor = base
+                accent = tip
+            }
+            return [darkBase, root._liftColor(midColor, 0.56, 0.62, 0.82), root._liftColor(accent, 0.62, 0.68, 0.86)]
+        }
+        return [base, tip, Theming.tertiary]
+    }
     readonly property real fullscreenWidth: Window.window ? Window.window.width : Screen.width
     readonly property real fullscreenHeight: Window.window ? Window.window.height : Screen.height
     readonly property int _edge: {
@@ -40,6 +64,14 @@ Item {
     // Sound-driven cava hold
     property bool cavaRetained: false
     readonly property bool soundActive: !MatusCavaService.isSilent || (MatusMprisService.activePlayer && MatusMprisService.activePlayer.isPlaying)
+
+    // Lift muted palette colors so bars, mirror, and aurora always stay vivid
+    function _liftColor(c: color, minSat: real, minLit: real, maxLit: real): color {
+        const h = c.hslHue >= 0 ? c.hslHue : 0
+        const s = Math.max(c.hslSaturation, minSat)
+        const l = Math.min(Math.max(c.hslLightness, minLit), maxLit)
+        return Qt.hsla(h, s, l, 1.0)
+    }
 
     function syncRetain() {
         if (root.preview)
@@ -155,7 +187,8 @@ Item {
         Item {
             id: gpuContent
 
-            readonly property bool _animated: root._style === "glow" || root._style === "bars" || root._simulating
+            readonly property bool _isBarsCap: root._style === "bars_cap"
+            readonly property bool _animated: root._style === "glow" || root._style === "bars" || root._isBarsCap || root._simulating
 
             // Cached bar count — only mutated when length actually changes to avoid
             // 60Hz QML property notifications on Canvas width & ShaderEffect barCount.
@@ -164,11 +197,11 @@ Item {
             // Simulated spectrum for catalog previews (reused buffer, rebuilt only on bar-count change)
             property var _simData: []
             property real _simTime: 0
+            property real _time: 0
 
-            // Smoothed per-bar values + beat energy for the animated style
-            // (attack 45ms, decay 220ms, gamma 0.92, sub-bass transient beat
-            // detection at 0.5 reactivity)
+            // Smoothed per-bar values, falling peaks (bars_cap), and beat energy
             property var _smoothData: []
+            property var _peakData: []
             property real _prevBass: 0
             property real _beatEnergy: 0
             property bool _glowSettled: false
@@ -184,8 +217,11 @@ Item {
                 const n = bars.length
                 if (_smoothData.length !== n) {
                     _smoothData = new Array(n)
-                    for (let k = 0; k < n; k++)
+                    _peakData = new Array(n)
+                    for (let k = 0; k < n; k++) {
                         _smoothData[k] = 0
+                        _peakData[k] = 0
+                    }
                     _prevBass = 0
                 }
                 if (n === 0) {
@@ -195,16 +231,28 @@ Item {
                 _syncBarCount(n)
                 const dtMs = Math.min(100, Math.max(0.5, dtSec * 1000))
                 const isBars = root._style === "bars"
-                const attackAlpha = 1 - Math.exp(-dtMs / (isBars ? 45 : 15))
-                const decayAlpha = 1 - Math.exp(-dtMs / (isBars ? 210 : 73.3))
+                const isBarsCap = gpuContent._isBarsCap
+                const isGlow = root._style === "glow"
+                const reactive = isBars || isBarsCap || isGlow
+                // Daemon cava outputs stereo [L_high..L_low | R_low..R_high]; fold to mono [bass..treble] for centered/mirrored styles
+                const foldMono = isBarsCap && !root._simulating && n >= 4
+                const half = n >> 1
+                const attackAlpha = 1 - Math.exp(-dtMs / 45)
+                const decayAlpha = 1 - Math.exp(-dtMs / 210)
                 const gain = MatusConfig.visualiser.gain
 
                 let bassSum = 0
                 const bassBins = n < 4 ? n : 4
-                for (let i = 0; i < bassBins; i++)
-                    bassSum += bars[i]
+                for (let i = 0; i < bassBins; i++) {
+                    if (foldMono) {
+                        const dist = Math.min(half - 1, i)
+                        bassSum += 0.5 * (bars[half - 1 - dist] + bars[half + dist])
+                    } else {
+                        bassSum += bars[i]
+                    }
+                }
                 bassSum /= bassBins
-                if (isBars) {
+                if (reactive) {
                     const low = Math.min(1, bassSum * gain)
                     const rate = low > _beatEnergy ? 14 : 4
                     _beatEnergy += (low - _beatEnergy) * Math.min(1, dtSec * rate)
@@ -221,21 +269,34 @@ Item {
 
                 let anyActive = _beatEnergy > 0
                 for (let i = 0; i < n; i++) {
-                    const tilt = isBars ? (1 + (i / n) * 0.65) : 1
-                    const raw = bars[i] * gain * tilt
+                    let sample = bars[i]
+                    if (foldMono) {
+                        const f = n > 1 ? i / (n - 1) : 0
+                        const dist = Math.round(f * (half - 1))
+                        sample = 0.5 * (bars[half - 1 - dist] + bars[half + dist])
+                    }
+                    const tilt = (isBars || isBarsCap) ? (1 + (i / n) * 0.65) : 1
+                    const raw = sample * gain * tilt
                     const clamped = raw <= 0 ? 0 : raw >= 1 ? 1 : raw
-                    const target = isBars ? clamped : Math.pow(clamped, 0.92)
+                    const target = reactive ? clamped : Math.pow(clamped, 0.92)
                     const diff = target - _smoothData[i]
                     const alpha = diff > 0 ? attackAlpha : decayAlpha
                     if (Math.abs(diff) > 0.0005)
                         _smoothData[i] += diff * alpha
                     else
                         _smoothData[i] = target
+
+                    if (isBarsCap) {
+                        // Arctic Spectrum.qml peak fall: smooth continuous decay with no hold freeze
+                        _peakData[i] = Math.max(_smoothData[i], _peakData[i] - dtSec * 0.38)
+                        if (_peakData[i] > 0.0005)
+                            anyActive = true
+                    }
                     if (_smoothData[i] > 0.0005)
                         anyActive = true
                 }
                 // Fill sub-bass dip so the low end reads as a solid hill
-                if (isBars && n > 4) {
+                if ((isBars || isBarsCap) && n > 4) {
                     for (let i = 3; i >= 0; i--)
                         _smoothData[i] = Math.max(_smoothData[i], _smoothData[i + 1] * 0.96)
                 }
@@ -260,6 +321,15 @@ Item {
 
             anchors.fill: parent
 
+            Connections {
+                function on_SimulatingChanged() {
+                    for (let i = 0; i < gpuContent._peakData.length; i++)
+                        gpuContent._peakData[i] = 0
+                }
+
+                target: root
+            }
+
             Canvas {
                 id: dataCanvas
 
@@ -283,6 +353,7 @@ Item {
                 onPaint: {
                     const ctx = getContext("2d")
                     const bars = gpuContent._animated ? gpuContent._smoothData : MatusCavaService.cavaData
+                    const peaks = gpuContent._isBarsCap ? gpuContent._peakData : null
                     const n = bars.length
                     const g = dataCanvas.greys
                     const gain = gpuContent._animated ? 1.0 : MatusConfig.visualiser.gain
@@ -302,10 +373,19 @@ Item {
                             const clamped = b <= 0 ? 0 : b >= 1 ? 1 : b
                             if (clamped > peak)
                                 peak = clamped
-                            const v = (clamped * 255) | 0
-                            if (v !== lastV) {
-                                ctx.fillStyle = g[v]
-                                lastV = v
+                            if (peaks !== null) {
+                                // Pack level in .r and falling peak cap in .g so dataTex stays 1px tall
+                                const rv = (clamped * 255) | 0
+                                const pv = i < peaks.length ? (peaks[i] <= 0 ? 0 : peaks[i] >= 1 ? 1 : peaks[i]) : 0
+                                const gv = (pv * 255) | 0
+                                ctx.fillStyle = "rgb(" + rv + "," + gv + "," + rv + ")"
+                                lastV = -1
+                            } else {
+                                const v = (clamped * 255) | 0
+                                if (v !== lastV) {
+                                    ctx.fillStyle = g[v]
+                                    lastV = v
+                                }
                             }
                             ctx.fillRect(i, 0, 1, 1)
                         }
@@ -355,9 +435,10 @@ Item {
 
                 property real _accum: 0
 
-                running: root.visible && (root._simulating || ((shaderItem._style === "glow" || shaderItem._style === "bars") && !gpuContent._glowSettled))
+                running: root.visible && (root._simulating || (gpuContent._animated && !gpuContent._glowSettled))
                 onTriggered: {
                     _accum += frameTime
+                    gpuContent._time += frameTime
                     if (root._simulating)
                         gpuContent._simTime += frameTime
                     const minStep = 1.0 / Math.max(15, MatusConfig.visualiser.fps)
@@ -381,6 +462,8 @@ Item {
                     const avail = Math.max(1, _fullDepth - root.frameInset)
                     if (_style === "bars")
                         return root.preview ? avail * 0.85 : Math.min(avail * 0.30, 260)
+                    if (_style === "bars_cap")
+                        return root.preview ? avail * 0.92 : Math.min(avail * 0.30, 260)
                     return avail * 0.8
                 }
                 // Shrink non-glow quad to the maximum reachable edge band (+6px AA margin)
@@ -394,24 +477,35 @@ Item {
                 property int styleMode: _style === "wave_outlined" ? 1 : _style === "wave" ? 2 : 0
                 property int edge: root._edge
                 property real inset: root.frameInset
+                property real time: gpuContent._time
                 property real amplitudeScale: _style === "glow" ? 0.8 : _targetDrawDepth / Math.max(1, _bandDepth - root.frameInset)
                 property real rounding: MatusConfig.visualiser.rounding * Theming.radiusMultiplier
                 property real spacing: MatusConfig.visualiser.spacing * Theming.spacingMultiplier
                 property real maxLevel: 0
-                property color colorMain: Theming.withAlpha(root.palette.colors[0], _style === "bars" ? 1.0 : 0.7)
-                property color colorAlt: Theming.withAlpha(root.palette.colors[1], _style === "bars" ? 1.0 : 0.7)
+                property real waveGlow: MatusConfig.visualiser.waveGlow ? 1.0 : 0.0
+                property color colorMain: Theming.withAlpha(root._stylePalette[0], (_style === "bars" || _style === "bars_cap") ? 1.0 : 0.7)
+                property color colorAlt: Theming.withAlpha(root._stylePalette[1], (_style === "bars" || _style === "bars_cap") ? 1.0 : 0.7)
+                property color colorAccent: Theming.withAlpha(_style === "glow" ? root._liftColor(root._stylePalette[2], 0.72, 0.48, 0.64) : root._stylePalette[2], 1.0)
                 property real beatEnergy: 0
                 property real brightness: MatusConfig.visualiser.brightness
-                // Glow uniforms carry 0.75 alpha (vs cava_wave.frag's 0.7) for stronger ambient bloom; names must match each shader's uniform block
-                property color colorPrimary: Theming.withAlpha(root.palette.colors[0], 0.75)
-                property color colorSecondary: Theming.withAlpha(root.palette.colors[1], 0.75)
+                // Glow uniforms use deeper, more saturated tones so northern lights stay vivid instead of washing white
+                property color colorPrimary: Theming.withAlpha(root._stylePalette[0], 0.88)
+                property color colorSecondary: Theming.withAlpha(root._liftColor(root._stylePalette[1], 0.72, 0.48, 0.62), 0.92)
 
                 x: root._edge === 3 ? gpuContent.width - width : 0
                 y: root._edge === 0 ? gpuContent.height - height : 0
                 width: _vertical ? _bandDepth : gpuContent.width
                 height: _vertical ? gpuContent.height : _bandDepth
                 blending: true
-                fragmentShader: Qt.resolvedUrl(_style === "glow" ? "../../../../Shaders/qsb/cava_glow.frag.qsb" : (_style === "bars" ? "../../../../Shaders/qsb/cava_bars.frag.qsb" : "../../../../Shaders/qsb/cava_wave.frag.qsb"))
+                fragmentShader: {
+                    if (_style === "glow")
+                        return Qt.resolvedUrl("../../../../Shaders/qsb/cava_glow.frag.qsb")
+                    if (_style === "bars")
+                        return Qt.resolvedUrl("../../../../Shaders/qsb/cava_bars.frag.qsb")
+                    if (_style === "bars_cap")
+                        return Qt.resolvedUrl("../../../../Shaders/qsb/cava_bars_cap.frag.qsb")
+                    return Qt.resolvedUrl("../../../../Shaders/qsb/cava_wave.frag.qsb")
+                }
 
                 onStatusChanged: {
                     if (status === ShaderEffect.Error)

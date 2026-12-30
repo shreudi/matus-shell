@@ -32,6 +32,11 @@ HubIllustratorCard {
             "label": "Ambient Glow",
             "value": "glow",
             "icon": "blur_on"
+        },
+        {
+            "label": "Bars Cap",
+            "value": "bars_cap",
+            "icon": "equalizer"
         }
     ]
 
@@ -41,9 +46,11 @@ HubIllustratorCard {
         if (style === "wave_outlined")
             return "Smooth mountain wave with crisp crest outline"
         if (style === "bars")
-            return "Classic segmented FFT frequency bars"
+            return "Slim capsule-top frequency bars"
         if (style === "glow")
             return "Soft ambient edge glow reacting to bass energy"
+        if (style === "bars_cap")
+            return "Mirrored capsule bars with smooth falling peak caps"
         return "Filled smooth mountain wave"
     }
 
@@ -74,7 +81,7 @@ HubIllustratorCard {
     HubOptionGrid {
         Layout.fillWidth: true
         tone: root.effTone
-        columns: 4
+        columns: 3
         tileHeight: Math.round(76 * Theming.paddingMultiplier)
         currentValue: root._activeStyle
         model: root._styleModel

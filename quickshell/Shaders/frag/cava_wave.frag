@@ -22,6 +22,7 @@ layout(std140, binding = 0) uniform buf {
     float rounding;
     float spacing;
     float maxLevel;
+    float waveGlow;
     vec4 colorMain;
     vec4 colorAlt;
 } ubuf;
@@ -168,8 +169,9 @@ void main() {
         float alpha = barMask * barColor.a * ubuf.qt_Opacity;
         fragColor = vec4(barColor.rgb * alpha, alpha);
     } else if (ubuf.styleMode == 1) {
-        // Style 1: Wave Outlined
-        if (fromEdge > clampedPeak * drawDepth * 1.15 + 4.0) {
+        // Style 1: Wave Outlined with optional soft crest glow
+        bool glowOn = ubuf.waveGlow > 0.5;
+        if (fromEdge > clampedPeak * drawDepth * 1.15 + (glowOn ? 24.0 : 4.0)) {
             fragColor = vec4(0.0);
             return;
         }
@@ -185,20 +187,39 @@ void main() {
 
         float dist = fromEdge - curveVal;
         float perp = dist / hyp;
+        float absPerp = abs(perp);
         float aa = 0.75 * hyp;
-        float fillMask = (1.0 - smoothstep(-aa, aa, dist)) * smoothstep(-1.0, 1.0, fromEdge);
+        float edgeFade = smoothstep(-1.0, 1.0, fromEdge);
+        float fillMask = (1.0 - smoothstep(-aa, aa, dist)) * edgeFade;
 
         float gradT = clamp(fromEdge / max(drawDepth, 0.001), 0.0, 1.0);
         vec4 waveColor = mix(ubuf.colorMain, ubuf.colorAlt, gradT);
 
-        float strokeMask = 1.0 - smoothstep(1.0, 3.0, abs(perp));
-        vec4 strokeColor = ubuf.colorAlt;
+        if (!glowOn) {
+            float strokeMask = 1.0 - smoothstep(1.0, 3.0, absPerp);
+            vec4 strokeColor = ubuf.colorAlt;
+            float fillAlpha = fillMask * waveColor.a * 0.7;
+            float strokeAlpha = strokeMask * strokeColor.a * 0.9;
+            float alpha = max(fillAlpha, strokeAlpha) * ubuf.qt_Opacity;
+            vec3 rgb = mix(waveColor.rgb, strokeColor.rgb, strokeMask);
+            fragColor = vec4(rgb * alpha, alpha);
+            return;
+        }
 
-        float fillAlpha = fillMask * waveColor.a * 0.7;
-        float strokeAlpha = strokeMask * strokeColor.a * 0.9;
-        float alpha = max(fillAlpha, strokeAlpha) * ubuf.qt_Opacity;
-        vec3 rgb = mix(waveColor.rgb, strokeColor.rgb, strokeMask);
-        fragColor = vec4(rgb * alpha, alpha);
+        // Soft premultiplied crest glow (keeps rgb <= a to avoid compositor flares)
+        float strokeMask = (1.0 - smoothstep(0.9, 2.6, absPerp)) * edgeFade;
+        float innerGlow = exp(-absPerp / 6.0) * 0.40 * edgeFade;
+        float outerGlow = exp(-absPerp / 12.0) * 0.10 * edgeFade;
+        float glowAlpha = clamp(innerGlow + outerGlow, 0.0, 0.68) * ubuf.colorAlt.a;
+
+        vec3 coreColor = mix(ubuf.colorAlt.rgb, vec3(1.0), 0.30);
+        float fillAlpha = fillMask * waveColor.a * 0.68;
+        float strokeAlpha = strokeMask * min(1.0, ubuf.colorAlt.a * 1.05);
+
+        vec4 col = vec4(waveColor.rgb * fillAlpha, fillAlpha);
+        col = vec4(ubuf.colorAlt.rgb * glowAlpha, glowAlpha) + col * (1.0 - glowAlpha);
+        col = vec4(coreColor * strokeAlpha, strokeAlpha) + col * (1.0 - strokeAlpha);
+        fragColor = col * ubuf.qt_Opacity;
     } else {
         // Style 2: Pure Wave
         float maxShadowY = clampedPeak * drawDepth * 1.05 + min(10.0, clampedPeak * 20.0) + 2.0;

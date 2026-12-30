@@ -23,6 +23,7 @@ layout(std140, binding = 0) uniform buf {
     float beatEnergy;
     vec4 colorMain;
     vec4 colorAlt;
+    vec4 colorAccent;
 } ubuf;
 
 layout(binding = 1) uniform sampler2D dataTex;
@@ -131,10 +132,14 @@ void main() {
     }
 
     float rawIntensity = clamp(barH / max(drawDepth, 0.001), 0.0, 1.0);
-    // Lift mid-range response and push active bars toward the peak color on bass hits
-    float intensity = clamp(pow(rawIntensity, 0.75) + clamp(ubuf.beatEnergy, 0.0, 1.0) * 0.45 * rawIntensity, 0.0, 1.0);
-    vec4 barColor = mix(ubuf.colorMain, ubuf.colorAlt, intensity);
+    // Keep resting/low bars deeply dark; light up brightly into primary and accent only on gain
+    float beat = clamp(ubuf.beatEnergy, 0.0, 1.0);
+    float heightMask = smoothstep(0.18, 0.78, rawIntensity);
+    float waveMask = clamp(heightMask + beat * 0.35 * smoothstep(0.12, 0.65, rawIntensity), 0.0, 1.0);
+    vec3 rgb = mix(ubuf.colorMain.rgb, ubuf.colorAlt.rgb, waveMask);
+    float accentMix = smoothstep(0.50, 0.96, rawIntensity) * (0.45 + 0.55 * beat);
+    rgb = mix(rgb, ubuf.colorAccent.rgb, accentMix);
 
-    float alpha = barMask * barColor.a * ubuf.qt_Opacity;
-    fragColor = vec4(barColor.rgb * alpha, alpha);
+    float alpha = barMask * ubuf.colorMain.a * ubuf.qt_Opacity;
+    fragColor = vec4(rgb * alpha, alpha);
 }

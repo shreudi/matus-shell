@@ -1079,6 +1079,7 @@ Item {
                 property int rounding: 6
                 property int spacing: 4
                 property real brightness: 1.0
+                property bool waveGlow: true
                 property string clickAction: "none"
 
                 onPositionChanged: {

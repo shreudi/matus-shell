@@ -1,9 +1,9 @@
 #version 450
 
-// Ambient edge glow visualiser style (BackgroundVisualiser): audio-reactive
-// glow breathing inward from any of the four screen edges (0: bottom, 1: top,
-// 2: left, 3: right). Defaults baked in: heightScale 0.40, spread 0.80,
-// glow 0.35.
+// Northern-lights ambient edge glow visualiser (BackgroundVisualiser): two soft
+// drifting light curtains with subtle vertical shimmer rays rising from any of
+// the four screen edges (0: bottom, 1: top, 2: left, 3: right). Dark and moody
+// at rest; stretches taller and blooms into primary/accent hues on gain & beats.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -15,17 +15,15 @@ layout(std140, binding = 0) uniform buf {
     float itemHeight;
     int barCount;
     int edge;
+    float time;
     float beatEnergy;
     float brightness;
     vec4 colorPrimary;
     vec4 colorSecondary;
+    vec4 colorAccent;
 } ubuf;
 
 layout(binding = 1) uniform sampler2D dataTex;
-
-const float HEIGHT_SCALE = 0.40;
-const float SPREAD = 0.80;
-const float GLOW = 0.35;
 
 float sampleData(int i) {
     int n = ubuf.barCount;
@@ -43,10 +41,26 @@ float sampleSmooth(float uFreq) {
     return mix(sampleData(i0), sampleData(i1), smoothstep(0.0, 1.0, f));
 }
 
-// Two-color gradient across the selected palette pair (primary at edge -> secondary outward)
-vec3 evalGradient(float uFreq, float distNorm) {
-    float t = clamp(mix(uFreq, distNorm, 0.35), 0.0, 1.0);
-    return mix(ubuf.colorPrimary.rgb, ubuf.colorSecondary.rgb, t);
+// 5-tap spatial blur so the curtains flow smoothly with no per-bin stripes
+float sampleBlurred(float uFreq) {
+    float stepU = 1.0 / float(ubuf.barCount > 1 ? ubuf.barCount : 1);
+    return (
+        sampleSmooth(uFreq - stepU * 2.0)
+        + 2.0 * sampleSmooth(uFreq - stepU)
+        + 3.0 * sampleSmooth(uFreq)
+        + 2.0 * sampleSmooth(uFreq + stepU)
+        + sampleSmooth(uFreq + stepU * 2.0)
+    ) / 9.0;
+}
+
+float hash1(float n) {
+    return fract(sin(n) * 43758.546875);
+}
+
+float rayNoise(float x) {
+    float i = floor(x);
+    float f = fract(x);
+    return mix(hash1(i), hash1(i + 1.0), f * f * (3.0 - 2.0 * f));
 }
 
 void main() {
@@ -71,24 +85,73 @@ void main() {
     }
 
     float edgeSpan = vertical ? w : h;
-    float normDist = distFromEdge / max(edgeSpan * HEIGHT_SCALE * SPREAD, 1.0);
+    float maxReach = max(edgeSpan * 0.42, 1.0);
+    float yNorm = distFromEdge / maxReach;
 
-    // Beyond normDist 4.5, exp(-normDist * 1.7) * 1.35 < 0.0006 (< 0.15/255 in 8-bit)
-    if (normDist > 4.5) {
+    if (yNorm > 1.35) {
         fragColor = vec4(0.0);
         return;
     }
 
-    float energy = sampleSmooth(uFreq);
+    float beat = clamp(ubuf.beatEnergy, 0.0, 1.0);
+    float localEnergy = sampleBlurred(uFreq);
+    // Wide multi-tap average across the spectrum so curtains spread evenly across the whole edge
+    float avgEnergy = (
+        sampleBlurred(0.12)
+        + sampleBlurred(0.32)
+        + sampleBlurred(0.50)
+        + sampleBlurred(0.68)
+        + sampleBlurred(0.88)
+    ) * 0.20;
+    float wideEnergy = mix(localEnergy, sampleBlurred(clamp(uFreq * 0.8 + 0.1, 0.0, 1.0)), 0.35);
+    float energy = clamp(mix(avgEnergy, wideEnergy, 0.55) + beat * 0.16, 0.0, 1.0);
+    float gainMask = smoothstep(0.05, 0.72, energy);
 
-    float intensity = exp(-normDist * (2.6 - 0.9 * energy)) * (0.28 + 0.72 * energy + 0.35 * ubuf.beatEnergy);
-    intensity *= (0.75 + 0.5 * GLOW);
-    intensity += exp(-normDist * 6.0) * energy * 0.25;
+    vec3 outRgb = vec3(0.0);
+    float totalAlpha = 0.0;
 
+    // Two drifting northern-light curtains (no hard ribbon edges)
+    for (int i = 0; i < 2; i++) {
+        float l = float(i);
+        float phase = ubuf.time * (0.28 + 0.12 * l) + l * 2.3;
+        float sway = 0.5 + 0.5 * sin(uFreq * (4.2 + 1.8 * l) + phase) * cos(uFreq * (2.1 + l) - phase * 0.6);
+
+        // Curtain height stretches evenly across the edge on audio gain & bass hits
+        float reach = 0.28 + 0.12 * l + 0.10 * sway + 0.38 * gainMask + 0.16 * beat;
+        float yRel = yNorm / max(reach, 0.05);
+
+        // Soft vertical aurora shimmer streaks
+        float r1 = rayNoise(uFreq * (26.0 + 10.0 * l) + ubuf.time * (0.22 + 0.08 * l) + l * 13.7);
+        float r2 = rayNoise(uFreq * (52.0 + 14.0 * l) - ubuf.time * (0.14 + 0.05 * l) + l * 7.3);
+        float rays = 0.68 + 0.32 * (r1 * 0.65 + r2 * 0.35);
+
+        // Soft luminous envelope: bright near edge, silky exponential fade upward
+        float envelope = exp(-yRel * (1.85 - 0.35 * gainMask)) * smoothstep(1.25, 0.15, yRel);
+        float edgeLift = exp(-yNorm * 4.8) * (0.18 + 0.55 * gainMask);
+
+        float layerWeight = (i == 0) ? 1.0 : 0.72;
+        float alpha = (envelope * (0.10 + 0.72 * gainMask + 0.22 * beat) * rays + edgeLift * 0.55) * layerWeight;
+        alpha = clamp(alpha, 0.0, 0.85);
+
+        // Dark moody base when quiet -> saturated primary mid -> vivid accent upper aurora
+        float heightGrad = clamp(yRel * 0.85 + l * 0.22, 0.0, 1.0);
+        vec3 baseCol = mix(ubuf.colorPrimary.rgb, ubuf.colorSecondary.rgb, smoothstep(0.06, 0.62, gainMask + heightGrad * 0.28));
+        float accentMix = clamp(heightGrad * (0.35 + 0.65 * gainMask) + beat * 0.25 * (1.0 - yRel * 0.5), 0.0, 1.0);
+        vec3 layerCol = mix(baseCol, ubuf.colorAccent.rgb, accentMix * 0.72);
+        // Push chroma so northern-light curtains read vividly in the chosen palette role
+        float luma = dot(layerCol, vec3(0.299, 0.587, 0.114));
+        layerCol = clamp(mix(vec3(luma), layerCol, 1.45), 0.0, 1.0);
+
+        // Clean premultiplied source-over blend (no rgb > a compositor flares)
+        outRgb = layerCol * alpha + outRgb * (1.0 - alpha);
+        totalAlpha = alpha + totalAlpha * (1.0 - alpha);
+    }
+
+    // Soft top taper so curtains melt seamlessly into the wallpaper
+    float topFade = smoothstep(1.25, 0.45, yNorm);
     float baseA = max(ubuf.colorPrimary.a, ubuf.colorSecondary.a);
-    // Clamp brightness-scaled alpha so premultiplied rgb never exceeds alpha
-    float outAlpha = min(1.0, clamp(intensity * baseA, 0.0, 1.0) * ubuf.brightness);
-    vec3 col = evalGradient(uFreq, clamp(normDist, 0.0, 1.0));
+    float finalAlpha = clamp(totalAlpha * topFade * baseA * ubuf.brightness, 0.0, 0.92);
+    vec3 finalRgb = (totalAlpha > 0.001) ? (outRgb / totalAlpha) : vec3(0.0);
 
-    fragColor = vec4(col * outAlpha, outAlpha) * ubuf.qt_Opacity;
+    fragColor = vec4(finalRgb * finalAlpha, finalAlpha) * ubuf.qt_Opacity;
 }
