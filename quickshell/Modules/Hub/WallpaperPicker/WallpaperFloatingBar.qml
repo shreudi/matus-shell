@@ -163,9 +163,9 @@ Item {
 
         layer.effect: MultiEffect {
             shadowEnabled: true
-            blurMax: Theming.shellShadowBlurMax
-            shadowColor: Theming.shellShadowColor
-            shadowOpacity: Theming.shellShadowOpacity
+            blurMax: 16
+            shadowColor: Theming.shadow
+            shadowOpacity: 0.6
         }
 
         MatusConcavedRect {
