@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	smoothFactor = 0.65
+	smoothFactor = 0.10
 )
 
 // Service supervises the Cava process, parses audio bar frames, and streams data.

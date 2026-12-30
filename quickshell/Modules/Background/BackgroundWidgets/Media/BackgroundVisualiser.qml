@@ -195,8 +195,8 @@ Item {
                 _syncBarCount(n)
                 const dtMs = Math.min(100, Math.max(0.5, dtSec * 1000))
                 const isBars = root._style === "bars"
-                const attackAlpha = 1 - Math.exp(-dtMs / (isBars ? 10 : 15))
-                const decayAlpha = 1 - Math.exp(-dtMs / (isBars ? 95 : 73.3))
+                const attackAlpha = 1 - Math.exp(-dtMs / (isBars ? 45 : 15))
+                const decayAlpha = 1 - Math.exp(-dtMs / (isBars ? 210 : 73.3))
                 const gain = MatusConfig.visualiser.gain
 
                 let bassSum = 0
@@ -206,7 +206,7 @@ Item {
                 bassSum /= bassBins
                 if (isBars) {
                     const low = Math.min(1, bassSum * gain)
-                    const rate = low > _beatEnergy ? 40 : 7
+                    const rate = low > _beatEnergy ? 14 : 4
                     _beatEnergy += (low - _beatEnergy) * Math.min(1, dtSec * rate)
                 } else {
                     const bassDelta = bassSum - _prevBass
