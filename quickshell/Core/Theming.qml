@@ -400,8 +400,8 @@ Item {
     readonly property real opacityScrimModal: 0.45
 
     readonly property color shellShadowColor: shadow
-    readonly property real shellShadowOpacity: 0.75
-    readonly property int shellShadowBlurMax: 20
+    readonly property real shellShadowOpacity: Math.max(0, Math.min(1, MatusConfig.appearance.shellShadowOpacity))
+    readonly property int shellShadowBlurMax: Math.max(0, Math.min(40, Math.round(MatusConfig.appearance.shellShadowBlur)))
 
     // Adaptive contrast scrim gradient stops (scaled by bar.shadowStrength).
     readonly property real scrimAlphaNear: 0.7

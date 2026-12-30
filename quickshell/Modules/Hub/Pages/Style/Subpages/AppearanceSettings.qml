@@ -79,7 +79,56 @@ HubPageBase {
         return "custom"
     }
     readonly property bool isCustomTransparency: currentTransparencyPreset === "custom"
+    readonly property var shadowPresets: [
+        {
+            "label": "Soft",
+            "value": "soft",
+            "desc": "25% opacity • 10 px blur",
+            "icon": "light_mode",
+            "restShape": MaterialShape.Shape.Circle,
+            "morphShape": MaterialShape.Shape.SoftBurst
+        },
+        {
+            "label": "Subtle",
+            "value": "subtle",
+            "desc": "50% opacity • 14 px blur",
+            "icon": "contrast",
+            "restShape": MaterialShape.Shape.Cookie6Sided,
+            "morphShape": MaterialShape.Shape.Cookie9Sided
+        },
+        {
+            "label": "Default",
+            "value": "default",
+            "desc": "75% opacity • 20 px blur",
+            "icon": "shadow",
+            "restShape": MaterialShape.Shape.Cookie4Sided,
+            "morphShape": MaterialShape.Shape.Cookie12Sided
+        },
+        {
+            "label": "Custom",
+            "value": "custom",
+            "desc": "Manual slider control",
+            "icon": "tune",
+            "restShape": MaterialShape.Shape.Cookie9Sided,
+            "morphShape": MaterialShape.Shape.Sunny
+        }
+    ]
+    readonly property string currentShadowPreset: {
+        if (_selectedShadowPreset !== "")
+            return _selectedShadowPreset
+        const o = Math.round(MatusConfig.appearance.shellShadowOpacity * 100)
+        const b = Math.round(MatusConfig.appearance.shellShadowBlur)
+        if (o === 25 && b === 10)
+            return "soft"
+        if (o === 50 && b === 14)
+            return "subtle"
+        if (o === 75 && b === 20)
+            return "default"
+        return "custom"
+    }
+    readonly property bool isCustomShadow: currentShadowPreset === "custom"
     property string _selectedTransparencyPreset: ""
+    property string _selectedShadowPreset: ""
     readonly property bool _isLiquidMode: Theming.liquidGlassActive
 
     function applySurfaceStyle(style) {
@@ -110,6 +159,25 @@ HubPageBase {
             MatusLogger.log("Set", "Applied transparency preset: Opaque (100/100)")
         } else if (preset === "custom") {
             MatusLogger.log("Set", "Custom transparency mode active")
+        }
+    }
+
+    function applyShadowPreset(preset) {
+        _selectedShadowPreset = preset
+        if (preset === "soft") {
+            MatusConfig.appearance.shellShadowOpacity = 0.25
+            MatusConfig.appearance.shellShadowBlur = 10
+            MatusLogger.log("Set", "Applied shadow preset: Soft (25/10)")
+        } else if (preset === "subtle") {
+            MatusConfig.appearance.shellShadowOpacity = 0.50
+            MatusConfig.appearance.shellShadowBlur = 14
+            MatusLogger.log("Set", "Applied shadow preset: Subtle (50/14)")
+        } else if (preset === "default") {
+            MatusConfig.appearance.shellShadowOpacity = 0.75
+            MatusConfig.appearance.shellShadowBlur = 20
+            MatusLogger.log("Set", "Applied shadow preset: Default (75/20)")
+        } else if (preset === "custom") {
+            MatusLogger.log("Set", "Custom shadow mode active")
         }
     }
 
@@ -160,6 +228,94 @@ HubPageBase {
                 MatusConfig.appearance.shadowsEnabled = checked
                 MatusLogger.log("Set", "Shadows enabled: " + checked)
             }
+        }
+    }
+
+    // Shell Shadow Preset Chooser Grid
+    HubSectionHeader {
+        first: false
+        visible: MatusConfig.appearance.shadowsEnabled
+        text: "Shadow Preset"
+    }
+
+    HubIllustratorCard {
+        id: shadowCard
+
+        Layout.fillWidth: true
+        visible: MatusConfig.appearance.shadowsEnabled
+        tone: root.tone
+        showHeader: false
+
+        HubOptionGrid {
+            Layout.fillWidth: true
+            tone: shadowCard.effTone
+            columns: 4
+            tileHeight: Math.round(104 * Theming.paddingMultiplier)
+            currentValue: root.currentShadowPreset
+            model: root.shadowPresets
+            useShapeIcon: true
+            onSelected: function (value) {
+                root.applyShadowPreset(value)
+            }
+        }
+    }
+
+    // Custom shadow sliders only visible when "custom" preset is active
+    MatusSliderRow {
+        id: shadowOpacitySlider
+
+        connected: true
+        Layout.fillWidth: true
+        visible: MatusConfig.appearance.shadowsEnabled && root.isCustomShadow
+        title: "Shadow opacity"
+        subtitle: "Intensity of drop shadows behind shell surfaces"
+        iconName: "opacity"
+        mode: MatusSliderRow.Mode.Title
+        revealActive: root.revealActive
+        updateOnRelease: true
+        value: Math.round(MatusConfig.appearance.shellShadowOpacity * 100)
+        minValue: 0
+        maxValue: 100
+        unit: "%"
+        defaultValue: 75
+        onSliderValueChanged: function (newValue) {
+            root._selectedShadowPreset = "custom"
+            MatusConfig.appearance.shellShadowOpacity = Math.round(newValue) / 100
+            MatusLogger.log("Set", "Shell shadow opacity: " + MatusConfig.appearance.shellShadowOpacity)
+        }
+        onResetClicked: {
+            root._selectedShadowPreset = "custom"
+            MatusConfig.appearance.shellShadowOpacity = 0.75
+            MatusLogger.log("Set", "Shell shadow opacity reset to " + MatusConfig.appearance.shellShadowOpacity)
+        }
+    }
+
+    MatusSliderRow {
+        id: shadowBlurSlider
+
+        connected: true
+        Layout.fillWidth: true
+        visible: MatusConfig.appearance.shadowsEnabled && root.isCustomShadow
+        title: "Shadow blur"
+        subtitle: "Softness and spread radius of shell drop shadows"
+        iconName: "blur_on"
+        mode: MatusSliderRow.Mode.Title
+        revealActive: root.revealActive
+        updateOnRelease: true
+        value: Math.round(MatusConfig.appearance.shellShadowBlur)
+        minValue: 4
+        maxValue: 40
+        unit: " px"
+        defaultValue: 20
+        onSliderValueChanged: function (newValue) {
+            root._selectedShadowPreset = "custom"
+            MatusConfig.appearance.shellShadowBlur = Math.round(newValue)
+            MatusLogger.log("Set", "Shell shadow blur: " + MatusConfig.appearance.shellShadowBlur)
+        }
+        onResetClicked: {
+            root._selectedShadowPreset = "custom"
+            MatusConfig.appearance.shellShadowBlur = 20
+            MatusLogger.log("Set", "Shell shadow blur reset to " + MatusConfig.appearance.shellShadowBlur)
         }
     }
 

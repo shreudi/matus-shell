@@ -930,6 +930,8 @@ Item {
                 property bool dndEnabled: false
                 property bool blurEnabled: false
                 property bool shadowsEnabled: true
+                property real shellShadowOpacity: 0.75
+                property int shellShadowBlur: 20
                 property bool oledMode: false
                 // Where the OLED surface override applies: "shell" patches the
                 // shell tokens only; "matugen" also bakes it into the daemon's
