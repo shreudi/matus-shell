@@ -95,11 +95,11 @@ Item {
         gain: 0.012
     }
 
-    // Fixed max-bounding-box shadow host with morphing shape centered inside.
+    // Fixed max-bounding-box shadow host with morphing pill centered inside.
     Item {
         id: shadowHost
 
-        visible: root.visible && (root.isPill || (root.isNotch && MatusConfig.bar.mode !== "connected"))
+        visible: root.visible && root.isPill
         width: Math.max(root.width, root.maxWidth) + 2 * (root.shadowMargin + root.roundedCornerRadius)
         height: Math.max(root.height, root.maxHeight) + 2 * root.shadowMargin
         anchors.centerIn: parent
@@ -153,46 +153,51 @@ Item {
             border.width: Theming.shellBorderWidth
             border.color: Theming.shellBorderColor
         }
+    }
 
-        // Independent notches use BlobField SDF shadow and flatten opacity when transparent.
-        BlobField {
-            id: notchField
+    // Independent notch anchored flush to its screen edge so islandEdge stays offscreen
+    // (excluded from shadowUnited in blobfield.frag, matching DrawerBackground).
+    BlobField {
+        id: notchField
 
-            anchors.fill: parent
-            visible: root.isNotch && MatusConfig.bar.mode !== "connected"
-            tint: Theming.surface
-            floatTint: Theming.surface
-            opacity: (!Theming.liquidGlassActive && MatusConfig.bar.island.transparent) ? Theming.shellSurfaceOpacity : 1.0
-            layer.enabled: visible && !Theming.liquidGlassActive && MatusConfig.bar.island.transparent && Theming.shellSurfaceOpacity < 0.999
-            shadowEnabled: MatusConfig.appearance.shadowsEnabled
-            shadowRadius: Theming.shellShadowBlurMax
-            shadowColor: Theming.shellShadowColor
-            shadowOpacity: Theming.shellShadowOpacity
-            borderWidth: Theming.liquidGlassActive ? 0 : Theming.shellBorderWidth
-            borderColor: Theming.shellBorderBaseColor
-            borderOpacity: Theming.liquidGlassActive ? 0 : (MatusConfig.bar.island.transparent ? Theming.shellBorderLayerOpacity : Theming.shellBorderOpacity)
-            liquidGlass: Theming.liquidGlassActive
-            sceneOrigin: Qt.point(root._notchSceneX, root._notchSceneY)
-            smoothing: 14
-            shapes: {
-                const islandWidth = root.width > 0 ? root.width : (root.bar && root.bar.dynamicIsland ? root.bar.dynamicIsland.currentWidth : 0)
-                const islandHeight = root._islandHeight
-                if (islandWidth <= 0 || islandHeight <= 0)
-                    return []
-                const radius = root.roundedCornerRadius
-                const x = (shadowHost.width - islandWidth) / 2
-                const y = (shadowHost.height - islandHeight) / 2
-                const corners = BlobFieldShapes.edgeCorners(BlobFieldShapes.Horizontal, root.islandAtTop, root.effectiveRadius * root._cornerFlatten)
-                const body = notchJelly.rectFor(Qt.rect(x, y, islandWidth, islandHeight), true, root.islandAtTop)
-                const shapes = [BlobFieldShapes.bodyShape("island", body, corners, {
-                        joins: "islandEdge",
-                        fuse: radius,
-                        material: 1
-                    })]
-                if (radius > 0)
-                    shapes.push(BlobFieldShapes.edgeShape("islandEdge", Qt.rect(x - radius, root.islandAtTop ? y - radius : y + islandHeight, islandWidth + 2 * radius, radius), 1))
-                return shapes
-            }
+        visible: root.visible && root.isNotch && MatusConfig.bar.mode !== "connected"
+        width: Math.max(root.width, root.maxWidth) + 2 * (root.shadowMargin + root.roundedCornerRadius)
+        height: Math.max(root.height, root.maxHeight) + root.shadowMargin
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: root.islandAtTop ? 0 : (parent.height - height)
+        tint: Theming.surface
+        floatTint: Theming.surface
+        opacity: (!Theming.liquidGlassActive && MatusConfig.bar.island.transparent) ? Theming.shellSurfaceOpacity : 1.0
+        layer.enabled: visible && !Theming.liquidGlassActive && MatusConfig.bar.island.transparent && Theming.shellSurfaceOpacity < 0.999
+        shadowEnabled: MatusConfig.appearance.shadowsEnabled
+        shadowRadius: Theming.shellShadowBlurMax
+        shadowColor: Theming.shellShadowColor
+        shadowOpacity: Theming.shellShadowOpacity
+        borderWidth: Theming.liquidGlassActive ? 0 : Theming.shellBorderWidth
+        borderColor: Theming.shellBorderBaseColor
+        borderOpacity: Theming.liquidGlassActive ? 0 : (MatusConfig.bar.island.transparent ? Theming.shellBorderLayerOpacity : Theming.shellBorderOpacity)
+        liquidGlass: Theming.liquidGlassActive
+        sceneOrigin: Qt.point(root._notchSceneX, root._notchSceneY)
+        smoothing: 14
+        shapes: {
+            const islandWidth = root.width > 0 ? root.width : (root.bar && root.bar.dynamicIsland ? root.bar.dynamicIsland.currentWidth : 0)
+            const islandHeight = root._islandHeight
+            if (islandWidth <= 0 || islandHeight <= 0)
+                return []
+            const radius = root.roundedCornerRadius
+            const edgeGuard = 2
+            const x = (notchField.width - islandWidth) / 2
+            const y = root.islandAtTop ? 0 : (notchField.height - islandHeight)
+            const corners = BlobFieldShapes.edgeCorners(BlobFieldShapes.Horizontal, root.islandAtTop, root.effectiveRadius * root._cornerFlatten)
+            const body = notchJelly.rectFor(Qt.rect(x, y, islandWidth, islandHeight), true, root.islandAtTop)
+            const shapes = [BlobFieldShapes.bodyShape("island", body, corners, {
+                    joins: "islandEdge",
+                    fuse: radius,
+                    material: 1
+                })]
+            if (radius > 0)
+                shapes.push(BlobFieldShapes.edgeShape("islandEdge", Qt.rect(x - radius, root.islandAtTop ? -radius - edgeGuard : notchField.height + edgeGuard, islandWidth + 2 * radius, radius), 1))
+            return shapes
         }
     }
 }
