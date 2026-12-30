@@ -226,6 +226,16 @@ float ign(vec2 p) {
 #define SEAM(C, H) { vec2 c_ = C; vec2 h_ = H; float d_ = roundedBox(p, c_, h_, 0.0); if (d_ < deeper) { deeper = d_; seamCentre = c_; seamHalf = h_; } }
 #endif
 
+// Exact Gaussian half-plane CDF: 0.5 * erfc(sDist / (sqrt(2) * sigma))
+// via Abramowitz & Stegun 7.1.27 (matches MultiEffect Gaussian blur falloff).
+float shadowGaussianCdf(float sDist, float sigma) {
+    float sx = abs(sDist) / (1.41421356 * sigma);
+    float sp = 1.0 + sx * (0.278393 + sx * (0.230389 + sx * (0.000972 + sx * 0.078108)));
+    float sp2 = sp * sp;
+    float halfErfc = 0.5 / (sp2 * sp2);
+    return sDist < 0.0 ? (1.0 - halfErfc) : halfErfc;
+}
+
 void main() {
     vec2 p = u.viewport.xy + qt_TexCoord0 * max(u.viewport.zw, vec2(1.0));
     float united = FAR * 10.0;
@@ -240,7 +250,8 @@ void main() {
     float frameDistance = FAR * 10.0;
     float shadowFrameDist = FAR * 10.0;
     float shadowUnited = FAR * 10.0;
-    float shadowEdgeFade = 1.0;
+    float shadowFillet = FAR * 10.0;
+    float shadowFilletFade = 1.0;
     #ifdef FIELD_LIQUID
     vec2 frameOut = vec2(0.0);
     vec2 out_ = vec2(0.0, -1.0);
@@ -332,10 +343,8 @@ void main() {
         // for smooth-union fillets, but have no visible pixels so they must not cast shadows.
         bool offscreen = (s.x + s.z <= 0.0) || (s.x - s.z >= u.screen.x)
                 || (s.y + s.w <= 0.0) || (s.y - s.w >= u.screen.y);
-        if (!offscreen && d < shadowUnited) {
-            shadowUnited = d;
-            shadowEdgeFade = 1.0;
-        }
+        if (!offscreen)
+            shadowUnited = min(shadowUnited, d);
         if (blendMaterials) {
             float w = nearnessOf(d);
             matSum += w * link.w;
@@ -367,26 +376,20 @@ void main() {
                 #endif
                 if (shadowMargin > 0.0 && !offscreen) {
                     if (name < -0.5) {
-                        float fjd = smoothUnion(shadowFrameDist, d, k);
-                        if (fjd < shadowUnited) {
-                            shadowUnited = fjd;
-                            shadowEdgeFade = 1.0;
-                        }
+                        shadowUnited = min(shadowUnited, smoothUnion(shadowFrameDist, d, k));
                     } else {
                         vec4 os = shapeAt(int(name - 0.5));
                         bool otherOffscreen = (os.x + os.z <= 0.0) || (os.x - os.z >= u.screen.x)
                                 || (os.y + os.w <= 0.0) || (os.y - os.w >= u.screen.y);
                         float ojd = smoothUnion(other, d, k);
                         if (!otherOffscreen) {
-                            if (ojd < shadowUnited) {
-                                shadowUnited = ojd;
-                                shadowEdgeFade = 1.0;
-                            }
-                        } else if (ojd < shadowUnited) {
-                            // un-pinched fillet SDF for uniform Gaussian softness
-                            // and attenuate alpha smoothly as the curve flares toward the edge.
-                            shadowUnited = ojd;
-                            shadowEdgeFade = 1.0 - smoothstep(0.0, k * 1.15, d);
+                            shadowUnited = min(shadowUnited, ojd);
+                        } else if (ojd < shadowFillet) {
+                            // Track offscreen-edge fillets separately so their fade never dims
+                            // adjacent real shapes. Fade across 1.15 * k (smooth-union fillet
+                            // span) as the curve flares toward the screen edge.
+                            shadowFillet = ojd;
+                            shadowFilletFade = 1.0 - smoothstep(0.0, k * 1.15, d);
                         }
                     }
                 }
@@ -398,6 +401,7 @@ void main() {
         float outerClip = roundedBox(p, u.screen.xy * 0.5, u.screen.xy * 0.5, u.field.z);
         united = max(united, outerClip);
         shadowUnited = max(shadowUnited, outerClip);
+        shadowFillet = max(shadowFillet, outerClip);
     }
 
     // Derivatives at the top level, before the extent early-out: inside a branch that
@@ -513,18 +517,20 @@ void main() {
     float outAlpha = srcAlpha;
     #endif
 
-    float sDist = shadowUnited;
-    if (shadowMargin > 0.0 && sDist < shadowMargin && (sDist > -aa || srcAlpha < 0.999)) {
+    float sMin = min(shadowUnited, shadowFillet);
+    if (shadowMargin > 0.0 && sMin < shadowMargin && (sMin > -aa || srcAlpha < 0.999)) {
         float sigma = shadowMargin * 0.35;
-        // Exact Gaussian half-plane CDF: 0.5 * erfc(sDist / (sqrt(2) * sigma))
-        // via Abramowitz & Stegun 7.1.27 (matches MultiEffect Gaussian blur falloff).
-        float sx = abs(sDist) / (1.41421356 * sigma);
-        float sp = 1.0 + sx * (0.278393 + sx * (0.230389 + sx * (0.000972 + sx * 0.078108)));
-        float sp2 = sp * sp;
-        float halfErfc = 0.5 / (sp2 * sp2);
-        float g = sDist < 0.0 ? (1.0 - halfErfc) : halfErfc;
-        float fade = 1.0 - smoothstep(shadowMargin * 0.8, shadowMargin, max(sDist, 0.0));
-        float shAlpha = g * fade * shadowEdgeFade * u.shadow.y * u.shadowColor.a;
+        float solidMask = 0.0;
+        if (shadowUnited < shadowMargin) {
+            float fade = 1.0 - smoothstep(shadowMargin * 0.8, shadowMargin, max(shadowUnited, 0.0));
+            solidMask = shadowGaussianCdf(shadowUnited, sigma) * fade;
+        }
+        float filletMask = 0.0;
+        if (shadowFillet < shadowMargin) {
+            float fade = 1.0 - smoothstep(shadowMargin * 0.8, shadowMargin, max(shadowFillet, 0.0));
+            filletMask = shadowGaussianCdf(shadowFillet, sigma) * fade * shadowFilletFade;
+        }
+        float shAlpha = max(solidMask, filletMask) * u.shadow.y * u.shadowColor.a;
         vec3 shRgb = u.shadowColor.rgb * shAlpha;
         outRgb += shRgb * (1.0 - srcAlpha);
         outAlpha += shAlpha * (1.0 - srcAlpha);
