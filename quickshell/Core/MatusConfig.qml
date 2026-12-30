@@ -1072,7 +1072,7 @@ Item {
                 property string source: "auto"
                 property int bars: 60
                 property int fps: 60
-                property real gain: 0.5
+                property real gain: 1.0
                 property bool autoHideDock: false
                 property string style: "wave_outlined"
                 property string color: "inverse"

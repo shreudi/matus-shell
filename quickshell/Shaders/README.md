@@ -6,8 +6,7 @@ GLSL fragment shaders (`frag/*.frag`) are compiled to Qt shader binaries (`qsb/*
 
 | Shader | Consumer | Purpose |
 | :--- | :--- | :--- |
-| `cava_bars.frag` | `quickshell/Modules/Background/BackgroundWidgets/Media/BackgroundVisualiser.qml` | Audio visualiser: capsule-top slim frequency bars with spatial smoothing |
-| `cava_bars_cap.frag` | `quickshell/Modules/Background/BackgroundWidgets/Media/BackgroundVisualiser.qml` | Audio visualiser: smooth capsule bars with falling peak caps (Arctic-inspired, no dither) |
+| `cava_bars.frag` | `quickshell/Modules/Background/BackgroundWidgets/Media/BackgroundVisualiser.qml` | Audio visualiser: capsule-top frequency bars (`styleMode` 0: linear, 1: centered mirrored with falling peak caps) |
 | `cava_wave.frag` | `quickshell/Modules/Background/BackgroundWidgets/Media/BackgroundVisualiser.qml` | Audio visualiser: outlined wave / pure wave styles |
 | `cava_glow.frag` | `quickshell/Modules/Background/BackgroundWidgets/Media/BackgroundVisualiser.qml` | Audio visualiser: ambient edge glow style (4-edge reactive glow) |
 | `grid.frag` | `quickshell/Modules/Background/BackgroundWidgets/Components/WidgetGridLines.qml` | Interactive desktop widget grid snapping overlay |

@@ -223,7 +223,7 @@ HubPageBase {
         subtitle: "Amplitude gain of the visualiser"
         iconName: "tune"
         configKey: "visualiser.gain"
-        defaultValue: 0.5
+        defaultValue: 1.0
         value: MatusConfig.visualiser.gain
         from: 0.0
         to: 2.0

@@ -1,7 +1,7 @@
 #version 450
 
-// Audio frequency visualiser (BackgroundVisualiser): three render styles —
-// rounded bars (0), outlined wave (1), pure wave (2) — anchored to any of
+// Audio frequency visualiser (BackgroundVisualiser): two wave styles —
+// outlined wave (1) and pure wave (2) — anchored to any of
 // the four screen edges (0: bottom, 1: top, 2: left, 3: right). Bar levels
 // arrive as a 1-pixel-high data texture, one texel per bar; curves are
 // splined on GPU.
@@ -116,59 +116,7 @@ void main() {
 
     float clampedPeak = clamp(ubuf.maxLevel, 0.0, 1.0);
 
-    if (ubuf.styleMode == 0) {
-        // Style 0: Bars with configurable corner rounding, spacing, and edge-to-tip gradient
-        if (fromEdge > clampedPeak * drawDepth + 1.0) {
-            fragColor = vec4(0.0);
-            return;
-        }
-
-        float slotWidth = drawSpan / float(n);
-        float barWidth = max(1.0, slotWidth - ubuf.spacing);
-        float halfW = barWidth * 0.5;
-
-        float slotIdxF = floor(along / slotWidth);
-        int barIdx = int(slotIdxF);
-        if (barIdx < 0) barIdx = 0;
-        else if (barIdx >= n) barIdx = n - 1;
-
-        float cx = slotIdxF * slotWidth + slotWidth * 0.5;
-        float barLevel = sampleBar(barIdx);
-        float barH = clamp(barLevel, 0.0, 1.0) * drawDepth;
-
-        if (barH <= 0.001 || fromEdge > barH + 0.5) {
-            fragColor = vec4(0.0);
-            return;
-        }
-
-        float r = min(min(ubuf.rounding, halfW), barH);
-
-        vec2 p = vec2(abs(along - cx), fromEdge);
-
-        float qx = p.x - halfW;
-        float qyTop = p.y - barH;
-        float qyBot = -p.y;
-
-        float dist = max(qx, max(qyTop, qyBot));
-
-        if (r > 0.0 && p.x > (halfW - r) && p.y > (barH - r)) {
-            vec2 cornerCenter = vec2(halfW - r, barH - r);
-            dist = length(p - cornerCenter) - r;
-        }
-
-        float barMask = 1.0 - smoothstep(-0.5, 0.5, dist);
-
-        if (barMask <= 0.0) {
-            fragColor = vec4(0.0);
-            return;
-        }
-
-        float gradT = clamp(fromEdge / max(drawDepth, 0.001), 0.0, 1.0);
-        vec4 barColor = mix(ubuf.colorMain, ubuf.colorAlt, gradT);
-
-        float alpha = barMask * barColor.a * ubuf.qt_Opacity;
-        fragColor = vec4(barColor.rgb * alpha, alpha);
-    } else if (ubuf.styleMode == 1) {
+    if (ubuf.styleMode == 1) {
         // Style 1: Wave Outlined with optional soft crest glow
         bool glowOn = ubuf.waveGlow > 0.5;
         if (fromEdge > clampedPeak * drawDepth * 1.15 + (glowOn ? 24.0 : 4.0)) {

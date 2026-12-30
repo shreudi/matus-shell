@@ -1565,7 +1565,7 @@ Singleton {
             controlType: "stepper",
             iconName: "bar_chart",
             configKey: "visualiser.gain",
-            defaultValue: 0.5,
+            defaultValue: 1.0,
             from: 0,
             to: 2,
             step: 0.1

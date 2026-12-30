@@ -22,6 +22,14 @@ Item {
 
     readonly property real frameInset: root.preview ? 0 : (MatusConfig.bar.mode === "connected" ? MatusConfig.bar.connectedFrameThickness : 0)
     readonly property var palette: Theming.visualiserPalette(root.colorRole)
+    readonly property real fullscreenWidth: Window.window ? Window.window.width : Screen.width
+    readonly property real fullscreenHeight: Window.window ? Window.window.height : Screen.height
+    property bool sleeping: !MatusCavaService.active
+
+    // Sound-driven cava hold
+    property bool cavaRetained: false
+    readonly property bool soundActive: !MatusCavaService.isSilent || (MatusMprisService.activePlayer && MatusMprisService.activePlayer.isPlaying)
+
     readonly property var _stylePalette: {
         const base = root.palette.colors[0]
         const tip = root.palette.colors[1]
@@ -46,8 +54,6 @@ Item {
         }
         return [base, tip, Theming.tertiary]
     }
-    readonly property real fullscreenWidth: Window.window ? Window.window.width : Screen.width
-    readonly property real fullscreenHeight: Window.window ? Window.window.height : Screen.height
     readonly property int _edge: {
         const pos = root.positionOverride !== "" ? root.positionOverride : (root.preview ? "bottom" : MatusConfig.visualiser.position)
         if (pos === "top")
@@ -58,12 +64,6 @@ Item {
             return 3
         return 0
     }
-
-    property bool sleeping: !MatusCavaService.active
-
-    // Sound-driven cava hold
-    property bool cavaRetained: false
-    readonly property bool soundActive: !MatusCavaService.isSilent || (MatusMprisService.activePlayer && MatusMprisService.activePlayer.isPlaying)
 
     // Lift muted palette colors so bars, mirror, and aurora always stay vivid
     function _liftColor(c: color, minSat: real, minLit: real, maxLit: real): color {
@@ -342,6 +342,8 @@ Item {
                     return arr
                 }
                 property bool paintedZero: false
+                property var _rgCache: ({})
+                property int _rgCacheSize: 0
 
                 width: gpuContent._barCount
                 height: 1
@@ -367,6 +369,9 @@ Item {
                     } else {
                         dataCanvas.paintedZero = false
                         let lastV = -1
+                        let lastRv = -1
+                        let lastGv = -1
+                        let rgCache = dataCanvas._rgCache
                         const count = n < w ? n : w
                         for (let i = 0; i < count; i++) {
                             const b = bars[i] * gain
@@ -378,8 +383,24 @@ Item {
                                 const rv = (clamped * 255) | 0
                                 const pv = i < peaks.length ? (peaks[i] <= 0 ? 0 : peaks[i] >= 1 ? 1 : peaks[i]) : 0
                                 const gv = (pv * 255) | 0
-                                ctx.fillStyle = "rgb(" + rv + "," + gv + "," + rv + ")"
-                                lastV = -1
+                                if (rv !== lastRv || gv !== lastGv) {
+                                    const key = (rv << 8) | gv
+                                    let col = rgCache[key]
+                                    if (col === undefined) {
+                                        if (dataCanvas._rgCacheSize >= 2048) {
+                                            rgCache = {}
+                                            dataCanvas._rgCache = rgCache
+                                            dataCanvas._rgCacheSize = 0
+                                        }
+                                        col = "rgb(" + rv + "," + gv + "," + rv + ")"
+                                        rgCache[key] = col
+                                        dataCanvas._rgCacheSize++
+                                    }
+                                    ctx.fillStyle = col
+                                    lastRv = rv
+                                    lastGv = gv
+                                    lastV = -1
+                                }
                             } else {
                                 const v = (clamped * 255) | 0
                                 if (v !== lastV) {
@@ -464,6 +485,8 @@ Item {
                         return root.preview ? avail * 0.85 : Math.min(avail * 0.30, 260)
                     if (_style === "bars_cap")
                         return root.preview ? avail * 0.92 : Math.min(avail * 0.30, 260)
+                    if (_style === "wave" || _style === "wave_outlined")
+                        return root.preview ? avail * 0.8 : Math.min(avail * 0.30, 260)
                     return avail * 0.8
                 }
                 // Shrink non-glow quad to the maximum reachable edge band (+6px AA margin)
@@ -474,7 +497,7 @@ Item {
                 property real itemWidth: width
                 property real itemHeight: height
                 property int barCount: gpuContent._barCount
-                property int styleMode: _style === "wave_outlined" ? 1 : _style === "wave" ? 2 : 0
+                property int styleMode: _style === "wave" ? 2 : (_style === "wave_outlined" || _style === "bars_cap") ? 1 : 0
                 property int edge: root._edge
                 property real inset: root.frameInset
                 property real time: gpuContent._time
@@ -500,10 +523,8 @@ Item {
                 fragmentShader: {
                     if (_style === "glow")
                         return Qt.resolvedUrl("../../../../Shaders/qsb/cava_glow.frag.qsb")
-                    if (_style === "bars")
+                    if (_style === "bars" || _style === "bars_cap")
                         return Qt.resolvedUrl("../../../../Shaders/qsb/cava_bars.frag.qsb")
-                    if (_style === "bars_cap")
-                        return Qt.resolvedUrl("../../../../Shaders/qsb/cava_bars_cap.frag.qsb")
                     return Qt.resolvedUrl("../../../../Shaders/qsb/cava_wave.frag.qsb")
                 }
 
