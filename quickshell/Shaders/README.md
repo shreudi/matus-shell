@@ -6,7 +6,8 @@ GLSL fragment shaders (`frag/*.frag`) are compiled to Qt shader binaries (`qsb/*
 
 | Shader | Consumer | Purpose |
 | :--- | :--- | :--- |
-| `cava.frag` | `quickshell/Modules/Background/BackgroundWidgets/Media/BackgroundVisualiser.qml` | Audio visualiser: bars / outlined wave / pure wave styles |
+| `cava_bars.frag` | `quickshell/Modules/Background/BackgroundWidgets/Media/BackgroundVisualiser.qml` | Audio visualiser: capsule-top slim frequency bars with spatial smoothing |
+| `cava_wave.frag` | `quickshell/Modules/Background/BackgroundWidgets/Media/BackgroundVisualiser.qml` | Audio visualiser: outlined wave / pure wave styles |
 | `cava_glow.frag` | `quickshell/Modules/Background/BackgroundWidgets/Media/BackgroundVisualiser.qml` | Audio visualiser: ambient edge glow style (4-edge reactive glow) |
 | `grid.frag` | `quickshell/Modules/Background/BackgroundWidgets/Components/WidgetGridLines.qml` | Interactive desktop widget grid snapping overlay |
 | `loupe.frag` | `quickshell/Modules/AreaPicker/ColorPicker/ColorPickerOverlay.qml` | Magnifying loupe and pixel crosshairs for color picking |
@@ -42,4 +43,4 @@ Rebuild all `.qsb` binaries after editing any `.frag` file:
 1. **Header Uniforms:** Every `.frag` must start with `mat4 qt_Matrix; float qt_Opacity;` in its uniform block. Qt injects those two; all custom uniforms follow.
 2. **Premultiplied Colors:** QML `color` uniforms arrive already premultiplied by their alpha. Never multiply `.rgb` by `.a` again; scale the whole `vec4` by coverage instead.
 3. **Premultiplied Output:** Output fragment color must be premultiplied alpha, with `blending: true` on the consuming `ShaderEffect`.
-4. **GLSL ES 1.00 Compatibility:** At runtime Qt may pick the GLSL ES 1.00 variant of the qsb, and the GPU driver (unlike qsb/glslang) strictly rejects ES 1.00 violations there. GLSL ES 1.00 has no `min`/`max`/`clamp` integer overloads and no `%` operator — use ternary operators for integer comparisons and `mod(float(i), 2.0)` for parity. See `cava.frag`'s ternary clamping pattern.
+4. **GLSL ES 1.00 Compatibility:** At runtime Qt may pick the GLSL ES 1.00 variant of the qsb, and the GPU driver (unlike qsb/glslang) strictly rejects ES 1.00 violations there. GLSL ES 1.00 has no `min`/`max`/`clamp` integer overloads and no `%` operator — use ternary operators for integer comparisons and `mod(float(i), 2.0)` for parity. See `cava_wave.frag`'s ternary clamping pattern.
