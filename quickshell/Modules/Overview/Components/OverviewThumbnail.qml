@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.Core
+import qs.Services
 import qs.Components.Animations
 import qs.Components.Buttons
 import qs.Components.Shapes
@@ -102,9 +103,10 @@ Item {
         if (!root._clientClass)
             return ""
         const entry = DesktopEntries.heuristicLookup(root._clientClass)
-        if (entry && entry.icon)
-            return Quickshell.iconPath(entry.icon)
-        return Quickshell.iconPath(root._clientClass.toLowerCase())
+        const resolved = MatusIconThemeService.resolve(entry?.icon || "", root._clientClass)
+        if (resolved !== "")
+            return resolved
+        return Quickshell.iconPath(root._clientClass.toLowerCase(), true)
     }
 
     signal activated(string address, int targetWs, bool isSpecial, string specialWsName, bool isScrollingLayout)

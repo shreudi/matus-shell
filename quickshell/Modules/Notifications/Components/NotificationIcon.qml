@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.Core
+import qs.Services
 import qs.Components.Shapes
 import qs.Components.Visual
 
@@ -32,7 +33,7 @@ Item {
     readonly property bool _hasImage: _iconSource !== "" && (_iconSource.startsWith("file://") || _iconSource.startsWith("image://") || _iconSource.startsWith("qsimage://") || _iconSource.startsWith("http://") || _iconSource.startsWith("https://"))
     readonly property string _iconCandidate: notifData ? (notifData.resolvedAppIconName ?? notifData.appIcon ?? "") : ""
     readonly property bool _isIconName: _iconCandidate !== "" && !_iconCandidate.startsWith("/") && !_iconCandidate.startsWith("file://") && !_iconCandidate.includes("/")
-    readonly property string _resolvedAppIcon: _isIconName ? Quickshell.iconPath(_iconCandidate, true) : ""
+    readonly property string _resolvedAppIcon: _isIconName ? MatusIconThemeService.resolve(_iconCandidate, root.notifData ? (root.notifData.appName || "") : "") : ""
 
     function _resolveSymbol(appIcon, appName) {
         const ic = (appIcon || "").toString().toLowerCase()

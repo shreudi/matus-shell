@@ -20,7 +20,6 @@ Item {
     property var _appIndex: []
     property var _defaultAppModel: []
     property var _commandIndex: []
-    property var _iconPathCache: ({})
     property var _foundEntries: []
     property var _filteredCommands: []
     property var _unifiedModel: []
@@ -94,15 +93,10 @@ Item {
         }
     }
 
-    function _resolveIconPath(iconName) {
-        if (!iconName)
+    function _resolveIconPath(iconName, entryId) {
+        if (!iconName && !entryId)
             return ""
-        const cached = _iconPathCache[iconName]
-        if (cached !== undefined)
-            return cached
-        const resolved = Quickshell.iconPath(iconName, true)
-        _iconPathCache[iconName] = resolved
-        return resolved
+        return MatusIconThemeService.resolve(iconName || "", entryId || "")
     }
 
     function _buildAppIndex() {
@@ -332,7 +326,7 @@ Item {
                 id: row
 
                 readonly property bool isCmd: !rowItem.isHeader && rowItem.modelData && rowItem.modelData.kind === "cmd"
-                readonly property string iconSource: !rowItem.isHeader && rowItem.modelData && rowItem.modelData.iconName ? root._resolveIconPath(rowItem.modelData.iconName) : ""
+                readonly property string iconSource: !rowItem.isHeader && rowItem.modelData && rowItem.modelData.kind === "app" ? root._resolveIconPath(rowItem.modelData.iconName, rowItem.modelData.entry ? rowItem.modelData.entry.id : "") : ""
                 readonly property string iconText: isCmd ? (rowItem.modelData.iconText || "") : ""
                 readonly property string subtitleText: !rowItem.isHeader && rowItem.modelData ? (rowItem.modelData.subtitle || "") : ""
                 readonly property bool groupFirst: root._isCategorized && (rowItem.index === 0 || (root._unifiedModel[rowItem.index - 1]?.header === true))

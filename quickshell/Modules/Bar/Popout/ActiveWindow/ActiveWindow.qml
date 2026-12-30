@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.Core
+import qs.Services
 import qs.Components.Animations
 import qs.Components.Buttons
 import qs.Components.Visual
@@ -33,13 +34,7 @@ Item {
     readonly property string title: root.hasWindow ? root.toplevel.title || "" : ""
     readonly property var desktopEntry: root.appId ? DesktopEntries.heuristicLookup(root.appId) : null
     readonly property string appName: root.desktopEntry?.name || root.appId
-    readonly property string iconSource: {
-        if (root.desktopEntry?.icon)
-            return Quickshell.iconPath(root.desktopEntry.icon, true)
-        if (root.appId)
-            return Quickshell.iconPath(root.appId, true)
-        return ""
-    }
+    readonly property string iconSource: (root.desktopEntry?.icon || root.appId) ? MatusIconThemeService.resolve(root.desktopEntry?.icon || "", root.appId) : ""
     readonly property string windowAddress: {
         const addr = root.toplevel?.HyprlandToplevel?.address
         return addr ? "0x" + addr : ""

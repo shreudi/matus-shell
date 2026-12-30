@@ -601,6 +601,11 @@ HubPageBase {
         Component.onCompleted: MatusMatugenService.refreshCustomSchemes()
     }
 
+    // Icon Theme Section
+    IconThemeSettings {
+        tone: root.tone
+    }
+
     // Inline reusable theme mode preview card
     component ThemePreviewCard: Rectangle {
         id: cardRoot

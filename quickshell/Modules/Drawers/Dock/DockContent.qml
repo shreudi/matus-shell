@@ -73,13 +73,9 @@ Button {
         const entryIcon = root._desktopEntry?.icon || ""
         const rawAppId = root.appToplevel?.appId || ""
 
-        if (root.materialStyle) {
-            let themed = MatusIconThemeService.resolve(entryIcon)
-            if (themed === "" && rawAppId !== "")
-                themed = MatusIconThemeService.resolve(rawAppId)
-            if (themed !== "")
-                return themed
-        }
+        const themed = MatusIconThemeService.resolve(entryIcon, rawAppId)
+        if (themed !== "")
+            return themed
 
         if (entryIcon !== "") {
             const resolved = root._resolveThemedIcon(entryIcon)

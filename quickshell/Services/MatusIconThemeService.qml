@@ -2,87 +2,193 @@ pragma Singleton
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell.Io
+import Quickshell
 import qs.Core
 
-// Monochrome icon-theme resolver for the material dock style.
+// Installed icon theme catalog, live app-icon lookup, and daemon-backed apply.
 Item {
     id: root
 
-    readonly property string themeName: "yet-another-monochrome-icon-set"
-    readonly property bool ready: scanDone
-    property int revision: 0 // read by resolve() to re-evaluate bindings after scan
+    property var themes: []
+    property string systemTheme: Quickshell.env("QS_ICON_THEME") || ""
+    property bool matugenManaged: false
+    property bool loading: false
+    property var iconMap: ({})
+    property string resolvedFor: ""
+    property int revision: 0
+    readonly property string configuredTheme: MatusConfig.appearance.iconTheme
+    readonly property string activeTheme: root._appliedTheme || root.resolvedFor || root.configuredTheme || root.systemTheme
+    readonly property var current: root.themes.find(t => t.id === root.activeTheme) ?? null
 
-    property bool scanDone: false
-    property bool _scanStarted: false
-    property var paths: ({}) // lowercase icon name -> absolute file path
+    property string _appliedTheme: ""
+    property string _pendingResolveTheme: ""
 
-    function _ensureScan() {
-        if (root._scanStarted || root.scanDone)
+    function load(): void {
+        if (root.themes.length === 0 && !root.loading)
+            root.refresh()
+    }
+
+    function refresh(): void {
+        if (root.loading)
             return
-        if (MatusConfig.dock.style !== "material")
+        if (!MatusDaemonService.send("icon_theme_list")) {
+            root.loading = false
             return
-        root._scanStarted = true
-        scanProcess.running = true
+        }
+        root.loading = true
     }
 
-    // Returns a file:// URL for the icon within the theme, or "" if unknown.
-    function resolve(name) {
-        const rev = root.revision
-        if (!name)
-            return ""
-        if (!root.scanDone) {
-            root._ensureScan()
-            return ""
-        }
-
-        // Extract clean basename without path or extension
-        const base = name.slice(name.lastIndexOf("/") + 1).replace(/\.(png|svg|xpm)$/i, "").toLowerCase()
-        let path = root.paths[base]
-        if (path !== undefined)
-            return "file://" + path
-
-        // Try last segment of reverse-DNS IDs (e.g. "dev.zed.zed" -> "zed")
-        if (base.includes(".")) {
-            const lastPart = base.slice(base.lastIndexOf(".") + 1)
-            path = root.paths[lastPart]
-            if (path !== undefined)
-                return "file://" + path
-        }
-
-        return ""
+    function apply(themeId: string): void {
+        MatusConfig.appearance.iconTheme = themeId
+        MatusDaemonService.send("icon_theme_apply", {
+            "theme": themeId,
+            "isDark": Theming.isDark
+        })
     }
 
-    Component.onCompleted: root._ensureScan()
-
-    Connections {
-        function onStyleChanged() {
-            root._ensureScan()
-        }
-
-        target: MatusConfig.dock
+    function reset(): void {
+        MatusConfig.appearance.iconTheme = ""
+        MatusDaemonService.send("icon_theme_apply", {
+            "theme": "",
+            "isDark": Theming.isDark
+        })
     }
 
-    // System paths first, user-local last (XDG precedence); sort() puts scalable/ after fixed-size dirs.
-    Process {
-        id: scanProcess
+    function resolve(iconName, entryId): string {
+        void root.revision
+        const name = iconName ? String(iconName) : ""
+        const id = entryId ? String(entryId) : ""
 
-        running: false
-
-        command: ["sh", "-c", "find /usr/share/icons/" + root.themeName + " -type f -name '*.svg' 2>/dev/null | sort; find \"$HOME/.local/share/icons/" + root.themeName + "\" -type f -name '*.svg' 2>/dev/null | sort"]
-        stdout: SplitParser {
-            onRead: data => {
-                const path = data.trim()
-                if (path === "")
-                    return
-                const file = path.slice(path.lastIndexOf("/") + 1)
-                root.paths[file.slice(0, file.lastIndexOf(".")).toLowerCase()] = path
+        if (name !== "" && !name.includes("/")) {
+            const direct = root._lookup(name)
+            if (direct !== "")
+                return direct
+            // AppImageLauncher icons: appimagekit_<hash>_<name>
+            const appImg = name.replace(/^appimagekit_[0-9a-f]+_/i, "")
+            if (appImg !== name) {
+                const hit = root._lookup(appImg)
+                if (hit !== "")
+                    return hit
             }
         }
-        onExited: {
-            root.scanDone = true
-            root.revision++
-            MatusLogger.log("Icons", root.themeName + ": " + Object.keys(root.paths).length + " icons indexed")
+
+        // Absolute Icon= paths: match filename stem and reverse-DNS tail.
+        if (name !== "" && name.includes("/")) {
+            const base = name.split("/").pop().replace(/\.(png|svg|xpm|ico)$/i, "").replace(/\.desktop$/i, "")
+            const hit = root._lookup(base)
+            if (hit !== "")
+                return hit
+            const last = base.split(".").pop()
+            if (last && last !== base) {
+                const lastHit = root._lookup(last)
+                if (lastHit !== "")
+                    return lastHit
+            }
         }
+
+        // Fallback to desktop entry ID, AppImage ID, or reverse-DNS tail.
+        if (id !== "") {
+            const cleanId = id.replace(/\.desktop$/i, "")
+            const idHit = root._lookup(cleanId)
+            if (idHit !== "")
+                return idHit
+            const appImgId = cleanId.replace(/^appimagekit_[0-9a-f]+-/i, "").replace(/_/g, "-")
+            if (appImgId !== cleanId) {
+                const hit = root._lookup(appImgId) || root._lookup(appImgId.replace(/-/g, ""))
+                if (hit !== "")
+                    return hit
+            }
+            const last = cleanId.split(".").pop()
+            if (last && last !== cleanId) {
+                const lastHit = root._lookup(last)
+                if (lastHit !== "")
+                    return lastHit
+            }
+        }
+
+        return name !== "" ? Quickshell.iconPath(name, true) : ""
+    }
+
+    function _lookup(name: string): string {
+        if (name === "")
+            return ""
+        const hit = root.iconMap[name] ?? root.iconMap[name.toLowerCase()]
+        return hit ? "file://" + hit : ""
+    }
+
+    function _clearIconMap(): void {
+        root._pendingResolveTheme = ""
+        root.iconMap = ({})
+        root.resolvedFor = ""
+        root.revision++
+    }
+
+    function _requestResolve(themeId: string): void {
+        if (!themeId) {
+            root._clearIconMap()
+            return
+        }
+        root._pendingResolveTheme = themeId
+        MatusDaemonService.send("icon_theme_resolve", {
+            "theme": themeId
+        })
+    }
+
+    function _reapplyForMode(): void {
+        if (!MatusConfig.configLoaded || !MatusDaemonService.isConnected)
+            return
+        MatusDaemonService.send("icon_theme_apply", {
+            "theme": root.configuredTheme,
+            "isDark": Theming.isDark
+        })
+    }
+
+    Component.onCompleted: {
+        MatusDaemonService.subscribe("icon_theme_list", function (data) {
+            root.loading = false
+            if (!data)
+                return
+            root.systemTheme = data.systemTheme || root.systemTheme
+            root.matugenManaged = data.matugenManaged ?? false
+            root.themes = data.themes || []
+            const target = root._appliedTheme || root.configuredTheme || root.systemTheme
+            if (target !== "" && root.resolvedFor !== target)
+                root._requestResolve(target)
+        })
+        MatusDaemonService.subscribe("icon_theme_resolve", function (data) {
+            if (!data)
+                return
+            const resolvedTheme = data.theme || ""
+            if (root._pendingResolveTheme !== "" && resolvedTheme !== root._pendingResolveTheme)
+                return
+            root._pendingResolveTheme = ""
+            root.iconMap = data.icons || ({})
+            root.resolvedFor = resolvedTheme
+            root.revision++
+        })
+        MatusDaemonService.subscribe("icon_theme_apply", function (data) {
+            if (!data)
+                return
+            const applied = data.appliedTheme || ""
+            root.matugenManaged = data.matugenManaged ?? root.matugenManaged
+            root._appliedTheme = applied
+            if (applied !== "")
+                root._requestResolve(applied)
+            else
+                root._clearIconMap()
+        })
+        MatusDaemonService.subscribeConnected(function () {
+            root.refresh()
+        })
+        if (MatusDaemonService.isConnected)
+            root.load()
+    }
+
+    Connections {
+        function onIsDarkChanged() {
+            root._reapplyForMode()
+        }
+
+        target: Theming
     }
 }

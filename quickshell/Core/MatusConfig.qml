@@ -921,6 +921,7 @@ Item {
             }
 
             property JsonObject appearance: JsonObject {
+                property string iconTheme: ""
                 property int fontScale: 5
                 property string fontStyle: "round"
                 property int paddingScale: 5

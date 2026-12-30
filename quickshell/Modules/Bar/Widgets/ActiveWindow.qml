@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.Core
+import qs.Services
 import qs.Components.Animations
 import qs.Components.Visual
 import qs.Modules.Bar
@@ -17,13 +18,7 @@ MatusBarPillWidget {
     readonly property string appId: root.toplevel?.activated ? (root.toplevel.appId || "") : ""
     readonly property string title: root.toplevel?.activated ? (root.toplevel.title || "") : ""
     readonly property var desktopEntry: root.appId ? DesktopEntries.heuristicLookup(root.appId) : null
-    readonly property string iconSource: {
-        if (root.desktopEntry?.icon)
-            return Quickshell.iconPath(root.desktopEntry.icon, true)
-        if (root.appId)
-            return Quickshell.iconPath(root.appId, true)
-        return ""
-    }
+    readonly property string iconSource: (root.desktopEntry?.icon || root.appId) ? MatusIconThemeService.resolve(root.desktopEntry?.icon || "", root.appId) : ""
 
     // Matches Hub alignment when one line is wider than the other
     readonly property int textAlign: {

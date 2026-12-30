@@ -34,6 +34,14 @@ Singleton {
             controlType: "nav"
         },
         {
+            route: "style/theme",
+            section: "STYLE",
+            title: "Icons",
+            subtitle: "Choose app icon packs and preview icons",
+            keywords: "icons icon pack theme gtk qt papirus breeze adwaita showcase",
+            controlType: "nav"
+        },
+        {
             route: "style/appearance",
             section: "STYLE",
             title: "Appearance Settings",
