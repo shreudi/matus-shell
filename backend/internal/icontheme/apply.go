@@ -133,7 +133,10 @@ func writeFileAtomic(path string, content []byte, perm os.FileMode) error {
 func updateINIKey(path, section, key, value string, createIfMissing bool) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		if !os.IsNotExist(err) || !createIfMissing {
+		if !os.IsNotExist(err) {
+			return err
+		}
+		if !createIfMissing {
 			return nil
 		}
 		content := fmt.Sprintf("[%s]\n%s=%s\n", section, key, value)

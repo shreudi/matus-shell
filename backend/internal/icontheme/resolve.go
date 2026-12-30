@@ -54,14 +54,22 @@ func (s *Service) Resolve(themeID string) map[string]string {
 }
 
 // ResolveVariant resolves the dark/light sibling of themeID if installed.
-// An empty themeID falls back to Papirus-Dark / Papirus-Light.
+// An empty themeID falls back to Papirus-Dark / Papirus-Light when installed,
+// otherwise the detected system icon theme.
 func (s *Service) ResolveVariant(themeID string, isDark bool) string {
 	themeID = strings.TrimSpace(themeID)
 	if themeID == "" {
+		candidate := "Papirus-Light"
 		if isDark {
-			return "Papirus-Dark"
+			candidate = "Papirus-Dark"
 		}
-		return "Papirus-Light"
+		if s.findThemeFolder(candidate) != "" {
+			return candidate
+		}
+		if sys := s.detectSystemTheme(); sys != "" {
+			return s.ResolveVariant(sys, isDark)
+		}
+		return candidate
 	}
 
 	type suffixPair struct {

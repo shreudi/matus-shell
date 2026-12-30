@@ -442,10 +442,17 @@ ColumnLayout {
         readonly property real _gap: Math.round(6 * Theming.spacingMultiplier)
         readonly property real _wellSize: Math.max(Math.round(28 * Theming.paddingMultiplier), Math.min(Math.round(42 * Theming.paddingMultiplier), Math.floor((packCard.width - packCard._pad * 2 - packCard._gap * 3) / 4)))
         readonly property real _iconPx: Math.max(Math.round(20 * Theming.paddingMultiplier), packCard._wellSize - Math.round(10 * Theming.paddingMultiplier))
+        readonly property color _toneWell: packCard.effTone ? packCard.effTone.well : Theming.surfaceContainerHigh
+        readonly property color _toneBg: packCard.effTone ? packCard.effTone.bg : Theming.secondaryContainer
+        readonly property color _toneOn: packCard.effTone ? packCard.effTone.on : Theming.surfaceOn
+        readonly property color _toneActiveOn: packCard.effTone ? packCard.effTone.on : Theming.secondaryContainerOn
+        readonly property color _toneOnVariant: packCard.effTone ? packCard.effTone.onVariant : Theming.surfaceVariantOn
+        readonly property color _toneAcc: packCard.effTone ? packCard.effTone.acc : Theming.primary
+        readonly property color _toneAccOn: packCard.effTone ? packCard.effTone.accOn : Theming.primaryOn
 
         implicitHeight: packCol.implicitHeight + packCard._pad * 2
-        customColor: packCard.effTone ? packCard.effTone.well : Theming.surfaceContainerHigh
-        customActiveColor: packCard.effTone ? packCard.effTone.bg : Theming.secondaryContainer
+        customColor: packCard._toneWell
+        customActiveColor: packCard._toneBg
 
         ColumnLayout {
             id: packCol
@@ -505,7 +512,7 @@ ColumnLayout {
                     MatusText {
                         Layout.fillWidth: true
                         text: packCard.theme.name ?? packCard.theme.id ?? ""
-                        color: packCard.active ? (packCard.effTone ? packCard.effTone.on : Theming.secondaryContainerOn) : (packCard.effTone ? packCard.effTone.on : Theming.surfaceOn)
+                        color: packCard.active ? packCard._toneActiveOn : packCard._toneOn
                         size: Math.round(13 * Theming.fontMultiplier)
                         weight: MatusText.Weight.DemiBold
                         elide: Text.ElideRight
@@ -520,7 +527,7 @@ ColumnLayout {
                     MatusText {
                         Layout.fillWidth: true
                         text: (packCard.theme.count ?? 0) + " icons"
-                        color: packCard.active ? (packCard.effTone ? packCard.effTone.on : Theming.secondaryContainerOn) : (packCard.effTone ? packCard.effTone.onVariant : Theming.surfaceVariantOn)
+                        color: packCard.active ? packCard._toneActiveOn : packCard._toneOnVariant
                         size: Math.round(11 * Theming.fontMultiplier)
                         opacity: packCard.active ? 0.85 : 0.75
                         elide: Text.ElideRight
@@ -543,13 +550,13 @@ ColumnLayout {
                     Layout.preferredWidth: Math.round(22 * Theming.paddingMultiplier)
                     Layout.preferredHeight: Math.round(22 * Theming.paddingMultiplier)
                     radius: width / 2
-                    color: packCard.effTone ? packCard.effTone.acc : Theming.primary
+                    color: packCard._toneAcc
 
                     MatusIcon {
                         anchors.centerIn: parent
                         text: "check"
                         font.pixelSize: Math.round(14 * Theming.fontMultiplier)
-                        color: packCard.effTone ? packCard.effTone.accOn : Theming.primaryOn
+                        color: packCard._toneAccOn
                     }
                 }
             }

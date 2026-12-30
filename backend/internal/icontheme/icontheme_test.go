@@ -225,6 +225,25 @@ func TestResolveVariant(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("empty falls back to system theme when papirus absent", func(t *testing.T) {
+		noPapirusRoot := t.TempDir()
+		writeTheme(t, noPapirusRoot, "Breeze-Dark", makeSampleIndex("Breeze-Dark", "", ""), nil)
+		writeTheme(t, noPapirusRoot, "Breeze-Light", makeSampleIndex("Breeze-Light", "", ""), nil)
+		svcNoPapirus := newWithBackend(nil, Backend{
+			IconRoots: []string{noPapirusRoot},
+			GetEnv:    func(string) string { return "" },
+			RunOutput: func(name string, args ...string) (string, error) {
+				if name == "gsettings" {
+					return "'Breeze-Dark'\n", nil
+				}
+				return "", os.ErrNotExist
+			},
+		})
+		if got := svcNoPapirus.ResolveVariant("", false); got != "Breeze-Light" {
+			t.Fatalf("ResolveVariant(\"\", false) = %q, want Breeze-Light", got)
+		}
+	})
 }
 
 func TestIsMatugenManaged(t *testing.T) {

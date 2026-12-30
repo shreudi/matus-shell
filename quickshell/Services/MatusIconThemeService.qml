@@ -64,7 +64,10 @@ Item {
         if (hit !== "")
             return hit
         const name = iconName ? String(iconName) : ""
-        return name !== "" ? Quickshell.iconPath(name, true) : ""
+        if (name !== "")
+            return Quickshell.iconPath(name, true)
+        const id = entryId ? String(entryId) : ""
+        return id !== "" ? Quickshell.iconPath(id, true) : ""
     }
 
     function resolveMonochrome(iconName: string, entryId: string): string {
