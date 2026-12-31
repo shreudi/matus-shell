@@ -23,6 +23,7 @@ Item {
     readonly property var notifData: modelData || null
     readonly property bool hovered: hoverArea.containsMouse || chevronBtn.hovered
     readonly property bool dragActive: swipeHandler.active
+    readonly property real presence: 1.0 - root._depart
 
     readonly property bool _isCritical: notifData ? notifData.isCritical : false
     readonly property int _cardWidth: 380
@@ -40,7 +41,6 @@ Item {
     readonly property bool _atLeft: ListView.view ? ListView.view.atLeft : false
     readonly property bool _growDown: ListView.view ? ListView.view.growDown : false
     readonly property int _restX: ListView.view ? ListView.view.contentX : root._leftSwipeBuffer
-    readonly property real presence: 1.0 - root._depart
     readonly property real _depart: (root.dragActive || root._removing || root._snapping) && root._swipeThreshold > 0 ? Math.min(1, Math.abs(contentItem.x) / root._swipeThreshold) : 0
     readonly property real _leadingNeighborPresence: ListView.view ? ListView.view.presenceFor(root.index - 1) : 0
     readonly property real _trailingNeighborPresence: ListView.view ? ListView.view.presenceFor(root.index + 1) : 0
@@ -51,6 +51,8 @@ Item {
     readonly property real _trailingFree: Math.max(root._depart, 1.0 - root._trailingNeighborPresence * root._groupAmount)
     readonly property real _topFree: root._growDown ? root._leadingFree : root._trailingFree
     readonly property real _bottomFree: root._growDown ? root._trailingFree : root._leadingFree
+    readonly property bool _animateTopCorners: !root.dragActive && !root._removing && !root._snapping && root._topNeighborPresence >= 0.999
+    readonly property bool _animateBottomCorners: !root.dragActive && !root._removing && !root._snapping && root._bottomNeighborPresence >= 0.999
     property bool _removing: false
     property int _lastDepth: 0
     readonly property int _depth: (root._removing || root.dragActive) ? root._lastDepth : root.index
@@ -226,7 +228,7 @@ Item {
             Item {
                 id: cardBgGroup
 
-                readonly property real _pad: MatusConfig.appearance.shadowsEnabled ? Math.ceil(Theming.shellShadowBlurMax) : 0
+                readonly property real _pad: root._shadowBuffer
 
                 x: -cardBgGroup._pad
                 y: -cardBgGroup._pad
@@ -267,7 +269,7 @@ Item {
                     bottomRightRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * root._bottomFree
 
                     Behavior on topLeftRadius {
-                        enabled: !root.dragActive && !root._removing && !root._snapping && root._topNeighborPresence >= 0.999
+                        enabled: root._animateTopCorners
 
                         MatusAnim {
                             type: MatusAnim.FastSpatial
@@ -275,7 +277,7 @@ Item {
                     }
 
                     Behavior on topRightRadius {
-                        enabled: !root.dragActive && !root._removing && !root._snapping && root._topNeighborPresence >= 0.999
+                        enabled: root._animateTopCorners
 
                         MatusAnim {
                             type: MatusAnim.FastSpatial
@@ -283,7 +285,7 @@ Item {
                     }
 
                     Behavior on bottomLeftRadius {
-                        enabled: !root.dragActive && !root._removing && !root._snapping && root._bottomNeighborPresence >= 0.999
+                        enabled: root._animateBottomCorners
 
                         MatusAnim {
                             type: MatusAnim.FastSpatial
@@ -291,7 +293,7 @@ Item {
                     }
 
                     Behavior on bottomRightRadius {
-                        enabled: !root.dragActive && !root._removing && !root._snapping && root._bottomNeighborPresence >= 0.999
+                        enabled: root._animateBottomCorners
 
                         MatusAnim {
                             type: MatusAnim.FastSpatial

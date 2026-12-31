@@ -15,9 +15,9 @@ PanelWindow {
 
     required property var bar
     property bool suppressed: false
-    readonly property real windowScreenX: root._atLeft ? 0 : (root.screen ? (root.screen.width - root.width - Math.round(root._sideMargin - root._rightSwipeBuffer)) : 0)
-    readonly property real windowScreenY: root._atTop ? Math.round(root._baseVerticalMargin - root._verticalSwipeBuffer) : (root.screen ? (root.screen.height - root.height - Math.round(root._baseVerticalMargin - root._verticalSwipeBuffer)) : 0)
 
+    readonly property real _windowScreenX: root._atLeft ? 0 : (root.screen ? (root.screen.width - root.width - Math.round(root._sideMargin - root._rightSwipeBuffer)) : 0)
+    readonly property real _windowScreenY: root._atTop ? Math.round(root._baseVerticalMargin - root._verticalSwipeBuffer) : (root.screen ? (root.screen.height - root.height - Math.round(root._baseVerticalMargin - root._verticalSwipeBuffer)) : 0)
     readonly property int _popupWidth: 380
     readonly property int _maxVisible: MatusNotificationService.maxPopupCount
     readonly property int _peek: Math.round(6 * Theming.paddingMultiplier)
@@ -255,8 +255,8 @@ PanelWindow {
             property bool atLeft: root._atLeft
             property bool growDown: root._growDown
             property int contentX: root._contentX
-            property real windowScreenX: root.windowScreenX
-            property real windowScreenY: root.windowScreenY
+            property real windowScreenX: root._windowScreenX
+            property real windowScreenY: root._windowScreenY
             property real listY: listContainer.y
             property int activeDrags: 0
             property int hoveredCards: 0
