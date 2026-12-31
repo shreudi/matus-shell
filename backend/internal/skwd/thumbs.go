@@ -155,16 +155,7 @@ func thumbKind(path string) string {
 // primaryWallpaperDir returns skwd-wall-v2's configured paths.wallpaper
 // directory, falling back to ~/Pictures/Wallpapers (walld default).
 func primaryWallpaperDir() string {
-	configDir := os.Getenv("XDG_CONFIG_HOME")
-	if configDir == "" {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			home = os.Getenv("HOME")
-		}
-		configDir = filepath.Join(home, ".config")
-	}
-	cfgPath := filepath.Join(configDir, "skwd-wall-v2", "config.json")
-	if data, err := os.ReadFile(cfgPath); err == nil {
+	if data, err := os.ReadFile(skwdConfigPath()); err == nil {
 		var cfg struct {
 			Paths struct {
 				Wallpaper string `json:"wallpaper"`
@@ -176,11 +167,7 @@ func primaryWallpaperDir() string {
 			}
 		}
 	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		home = os.Getenv("HOME")
-	}
-	return filepath.Join(home, "Pictures", "Wallpapers")
+	return filepath.Join(userHomeDir(), "Pictures", "Wallpapers")
 }
 
 // ResolveThumbPaths recomputes the expected skwd thumb paths for a file.

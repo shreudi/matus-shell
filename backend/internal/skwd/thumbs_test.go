@@ -202,9 +202,7 @@ func TestResolveImage(t *testing.T) {
 	_ = os.MkdirAll(matusDir, 0700)
 	cfgJSON := `{"wallpaper": {"directories": ["` + wallDir + `"]}}`
 	_ = os.WriteFile(filepath.Join(matusDir, "config.json"), []byte(cfgJSON), 0600)
-	skwdDir := filepath.Join(configDir, "skwd-wall-v2")
-	_ = os.MkdirAll(skwdDir, 0700)
-	_ = os.WriteFile(filepath.Join(skwdDir, "config.json"), []byte(`{"paths":{"wallpaper":"`+wallDir+`"}}`), 0600)
+	seedConfig(t, `{"paths":{"wallpaper":"`+wallDir+`"}}`)
 
 	// Seed a thumbs-sm file for a still wallpaper.
 	stillPath := filepath.Join(wallDir, "still.png")
@@ -259,19 +257,13 @@ func TestEnsureThumbAndPosterHandlers(t *testing.T) {
 		[]byte(`{"wallpaper":{"directories":["`+wallDir+`"]}}`),
 		0600,
 	)
-	_ = os.MkdirAll(filepath.Join(configDir, "skwd-wall-v2"), 0700)
-	_ = os.WriteFile(
-		filepath.Join(configDir, "skwd-wall-v2", "config.json"),
-		[]byte(`{"paths":{"wallpaper":"`+wallDir+`"}}`),
-		0600,
-	)
-
 	t.Setenv("HOME", tmpDir)
 	t.Setenv("XDG_RUNTIME_DIR", tmpDir)
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(tmpDir, "cache"))
 	t.Setenv("XDG_CONFIG_HOME", configDir)
 	t.Setenv("SKWD_WALL_V2_CACHE", cacheDir)
 	t.Setenv("PATH", t.TempDir())
+	seedConfig(t, `{"paths":{"wallpaper":"`+wallDir+`"}}`)
 
 	sockPath := filepath.Join(tmpDir, "matus_thumb_test.sock")
 	srv := server.New(sockPath)
@@ -550,18 +542,12 @@ func TestEnsureThumbBatchAndDedupe(t *testing.T) {
 		[]byte(`{"wallpaper":{"directories":["`+wallDir+`"]}}`),
 		0600,
 	)
-	_ = os.MkdirAll(filepath.Join(configDir, "skwd-wall-v2"), 0700)
-	_ = os.WriteFile(
-		filepath.Join(configDir, "skwd-wall-v2", "config.json"),
-		[]byte(`{"paths":{"wallpaper":"`+wallDir+`"}}`),
-		0600,
-	)
-
 	t.Setenv("HOME", tmpDir)
 	t.Setenv("XDG_RUNTIME_DIR", tmpDir)
 	t.Setenv("XDG_CONFIG_HOME", configDir)
 	t.Setenv("SKWD_WALL_V2_CACHE", cacheDir)
 	t.Setenv("PATH", t.TempDir())
+	seedConfig(t, `{"paths":{"wallpaper":"`+wallDir+`"}}`)
 
 	daemonSock := filepath.Join(tmpDir, "matus_batch_test.sock")
 	srv := server.New(daemonSock)

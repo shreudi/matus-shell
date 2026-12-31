@@ -174,16 +174,24 @@ func normalizeLibraryFolders(folders []string) []string {
 	return out
 }
 
-func ensureSkwdConfig(onBattery bool, explicitFolders []string) {
+func userHomeDir() string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return os.Getenv("HOME")
+	}
+	return home
+}
+
+func skwdConfigPath() string {
 	configDir := os.Getenv("XDG_CONFIG_HOME")
 	if configDir == "" {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			home = os.Getenv("HOME")
-		}
-		configDir = filepath.Join(home, ".config")
+		configDir = filepath.Join(userHomeDir(), ".config")
 	}
-	cfgPath := filepath.Join(configDir, "skwd-wall-v2", "config.json")
+	return filepath.Join(configDir, "skwd-wall-v2", "config.json")
+}
+
+func ensureSkwdConfig(onBattery bool, explicitFolders []string) {
+	cfgPath := skwdConfigPath()
 	_ = os.MkdirAll(filepath.Dir(cfgPath), 0700)
 
 	var root map[string]any
