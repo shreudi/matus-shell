@@ -1,0 +1,24 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import qs.Core
+import qs.Modules.UnifiedShell
+
+// BlobField pre-wired with the shared shell chrome tokens for lockscreen surfaces.
+BlobField {
+    id: root
+
+    tint: Theming.surface
+    floatTint: Theming.surface
+    floatAlpha: Theming.shellSurfaceOpacity
+    smoothing: 14
+    framed: false
+    shadowEnabled: MatusConfig.appearance.shadowsEnabled
+    shadowRadius: Theming.shellShadowBlurMax
+    shadowColor: Theming.shellShadowColor
+    shadowOpacity: Theming.shellShadowOpacity
+    borderWidth: Theming.shellBorderWidth
+    borderColor: Theming.shellBorderBaseColor
+    borderOpacity: Theming.shellBorderLayerOpacity
+    liquidGlass: Theming.liquidGlassActive
+}

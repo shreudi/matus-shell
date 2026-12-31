@@ -66,3 +66,14 @@ function bodyShape(id, rect, corners, props) {
         material: props?.material ?? 0
     }
 }
+
+// Capsule descriptor with uniform radius = height / 2.
+function pillShape(id, rect, props) {
+    const r = rect.height / 2
+    return bodyShape(id, rect, {
+        tl: r,
+        tr: r,
+        br: r,
+        bl: r
+    }, props)
+}

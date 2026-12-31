@@ -101,59 +101,43 @@ Item {
                 }
 
                 // Do not disturb toggle
-                MatusIconButton {
-                    buttonSize: root._buttonSize
-                    iconSize: Theming.iconSize
+                QuickToggleButton {
                     iconName: MatusNotificationService.dndEnabled ? "notifications_off" : "notifications"
-                    iconFill: MatusNotificationService.dndEnabled ? 1 : 0
                     active: MatusNotificationService.dndEnabled
-                    flat: !root._isMaterial
-                    restShape: MaterialShape.Shape.Circle
-                    morphShape: root._isMaterial ? MaterialShape.Shape.Cookie6Sided : MaterialShape.Shape.Circle
-                    bgColor: root._isMaterial ? (active ? Theming.primary : Theming.primaryContainer) : null
-                    iconColor: root._isMaterial ? (active ? Theming.primaryOn : Theming.primaryContainerOn) : Theming.surfaceOn
-                    onClicked: {
-                        MatusNotificationService.toggleDnd()
-                        root.focusRequested()
-                    }
+                    onToggled: MatusNotificationService.toggleDnd()
                 }
 
                 // Night light toggle
-                MatusIconButton {
-                    buttonSize: root._buttonSize
-                    iconSize: Theming.iconSize
+                QuickToggleButton {
                     iconName: "nightlight"
-                    iconFill: MatusNightLightService.nightLightEnabled ? 1 : 0
                     active: MatusNightLightService.nightLightEnabled
-                    flat: !root._isMaterial
-                    restShape: MaterialShape.Shape.Circle
-                    morphShape: root._isMaterial ? MaterialShape.Shape.Cookie6Sided : MaterialShape.Shape.Circle
-                    bgColor: root._isMaterial ? (active ? Theming.primary : Theming.primaryContainer) : null
-                    iconColor: root._isMaterial ? (active ? Theming.primaryOn : Theming.primaryContainerOn) : Theming.surfaceOn
-                    onClicked: {
-                        MatusNightLightService.toggle()
-                        root.focusRequested()
-                    }
+                    onToggled: MatusNightLightService.toggle()
                 }
 
                 // Audio mute toggle
-                MatusIconButton {
-                    buttonSize: root._buttonSize
-                    iconSize: Theming.iconSize
+                QuickToggleButton {
                     iconName: MatusAudioService.outputMuted ? "volume_off" : "volume_up"
-                    iconFill: MatusAudioService.outputMuted ? 1 : 0
                     active: MatusAudioService.outputMuted
-                    flat: !root._isMaterial
-                    restShape: MaterialShape.Shape.Circle
-                    morphShape: root._isMaterial ? MaterialShape.Shape.Cookie6Sided : MaterialShape.Shape.Circle
-                    bgColor: root._isMaterial ? (active ? Theming.primary : Theming.primaryContainer) : null
-                    iconColor: root._isMaterial ? (active ? Theming.primaryOn : Theming.primaryContainerOn) : Theming.surfaceOn
-                    onClicked: {
-                        MatusAudioService.toggleOutputMute()
-                        root.focusRequested()
-                    }
+                    onToggled: MatusAudioService.toggleOutputMute()
                 }
             }
+        }
+    }
+
+    component QuickToggleButton: MatusIconButton {
+        signal toggled
+
+        buttonSize: root._buttonSize
+        iconSize: Theming.iconSize
+        iconFill: active ? 1 : 0
+        flat: !root._isMaterial
+        restShape: MaterialShape.Shape.Circle
+        morphShape: root._isMaterial ? MaterialShape.Shape.Cookie6Sided : MaterialShape.Shape.Circle
+        bgColor: root._isMaterial ? (active ? Theming.primary : Theming.primaryContainer) : null
+        iconColor: root._isMaterial ? (active ? Theming.primaryOn : Theming.primaryContainerOn) : Theming.surfaceOn
+        onClicked: {
+            toggled()
+            root.focusRequested()
         }
     }
 }

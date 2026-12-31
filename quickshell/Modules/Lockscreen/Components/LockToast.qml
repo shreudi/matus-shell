@@ -7,7 +7,6 @@ import qs.Core
 import qs.Services
 import qs.Components.Animations
 import qs.Components.Visual
-import qs.Modules.UnifiedShell
 
 Item {
     id: root
@@ -77,10 +76,10 @@ Item {
     }
 
     // Dedicated BlobField matching shell surface, border, shadow, and Liquid Glass chrome
-    BlobField {
+    LockBlobField {
         id: toastField
 
-        readonly property real _fieldPad: Math.ceil(16 + (MatusConfig.appearance.shadowsEnabled ? Theming.shellShadowBlurMax : 0))
+        readonly property real _fieldPad: Math.ceil(toastField.reach + (MatusConfig.appearance.shadowsEnabled ? Theming.shellShadowBlurMax : 0))
 
         x: -toastField._fieldPad
         y: -toastField._fieldPad
@@ -90,30 +89,13 @@ Item {
         tint: root._pillColor
         floatTint: root._pillColor
         floatAlpha: (root.isError || root.isUnlocking) ? 0.92 : root._baseAlpha
-        smoothing: 14
-        framed: false
-        shadowEnabled: MatusConfig.appearance.shadowsEnabled
-        shadowRadius: Theming.shellShadowBlurMax
-        shadowColor: Theming.shellShadowColor
-        shadowOpacity: Theming.shellShadowOpacity
-        borderWidth: Theming.shellBorderWidth
-        borderColor: Theming.shellBorderBaseColor
-        borderOpacity: Theming.shellBorderLayerOpacity
-        liquidGlass: Theming.liquidGlassActive
-        providesBackdrop: true
         backdropOverride: root.backdropOverride
         sceneOrigin: Qt.point(root.sceneX + shakeTransform.x - toastField._fieldPad, root.sceneY - toastField._fieldPad)
         sceneSize: root.sceneSize
         shapes: {
             if (root.width <= 0 || root.height <= 0)
                 return []
-            const r = root.height / 2
-            return [BlobFieldShapes.bodyShape("lockToast", Qt.rect(toastField._fieldPad, toastField._fieldPad, root.width, root.height), {
-                    tl: r,
-                    tr: r,
-                    br: r,
-                    bl: r
-                }, {
+            return [BlobFieldShapes.pillShape("lockToast", Qt.rect(toastField._fieldPad, toastField._fieldPad, root.width, root.height), {
                     material: 1
                 })]
         }

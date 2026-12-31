@@ -5,7 +5,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.Core
-import qs.Modules.UnifiedShell
 import qs.Modules.Hub.Components
 import qs.Modules.Lockscreen.Components as LockUI
 
@@ -38,7 +37,7 @@ HubIllustratorCard {
 
             anchors.fill: wallStage
             sourceItem: wallStage
-            live: Theming.liquidGlassActive
+            live: Theming.liquidGlassActive && previewStage.visible
             smooth: true
             recursive: false
             visible: false
@@ -57,35 +56,15 @@ HubIllustratorCard {
         }
 
         // Shared SDF chrome field matching LockscreenSurface styling
-        BlobField {
+        LockUI.LockBlobField {
             anchors.fill: parent
-            tint: Theming.surface
-            floatTint: Theming.surface
-            floatAlpha: Theming.shellSurfaceOpacity
-            smoothing: 14
-            framed: false
-            shadowEnabled: MatusConfig.appearance.shadowsEnabled
-            shadowRadius: Theming.shellShadowBlurMax
-            shadowColor: Theming.shellShadowColor
-            shadowOpacity: Theming.shellShadowOpacity
-            borderWidth: Theming.shellBorderWidth
-            borderColor: Theming.shellBorderBaseColor
-            borderOpacity: Theming.shellBorderLayerOpacity
-            liquidGlass: Theming.liquidGlassActive
-            providesBackdrop: true
             backdropOverride: previewBackdropAdapter
             sceneOrigin: Qt.point(0, 0)
             sceneSize: Qt.size(previewStage.width, previewStage.height)
             shapes: {
                 if (passwordField.width <= 0 || passwordField.height <= 0)
                     return []
-                const r = passwordField.height / 2
-                return [BlobFieldShapes.bodyShape("lockPasswordPreview", Qt.rect(passwordField.x, passwordField.y, passwordField.width, passwordField.height), {
-                        tl: r,
-                        tr: r,
-                        br: r,
-                        bl: r
-                    }, {
+                return [BlobFieldShapes.pillShape("lockPasswordPreview", Qt.rect(passwordField.x, passwordField.y, passwordField.width, passwordField.height), {
                         material: 1
                     })]
             }

@@ -164,25 +164,42 @@ Item {
                     Component.onCompleted: root._noteCardHeight(cardItem.index, cardItem._targetHeight)
                     on_TargetHeightChanged: root._noteCardHeight(cardItem.index, cardItem._targetHeight)
 
-                    // Shadowed glass card background (decoupled from text)
-                    MatusLiquidGlassContainer {
-                        id: cardBg
+                    // Shadowed glass card background (decoupled from text; group-opacity keeps Material shadow from bleeding through)
+                    Item {
+                        id: cardBgGroup
 
-                        readonly property real _baseAlpha: Theming.shellSurfaceOpacity
+                        readonly property real _alpha: cardItem._isCritical ? 0.90 : Theming.shellSurfaceOpacity
+                        readonly property real _pad: (!Theming.liquidGlassActive && MatusConfig.appearance.shadowsEnabled) ? Math.ceil(Theming.shellShadowBlurMax) : 0
 
-                        anchors.fill: parent
-                        backdrop: root.backdrop
-                        tint: cardItem._isCritical ? Theming.errorContainer : Theming.surface
-                        materialColor: cardItem._isCritical ? Theming.withAlpha(Theming.errorContainer, 0.90) : Theming.withAlpha(Theming.surface, cardBg._baseAlpha)
-                        materialBorderWidth: Theming.shellBorderEnabled ? Theming.shellBorderWidth : 0
-                        materialBorderColor: cardItem._isCritical ? Theming.withAlpha(Theming.error, 0.5) : Theming.shellBorderLayerColor
+                        x: -cardBgGroup._pad
+                        y: -cardBgGroup._pad
+                        width: parent.width + cardBgGroup._pad * 2
+                        height: parent.height + cardBgGroup._pad * 2
+                        opacity: Theming.liquidGlassActive ? 1.0 : cardBgGroup._alpha
+                        layer.enabled: visible && !Theming.liquidGlassActive && cardBgGroup._alpha < 0.999
 
-                        topLeftRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._topFree
-                        topRightRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._topFree
-                        bottomLeftRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._bottomFree
-                        bottomRightRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._bottomFree
+                        MatusLiquidGlassContainer {
+                            id: cardBg
+
+                            x: cardBgGroup._pad
+                            y: cardBgGroup._pad
+                            width: cardBgGroup.width - cardBgGroup._pad * 2
+                            height: cardBgGroup.height - cardBgGroup._pad * 2
+                            backdrop: root.backdrop
+                            tint: cardItem._isCritical ? Theming.errorContainer : Theming.surface
+                            materialColor: cardItem._isCritical ? Theming.errorContainer : Theming.surface
+                            materialBorderWidth: Theming.shellBorderEnabled ? Theming.shellBorderWidth : 0
+                            materialBorderColor: cardItem._isCritical ? Theming.withAlpha(Theming.error, 0.5) : Theming.shellBorderLayerColor
+
+                            topLeftRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._topFree
+                            topRightRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._topFree
+                            bottomLeftRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._bottomFree
+                            bottomRightRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._bottomFree
+                        }
 
                         MatusShellShadow {
+                            anchors.fill: cardBg
+                            radius: cardBg.radius
                             active: !(root._fanProgress > 0 && root._fanProgress < 1)
                         }
                     }

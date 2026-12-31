@@ -33,11 +33,8 @@ Rectangle {
     signal holdCancelled
 
     function _triggerLeap(): void {
-        if (root.flat || !materialBg.springSettled)
-            return
-        materialBg.leapRotation = materialBg.leapStartAngle
-        materialBg.springSettled = false
-        materialSpringClock.restart()
+        if (!root.flat)
+            materialBg.triggerLeap()
     }
 
     function _cancelHold(): void {
@@ -49,11 +46,6 @@ Rectangle {
         root.holdCancelled()
     }
 
-    on_HoveredChanged: {
-        if (root._hovered)
-            root._triggerLeap()
-    }
-
     width: root.buttonSize
     height: root.buttonSize
     implicitWidth: root.buttonSize
@@ -62,6 +54,11 @@ Rectangle {
     color: "transparent"
     scale: ma.containsPress ? root.pressScale : (root._hovered ? root.hoverScale : 1.0)
     transformOrigin: Item.Center
+
+    on_HoveredChanged: {
+        if (root._hovered)
+            root._triggerLeap()
+    }
 
     Behavior on scale {
         MatusAnim {
@@ -88,21 +85,8 @@ Rectangle {
     }
 
     // Pill/circle morphing background
-    MaterialShape {
+    LeapMaterialShape {
         id: materialBg
-
-        readonly property real stiffness: 180
-        readonly property real dampingRatio: 0.99
-        readonly property real visibilityThreshold: 0.005
-        readonly property real leapStartAngle: -35
-        readonly property real springWn: Math.sqrt(stiffness)
-        readonly property real springWd: springWn * Math.sqrt(1 - dampingRatio * dampingRatio)
-        readonly property real springZa: dampingRatio * springWn
-        readonly property real springR: springZa / springWd
-        readonly property real springDuration: Math.log(visibilityThreshold * Math.sqrt(1 - dampingRatio * dampingRatio)) / (-springZa)
-
-        property real leapRotation: 0
-        property bool springSettled: true
 
         anchors.centerIn: parent
         width: Math.min(parent.width, parent.height)
@@ -110,33 +94,6 @@ Rectangle {
         visible: !root.flat
         shape: root._hovered ? MaterialShape.Shape.Cookie6Sided : MaterialShape.Shape.Circle
         color: root._hovered ? Theming.withAlpha(root.actionColor, Theming.opacityPress) : Theming.primaryContainer
-        transformOrigin: Item.Center
-        rotation: leapRotation
-
-        Behavior on color {
-            MatusColorAnim {
-                type: MatusAnim.FastEffects
-            }
-        }
-
-        ElapsedTimer {
-            id: materialSpringClock
-        }
-
-        FrameAnimation {
-            running: !materialBg.springSettled && materialBg.visible
-            onTriggered: {
-                const t = materialSpringClock.elapsed()
-                if (t >= materialBg.springDuration) {
-                    materialBg.leapRotation = 0
-                    materialBg.springSettled = true
-                    return
-                }
-                const decay = Math.exp(-materialBg.springZa * t)
-                const pos = 1 - decay * (Math.cos(materialBg.springWd * t) + materialBg.springR * Math.sin(materialBg.springWd * t))
-                materialBg.leapRotation = materialBg.leapStartAngle * (1 - pos)
-            }
-        }
     }
 
     // Hold progress fill
