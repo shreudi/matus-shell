@@ -106,11 +106,6 @@ func (s *Service) Reconcile() {
 		return
 	}
 
-	if s.isIndexSessionActive() {
-		logger.Debugf("SKWD", "Reconcile: index-only session active, keeping walld alive without apply")
-		return
-	}
-
 	if !enabled {
 		s.unloadWalld("wallpaper disabled")
 	} else if parallax {

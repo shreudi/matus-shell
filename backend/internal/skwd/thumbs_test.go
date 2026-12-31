@@ -1012,3 +1012,117 @@ func TestFlushScanBatchBroadcastsThumbScanDoneOnFailure(t *testing.T) {
 		t.Fatalf("thumb_scan_done paths = %v, want [%s]", dataMap["paths"], target)
 	}
 }
+
+func TestRunScanAndRefreshStandaloneInParallaxMode(t *testing.T) {
+	cases := []struct {
+		name  string
+		label string
+		file  string
+		kind  string
+	}{
+		{
+			name:  "ensure_thumb batch scan for still image",
+			label: "ensure_thumb batch scan",
+			file:  "aurora.png",
+			kind:  wallKindStatic,
+		},
+		{
+			name:  "proactive folder scan for video",
+			label: "proactive folder scan",
+			file:  "waves.mp4",
+			kind:  wallKindVideo,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			tmpDir := t.TempDir()
+			binDir := filepath.Join(tmpDir, "bin")
+			cacheDir := filepath.Join(tmpDir, "skwd-cache")
+			configDir := filepath.Join(tmpDir, "config")
+			wallDir := filepath.Join(tmpDir, "walls")
+			spawnMarker := filepath.Join(tmpDir, "walld-spawned")
+			_ = os.MkdirAll(binDir, 0755)
+			_ = os.MkdirAll(wallDir, 0755)
+			_ = os.MkdirAll(filepath.Join(configDir, "matushell"), 0700)
+			_ = os.WriteFile(
+				filepath.Join(configDir, "matushell", "config.json"),
+				[]byte(`{"wallpaper":{"enabled":true,"parallaxEnabled":true,"directories":["`+wallDir+`"]}}`),
+				0600,
+			)
+
+			// Fake skwd-walld that leaves a marker if spawned.
+			fakeWalld := filepath.Join(binDir, "skwd-walld")
+			if err := os.WriteFile(fakeWalld, []byte("#!/bin/sh\ntouch "+spawnMarker+"\nexec sleep 30\n"), 0755); err != nil {
+				t.Fatalf("write fake walld: %v", err)
+			}
+
+			t.Setenv("HOME", tmpDir)
+			t.Setenv("XDG_RUNTIME_DIR", tmpDir)
+			t.Setenv("XDG_CONFIG_HOME", configDir)
+			t.Setenv("SKWD_WALL_V2_CACHE", cacheDir)
+			t.Setenv("PATH", binDir)
+
+			sockDir, err := os.MkdirTemp("", "matus-scan-*")
+			if err != nil {
+				t.Fatalf("mkdirtemp sock: %v", err)
+			}
+			t.Cleanup(func() { _ = os.RemoveAll(sockDir) })
+			daemonSock := filepath.Join(sockDir, "s.sock")
+			srv := server.New(daemonSock)
+			if err := srv.Start(); err != nil {
+				t.Fatalf("start daemon server: %v", err)
+			}
+			defer func() { _ = srv.Close() }()
+
+			svc := New(srv)
+			defer svc.Close()
+
+			wpPath := filepath.Join(wallDir, tc.file)
+			_ = os.WriteFile(wpPath, []byte("media"), 0644)
+			wantThumb, wantThumbSM, gotKind := ResolveThumbPaths(wpPath)
+			if gotKind != tc.kind {
+				t.Fatalf("ResolveThumbPaths kind = %q, want %q", gotKind, tc.kind)
+			}
+
+			svc.scanFn = func(paths []string) error {
+				for _, p := range paths {
+					th, tsm, _ := ResolveThumbPaths(p)
+					_ = os.MkdirAll(filepath.Dir(th), 0755)
+					_ = os.MkdirAll(filepath.Dir(tsm), 0755)
+					_ = os.WriteFile(th, []byte("thumb"), 0644)
+					_ = os.WriteFile(tsm, []byte("thumb-sm"), 0644)
+				}
+				return nil
+			}
+
+			conn, err := net.Dial("unix", daemonSock)
+			if err != nil {
+				t.Fatalf("dial daemon: %v", err)
+			}
+			defer func() { _ = conn.Close() }()
+			_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+			reader := bufio.NewReader(conn)
+
+			if err := svc.runScanAndRefresh([]string{wpPath}, tc.label, tc.label == "proactive folder scan"); err != nil {
+				t.Fatalf("runScanAndRefresh: %v", err)
+			}
+
+			if svc.supervisor.IsRunning() {
+				t.Fatal("skwd-walld must not be running after standalone scan in parallax mode")
+			}
+			if _, err := os.Stat(spawnMarker); err == nil {
+				t.Fatal("skwd-walld binary was spawned during standalone scan in parallax mode")
+			}
+
+			msg := waitForReply(t, reader, "thumb_ready")
+			dataMap, ok := msg.Data.(map[string]any)
+			if !ok {
+				t.Fatalf("unexpected thumb_ready data: %+v", msg.Data)
+			}
+			if dataMap["path"] != wpPath || dataMap["thumb"] != wantThumb || dataMap["thumb_sm"] != wantThumbSM {
+				t.Errorf("thumb_ready = %+v, want path=%s thumb=%s thumb_sm=%s", dataMap, wpPath, wantThumb, wantThumbSM)
+			}
+		})
+	}
+}

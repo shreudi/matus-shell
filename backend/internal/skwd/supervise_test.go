@@ -84,6 +84,10 @@ func TestEnsureSkwdConfig(t *testing.T) {
 		if root["userSection"].(map[string]any)["keep"] != "me" {
 			t.Errorf("userSection was wiped: %v", root["userSection"])
 		}
+		weRender := root["weRender"].(map[string]any)
+		if sc, ok := weRender["sceneClips"].(bool); !ok || sc {
+			t.Errorf("weRender.sceneClips = %v (ok=%v); want false", weRender["sceneClips"], ok)
+		}
 	})
 
 	t.Run("malformed config is left untouched", func(t *testing.T) {
@@ -116,7 +120,7 @@ func TestEnsureSkwdConfig(t *testing.T) {
 		if err := json.Unmarshal(data, &root); err != nil {
 			t.Fatalf("config is not valid JSON: %v", err)
 		}
-		if root["restoreOnStartup"] != false || root["paper"] == nil || root["general"] == nil || root["features"] == nil || root["playback"] == nil {
+		if root["restoreOnStartup"] != false || root["paper"] == nil || root["general"] == nil || root["features"] == nil || root["playback"] == nil || root["weRender"] == nil {
 			t.Errorf("fresh config missing integration keys: %s", string(data))
 		}
 	})
@@ -627,5 +631,78 @@ func TestEnsureRunningSceneClampGate(t *testing.T) {
 	s.mu.Unlock()
 	if !clamped {
 		t.Fatal("walld restarted without scene clamps while the toggle is on and battery is reported")
+	}
+}
+
+func TestEnsureSkwdConfigSceneClipsDisabled(t *testing.T) {
+	tests := []struct {
+		name              string
+		matusCfg          string
+		skwdCfg           string
+		onBattery         bool
+		wantParticlesSet  bool
+		wantParticlesVal  bool
+		wantCustomQuality float64
+	}{
+		{
+			name:     "missing weRender without matushell config",
+			skwdCfg:  `{}`,
+			matusCfg: "",
+		},
+		{
+			name:              "forces sceneClips false and preserves other weRender keys",
+			matusCfg:          `{"wallpaper":{"optimizeScenesOnBattery":true}}`,
+			skwdCfg:           `{"weRender":{"sceneClips":true,"disableParticles":true,"fps":60}}`,
+			onBattery:         true,
+			wantParticlesSet:  true,
+			wantParticlesVal:  true,
+			wantCustomQuality: 60,
+		},
+		{
+			name:             "keeps sceneClips false when battery toggle is off",
+			matusCfg:         `{"wallpaper":{"optimizeScenesOnBattery":false}}`,
+			skwdCfg:          `{"weRender":{"sceneClips":true,"disableParticles":true}}`,
+			onBattery:        true,
+			wantParticlesSet: true,
+			wantParticlesVal: false,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+			if tc.matusCfg != "" {
+				seedMatushellConfig(t, tc.matusCfg)
+			}
+			cfgPath := seedConfig(t, tc.skwdCfg)
+
+			EnsureSkwdConfig(tc.onBattery)
+
+			data, err := os.ReadFile(cfgPath)
+			if err != nil {
+				t.Fatalf("config missing: %v", err)
+			}
+			var root map[string]any
+			if err := json.Unmarshal(data, &root); err != nil {
+				t.Fatalf("config not JSON: %v", err)
+			}
+			weRender, ok := root["weRender"].(map[string]any)
+			if !ok {
+				t.Fatalf("weRender missing from config: %s", string(data))
+			}
+			if sc, ok := weRender["sceneClips"].(bool); !ok || sc {
+				t.Errorf("weRender.sceneClips = %v (ok=%v), want false", weRender["sceneClips"], ok)
+			}
+			if tc.wantParticlesSet {
+				if dp, ok := weRender["disableParticles"].(bool); !ok || dp != tc.wantParticlesVal {
+					t.Errorf("weRender.disableParticles = %v (ok=%v), want %v", weRender["disableParticles"], ok, tc.wantParticlesVal)
+				}
+			}
+			if tc.wantCustomQuality != 0 {
+				if fps, _ := weRender["fps"].(float64); fps != tc.wantCustomQuality {
+					t.Errorf("weRender.fps = %v, want %v", weRender["fps"], tc.wantCustomQuality)
+				}
+			}
+		})
 	}
 }

@@ -205,8 +205,10 @@ func ResolveThumbSM(path string) string {
 	return ""
 }
 
-// TriggerScanForPaths runs a delta scan for files (walld must be running).
-// It reports over the walld socket; callers wait for scan_done with the id.
+// TriggerScanForPaths runs a delta scan for files. skwd-wall-scan writes
+// wall.sqlite and thumbnail caches directly, so it works both standalone
+// (parallax mode, no wall.sock) and while walld is running (reports scan_done
+// over wall.sock).
 func TriggerScanForPaths(paths []string) error {
 	if len(paths) == 0 {
 		return nil
@@ -617,9 +619,6 @@ func (s *Service) refreshConnectedIndex(logLabel string) {
 	if s.client == nil || !s.client.IsConnected() {
 		return
 	}
-	if !walldWantedByConfig() {
-		s.startOrResetIndexSession()
-	}
 	if err := s.refreshThumbIndex(); err != nil {
 		logger.Debugf("SKWD", "%s wall.list refresh failed: %v", logLabel, err)
 	}
@@ -665,18 +664,21 @@ func (s *Service) runScanAndRefresh(paths []string, logLabel string, trackInFlig
 		}
 	}
 
-	if s.client != nil && s.supervisor != nil {
-		s.ensureWalldForIndex()
-	}
 	seqBefore := s.scanDoneSeq.Load()
 	if err := s.runScan(paths); err != nil {
 		logger.Warnf("SKWD", "%s failed (%d paths): %v", logLabel, len(paths), err)
 		return err
 	}
-	if s.client != nil && s.client.IsConnected() && s.scanDoneSeq.Load() == seqBefore {
-		if err := s.refreshThumbIndex(); err != nil {
-			logger.Debugf("SKWD", "%s wall.list refresh failed: %v", logLabel, err)
+	if s.client != nil && s.client.IsConnected() {
+		if s.scanDoneSeq.Load() == seqBefore {
+			if err := s.refreshThumbIndex(); err != nil {
+				logger.Debugf("SKWD", "%s wall.list refresh failed: %v", logLabel, err)
+			}
 		}
+		return nil
+	}
+	for _, clean := range paths {
+		s.broadcastLegacyThumb(clean)
 	}
 	return nil
 }
@@ -815,8 +817,10 @@ func (s *Service) flushScanBatch() {
 	if err := s.runScanAndRefresh(batch, "ensure_thumb batch scan", false); err != nil {
 		return
 	}
-	for _, clean := range batch {
-		s.broadcastLegacyThumb(clean)
+	if s.client != nil && s.client.IsConnected() {
+		for _, clean := range batch {
+			s.broadcastLegacyThumb(clean)
+		}
 	}
 }
 

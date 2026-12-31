@@ -325,7 +325,20 @@ func ensureSkwdConfig(onBattery bool, explicitFolders []string) {
 		}
 	}
 
-	// 8. weRender.disableParticles — part of the battery scene policy. Managed
+	// 8. weRender.sceneClips = false — upstream defaults this to true and
+	// spawns 2 uncapped 1080p@30fps skwd-wall-vk scene-clip pre-bake processes
+	// on boot/scan.done that matushell never uses, causing heavy resource spikes.
+	weRender, ok := root["weRender"].(map[string]any)
+	if !ok || weRender == nil {
+		weRender = make(map[string]any)
+		root["weRender"] = weRender
+	}
+	if sceneClips, ok := weRender["sceneClips"].(bool); !ok || sceneClips {
+		weRender["sceneClips"] = false
+		modified = true
+	}
+
+	// 9. weRender.disableParticles — part of the battery scene policy. Managed
 	// here ONLY while the matushell toggle is on, so walld's own GUI setting is
 	// untouched otherwise; walld reads this per scene spawn (it always
 	// overrides the renderer env with this key), so it must live in config
@@ -333,14 +346,9 @@ func ensureSkwdConfig(onBattery bool, explicitFolders []string) {
 	// back to enabled if we had disabled it.
 	if matus, err := readMatusConfig(); err == nil {
 		optimize := matus.Wallpaper.OptimizeScenesOnBattery == nil || *matus.Wallpaper.OptimizeScenesOnBattery
-		weRender, _ := root["weRender"].(map[string]any)
 		cur, curOK := weRender["disableParticles"].(bool)
 		if optimize {
 			if !curOK || cur != onBattery {
-				if weRender == nil {
-					weRender = make(map[string]any)
-					root["weRender"] = weRender
-				}
 				weRender["disableParticles"] = onBattery
 				modified = true
 			}

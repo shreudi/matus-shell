@@ -57,94 +57,8 @@ type Service struct {
 	scanDebounce time.Duration
 	scanFn       func([]string) error
 
-	// Parallax index-only walld session with idle auto-unload
-	indexMu       sync.Mutex
-	indexSession  bool
-	indexIdleGen  uint64
-	indexTimer    *time.Timer
-	indexIdleWait time.Duration
-
 	ctx    context.Context
 	cancel context.CancelFunc
-}
-
-const defaultIndexIdleTimeout = 45 * time.Second
-
-func (s *Service) indexIdleDuration() time.Duration {
-	if s.indexIdleWait > 0 {
-		return s.indexIdleWait
-	}
-	return defaultIndexIdleTimeout
-}
-
-func (s *Service) startOrResetIndexSession() {
-	s.indexMu.Lock()
-	s.indexSession = true
-	s.indexIdleGen++
-	gen := s.indexIdleGen
-	if s.indexTimer != nil {
-		s.indexTimer.Stop()
-	}
-	s.indexTimer = time.AfterFunc(s.indexIdleDuration(), func() {
-		s.onIndexIdleTimeout(gen)
-	})
-	s.indexMu.Unlock()
-}
-
-func (s *Service) cancelIndexSession() {
-	s.indexMu.Lock()
-	s.indexSession = false
-	s.indexIdleGen++
-	if s.indexTimer != nil {
-		s.indexTimer.Stop()
-		s.indexTimer = nil
-	}
-	s.indexMu.Unlock()
-}
-
-func (s *Service) isIndexSessionActive() bool {
-	s.indexMu.Lock()
-	active := s.indexSession
-	s.indexMu.Unlock()
-	return active
-}
-
-func (s *Service) onIndexIdleTimeout(gen uint64) {
-	s.indexMu.Lock()
-	if gen != s.indexIdleGen || !s.indexSession {
-		s.indexMu.Unlock()
-		return
-	}
-	s.indexSession = false
-	s.indexTimer = nil
-	s.indexMu.Unlock()
-
-	if walldWantedByConfig() {
-		return
-	}
-	logger.Infof("SKWD", "Unloading index-only walld after idle timeout")
-	s.client.SetPaused(true)
-	s.supervisor.StopTemporarily()
-}
-
-// ensureWalldForIndex ensures walld is running for thumbnail indexing/scanning.
-// In parallax mode (walld not wanted for rendering), it starts/resets an
-// index-only session so Reconcile keeps walld alive with zero renderers until
-// the idle timer fires.
-func (s *Service) ensureWalldForIndex() bool {
-	if !walldWantedByConfig() {
-		s.startOrResetIndexSession()
-	}
-	if s.client.IsConnected() {
-		return true
-	}
-	if !s.supervisor.IsAvailable() {
-		return false
-	}
-	s.supervisor.Resume()
-	s.client.SetPaused(false)
-	_ = s.supervisor.EnsureRunning(false)
-	return s.waitConnected(walldBootTimeout)
 }
 
 // New creates and registers the skwd daemon service.
@@ -199,7 +113,6 @@ func New(srv *server.Server) *Service {
 func (s *Service) Close() {
 	s.closeOnce.Do(func() {
 		s.stopScanTimer()
-		s.cancelIndexSession()
 		close(s.quit)
 		if s.cancel != nil {
 			s.cancel()
@@ -655,7 +568,6 @@ func (s *Service) handleApply(client net.Conn, raw []byte) error {
 		s.lastApplyAt = time.Now()
 		s.lastApplyMu.Unlock()
 
-		s.cancelIndexSession()
 		s.supervisor.Resume()
 		s.client.SetPaused(false)
 
@@ -792,13 +704,6 @@ func (s *Service) handleStop(client net.Conn, raw []byte) error {
 func (s *Service) handleShutdown(client net.Conn, raw []byte) error {
 	reqID := server.RequestID(raw)
 	s.srv.Go(func() {
-		if s.isIndexSessionActive() {
-			logger.Debugf("SKWD", "Shutdown deferred: index-only session active")
-			_ = s.srv.ReplyWithID(client, reqID, "skwd_shutdown_reply", map[string]any{
-				"ok": true,
-			})
-			return
-		}
 		s.client.SetPaused(true)
 		s.supervisor.StopTemporarily()
 		logger.Infof("SKWD", "Walld unloaded by shell (VRAM reclaimed)")
