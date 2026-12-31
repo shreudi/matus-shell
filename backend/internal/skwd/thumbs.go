@@ -675,6 +675,11 @@ func (s *Service) runScanAndRefresh(paths []string, logLabel string, trackInFlig
 				logger.Debugf("SKWD", "%s wall.list refresh failed: %v", logLabel, err)
 			}
 		}
+		for _, clean := range paths {
+			if _, ok := s.lookupThumb(clean); !ok {
+				s.broadcastLegacyThumb(clean)
+			}
+		}
 		return nil
 	}
 	for _, clean := range paths {
@@ -814,14 +819,7 @@ func (s *Service) flushScanBatch() {
 	if s.supervisor != nil {
 		EnsureSkwdConfig(s.supervisor.batteryMode())
 	}
-	if err := s.runScanAndRefresh(batch, "ensure_thumb batch scan", false); err != nil {
-		return
-	}
-	if s.client != nil && s.client.IsConnected() {
-		for _, clean := range batch {
-			s.broadcastLegacyThumb(clean)
-		}
-	}
+	_ = s.runScanAndRefresh(batch, "ensure_thumb batch scan", false)
 }
 
 // handleEnsureThumb queues a coalesced skwd delta scan and broadcasts
