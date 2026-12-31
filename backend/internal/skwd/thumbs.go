@@ -152,9 +152,42 @@ func thumbKind(path string) string {
 	return wallKindStatic
 }
 
-// ResolveThumbPaths recomputes the expected skwd thumb paths for a file by
-// library-relative naming. Returns "" when the file is outside the library
-// (scan rejects it, so no thumb will exist).
+// primaryWallpaperDir returns skwd-wall-v2's configured paths.wallpaper
+// directory, falling back to ~/Pictures/Wallpapers (walld default).
+func primaryWallpaperDir() string {
+	configDir := os.Getenv("XDG_CONFIG_HOME")
+	if configDir == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			home = os.Getenv("HOME")
+		}
+		configDir = filepath.Join(home, ".config")
+	}
+	cfgPath := filepath.Join(configDir, "skwd-wall-v2", "config.json")
+	if data, err := os.ReadFile(cfgPath); err == nil {
+		var cfg struct {
+			Paths struct {
+				Wallpaper string `json:"wallpaper"`
+			} `json:"paths"`
+		}
+		if err := json.Unmarshal(data, &cfg); err == nil {
+			if clean := cleanPath(cfg.Paths.Wallpaper); clean != "" {
+				return clean
+			}
+		}
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		home = os.Getenv("HOME")
+	}
+	return filepath.Join(home, "Pictures", "Wallpapers")
+}
+
+// ResolveThumbPaths recomputes the expected skwd thumb paths for a file.
+// Files under the primary paths.wallpaper folder use library-relative naming;
+// files under extra library.folders use upstream source-<hex> hashing.
+// Returns "" when the file is outside the library (scan rejects it, so no
+// thumb will exist).
 func ResolveThumbPaths(path string) (thumb, thumbSM, kind string) {
 	clean := cleanPath(path)
 	kind = thumbKind(clean)
@@ -183,8 +216,14 @@ func ResolveThumbPaths(path string) (thumb, thumbSM, kind string) {
 	if best == "" {
 		return "", "", kind
 	}
-	rel := strings.TrimPrefix(strings.TrimPrefix(abs, best), "/")
-	name := ThumbName(rel)
+	var name string
+	primary := primaryWallpaperDir()
+	if best == primary || strings.HasPrefix(abs, primary+"/") {
+		rel := strings.TrimPrefix(strings.TrimPrefix(abs, primary), "/")
+		name = ThumbName(rel)
+	} else {
+		name = sourceThumbName(abs)
+	}
 	if name == "" {
 		return "", "", kind
 	}

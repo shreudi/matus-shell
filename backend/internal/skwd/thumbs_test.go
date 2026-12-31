@@ -52,17 +52,46 @@ func TestThumbKindGIFAsStatic(t *testing.T) {
 	}
 }
 
-func TestResolveThumbPaths(t *testing.T) {
-	cacheDir := t.TempDir()
-	t.Setenv("SKWD_WALL_V2_CACHE", cacheDir)
+func TestSourceThumbNameMatchesRustDefaultHasher(t *testing.T) {
+	// Reference outputs from rustc std::hash::DefaultHasher::new() + str::hash + finish().
+	tests := []struct {
+		in   string
+		want string
+	}{
+		{"", "source-30406ea523c53def"},
+		{"a", "source-719b50b9a4f0e9f3"},
+		{"/extra/walls/aurora.png", "source-b7a27f987ee457bb"},
+		{"/extra/walls/sub/clip.mp4", "source-61b410ce2bb28597"},
+		{"/mnt/media/Wallpapers/wallhaven-1qgk7w_3840x2160.jpg", "source-237be71bf3b1579a"},
+		{"/home/marv/Wallpapers/日本語.png", "source-60ea0dbaf6679ed7"},
+	}
+	for _, tc := range tests {
+		if got := sourceThumbName(tc.in); got != tc.want {
+			t.Errorf("sourceThumbName(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
 
+func TestResolveThumbPaths(t *testing.T) {
+	tmpHome := t.TempDir()
+	primaryDir := filepath.Join(tmpHome, "Pictures", "Wallpapers")
+	extraDir := filepath.Join(tmpHome, "ExtraWalls")
+	cacheDir := t.TempDir()
 	configDir := t.TempDir()
+
+	t.Setenv("HOME", tmpHome)
+	t.Setenv("SKWD_WALL_V2_CACHE", cacheDir)
 	t.Setenv("XDG_CONFIG_HOME", configDir)
 
 	matusDir := filepath.Join(configDir, "matushell")
 	_ = os.MkdirAll(matusDir, 0700)
-	cfgJSON := `{"wallpaper": {"directories": ["/home/test/Wallpapers"]}}`
+	cfgJSON := `{"wallpaper": {"directories": ["` + primaryDir + `", "` + extraDir + `"]}}`
 	_ = os.WriteFile(filepath.Join(matusDir, "config.json"), []byte(cfgJSON), 0600)
+
+	extraImg := filepath.Join(extraDir, "aurora.png")
+	extraImgName := sourceThumbName(extraImg)
+	extraVid := filepath.Join(extraDir, "nested", "clip.mp4")
+	extraVidName := sourceThumbName(extraVid)
 
 	tests := []struct {
 		name        string
@@ -72,29 +101,43 @@ func TestResolveThumbPaths(t *testing.T) {
 		wantKind    string
 	}{
 		{
-			name:        "standard image",
-			path:        "/home/test/Wallpapers/nature.jpg",
+			name:        "primary default image",
+			path:        filepath.Join(primaryDir, "nature.jpg"),
 			wantThumb:   filepath.Join(cacheDir, "thumbs", "nature.webp"),
 			wantThumbSM: filepath.Join(cacheDir, "thumbs-sm", "nature.webp"),
 			wantKind:    wallKindStatic,
 		},
 		{
-			name:        "video",
-			path:        "/home/test/Wallpapers/clip.mp4",
+			name:        "primary default video",
+			path:        filepath.Join(primaryDir, "clip.mp4"),
 			wantThumb:   filepath.Join(cacheDir, "video-thumbs", "clip.webp"),
 			wantThumbSM: filepath.Join(cacheDir, "thumbs-sm", "vid--clip.webp"),
 			wantKind:    wallKindVideo,
 		},
 		{
-			name:        "subdirectories",
-			path:        "/home/test/Wallpapers/landscapes/mountains/everest.png",
+			name:        "primary default subdirectories",
+			path:        filepath.Join(primaryDir, "landscapes", "mountains", "everest.png"),
 			wantThumb:   filepath.Join(cacheDir, "thumbs", "landscapes--mountains--everest.webp"),
 			wantThumbSM: filepath.Join(cacheDir, "thumbs-sm", "landscapes--mountains--everest.webp"),
 			wantKind:    wallKindStatic,
 		},
 		{
+			name:        "extra folder image uses source hash",
+			path:        extraImg,
+			wantThumb:   filepath.Join(cacheDir, "thumbs", extraImgName+".webp"),
+			wantThumbSM: filepath.Join(cacheDir, "thumbs-sm", extraImgName+".webp"),
+			wantKind:    wallKindStatic,
+		},
+		{
+			name:        "extra folder video uses source hash",
+			path:        extraVid,
+			wantThumb:   filepath.Join(cacheDir, "video-thumbs", extraVidName+".webp"),
+			wantThumbSM: filepath.Join(cacheDir, "thumbs-sm", "vid--"+extraVidName+".webp"),
+			wantKind:    wallKindVideo,
+		},
+		{
 			name:        "out-of-library path",
-			path:        "/home/test/OtherDir/outside.png",
+			path:        filepath.Join(tmpHome, "OtherDir", "outside.png"),
 			wantThumb:   "",
 			wantThumbSM: "",
 			wantKind:    wallKindStatic,
@@ -159,6 +202,9 @@ func TestResolveImage(t *testing.T) {
 	_ = os.MkdirAll(matusDir, 0700)
 	cfgJSON := `{"wallpaper": {"directories": ["` + wallDir + `"]}}`
 	_ = os.WriteFile(filepath.Join(matusDir, "config.json"), []byte(cfgJSON), 0600)
+	skwdDir := filepath.Join(configDir, "skwd-wall-v2")
+	_ = os.MkdirAll(skwdDir, 0700)
+	_ = os.WriteFile(filepath.Join(skwdDir, "config.json"), []byte(`{"paths":{"wallpaper":"`+wallDir+`"}}`), 0600)
 
 	// Seed a thumbs-sm file for a still wallpaper.
 	stillPath := filepath.Join(wallDir, "still.png")
@@ -211,6 +257,12 @@ func TestEnsureThumbAndPosterHandlers(t *testing.T) {
 	_ = os.WriteFile(
 		filepath.Join(configDir, "matushell", "config.json"),
 		[]byte(`{"wallpaper":{"directories":["`+wallDir+`"]}}`),
+		0600,
+	)
+	_ = os.MkdirAll(filepath.Join(configDir, "skwd-wall-v2"), 0700)
+	_ = os.WriteFile(
+		filepath.Join(configDir, "skwd-wall-v2", "config.json"),
+		[]byte(`{"paths":{"wallpaper":"`+wallDir+`"}}`),
 		0600,
 	)
 
@@ -496,6 +548,12 @@ func TestEnsureThumbBatchAndDedupe(t *testing.T) {
 	_ = os.WriteFile(
 		filepath.Join(configDir, "matushell", "config.json"),
 		[]byte(`{"wallpaper":{"directories":["`+wallDir+`"]}}`),
+		0600,
+	)
+	_ = os.MkdirAll(filepath.Join(configDir, "skwd-wall-v2"), 0700)
+	_ = os.WriteFile(
+		filepath.Join(configDir, "skwd-wall-v2", "config.json"),
+		[]byte(`{"paths":{"wallpaper":"`+wallDir+`"}}`),
 		0600,
 	)
 
@@ -1017,6 +1075,7 @@ func TestRunScanAndRefreshStandaloneInParallaxMode(t *testing.T) {
 	cases := []struct {
 		name  string
 		label string
+		extra bool
 		file  string
 		kind  string
 	}{
@@ -1032,6 +1091,20 @@ func TestRunScanAndRefreshStandaloneInParallaxMode(t *testing.T) {
 			file:  "waves.mp4",
 			kind:  wallKindVideo,
 		},
+		{
+			name:  "extra library folder still image uses source hash",
+			label: "ensure_thumb batch scan",
+			extra: true,
+			file:  "extra-aurora.png",
+			kind:  wallKindStatic,
+		},
+		{
+			name:  "extra library folder video uses source hash",
+			label: "proactive folder scan",
+			extra: true,
+			file:  "extra-waves.mp4",
+			kind:  wallKindVideo,
+		},
 	}
 
 	for _, tc := range cases {
@@ -1040,14 +1113,20 @@ func TestRunScanAndRefreshStandaloneInParallaxMode(t *testing.T) {
 			binDir := filepath.Join(tmpDir, "bin")
 			cacheDir := filepath.Join(tmpDir, "skwd-cache")
 			configDir := filepath.Join(tmpDir, "config")
-			wallDir := filepath.Join(tmpDir, "walls")
+			primaryDir := filepath.Join(tmpDir, "Pictures", "Wallpapers")
+			extraDir := filepath.Join(tmpDir, "ExtraWalls")
+			wallDir := primaryDir
+			if tc.extra {
+				wallDir = extraDir
+			}
 			spawnMarker := filepath.Join(tmpDir, "walld-spawned")
 			_ = os.MkdirAll(binDir, 0755)
-			_ = os.MkdirAll(wallDir, 0755)
+			_ = os.MkdirAll(primaryDir, 0755)
+			_ = os.MkdirAll(extraDir, 0755)
 			_ = os.MkdirAll(filepath.Join(configDir, "matushell"), 0700)
 			_ = os.WriteFile(
 				filepath.Join(configDir, "matushell", "config.json"),
-				[]byte(`{"wallpaper":{"enabled":true,"parallaxEnabled":true,"directories":["`+wallDir+`"]}}`),
+				[]byte(`{"wallpaper":{"enabled":true,"parallaxEnabled":true,"directories":["`+primaryDir+`","`+extraDir+`"]}}`),
 				0600,
 			)
 
@@ -1083,6 +1162,12 @@ func TestRunScanAndRefreshStandaloneInParallaxMode(t *testing.T) {
 			wantThumb, wantThumbSM, gotKind := ResolveThumbPaths(wpPath)
 			if gotKind != tc.kind {
 				t.Fatalf("ResolveThumbPaths kind = %q, want %q", gotKind, tc.kind)
+			}
+			if tc.extra {
+				wantName := sourceThumbName(wpPath)
+				if !strings.Contains(wantThumb, wantName+".webp") || !strings.Contains(wantThumbSM, wantName+".webp") {
+					t.Fatalf("expected source hash %q in resolved thumbs (%q, %q)", wantName, wantThumb, wantThumbSM)
+				}
 			}
 
 			svc.scanFn = func(paths []string) error {
