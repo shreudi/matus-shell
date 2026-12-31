@@ -847,24 +847,9 @@ Item {
             return "original"
         var all = MatusConfig.wallpaper.skwdTransitionColors
         var entry = all && all[shaderId]
-        if (entry && (entry.source === "original" || entry.source === "palette" || entry.source === "custom"))
+        if (entry && (entry.source === "original" || entry.source === "palette"))
             return entry.source
         return spec.defaultSource
-    }
-
-    function skwdTransitionSlotHex(shaderId, slotKey) {
-        var all = MatusConfig.wallpaper.skwdTransitionColors
-        var entry = all && all[shaderId]
-        if (entry && typeof entry[slotKey] === "string" && entry[slotKey].length > 0)
-            return entry[slotKey]
-        var spec = skwdColourableTransitions[shaderId]
-        if (spec) {
-            for (var i = 0; i < spec.slots.length; i++) {
-                if (spec.slots[i].key === slotKey)
-                    return spec.slots[i].defaultHex
-            }
-        }
-        return "#000000"
     }
 
     function skwdTransitionSlotPaletteColor(role) {
@@ -873,61 +858,34 @@ Item {
         if (role === "tertiary")
             return Theming.tertiary
         if (role === "surfaceVariant")
-            return Theming.surfaceVariant
-        if (role === "primaryContainer")
-            return Theming.primaryContainer
-        return Theming.surface
-    }
-
-    function skwdTransitionColorModified(shaderId) {
-        var all = MatusConfig.wallpaper.skwdTransitionColors
-        return !!(all && all[shaderId] && Object.keys(all[shaderId]).length > 0)
+            return Theming.secondaryContainer
+        // Both "primaryContainer" and remapped "surface" backdrop slots use primaryContainer
+        return Theming.primaryContainer
     }
 
     function setSkwdTransitionColorSource(shaderId, source) {
         if (!skwdColourableTransitions[shaderId])
             return
         var next = Object.assign({}, MatusConfig.wallpaper.skwdTransitionColors || {})
-        var entry = Object.assign({}, next[shaderId] || {})
-        entry.source = source
-        next[shaderId] = entry
-        MatusConfig.wallpaper.skwdTransitionColors = next
-        syncSkwdTransitionColors()
-    }
-
-    function setSkwdTransitionSlotColor(shaderId, slotKey, hex) {
-        if (!skwdColourableTransitions[shaderId])
-            return
-        var clean = (hex || "").trim()
-        if (clean.indexOf("#") !== 0)
-            clean = "#" + clean
-        if (!/^#[0-9a-fA-F]{6}$/.test(clean))
-            return
-        var next = Object.assign({}, MatusConfig.wallpaper.skwdTransitionColors || {})
-        var entry = Object.assign({}, next[shaderId] || {})
-        entry.source = "custom"
-        entry[slotKey] = clean.toLowerCase()
-        next[shaderId] = entry
-        MatusConfig.wallpaper.skwdTransitionColors = next
-        syncSkwdTransitionColors()
-    }
-
-    function resetSkwdTransitionColors(shaderId) {
-        var next = Object.assign({}, MatusConfig.wallpaper.skwdTransitionColors || {})
-        delete next[shaderId]
+        next[shaderId] = {
+            "source": source === "palette" ? "palette" : "original"
+        }
         MatusConfig.wallpaper.skwdTransitionColors = next
         syncSkwdTransitionColors()
     }
 
     function buildSkwdPalette() {
+        // Map skwd backdrop/floor roles to expressive M3 container accents so
+        // transitions use primary / primaryContainer / secondaryContainer / tertiary
+        // instead of flat near-black surface tones.
         return {
             "primary": _colorToHex(Theming.primary),
             "primaryText": _colorToHex(Theming.primaryOn),
             "primaryContainer": _colorToHex(Theming.primaryContainer),
             "tertiary": _colorToHex(Theming.tertiary),
-            "surface": _colorToHex(Theming.surface),
-            "surfaceText": _colorToHex(Theming.surfaceOn),
-            "surfaceVariant": _colorToHex(Theming.surfaceVariant),
+            "surface": _colorToHex(Theming.primaryContainer),
+            "surfaceText": _colorToHex(Theming.primaryContainerOn),
+            "surfaceVariant": _colorToHex(Theming.secondaryContainer),
             "surfaceContainer": _colorToHex(Theming.surfaceContainer),
             "background": _colorToHex(Theming.background),
             "outline": _colorToHex(Theming.outline)
