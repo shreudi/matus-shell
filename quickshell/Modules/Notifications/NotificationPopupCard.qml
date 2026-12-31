@@ -319,6 +319,7 @@ Item {
                 anchors.top: parent.top
                 anchors.margins: Theming.panelPaddingSm
                 spacing: Theming.spacingSm
+                opacity: root._front ? 1.0 : root._fanProgress
 
                 // Header row
                 RowLayout {
@@ -384,7 +385,7 @@ Item {
                         visible: root._hasExpandableContent && root._isInteractive
                         iconName: "expand_more"
                         iconColor: Theming.surfaceOn
-                        bgColor: Theming.surfaceContainer
+                        bgColor: Theming.withAlpha(Theming.surfaceContainer, MatusConfig.appearance.layerTransparency)
                         rotation: root._expanded ? 180 : 0
                         restShape: MaterialShape.Shape.Circle
                         morphShape: MaterialShape.Shape.Circle
