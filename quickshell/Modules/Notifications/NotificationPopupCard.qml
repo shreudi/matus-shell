@@ -40,12 +40,15 @@ Item {
     readonly property bool _atLeft: ListView.view ? ListView.view.atLeft : false
     readonly property bool _growDown: ListView.view ? ListView.view.growDown : false
     readonly property int _restX: ListView.view ? ListView.view.contentX : root._leftSwipeBuffer
-    readonly property bool _isBottom: root.index === 0
-    readonly property bool _isTop: ListView.view ? (root.index >= ListView.view.count - 1) : true
+    readonly property real presence: 1.0 - root._depart
     readonly property real _depart: (root.dragActive || root._removing || root._snapping) && root._swipeThreshold > 0 ? Math.min(1, Math.abs(contentItem.x) / root._swipeThreshold) : 0
+    readonly property real _leadingNeighborPresence: ListView.view ? ListView.view.presenceFor(root.index - 1) : 0
+    readonly property real _trailingNeighborPresence: ListView.view ? ListView.view.presenceFor(root.index + 1) : 0
+    readonly property real _topNeighborPresence: root._growDown ? root._leadingNeighborPresence : root._trailingNeighborPresence
+    readonly property real _bottomNeighborPresence: root._growDown ? root._trailingNeighborPresence : root._leadingNeighborPresence
     readonly property real _groupAmount: ListView.view && ListView.view.count > 1 ? Math.min(1, root._fanProgress) : 0
-    readonly property real _leadingFree: Math.max(root._depart, root._isBottom ? 1.0 : (1.0 - root._groupAmount))
-    readonly property real _trailingFree: Math.max(root._depart, root._isTop ? 1.0 : (1.0 - root._groupAmount))
+    readonly property real _leadingFree: Math.max(root._depart, 1.0 - root._leadingNeighborPresence * root._groupAmount)
+    readonly property real _trailingFree: Math.max(root._depart, 1.0 - root._trailingNeighborPresence * root._groupAmount)
     readonly property real _topFree: root._growDown ? root._leadingFree : root._trailingFree
     readonly property real _bottomFree: root._growDown ? root._trailingFree : root._leadingFree
     property bool _removing: false
@@ -264,7 +267,7 @@ Item {
                     bottomRightRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * root._bottomFree
 
                     Behavior on topLeftRadius {
-                        enabled: !root.dragActive
+                        enabled: !root.dragActive && !root._removing && !root._snapping && root._topNeighborPresence >= 0.999
 
                         MatusAnim {
                             type: MatusAnim.FastSpatial
@@ -272,7 +275,7 @@ Item {
                     }
 
                     Behavior on topRightRadius {
-                        enabled: !root.dragActive
+                        enabled: !root.dragActive && !root._removing && !root._snapping && root._topNeighborPresence >= 0.999
 
                         MatusAnim {
                             type: MatusAnim.FastSpatial
@@ -280,7 +283,7 @@ Item {
                     }
 
                     Behavior on bottomLeftRadius {
-                        enabled: !root.dragActive
+                        enabled: !root.dragActive && !root._removing && !root._snapping && root._bottomNeighborPresence >= 0.999
 
                         MatusAnim {
                             type: MatusAnim.FastSpatial
@@ -288,7 +291,7 @@ Item {
                     }
 
                     Behavior on bottomRightRadius {
-                        enabled: !root.dragActive
+                        enabled: !root.dragActive && !root._removing && !root._snapping && root._bottomNeighborPresence >= 0.999
 
                         MatusAnim {
                             type: MatusAnim.FastSpatial

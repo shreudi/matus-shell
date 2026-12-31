@@ -260,12 +260,40 @@ PanelWindow {
             property real listY: listContainer.y
             property int activeDrags: 0
             property int hoveredCards: 0
+            property var cardPresence: ({})
             readonly property bool dragActive: activeDrags > 0
             readonly property bool cardsHovered: hoveredCards > 0
             readonly property bool interacted: root._interacted
 
             function isExiting(item) {
                 return root._isExiting(item)
+            }
+
+            function presenceFor(index) {
+                const item = root._visiblePopups[index]
+                if (!item)
+                    return 0
+                const val = cardPresence[item.notifId]
+                return val !== undefined ? val : 1.0
+            }
+
+            function setCardPresence(notifId, value) {
+                if (notifId === undefined || notifId === null)
+                    return
+                const cur = cardPresence[notifId]
+                if (cur !== undefined && Math.abs(cur - value) < 0.005)
+                    return
+                const next = Object.assign({}, cardPresence)
+                next[notifId] = value
+                cardPresence = next
+            }
+
+            function clearCardPresence(notifId) {
+                if (notifId === undefined || notifId === null || cardPresence[notifId] === undefined)
+                    return
+                const next = Object.assign({}, cardPresence)
+                delete next[notifId]
+                cardPresence = next
             }
 
             onDragActiveChanged: {
@@ -300,9 +328,12 @@ PanelWindow {
 
                 property bool _wasHovered: false
                 property bool _wasDragging: false
+                readonly property var _trackedNotifId: notifData ? notifData.notifId : null
 
                 backdrop: glassBackdrop
                 relativeTimeTick: root._relativeTimeTick
+
+                onPresenceChanged: popupListView.setCardPresence(_trackedNotifId, presence)
 
                 onDismissRequested: {
                     if (notifData)
@@ -324,7 +355,10 @@ PanelWindow {
                     }
                 }
 
+                Component.onCompleted: popupListView.setCardPresence(_trackedNotifId, presence)
+
                 Component.onDestruction: {
+                    popupListView.clearCardPresence(_trackedNotifId)
                     if (_wasDragging)
                         popupListView.activeDrags = Math.max(0, popupListView.activeDrags - 1)
                     if (_wasHovered)
