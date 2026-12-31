@@ -11,18 +11,18 @@ import (
 	"matus/internal/logger"
 )
 
-// colourableTransitionSlots maps each of the 9 colourable skwd transitions to
-// its valid slot keys (mirroring upstream paper-control/src/transitions/colours.rs).
-var colourableTransitionSlots = map[string]map[string]bool{
-	"photo-cutout":       {"backdrop": true, "panel": true, "second-panel": true},
-	"slat-turn":          {"backdrop": true},
-	"sunlit-arcade":      {"backdrop": true, "floor": true, "columns": true},
-	"paper-heart":        {"backdrop": true, "heart": true},
-	"circle-crop":        {"backdrop": true},
-	"fadecolor":          {"colour": true},
-	"ink-splash":         {"ink": true},
-	"directional-scaled": {"backdrop": true},
-	"puzzle-right":       {"backdrop": true},
+// colourableTransitions lists the 9 colourable skwd transitions
+// (mirroring upstream paper-control/src/transitions/colours.rs).
+var colourableTransitions = map[string]bool{
+	"photo-cutout":       true,
+	"slat-turn":          true,
+	"sunlit-arcade":      true,
+	"paper-heart":        true,
+	"circle-crop":        true,
+	"fadecolor":          true,
+	"ink-splash":         true,
+	"directional-scaled": true,
+	"puzzle-right":       true,
 }
 
 // validPaletteKeys are the camelCase role keys accepted by skwd-config's RolePalette.
@@ -85,36 +85,20 @@ func normalizeHexColor(raw string) (string, bool) {
 	return "#" + strings.ToLower(s), true
 }
 
-// sanitizeTransitionColors filters and normalizes per-transition colour settings
-// into the exact schema expected by skwd-wall-v2/config.json under transition.colors.
+// sanitizeTransitionColors filters and normalizes per-transition colour source
+// settings ("original" | "palette") into the schema expected by skwd-wall-v2/config.json.
 func sanitizeTransitionColors(raw map[string]map[string]string) map[string]any {
 	if len(raw) == 0 {
 		return nil
 	}
 	out := make(map[string]any)
 	for id, entry := range raw {
-		slots, ok := colourableTransitionSlots[id]
-		if !ok || len(entry) == 0 {
+		if !colourableTransitions[id] || len(entry) == 0 {
 			continue
 		}
-		clean := make(map[string]any)
-		for k, v := range entry {
-			if k == "source" {
-				src := strings.ToLower(strings.TrimSpace(v))
-				if src == "original" || src == "palette" || src == "custom" {
-					clean["source"] = src
-				}
-				continue
-			}
-			if !slots[k] {
-				continue
-			}
-			if hex, valid := normalizeHexColor(v); valid {
-				clean[k] = hex
-			}
-		}
-		if len(clean) > 0 {
-			out[id] = clean
+		src := strings.ToLower(strings.TrimSpace(entry["source"]))
+		if src == "original" || src == "palette" {
+			out[id] = map[string]any{"source": src}
 		}
 	}
 	if len(out) == 0 {

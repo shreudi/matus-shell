@@ -10,17 +10,18 @@ import (
 func TestSanitizeTransitionColors(t *testing.T) {
 	raw := map[string]map[string]string{
 		"paper-heart": {
-			"source":   "CUSTOM",
+			"source":   "ORIGINAL",
 			"backdrop": "#1B1824",
-			"heart":    "e94b42",
-			"invalid":  "#ffffff",
 		},
 		"fadecolor": {
 			"source": "palette",
-			"colour": "not-hex",
+			"colour": "#ffffff",
+		},
+		"sunlit-arcade": {
+			"source": "custom",
 		},
 		"unknown-shader": {
-			"source": "custom",
+			"source": "palette",
 		},
 	}
 
@@ -30,25 +31,13 @@ func TestSanitizeTransitionColors(t *testing.T) {
 	}
 
 	ph, ok := got["paper-heart"].(map[string]any)
-	if !ok {
-		t.Fatalf("expected paper-heart entry, got %+v", got["paper-heart"])
-	}
-	if ph["source"] != "custom" || ph["backdrop"] != "#1b1824" || ph["heart"] != "#e94b42" {
+	if !ok || ph["source"] != "original" || len(ph) != 1 {
 		t.Errorf("unexpected paper-heart map: %+v", ph)
-	}
-	if _, exists := ph["invalid"]; exists {
-		t.Errorf("invalid slot key should be stripped")
 	}
 
 	fc, ok := got["fadecolor"].(map[string]any)
-	if !ok {
-		t.Fatalf("expected fadecolor entry, got %+v", got["fadecolor"])
-	}
-	if fc["source"] != "palette" {
-		t.Errorf("fadecolor source = %v, want palette", fc["source"])
-	}
-	if _, exists := fc["colour"]; exists {
-		t.Errorf("invalid hex colour should be stripped")
+	if !ok || fc["source"] != "palette" || len(fc) != 1 {
+		t.Errorf("unexpected fadecolor map: %+v", fc)
 	}
 }
 
@@ -99,8 +88,7 @@ func TestEnsureSkwdConfig_TransitionColors(t *testing.T) {
 	// Write explicit transition.colors
 	ensureSkwdConfig(false, nil, map[string]map[string]string{
 		"sunlit-arcade": {
-			"source":  "custom",
-			"columns": "#AABBCC",
+			"source": "palette",
 		},
 	})
 
@@ -122,7 +110,7 @@ func TestEnsureSkwdConfig_TransitionColors(t *testing.T) {
 		t.Fatalf("expected transition.colors object in config.json")
 	}
 	arcade, ok := colors["sunlit-arcade"].(map[string]any)
-	if !ok || arcade["source"] != "custom" || arcade["columns"] != "#aabbcc" {
+	if !ok || arcade["source"] != "palette" {
 		t.Fatalf("unexpected sunlit-arcade colors: %+v", arcade)
 	}
 
