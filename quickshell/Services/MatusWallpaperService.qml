@@ -887,7 +887,8 @@ Item {
 
     function buildSkwdPalette() {
         // Ordered surfaceVariant -> primaryContainer -> primary:
-        // backdrop/floor (surface/surfaceVariant) -> surfaceVariant,
+        // backdrop (surface) -> surfaceVariant,
+        // sunlit-arcade floor (surfaceVariant) -> surfaceContainer (distinct from backdrop),
         // panel/heart/columns (primary/primaryContainer) -> primaryContainer,
         // second-panel (tertiary) -> primary.
         return {
@@ -897,7 +898,7 @@ Item {
             "tertiary": _colorToHex(Theming.primary),
             "surface": _colorToHex(Theming.surfaceVariant),
             "surfaceText": _colorToHex(Theming.surfaceVariantOn),
-            "surfaceVariant": _colorToHex(Theming.surfaceVariant),
+            "surfaceVariant": _colorToHex(Theming.surfaceContainer),
             "surfaceContainer": _colorToHex(Theming.surfaceContainer),
             "background": _colorToHex(Theming.background),
             "outline": _colorToHex(Theming.outline)
