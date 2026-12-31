@@ -869,7 +869,7 @@ Item {
         if (role === "primary")
             return Theming.primary
         if (role === "tertiary")
-            return Theming.tertiary
+            return Theming.secondary
         if (role === "surfaceVariant")
             return Theming.secondaryContainer
         // Both "primaryContainer" and remapped "surface" backdrop slots use primaryContainer
@@ -888,14 +888,13 @@ Item {
     }
 
     function buildSkwdPalette() {
-        // Map skwd backdrop/floor roles to expressive M3 container accents so
-        // transitions use primary / primaryContainer / secondaryContainer / tertiary
-        // instead of flat near-black surface tones.
+        // Map skwd backdrop/floor/accent roles to primary & secondary M3 tones
+        // (avoiding flat near-black surface and unrelated tertiary hues).
         return {
             "primary": _colorToHex(Theming.primary),
             "primaryText": _colorToHex(Theming.primaryOn),
             "primaryContainer": _colorToHex(Theming.primaryContainer),
-            "tertiary": _colorToHex(Theming.tertiary),
+            "tertiary": _colorToHex(Theming.secondary),
             "surface": _colorToHex(Theming.primaryContainer),
             "surfaceText": _colorToHex(Theming.primaryContainerOn),
             "surfaceVariant": _colorToHex(Theming.secondaryContainer),
@@ -1430,7 +1429,7 @@ Item {
             _paletteSyncTimer.restart()
         }
 
-        function onTertiaryChanged() {
+        function onSecondaryChanged() {
             _paletteSyncTimer.restart()
         }
 
