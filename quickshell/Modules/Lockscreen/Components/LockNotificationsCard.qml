@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Widgets
 import qs.Core
 import qs.Services
 import qs.Components.Animations
@@ -12,6 +13,7 @@ Item {
     id: root
 
     property Item backdrop: null
+    property Item materialFrost: null
     readonly property bool overflowVisible: overflowPill.visible && overflowPill.width > 0 && overflowPill.height > 0
     readonly property rect overflowRect: Qt.rect(mainLayout.x + overflowPill.x, mainLayout.y + overflowPill.y, overflowPill.width, overflowPill.height)
 
@@ -25,7 +27,7 @@ Item {
 
     readonly property int _cardWidth: Math.round(380 * Theming.paddingMultiplier)
     readonly property real _peek: Math.round(14 * Theming.paddingMultiplier)
-    readonly property real _fanGap: 0
+    readonly property real _fanGap: Math.round(4 * Theming.spacingMultiplier)
     readonly property real _minCardHeight: Math.round(74 * Theming.paddingMultiplier)
     property var _cardHeights: []
 
@@ -164,6 +166,29 @@ Item {
                     Component.onCompleted: root._noteCardHeight(cardItem.index, cardItem._targetHeight)
                     on_TargetHeightChanged: root._noteCardHeight(cardItem.index, cardItem._targetHeight)
 
+                    // Frosted wallpaper slice behind the card in translucent Material mode
+                    ClippingRectangle {
+                        id: cardFrost
+
+                        anchors.fill: parent
+                        z: -2
+                        color: "transparent"
+                        visible: root.materialFrost !== null && !Theming.liquidGlassActive && cardBgGroup._alpha < 0.999
+                        topLeftRadius: cardBg.topLeftRadius
+                        topRightRadius: cardBg.topRightRadius
+                        bottomLeftRadius: cardBg.bottomLeftRadius
+                        bottomRightRadius: cardBg.bottomRightRadius
+
+                        ShaderEffectSource {
+                            anchors.fill: parent
+                            sourceItem: root.materialFrost
+                            sourceRect: Qt.rect(root.x + mainLayout.x + deckContainer.x + cardItem.x, root.y + mainLayout.y + deckContainer.y + cardItem.y, cardFrost.width, cardFrost.height)
+                            live: cardFrost.visible
+                            smooth: true
+                            recursive: false
+                        }
+                    }
+
                     // Shadowed glass card background (decoupled from text; group-opacity keeps Material shadow from bleeding through)
                     Item {
                         id: cardBgGroup
@@ -200,7 +225,7 @@ Item {
                         MatusShellShadow {
                             anchors.fill: cardBg
                             radius: cardBg.radius
-                            color: Theming.withAlpha(Theming.shellShadowColor, Theming.shellShadowOpacity * 0.5)
+                            color: Theming.withAlpha(Theming.shellShadowColor, Theming.shellShadowOpacity * 0.35)
                         }
                     }
 

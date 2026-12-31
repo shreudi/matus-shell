@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import Quickshell.Widgets
 import qs.Core
 import qs.Services
 import qs.Components.Animations
@@ -25,6 +26,7 @@ WlSessionLockSurface {
     readonly property real _bottomMargin: Math.round(56 * Theming.paddingMultiplier)
 
     readonly property color _resolvedBlurColor: (MatusConfig.configLoaded && MatusConfig.lockscreen.blurColor === "shadow") ? Theming.shadow : Theming.surface
+    readonly property bool _materialFrostActive: root.isPrimary && root.visible && !Theming.liquidGlassActive && MatusConfig.appearance.blurEnabled && Theming.shellSurfaceOpacity < 0.999
     property real _bgBlur: 0.0
     property real _bgScale: 1.035
     property bool _anyHolding: false
@@ -297,6 +299,31 @@ WlSessionLockSurface {
         visible: false
     }
 
+    // Half-res frosted backdrop shared by lockscreen elements in translucent Material mode
+    ShaderEffectSource {
+        id: materialFrostRaw
+
+        anchors.fill: parent
+        sourceItem: blurContainer
+        textureSize: root._materialFrostActive ? Qt.size(Math.max(1, Math.round(root.width / 2)), Math.max(1, Math.round(root.height / 2))) : Qt.size(1, 1)
+        live: root._materialFrostActive
+        smooth: true
+        recursive: false
+        visible: false
+    }
+
+    MultiEffect {
+        id: materialFrostBlur
+
+        anchors.fill: parent
+        source: materialFrostRaw
+        visible: false
+        blurEnabled: root._materialFrostActive
+        blur: 1.0
+        blurMax: 32
+        autoPaddingEnabled: false
+    }
+
     // Unlock ripple wave
     LockRippleEffect {
         id: rippleEffect
@@ -366,6 +393,34 @@ WlSessionLockSurface {
             id: contentSlide
         }
 
+        // Frosted wallpaper slices behind lockscreen pills in translucent Material mode
+        Repeater {
+            model: root._materialFrostActive ? pillsField.shapes : []
+
+            ClippingRectangle {
+                id: frostPill
+
+                required property var modelData
+
+                x: frostPill.modelData.x
+                y: frostPill.modelData.y
+                width: frostPill.modelData.width
+                height: frostPill.modelData.height
+                radius: frostPill.height / 2
+                color: "transparent"
+                z: -2
+
+                ShaderEffectSource {
+                    anchors.fill: parent
+                    sourceItem: materialFrostBlur
+                    sourceRect: Qt.rect(frostPill.x, frostPill.y, frostPill.width, frostPill.height)
+                    live: root._materialFrostActive
+                    smooth: true
+                    recursive: false
+                }
+            }
+        }
+
         // Shared SDF chrome field for lockscreen pills
         LockBlobField {
             id: pillsField
@@ -432,6 +487,7 @@ WlSessionLockSurface {
             anchors.topMargin: Math.round(30 * Theming.paddingMultiplier)
             anchors.rightMargin: root._sideMargin
             backdrop: lockBackdropAdapter
+            materialFrost: root._materialFrostActive ? materialFrostBlur : null
             visible: MatusConfig.configLoaded && MatusConfig.lockscreen.showNotifications
         }
 
@@ -550,6 +606,7 @@ WlSessionLockSurface {
         opacity: 0
         visible: root.isPrimary
         backdropOverride: lockBackdropAdapter
+        materialFrost: root._materialFrostActive ? materialFrostBlur : null
         sceneX: toast.x + toastSlide.x
         sceneY: toast.y + toastSlide.y
         sceneSize: Qt.size(root.width, root.height)

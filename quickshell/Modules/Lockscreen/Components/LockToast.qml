@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import "../../UnifiedShell/BlobFieldShapes.js" as BlobFieldShapes
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Widgets
 import qs.Core
 import qs.Services
 import qs.Components.Animations
@@ -17,6 +18,7 @@ Item {
     property bool isCapsLock: MatusLockService.capsLock
     property string errorMessage: "Incorrect password"
     property Item backdropOverride: null
+    property Item materialFrost: null
     property real sceneX: root.x
     property real sceneY: root.y
     property size sceneSize: Qt.size(0, 0)
@@ -72,6 +74,26 @@ Item {
     Behavior on _pillColor {
         MatusColorAnim {
             type: MatusAnim.FastEffects
+        }
+    }
+
+    // Frosted wallpaper slice behind the toast in translucent Material mode
+    ClippingRectangle {
+        id: toastFrost
+
+        anchors.fill: parent
+        z: -2
+        radius: root.height / 2
+        color: "transparent"
+        visible: root.materialFrost !== null && !Theming.liquidGlassActive && !(root.isError || root.isUnlocking) && root._baseAlpha < 0.999
+
+        ShaderEffectSource {
+            anchors.fill: parent
+            sourceItem: root.materialFrost
+            sourceRect: Qt.rect(root.sceneX + shakeTransform.x, root.sceneY, toastFrost.width, toastFrost.height)
+            live: toastFrost.visible
+            smooth: true
+            recursive: false
         }
     }
 
