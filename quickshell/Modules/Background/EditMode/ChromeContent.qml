@@ -122,7 +122,7 @@ Item {
         text: "Shift · Snap to grid   •   Alt · Free move   •   Arrows · Nudge   •   Right-click · Options"
         size: Theming.fontSizeSmaller
         weight: MatusText.Weight.Medium
-        color: Theming.withAlpha(Theming.surfaceOn, 0.65)
+        color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
         horizontalAlignment: Text.AlignHCenter
         opacity: Math.max(0, Math.min(1, root.progress))
         visible: opacity > 0.001

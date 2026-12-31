@@ -476,8 +476,9 @@ Item {
                 return
             root._dragPressed = true
             root._dragOriginCanvas = dragArea.mapToItem(root.canvas, mouse.x, mouse.y)
-            root._dragStartVisualX = root.x - root.visualMarginX
-            root._dragStartVisualY = root.y - root.visualMarginY
+            var rect = root.visualRect()
+            root._dragStartVisualX = rect.x
+            root._dragStartVisualY = rect.y
             root._dragOtherRects = root.canvas.otherWrapperRects ? root.canvas.otherWrapperRects(root) : ({
                     horizontal: [],
                     vertical: []
@@ -509,15 +510,11 @@ Item {
                     x: 0,
                     y: 0
                 })
-            var otherRects = root._dragOtherRects || ({
-                    horizontal: [],
-                    vertical: []
-                })
-            var visW = root.width * root.scale
-            var visH = root.height * root.scale
+            var otherRects = root._dragOtherRects
+            var rect = root.visualRect()
 
-            var sx = WidgetSnapping.snapAxis(rawVisualX, visW, root.canvas.width, otherRects.horizontal, tolerance, grid.x)
-            var sy = WidgetSnapping.snapAxis(rawVisualY, visH, root.canvas.height, otherRects.vertical, tolerance, grid.y)
+            var sx = WidgetSnapping.snapAxis(rawVisualX, rect.width, root.canvas.width, otherRects.horizontal, tolerance, grid.x)
+            var sy = WidgetSnapping.snapAxis(rawVisualY, rect.height, root.canvas.height, otherRects.vertical, tolerance, grid.y)
 
             root.x = root.clampX(sx.value + root.visualMarginX)
             root.y = root.clampY(sy.value + root.visualMarginY)
