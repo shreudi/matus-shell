@@ -51,6 +51,24 @@ func skwdColorsPath() string {
 	return filepath.Join(cacheHome, "skwd-wall-v2", "colors.json")
 }
 
+// writeJSONAtomic marshals v as indented JSON and atomically replaces path via
+// a temp file + rename so readers never observe a half-written file.
+func writeJSONAtomic(path string, v any) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		return err
+	}
+	out, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := fmt.Sprintf("%s.tmp.%d.%d", path, os.Getpid(), time.Now().UnixNano())
+	defer os.Remove(tmp)
+	if err := os.WriteFile(tmp, out, 0600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
 // normalizeHexColor validates a 6- or 8-digit hex colour string and returns
 // a canonical lowercase "#rrggbb" or "#rrggbbaa" value.
 func normalizeHexColor(raw string) (string, bool) {
@@ -132,19 +150,7 @@ func SyncSkwdPalette(palette map[string]string) error {
 	}
 
 	colorsPath := skwdColorsPath()
-	if err := os.MkdirAll(filepath.Dir(colorsPath), 0700); err != nil {
-		return err
-	}
-	out, err := json.MarshalIndent(clean, "", "  ")
-	if err != nil {
-		return err
-	}
-	tmp := fmt.Sprintf("%s.tmp.%d.%d", colorsPath, os.Getpid(), time.Now().UnixNano())
-	defer os.Remove(tmp)
-	if err := os.WriteFile(tmp, out, 0600); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, colorsPath); err != nil {
+	if err := writeJSONAtomic(colorsPath, clean); err != nil {
 		return err
 	}
 	logger.Debugf("SKWD", "Synced M3 palette to %s", colorsPath)

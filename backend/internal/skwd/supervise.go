@@ -3,7 +3,6 @@ package skwd
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -425,20 +424,8 @@ func ensureSkwdConfig(onBattery bool, explicitFolders []string, explicitColors m
 	}
 
 	if modified {
-		out, err := json.MarshalIndent(root, "", "  ")
-		if err != nil {
-			logger.Warnf("SKWD", "Failed to encode skwd-wall-v2 config: %v", err)
-			return false
-		}
-		// Atomic temp+rename so walld (or a crash) never observes a half-written file.
-		tmp := fmt.Sprintf("%s.tmp.%d.%d", cfgPath, os.Getpid(), time.Now().UnixNano())
-		defer os.Remove(tmp)
-		if err := os.WriteFile(tmp, out, 0600); err != nil {
+		if err := writeJSONAtomic(cfgPath, root); err != nil {
 			logger.Warnf("SKWD", "Failed to write skwd-wall-v2 config: %v", err)
-			return false
-		}
-		if err := os.Rename(tmp, cfgPath); err != nil {
-			logger.Warnf("SKWD", "Failed to finalize skwd-wall-v2 config: %v", err)
 			return false
 		}
 		logger.Infof("SKWD", "Configured skwd-wall-v2 settings in %s", cfgPath)
