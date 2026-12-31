@@ -161,7 +161,7 @@ Item {
             screen: modelData
             host: root
             freezeFrame: true
-            activeTool: 3
+            activeTool: MatusOverlays.AreaTool.CaptureText
             windowNamespace: "matushell:snip"
             onCancelled: root.close()
             onConfirmed: function (screenItem, monitorName, cropX, cropY, cropWidth, cropHeight) {
