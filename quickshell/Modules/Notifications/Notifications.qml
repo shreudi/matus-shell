@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import qs.Core
 import qs.Services
 import qs.Components.Animations
+import qs.Components.Visual
 import qs.Modules.Bar
 
 // Screen-corner anchored notification popup stack.
@@ -14,15 +15,18 @@ PanelWindow {
 
     required property var bar
     property bool suppressed: false
+    readonly property real windowScreenX: root._atLeft ? 0 : (root.screen ? (root.screen.width - root.width - Math.round(root._sideMargin - root._rightSwipeBuffer)) : 0)
+    readonly property real windowScreenY: root._atTop ? Math.round(root._baseVerticalMargin - root._verticalSwipeBuffer) : (root.screen ? (root.screen.height - root.height - Math.round(root._baseVerticalMargin - root._verticalSwipeBuffer)) : 0)
 
     readonly property int _popupWidth: 380
     readonly property int _maxVisible: MatusNotificationService.maxPopupCount
     readonly property int _peek: Math.round(6 * Theming.paddingMultiplier)
     readonly property int _fanGap: Theming.spacingXs
     readonly property int _overshootBuffer: MatusConfig.animation.overshootEnabled ? MatusMotion.panelOvershootBuffer : 0
-    readonly property int _leftSwipeBuffer: Math.max(_overshootBuffer * 4, _popupWidth)
-    readonly property int _rightSwipeBuffer: _overshootBuffer
-    readonly property int _verticalSwipeBuffer: _overshootBuffer
+    readonly property int _shadowBuffer: MatusConfig.appearance.shadowsEnabled ? Math.ceil(Theming.shellShadowBlurMax) : 0
+    readonly property int _leftSwipeBuffer: Math.max(_overshootBuffer * 4, _popupWidth, _shadowBuffer)
+    readonly property int _rightSwipeBuffer: Math.max(_overshootBuffer, _shadowBuffer)
+    readonly property int _verticalSwipeBuffer: Math.max(_overshootBuffer, _shadowBuffer)
     readonly property string _anchorPosition: MatusConfig.appearance.notifPosition
     readonly property bool _atTop: root._anchorPosition.startsWith("top")
     readonly property bool _atLeft: root._anchorPosition.endsWith("left")
@@ -158,6 +162,18 @@ PanelWindow {
         right: root._atLeft ? 0 : Math.round(root._sideMargin - root._rightSwipeBuffer)
     }
 
+    // Shared blur backdrop for popup cards (avoids per-delegate wallpaper blurs)
+    MatusGlassSource {
+        id: glassBackdrop
+
+        active: Theming.liquidGlassActive && root.visible
+        preblur: true
+        screen: root.screen
+        wallpaperUrl: MatusWallpaperService.wallpaperUrlForScreen(root.screen)
+        blurMax: Theming.liquidBlurMax
+        cacheSource: MatusWallpaperService.previewPath.length === 0
+    }
+
     // Shared 30s tick for relative timestamps
     Timer {
         interval: 30000
@@ -239,6 +255,9 @@ PanelWindow {
             property bool atLeft: root._atLeft
             property bool growDown: root._growDown
             property int contentX: root._contentX
+            property real windowScreenX: root.windowScreenX
+            property real windowScreenY: root.windowScreenY
+            property real listY: listContainer.y
             property int activeDrags: 0
             property int hoveredCards: 0
             readonly property bool dragActive: activeDrags > 0
@@ -282,6 +301,7 @@ PanelWindow {
                 property bool _wasHovered: false
                 property bool _wasDragging: false
 
+                backdrop: glassBackdrop
                 relativeTimeTick: root._relativeTimeTick
 
                 onDismissRequested: {

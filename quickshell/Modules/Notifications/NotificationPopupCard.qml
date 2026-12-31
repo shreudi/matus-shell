@@ -17,6 +17,7 @@ Item {
 
     required property var modelData
     required property int index
+    property Item backdrop: null
     property int relativeTimeTick: 0
     readonly property var notifData: modelData || null
     readonly property bool hovered: hoverArea.containsMouse || chevronBtn.hovered
@@ -60,8 +61,9 @@ Item {
         return MatusNotificationService.relativeTime(root.notifData ? root.notifData.createdAt : 0)
     }
     readonly property int _overshootBuffer: MatusConfig.animation.overshootEnabled ? MatusMotion.panelOvershootBuffer : 0
-    readonly property int _leftSwipeBuffer: Math.max(_overshootBuffer * 4, _cardWidth)
-    readonly property int _rightSwipeBuffer: _overshootBuffer
+    readonly property int _shadowBuffer: MatusConfig.appearance.shadowsEnabled ? Math.ceil(Theming.shellShadowBlurMax) : 0
+    readonly property int _leftSwipeBuffer: Math.max(_overshootBuffer * 4, _cardWidth, _shadowBuffer)
+    readonly property int _rightSwipeBuffer: Math.max(_overshootBuffer, _shadowBuffer)
     readonly property bool _exiting: ListView.view ? ListView.view.isExiting(root.notifData) : false
     property real _dragX: 0
     property bool _snapping: false
@@ -208,17 +210,88 @@ Item {
         width: root._cardWidth + root._leftSwipeBuffer + root._rightSwipeBuffer
         height: contentCard.height
 
-        NotificationConnectedCard {
+        Item {
             id: contentCard
 
             x: root._restX
             width: root._cardWidth
             height: root._targetCardHeight
-            topFree: root._topFree
-            bottomFree: root._bottomFree
-            animatedCorners: !root.dragActive
-            color: Theming.surface // purposely not transparent
             opacity: 1.0 - root._depth * 0.15 * (1.0 - root._fanProgress)
+
+            // Shadowed glass card background (decoupled from content; group-opacity keeps Material shadow from bleeding through)
+            Item {
+                id: cardBgGroup
+
+                readonly property real _pad: (!Theming.liquidGlassActive && MatusConfig.appearance.shadowsEnabled) ? Math.ceil(Theming.shellShadowBlurMax) : 0
+
+                x: -cardBgGroup._pad
+                y: -cardBgGroup._pad
+                width: parent.width + cardBgGroup._pad * 2
+                height: parent.height + cardBgGroup._pad * 2
+                opacity: Theming.liquidGlassActive ? 1.0 : Theming.shellSurfaceOpacity
+                layer.enabled: visible && !Theming.liquidGlassActive && Theming.shellSurfaceOpacity < 0.999
+
+                MatusLiquidGlassContainer {
+                    id: cardBg
+
+                    x: cardBgGroup._pad
+                    y: cardBgGroup._pad
+                    width: cardBgGroup.width - cardBgGroup._pad * 2
+                    height: cardBgGroup.height - cardBgGroup._pad * 2
+                    preset: ""
+                    rimEnabled: true
+                    backdrop: root.backdrop
+                    tint: Theming.surface
+                    materialColor: Theming.surface
+                    materialBorderWidth: Theming.shellBorderEnabled ? Theming.shellBorderWidth : 0
+                    materialBorderColor: Theming.shellBorderLayerColor
+                    autoTrackScenePos: false
+                    screenX: (root.ListView.view ? root.ListView.view.windowScreenX : 0) + root.x + contentItem.x + contentCard.x
+                    screenY: (root.ListView.view ? (root.ListView.view.windowScreenY + root.ListView.view.listY - root.ListView.view.contentY) : 0) + root.y + contentItem.y + contentCard.y
+
+                    topLeftRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * root._topFree
+                    topRightRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * root._topFree
+                    bottomLeftRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * root._bottomFree
+                    bottomRightRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * root._bottomFree
+
+                    Behavior on topLeftRadius {
+                        enabled: !root.dragActive
+
+                        MatusAnim {
+                            type: MatusAnim.FastSpatial
+                        }
+                    }
+
+                    Behavior on topRightRadius {
+                        enabled: !root.dragActive
+
+                        MatusAnim {
+                            type: MatusAnim.FastSpatial
+                        }
+                    }
+
+                    Behavior on bottomLeftRadius {
+                        enabled: !root.dragActive
+
+                        MatusAnim {
+                            type: MatusAnim.FastSpatial
+                        }
+                    }
+
+                    Behavior on bottomRightRadius {
+                        enabled: !root.dragActive
+
+                        MatusAnim {
+                            type: MatusAnim.FastSpatial
+                        }
+                    }
+                }
+
+                MatusShellShadow {
+                    anchors.fill: cardBg
+                    radius: cardBg.radius
+                }
+            }
 
             MouseArea {
                 id: hoverArea
