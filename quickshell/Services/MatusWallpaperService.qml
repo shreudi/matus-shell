@@ -321,6 +321,10 @@ Item {
             "description": "Cut, folded and staged transitions.",
             "shaders": [
                 {
+                    "id": "cloudburst",
+                    "label": "Cloudburst"
+                },
+                {
                     "id": "crop-relay",
                     "label": "Crop Relay"
                 },
@@ -331,6 +335,10 @@ Item {
                 {
                     "id": "photo-cutout",
                     "label": "Photo Cutout"
+                },
+                {
+                    "id": "rain-window",
+                    "label": "Rain Window"
                 },
                 {
                     "id": "slat-turn",
@@ -345,6 +353,139 @@ Item {
     ]
 
     readonly property var effectiveSkwdTransitions: skwdTransitionCatalog && skwdTransitionCatalog.length > 0 ? skwdTransitionCatalog : skwdDefaultTransitionCatalog
+
+    // The 9 colourable skwd transitions and their slot metadata (mirrors paper-control/src/transitions/colours.rs).
+    readonly property var skwdColourableTransitions: ({
+            "photo-cutout": {
+                "defaultSource": "original",
+                "slots": [
+                    {
+                        "key": "backdrop",
+                        "label": "Backdrop",
+                        "defaultHex": "#f1ebdc",
+                        "role": "surface"
+                    },
+                    {
+                        "key": "panel",
+                        "label": "Panel",
+                        "defaultHex": "#b9c8ff",
+                        "role": "primary"
+                    },
+                    {
+                        "key": "second-panel",
+                        "label": "Second panel",
+                        "defaultHex": "#ff542e",
+                        "role": "tertiary"
+                    }
+                ]
+            },
+            "slat-turn": {
+                "defaultSource": "original",
+                "slots": [
+                    {
+                        "key": "backdrop",
+                        "label": "Backdrop",
+                        "defaultHex": "#e9e5dd",
+                        "role": "surface"
+                    }
+                ]
+            },
+            "sunlit-arcade": {
+                "defaultSource": "palette",
+                "slots": [
+                    {
+                        "key": "backdrop",
+                        "label": "Backdrop",
+                        "defaultHex": "#0c1015",
+                        "role": "surface"
+                    },
+                    {
+                        "key": "floor",
+                        "label": "Floor",
+                        "defaultHex": "#1f252c",
+                        "role": "surfaceVariant"
+                    },
+                    {
+                        "key": "columns",
+                        "label": "Columns",
+                        "defaultHex": "#b5bfcb",
+                        "role": "primaryContainer"
+                    }
+                ]
+            },
+            "paper-heart": {
+                "defaultSource": "original",
+                "slots": [
+                    {
+                        "key": "backdrop",
+                        "label": "Backdrop",
+                        "defaultHex": "#1b1824",
+                        "role": "surface"
+                    },
+                    {
+                        "key": "heart",
+                        "label": "Heart",
+                        "defaultHex": "#e94b42",
+                        "role": "primary"
+                    }
+                ]
+            },
+            "circle-crop": {
+                "defaultSource": "original",
+                "slots": [
+                    {
+                        "key": "backdrop",
+                        "label": "Backdrop",
+                        "defaultHex": "#000000",
+                        "role": "primaryContainer"
+                    }
+                ]
+            },
+            "fadecolor": {
+                "defaultSource": "original",
+                "slots": [
+                    {
+                        "key": "colour",
+                        "label": "Fade colour",
+                        "defaultHex": "#000000",
+                        "role": "primaryContainer"
+                    }
+                ]
+            },
+            "ink-splash": {
+                "defaultSource": "original",
+                "slots": [
+                    {
+                        "key": "ink",
+                        "label": "Ink",
+                        "defaultHex": "#08030f",
+                        "role": "primaryContainer"
+                    }
+                ]
+            },
+            "directional-scaled": {
+                "defaultSource": "original",
+                "slots": [
+                    {
+                        "key": "backdrop",
+                        "label": "Backdrop",
+                        "defaultHex": "#000000",
+                        "role": "primaryContainer"
+                    }
+                ]
+            },
+            "puzzle-right": {
+                "defaultSource": "original",
+                "slots": [
+                    {
+                        "key": "backdrop",
+                        "label": "Backdrop",
+                        "defaultHex": "#000000",
+                        "role": "primaryContainer"
+                    }
+                ]
+            }
+        })
 
     property var weItems: []
     property var weItemMap: ({})
@@ -685,6 +826,121 @@ Item {
             return
         var def = skwdFamilyDefault(familyKey)
         MatusConfig.wallpaper.skwdTransition = def
+    }
+
+    function _colorToHex(c) {
+        if (!c)
+            return "#000000"
+        var s = Qt.color(c).toString()
+        if (s.length === 9 && s.charAt(0) === "#")
+            return "#" + s.substring(3)
+        return s
+    }
+
+    function skwdTransitionColorSpec(shaderId) {
+        return skwdColourableTransitions[shaderId] || null
+    }
+
+    function skwdTransitionColorSource(shaderId) {
+        var spec = skwdColourableTransitions[shaderId]
+        if (!spec)
+            return "original"
+        var all = MatusConfig.wallpaper.skwdTransitionColors
+        var entry = all && all[shaderId]
+        if (entry && (entry.source === "original" || entry.source === "palette" || entry.source === "custom"))
+            return entry.source
+        return spec.defaultSource
+    }
+
+    function skwdTransitionSlotHex(shaderId, slotKey) {
+        var all = MatusConfig.wallpaper.skwdTransitionColors
+        var entry = all && all[shaderId]
+        if (entry && typeof entry[slotKey] === "string" && entry[slotKey].length > 0)
+            return entry[slotKey]
+        var spec = skwdColourableTransitions[shaderId]
+        if (spec) {
+            for (var i = 0; i < spec.slots.length; i++) {
+                if (spec.slots[i].key === slotKey)
+                    return spec.slots[i].defaultHex
+            }
+        }
+        return "#000000"
+    }
+
+    function skwdTransitionSlotPaletteColor(role) {
+        if (role === "primary")
+            return Theming.primary
+        if (role === "tertiary")
+            return Theming.tertiary
+        if (role === "surfaceVariant")
+            return Theming.surfaceVariant
+        if (role === "primaryContainer")
+            return Theming.primaryContainer
+        return Theming.surface
+    }
+
+    function skwdTransitionColorModified(shaderId) {
+        var all = MatusConfig.wallpaper.skwdTransitionColors
+        return !!(all && all[shaderId] && Object.keys(all[shaderId]).length > 0)
+    }
+
+    function setSkwdTransitionColorSource(shaderId, source) {
+        if (!skwdColourableTransitions[shaderId])
+            return
+        var next = Object.assign({}, MatusConfig.wallpaper.skwdTransitionColors || {})
+        var entry = Object.assign({}, next[shaderId] || {})
+        entry.source = source
+        next[shaderId] = entry
+        MatusConfig.wallpaper.skwdTransitionColors = next
+        syncSkwdTransitionColors()
+    }
+
+    function setSkwdTransitionSlotColor(shaderId, slotKey, hex) {
+        if (!skwdColourableTransitions[shaderId])
+            return
+        var clean = (hex || "").trim()
+        if (clean.indexOf("#") !== 0)
+            clean = "#" + clean
+        if (!/^#[0-9a-fA-F]{6}$/.test(clean))
+            return
+        var next = Object.assign({}, MatusConfig.wallpaper.skwdTransitionColors || {})
+        var entry = Object.assign({}, next[shaderId] || {})
+        entry.source = "custom"
+        entry[slotKey] = clean.toLowerCase()
+        next[shaderId] = entry
+        MatusConfig.wallpaper.skwdTransitionColors = next
+        syncSkwdTransitionColors()
+    }
+
+    function resetSkwdTransitionColors(shaderId) {
+        var next = Object.assign({}, MatusConfig.wallpaper.skwdTransitionColors || {})
+        delete next[shaderId]
+        MatusConfig.wallpaper.skwdTransitionColors = next
+        syncSkwdTransitionColors()
+    }
+
+    function buildSkwdPalette() {
+        return {
+            "primary": _colorToHex(Theming.primary),
+            "primaryText": _colorToHex(Theming.primaryOn),
+            "primaryContainer": _colorToHex(Theming.primaryContainer),
+            "tertiary": _colorToHex(Theming.tertiary),
+            "surface": _colorToHex(Theming.surface),
+            "surfaceText": _colorToHex(Theming.surfaceOn),
+            "surfaceVariant": _colorToHex(Theming.surfaceVariant),
+            "surfaceContainer": _colorToHex(Theming.surfaceContainer),
+            "background": _colorToHex(Theming.background),
+            "outline": _colorToHex(Theming.outline)
+        }
+    }
+
+    function syncSkwdTransitionColors() {
+        if (!MatusDaemonService.isConnected)
+            return
+        MatusDaemonService.send("skwd_sync_transition_colors", {
+            "colors": MatusConfig.wallpaper.skwdTransitionColors || ({}),
+            "palette": buildSkwdPalette()
+        })
     }
 
     function refreshWallpaperEngine(customDir) {
@@ -1139,10 +1395,35 @@ Item {
         target: MatusConfig
     }
 
+    Timer {
+        id: _paletteSyncTimer
+
+        interval: 150
+        repeat: false
+        onTriggered: root.syncSkwdTransitionColors()
+    }
+
+    Connections {
+        function onPrimaryChanged() {
+            _paletteSyncTimer.restart()
+        }
+
+        function onSurfaceChanged() {
+            _paletteSyncTimer.restart()
+        }
+
+        function onTertiaryChanged() {
+            _paletteSyncTimer.restart()
+        }
+
+        target: Theming
+    }
+
     Connections {
         function onIsConnectedChanged() {
             if (MatusDaemonService.isConnected) {
                 MatusDaemonService.send("skwd_status", {})
+                root.syncSkwdTransitionColors()
                 root.requestThumbIndex()
                 root.refreshWallpaperEngine()
                 root.refreshWorkshopInventory()

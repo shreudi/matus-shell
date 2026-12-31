@@ -218,6 +218,7 @@ func (s *Service) registerHandlers() {
 	s.srv.RegisterHandler("skwd_we_subscribe", s.handleWESubscribe)
 	s.srv.RegisterHandler("skwd_we_unsubscribe", s.handleWEUnsubscribe)
 	s.srv.RegisterHandler("skwd_sync_folders", s.handleSyncFolders)
+	s.srv.RegisterHandler("skwd_sync_transition_colors", s.handleSyncTransitionColors)
 	s.srv.RegisterHandler("skwd_thumb_index", s.handleThumbIndex)
 	s.srv.RegisterHandler("ensure_thumb", s.handleEnsureThumb)
 	s.srv.RegisterHandler("ensure_poster", s.handleEnsurePoster)
@@ -767,4 +768,38 @@ func (s *Service) handleTransitions(client net.Conn, _ []byte) error {
 		"ok":          true,
 		"transitions": GetTransitionsCatalog(),
 	})
+}
+
+// handleSyncTransitionColors writes transition.colors to skwd-wall-v2/config.json
+// and/or syncs Matushell's active Material 3 palette to skwd-wall-v2/colors.json
+// so changes take effect on the next wallpaper apply without restarting the shell.
+func (s *Service) handleSyncTransitionColors(client net.Conn, raw []byte) error {
+	rawCopy := append([]byte(nil), raw...)
+	reqID := server.RequestID(raw)
+	s.srv.Go(func() {
+		var req struct {
+			Colors  map[string]map[string]string `json:"colors"`
+			Palette map[string]string            `json:"palette"`
+		}
+		if err := json.Unmarshal(rawCopy, &req); err != nil {
+			_ = s.srv.ReplyWithID(client, reqID, "skwd_sync_transition_colors_reply", map[string]any{
+				"ok":    false,
+				"error": "invalid json payload",
+			})
+			return
+		}
+
+		if len(req.Palette) > 0 {
+			if err := SyncSkwdPalette(req.Palette); err != nil {
+				logger.Warnf("SKWD", "Failed to sync skwd palette: %v", err)
+			}
+		}
+
+		ensureSkwdConfig(s.supervisor.batteryMode(), nil, req.Colors)
+
+		_ = s.srv.ReplyWithID(client, reqID, "skwd_sync_transition_colors_reply", map[string]any{
+			"ok": true,
+		})
+	})
+	return nil
 }

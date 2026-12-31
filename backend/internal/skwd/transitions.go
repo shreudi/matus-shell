@@ -34,7 +34,7 @@ var (
 	discoveryMu         sync.Mutex
 )
 
-// CanonicalFamilies returns the baseline 7 families and 45 transitions from wall-proto.
+// CanonicalFamilies returns the baseline 7 families and 47 transitions from wall-proto.
 func CanonicalFamilies() []TransitionFamily {
 	return []TransitionFamily{
 		{
@@ -125,9 +125,11 @@ func CanonicalFamilies() []TransitionFamily {
 			Label:       "Studio",
 			Description: "Cut, folded and staged transitions.",
 			Shaders: []TransitionItem{
+				{ID: "cloudburst", Label: "Cloudburst", DurationMS: 3600},
 				{ID: "crop-relay", Label: "Crop Relay", DurationMS: 3000},
 				{ID: "paper-heart", Label: "Paper Heart", DurationMS: 3900},
 				{ID: "photo-cutout", Label: "Photo Cutout", DurationMS: 3400},
+				{ID: "rain-window", Label: "Rain Window", DurationMS: 3000},
 				{ID: "slat-turn", Label: "Slat Turn", DurationMS: 3400},
 				{ID: "sunlit-arcade", Label: "Sunlit Arcade", DurationMS: 3100},
 			},

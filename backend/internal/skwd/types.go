@@ -104,5 +104,7 @@ type minimalConfig struct {
 		// Master switch for the battery scene policy (dimension/effect clamps +
 		// particle disable). Absent = on. nil-aware: old configs predate the key.
 		OptimizeScenesOnBattery *bool `json:"optimizeScenesOnBattery"`
+		// Per-transition colour overrides synced to skwd-wall-v2/config.json (transition.colors).
+		SkwdTransitionColors map[string]map[string]string `json:"skwdTransitionColors"`
 	} `json:"wallpaper"`
 }

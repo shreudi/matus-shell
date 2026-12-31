@@ -118,16 +118,24 @@ func isDaemonArgv(argv []string) bool {
 	return base == "matus"
 }
 
+func isSkwdProcessName(name string) bool {
+	switch name {
+	case "skwd-walld", "skwd-paper", "skwd-paper-v2", "skwd-wall-vk", "skwd-wall-still", "skwd-wall-draw":
+		return true
+	}
+	return false
+}
+
 // isLeftover reports whether a parentless (ppid == 1) process carries an
 // unambiguous matus-unit signature: an orphaned Quickshell for matushell,
-// skwd-walld/paper, or a wl-paste watcher invoking matus clipnotify.
+// skwd-walld/paper/renderers, or a wl-paste watcher invoking matus clipnotify.
 func isLeftover(info *procInfo) bool {
 	if info.ppid != 1 || len(info.argv) == 0 {
 		return false
 	}
 	base := filepath.Base(info.argv[0])
 	switch {
-	case info.comm == "skwd-walld" || base == "skwd-walld" || base == "skwd-paper":
+	case isSkwdProcessName(info.comm) || isSkwdProcessName(base):
 		return true
 	case base == "wl-paste" && slices.Contains(info.argv, "clipnotify"):
 		return true

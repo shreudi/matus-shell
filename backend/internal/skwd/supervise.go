@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -157,7 +158,7 @@ func (s *Supervisor) Restart() {
 // onBattery is the shell-reported power state, driving the battery-only
 // weRender.disableParticles scene optimization.
 func EnsureSkwdConfig(onBattery bool) {
-	ensureSkwdConfig(onBattery, nil)
+	ensureSkwdConfig(onBattery, nil, nil)
 }
 
 func normalizeLibraryFolders(folders []string) []string {
@@ -190,7 +191,7 @@ func skwdConfigPath() string {
 	return filepath.Join(configDir, "skwd-wall-v2", "config.json")
 }
 
-func ensureSkwdConfig(onBattery bool, explicitFolders []string) {
+func ensureSkwdConfig(onBattery bool, explicitFolders []string, explicitColors map[string]map[string]string) {
 	cfgPath := skwdConfigPath()
 	_ = os.MkdirAll(filepath.Dir(cfgPath), 0700)
 
@@ -352,7 +353,9 @@ func ensureSkwdConfig(onBattery bool, explicitFolders []string) {
 	// overrides the renderer env with this key), so it must live in config
 	// rather than walld's inherited environment. Toggling off releases the key
 	// back to enabled if we had disabled it.
+	var matusCfg *minimalConfig
 	if matus, err := readMatusConfig(); err == nil {
+		matusCfg = matus
 		optimize := matus.Wallpaper.OptimizeScenesOnBattery == nil || *matus.Wallpaper.OptimizeScenesOnBattery
 		cur, curOK := weRender["disableParticles"].(bool)
 		if optimize {
@@ -363,6 +366,37 @@ func ensureSkwdConfig(onBattery bool, explicitFolders []string) {
 		} else if curOK && cur {
 			weRender["disableParticles"] = false
 			modified = true
+		}
+	}
+
+	// 10. transition.colors — sync per-transition colour overrides from
+	// explicitColors (live IPC sync) or MatusConfig.wallpaper.skwdTransitionColors.
+	var rawColors map[string]map[string]string
+	hasColors := false
+	if explicitColors != nil {
+		rawColors = explicitColors
+		hasColors = true
+	} else if matusCfg != nil && matusCfg.Wallpaper.SkwdTransitionColors != nil {
+		rawColors = matusCfg.Wallpaper.SkwdTransitionColors
+		hasColors = true
+	}
+	if hasColors {
+		sanitized := sanitizeTransitionColors(rawColors)
+		transition, _ := root["transition"].(map[string]any)
+		if sanitized != nil {
+			if transition == nil {
+				transition = make(map[string]any)
+				root["transition"] = transition
+			}
+			if !reflect.DeepEqual(transition["colors"], sanitized) {
+				transition["colors"] = sanitized
+				modified = true
+			}
+		} else if transition != nil {
+			if _, exists := transition["colors"]; exists {
+				delete(transition, "colors")
+				modified = true
+			}
 		}
 	}
 

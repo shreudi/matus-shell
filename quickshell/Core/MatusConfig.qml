@@ -1053,6 +1053,7 @@ Item {
                 property string weWorkshopDir: ""
                 property string transition: "fade"
                 property string skwdTransition: "fade"
+                property var skwdTransitionColors: ({})
                 property string previewTransition: "fade"
                 property bool livePreview: true
                 property bool parallaxEnabled: true

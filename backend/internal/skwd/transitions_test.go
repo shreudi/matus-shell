@@ -53,8 +53,30 @@ func TestCanonicalFamilies(t *testing.T) {
 		}
 	}
 
-	if totalShaders < 45 {
-		t.Errorf("expected at least 45 shaders across all families, got %d", totalShaders)
+	if totalShaders < 47 {
+		t.Errorf("expected at least 47 shaders across all families, got %d", totalShaders)
+	}
+
+	wantStudio := map[string]uint64{
+		"cloudburst":  3600,
+		"rain-window": 3000,
+	}
+	for _, f := range families {
+		if f.Key != "studio" {
+			continue
+		}
+		foundStudio := make(map[string]uint64, len(f.Shaders))
+		for _, s := range f.Shaders {
+			foundStudio[s.ID] = s.DurationMS
+		}
+		for id, wantDur := range wantStudio {
+			gotDur, ok := foundStudio[id]
+			if !ok {
+				t.Errorf("studio family missing %q", id)
+			} else if gotDur != wantDur {
+				t.Errorf("studio shader %q duration = %d, want %d", id, gotDur, wantDur)
+			}
+		}
 	}
 }
 

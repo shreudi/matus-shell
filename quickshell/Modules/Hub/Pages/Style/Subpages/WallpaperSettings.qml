@@ -7,6 +7,7 @@ import qs.Core
 import qs.Services
 import qs.Components.Animations
 import qs.Components.Buttons
+import qs.Components.Inputs
 import qs.Components.Rows
 import qs.Components.Shapes
 import qs.Components.Visual
@@ -16,6 +17,11 @@ HubPageBase {
     id: root
 
     property string validationError: ""
+
+    readonly property string _activeSkwdShader: MatusConfig.wallpaper.skwdTransition || "random"
+    readonly property var _colourSpec: MatusWallpaperService.skwdTransitionColorSpec(root._activeSkwdShader)
+    readonly property string _colourSource: MatusWallpaperService.skwdTransitionColorSource(root._activeSkwdShader)
+    readonly property bool _colourModified: MatusWallpaperService.skwdTransitionColorModified(root._activeSkwdShader)
 
     function validateAndResolveWorkshopPath(rawPath) {
         if (!rawPath || rawPath.trim().length === 0)
@@ -449,6 +455,168 @@ HubPageBase {
             MatusAnim {
                 type: MatusAnim.DefaultEffects
             }
+        }
+    }
+
+    // Contextual Transition Colour Controls (shown when a colourable skwd transition is selected)
+    MatusConnectedRow {
+        visible: MatusConfig.wallpaper.enabled && !MatusConfig.wallpaper.parallaxEnabled && root._colourSpec !== null
+        interactive: false
+        iconName: "palette"
+        title: "Transition colours"
+        subtitle: {
+            if (root._colourSource === "palette")
+                return "Matches your active Material 3 theme palette"
+            if (root._colourSource === "custom")
+                return "Using custom hex colours for each transition slot"
+            return "Using built-in colours for this transition"
+        }
+
+        rightChildren: [
+            MatusResetButton {
+                isModified: root._colourModified
+                onClicked: MatusWallpaperService.resetSkwdTransitionColors(root._activeSkwdShader)
+            },
+            Row {
+                spacing: Math.round(4 * Theming.spacingMultiplier)
+
+                MatusButton {
+                    text: "Original"
+                    size: MatusButton.Size.XS
+                    tone: root.tone
+                    active: root._colourSource === "original"
+                    onClicked: MatusWallpaperService.setSkwdTransitionColorSource(root._activeSkwdShader, "original")
+                }
+
+                MatusButton {
+                    text: "Theme"
+                    size: MatusButton.Size.XS
+                    tone: root.tone
+                    active: root._colourSource === "palette"
+                    onClicked: MatusWallpaperService.setSkwdTransitionColorSource(root._activeSkwdShader, "palette")
+                }
+
+                MatusButton {
+                    text: "Custom"
+                    size: MatusButton.Size.XS
+                    tone: root.tone
+                    active: root._colourSource === "custom"
+                    onClicked: MatusWallpaperService.setSkwdTransitionColorSource(root._activeSkwdShader, "custom")
+                }
+            }
+        ]
+    }
+
+    // Theme palette preview row when "Theme" mode is active
+    MatusConnectedRow {
+        visible: MatusConfig.wallpaper.enabled && !MatusConfig.wallpaper.parallaxEnabled && root._colourSpec !== null && root._colourSource === "palette"
+        interactive: false
+        iconName: "auto_awesome"
+        title: "Active theme swatches"
+        subtitle: "Synced automatically with Matugen"
+
+        rightChildren: [
+            Row {
+                spacing: Math.round(10 * Theming.spacingMultiplier)
+
+                Repeater {
+                    model: root._colourSpec ? root._colourSpec.slots : []
+
+                    Row {
+                        required property var modelData
+
+                        spacing: Math.round(6 * Theming.spacingMultiplier)
+
+                        Rectangle {
+                            width: Math.round(18 * Theming.paddingMultiplier)
+                            height: width
+                            radius: width / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: MatusWallpaperService.skwdTransitionSlotPaletteColor(modelData.role)
+                        }
+
+                        MatusText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.label
+                            size: Theming.fontSizeSmallest
+                            weight: MatusText.Weight.Medium
+                            color: root.tone ? root.tone.on : Theming.surfaceOn
+                        }
+                    }
+                }
+            }
+        ]
+    }
+
+    // Custom hex slot rows when "Custom" mode is active
+    Repeater {
+        model: (MatusConfig.wallpaper.enabled && !MatusConfig.wallpaper.parallaxEnabled && root._colourSpec !== null && root._colourSource === "custom") ? root._colourSpec.slots : []
+
+        MatusConnectedRow {
+            id: slotRow
+
+            required property var modelData
+
+            readonly property string currentHex: MatusWallpaperService.skwdTransitionSlotHex(root._activeSkwdShader, slotRow.modelData.key)
+
+            interactive: false
+            iconName: "colorize"
+            title: slotRow.modelData.label
+            subtitle: "Default " + slotRow.modelData.defaultHex.toUpperCase()
+
+            rightChildren: [
+                // Quick M3 theme colour picks
+                Row {
+                    spacing: Math.round(6 * Theming.spacingMultiplier)
+
+                    Repeater {
+                        model: [Theming.primary, Theming.secondary, Theming.tertiary, Theming.surface]
+
+                        Rectangle {
+                            id: presetDot
+
+                            required property color modelData
+
+                            width: Math.round(20 * Theming.paddingMultiplier)
+                            height: width
+                            radius: width / 2
+                            color: presetDot.modelData
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    var hex = MatusWallpaperService._colorToHex(presetDot.modelData)
+                                    MatusWallpaperService.setSkwdTransitionSlotColor(root._activeSkwdShader, slotRow.modelData.key, hex)
+                                }
+                            }
+                        }
+                    }
+                },
+                // Active swatch preview
+                Rectangle {
+                    width: Math.round(24 * Theming.paddingMultiplier)
+                    height: width
+                    radius: width / 2
+                    color: slotRow.currentHex
+                },
+                // Hex input
+                StyledTextInput {
+                    width: Math.round(110 * Theming.paddingMultiplier)
+                    text: slotRow.currentHex.toUpperCase()
+                    placeholderText: "#RRGGBB"
+                    tone: root.tone
+                    onTextEdited: edited => {
+                        if (/^#?[0-9a-fA-F]{6}$/.test(edited.trim()))
+                            MatusWallpaperService.setSkwdTransitionSlotColor(root._activeSkwdShader, slotRow.modelData.key, edited)
+                    }
+                    onAccepted: {
+                        if (/^#?[0-9a-fA-F]{6}$/.test(text.trim()))
+                            MatusWallpaperService.setSkwdTransitionSlotColor(root._activeSkwdShader, slotRow.modelData.key, text)
+                    }
+                }
+            ]
         }
     }
 

@@ -79,22 +79,10 @@ HubIllustratorCard {
                 iconName = "opacity"
                 restShape = MaterialShape.Shape.Circle
                 morphShape = MaterialShape.Shape.SoftBurst
-            } else if (fam.key === "circle") {
-                iconName = "blur_circular"
-                restShape = MaterialShape.Shape.Circle
-                morphShape = MaterialShape.Shape.Cookie9Sided
             } else if (fam.key === "wipe") {
                 iconName = "swipe"
                 restShape = MaterialShape.Shape.Cookie4Sided
                 morphShape = MaterialShape.Shape.Cookie6Sided
-            } else if (fam.key === "dissolve") {
-                iconName = "grain"
-                restShape = MaterialShape.Shape.Cookie7Sided
-                morphShape = MaterialShape.Shape.Cookie12Sided
-            } else if (fam.key === "slide") {
-                iconName = "compare_arrows"
-                restShape = MaterialShape.Shape.Cookie6Sided
-                morphShape = MaterialShape.Shape.Clover4Leaf
             } else if (fam.key === "warp") {
                 iconName = "all_inclusive"
                 restShape = MaterialShape.Shape.Cookie9Sided

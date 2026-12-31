@@ -726,7 +726,7 @@ func (s *Service) handleSyncFolders(client net.Conn, raw []byte) error {
 		}
 		_ = json.Unmarshal(rawCopy, &req)
 		prevFolders := s.swapSyncedFolders(req.Folders)
-		ensureSkwdConfig(s.supervisor.batteryMode(), req.Folders)
+		ensureSkwdConfig(s.supervisor.batteryMode(), req.Folders, nil)
 
 		if len(req.Folders) > 0 {
 			if added := newlyAddedFolders(prevFolders, req.Folders); len(added) > 0 {
