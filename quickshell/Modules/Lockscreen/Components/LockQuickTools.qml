@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import qs.Core
 import qs.Services
@@ -35,32 +34,6 @@ Item {
 
     MatusServiceRef {
         service: MatusNightLightService
-    }
-
-    // Shadowed glass pill background (MultiEffect avoids dark fill behind translucent glass)
-    Rectangle {
-        id: bgRect
-
-        readonly property real _baseAlpha: (MatusConfig.configLoaded ? MatusConfig.lockscreen.elementTransparency : 88) / 100
-
-        anchors.fill: parent
-        radius: height / 2
-        color: Theming.withAlpha(Theming.surfaceContainerHigh, hoverMA.containsMouse || root._expanded ? Math.min(1.0, bgRect._baseAlpha + 0.04) : bgRect._baseAlpha)
-
-        layer.enabled: root.visible && MatusConfig.appearance.shadowsEnabled
-        layer.smooth: true
-        layer.effect: MultiEffect {
-            shadowEnabled: MatusConfig.appearance.shadowsEnabled
-            blurMax: Theming.shellShadowBlurMax
-            shadowColor: Theming.shellShadowColor
-            shadowOpacity: Theming.shellShadowOpacity
-        }
-
-        Behavior on color {
-            MatusColorAnim {
-                type: MatusAnim.FastEffects
-            }
-        }
     }
 
     MouseArea {

@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import qs.Core
@@ -65,28 +64,11 @@ Item {
         }
     }
 
-    // Shadowed glass pill background (MultiEffect avoids dark fill behind translucent glass)
-    Rectangle {
-        id: fieldBg
-
+    // Focus click area (background rendered by shared BlobField in LockscreenSurface)
+    MouseArea {
         anchors.fill: parent
-        radius: height / 2
-        color: Theming.withAlpha(Theming.surfaceContainerHigh, (MatusConfig.configLoaded ? MatusConfig.lockscreen.elementTransparency : 88) / 100)
-
-        layer.enabled: root.visible && MatusConfig.appearance.shadowsEnabled
-        layer.smooth: true
-        layer.effect: MultiEffect {
-            shadowEnabled: MatusConfig.appearance.shadowsEnabled
-            blurMax: Theming.shellShadowBlurMax
-            shadowColor: Theming.shellShadowColor
-            shadowOpacity: Theming.shellShadowOpacity
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.IBeamCursor
-            onClicked: root.focusRequested()
-        }
+        cursorShape: Qt.IBeamCursor
+        onClicked: root.focusRequested()
     }
 
     RowLayout {

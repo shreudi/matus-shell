@@ -85,20 +85,6 @@ Singleton {
         },
         {
             route: "lockscreen",
-            section: "ELEMENT TRANSPARENCY",
-            title: "Element transparency",
-            subtitle: "Password field, tools, power menu, toast, and notification background opacity",
-            keywords: "lockscreen element transparency password tools opacity",
-            controlType: "slider",
-            iconName: "layers",
-            configKey: "lockscreen.elementTransparency",
-            from: 10,
-            to: 100,
-            unit: "%",
-            defaultValue: 88
-        },
-        {
-            route: "lockscreen",
             section: "ELEMENT VISIBILITY",
             title: "Clock & Date",
             subtitle: "Digital clock, date, and weather shown",

@@ -15,7 +15,7 @@ Rectangle {
     property color hoverColor: Theming.primary
     property bool requireHold: true
 
-    readonly property real _baseAlpha: (MatusConfig.configLoaded ? MatusConfig.lockscreen.elementTransparency : 88) / 100
+    readonly property real _baseAlpha: Theming.shellSurfaceOpacity
     property real _holdProgress: 0
 
     signal triggered

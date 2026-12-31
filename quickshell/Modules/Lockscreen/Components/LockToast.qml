@@ -1,12 +1,13 @@
 pragma ComponentBehavior: Bound
 
+import "../../UnifiedShell/BlobFieldShapes.js" as BlobFieldShapes
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import qs.Core
 import qs.Services
 import qs.Components.Animations
 import qs.Components.Visual
+import qs.Modules.UnifiedShell
 
 Item {
     id: root
@@ -16,6 +17,19 @@ Item {
     property bool isUnlocking: MatusLockService.unlocking
     property bool isCapsLock: MatusLockService.capsLock
     property string errorMessage: "Incorrect password"
+    property Item backdropOverride: null
+    property real sceneX: root.x
+    property real sceneY: root.y
+    property size sceneSize: Qt.size(0, 0)
+
+    readonly property real _baseAlpha: Theming.shellSurfaceOpacity
+    property color _pillColor: {
+        if (root.isError)
+            return Theming.errorContainer
+        if (root.isUnlocking)
+            return Theming.primaryContainer
+        return Theming.surface
+    }
 
     function show(msg): void {
         if (msg)
@@ -56,35 +70,52 @@ Item {
         }
     }
 
-    // Shadowed glass pill background (MultiEffect avoids dark fill behind translucent glass)
-    Rectangle {
-        id: bgRect
-
-        readonly property real _baseAlpha: (MatusConfig.configLoaded ? MatusConfig.lockscreen.elementTransparency : 88) / 100
-
-        anchors.fill: parent
-        radius: height / 2
-        color: {
-            if (root.isError)
-                return Theming.withAlpha(Theming.errorContainer, 0.92)
-            if (root.isUnlocking)
-                return Theming.withAlpha(Theming.primaryContainer, 0.92)
-            return Theming.withAlpha(Theming.surfaceContainerHigh, bgRect._baseAlpha)
+    Behavior on _pillColor {
+        MatusColorAnim {
+            type: MatusAnim.FastEffects
         }
+    }
 
-        layer.enabled: root.visible && MatusConfig.appearance.shadowsEnabled
-        layer.smooth: true
-        layer.effect: MultiEffect {
-            shadowEnabled: MatusConfig.appearance.shadowsEnabled
-            blurMax: Theming.shellShadowBlurMax
-            shadowColor: Theming.shellShadowColor
-            shadowOpacity: Theming.shellShadowOpacity
-        }
+    // Dedicated BlobField matching shell surface, border, shadow, and Liquid Glass chrome
+    BlobField {
+        id: toastField
 
-        Behavior on color {
-            MatusColorAnim {
-                type: MatusAnim.FastEffects
-            }
+        readonly property real _fieldPad: Math.ceil(16 + (MatusConfig.appearance.shadowsEnabled ? Theming.shellShadowBlurMax : 0))
+
+        x: -toastField._fieldPad
+        y: -toastField._fieldPad
+        width: root.width + toastField._fieldPad * 2
+        height: root.height + toastField._fieldPad * 2
+        z: -1
+        tint: root._pillColor
+        floatTint: root._pillColor
+        floatAlpha: (root.isError || root.isUnlocking) ? 0.92 : root._baseAlpha
+        smoothing: 14
+        framed: false
+        shadowEnabled: MatusConfig.appearance.shadowsEnabled
+        shadowRadius: Theming.shellShadowBlurMax
+        shadowColor: Theming.shellShadowColor
+        shadowOpacity: Theming.shellShadowOpacity
+        borderWidth: Theming.shellBorderWidth
+        borderColor: Theming.shellBorderBaseColor
+        borderOpacity: Theming.shellBorderLayerOpacity
+        liquidGlass: Theming.liquidGlassActive
+        providesBackdrop: true
+        backdropOverride: root.backdropOverride
+        sceneOrigin: Qt.point(root.sceneX + shakeTransform.x - toastField._fieldPad, root.sceneY - toastField._fieldPad)
+        sceneSize: root.sceneSize
+        shapes: {
+            if (root.width <= 0 || root.height <= 0)
+                return []
+            const r = root.height / 2
+            return [BlobFieldShapes.bodyShape("lockToast", Qt.rect(toastField._fieldPad, toastField._fieldPad, root.width, root.height), {
+                    tl: r,
+                    tr: r,
+                    br: r,
+                    bl: r
+                }, {
+                    material: 1
+                })]
         }
     }
 

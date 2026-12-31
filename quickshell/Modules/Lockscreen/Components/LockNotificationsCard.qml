@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import qs.Core
 import qs.Services
@@ -11,6 +10,10 @@ import qs.Modules.Notifications.Components as NotifComponents
 
 Item {
     id: root
+
+    property Item backdrop: null
+    readonly property bool overflowVisible: overflowPill.visible && overflowPill.width > 0 && overflowPill.height > 0
+    readonly property rect overflowRect: Qt.rect(mainLayout.x + overflowPill.x, mainLayout.y + overflowPill.y, overflowPill.width, overflowPill.height)
 
     // Keep persisted history visible on the lock screen even under DND
     readonly property var _activeItems: MatusNotificationService.dndEnabled || MatusNotificationService.notifications.length === 0 ? MatusNotificationService.historyList : MatusNotificationService.notifications
@@ -162,28 +165,25 @@ Item {
                     on_TargetHeightChanged: root._noteCardHeight(cardItem.index, cardItem._targetHeight)
 
                     // Shadowed glass card background (decoupled from text)
-                    Rectangle {
+                    MatusLiquidGlassContainer {
                         id: cardBg
 
-                        readonly property real _baseAlpha: (MatusConfig.configLoaded ? MatusConfig.lockscreen.elementTransparency : 88) / 100
+                        readonly property real _baseAlpha: Theming.shellSurfaceOpacity
 
                         anchors.fill: parent
-                        color: cardItem._isCritical ? Theming.withAlpha(Theming.errorContainer, 0.90) : Theming.withAlpha(Theming.surfaceContainerHigh, cardBg._baseAlpha)
-                        border.width: 1
-                        border.color: cardItem._isCritical ? Theming.withAlpha(Theming.error, 0.5) : Theming.withAlpha(Theming.outlineVariant, 0.35)
+                        backdrop: root.backdrop
+                        tint: cardItem._isCritical ? Theming.errorContainer : Theming.surface
+                        materialColor: cardItem._isCritical ? Theming.withAlpha(Theming.errorContainer, 0.90) : Theming.withAlpha(Theming.surface, cardBg._baseAlpha)
+                        materialBorderWidth: Theming.shellBorderEnabled ? Theming.shellBorderWidth : 0
+                        materialBorderColor: cardItem._isCritical ? Theming.withAlpha(Theming.error, 0.5) : Theming.shellBorderLayerColor
 
                         topLeftRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._topFree
                         topRightRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._topFree
                         bottomLeftRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._bottomFree
                         bottomRightRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._bottomFree
 
-                        layer.enabled: MatusConfig.appearance.shadowsEnabled && !(root._fanProgress > 0 && root._fanProgress < 1)
-                        layer.smooth: true
-                        layer.effect: MultiEffect {
-                            shadowEnabled: MatusConfig.appearance.shadowsEnabled
-                            blurMax: Theming.shellShadowBlurMax
-                            shadowColor: Theming.shellShadowColor
-                            shadowOpacity: Theming.shellShadowOpacity
+                        MatusShellShadow {
+                            active: !(root._fanProgress > 0 && root._fanProgress < 1)
                         }
                     }
 
@@ -266,25 +266,6 @@ Item {
             visible: root._remainingCount > 0
             implicitWidth: pillLayout.implicitWidth + Math.round(24 * Theming.paddingMultiplier)
             implicitHeight: Math.round(28 * Theming.paddingMultiplier)
-
-            Rectangle {
-                id: overflowPillBg
-
-                anchors.fill: parent
-                radius: Theming.radiusPill
-                color: Theming.withAlpha(Theming.surfaceContainerHigh, (MatusConfig.configLoaded ? MatusConfig.lockscreen.elementTransparency : 88) / 100)
-                border.width: 1
-                border.color: Theming.withAlpha(Theming.outlineVariant, 0.4)
-
-                layer.enabled: overflowPill.visible && MatusConfig.appearance.shadowsEnabled
-                layer.smooth: true
-                layer.effect: MultiEffect {
-                    shadowEnabled: MatusConfig.appearance.shadowsEnabled
-                    blurMax: Theming.shellShadowBlurMax
-                    shadowColor: Theming.shellShadowColor
-                    shadowOpacity: Theming.shellShadowOpacity
-                }
-            }
 
             RowLayout {
                 id: pillLayout

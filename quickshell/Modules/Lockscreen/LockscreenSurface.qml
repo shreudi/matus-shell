@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import "../UnifiedShell/BlobFieldShapes.js" as BlobFieldShapes
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
@@ -10,6 +11,7 @@ import qs.Core
 import qs.Services
 import qs.Components.Animations
 import qs.Components.Visual
+import qs.Modules.UnifiedShell
 import qs.Modules.Lockscreen.Components
 
 WlSessionLockSurface {
@@ -272,6 +274,30 @@ WlSessionLockSurface {
         }
     }
 
+    // Shared blurred wallpaper capture for Liquid Glass refraction
+    ShaderEffectSource {
+        id: lockBackdropSource
+
+        anchors.fill: parent
+        sourceItem: blurContainer
+        live: Theming.liquidGlassActive && root.isPrimary
+        smooth: true
+        recursive: false
+        visible: false
+    }
+
+    Item {
+        id: lockBackdropAdapter
+
+        readonly property bool ready: Theming.liquidGlassActive && root.isPrimary && lockBackdropSource.width > 0 && lockBackdropSource.height > 0
+        readonly property Item texture: lockBackdropSource
+        readonly property real grain: 1
+
+        width: 0
+        height: 0
+        visible: false
+    }
+
     // Unlock ripple wave
     LockRippleEffect {
         id: rippleEffect
@@ -341,6 +367,79 @@ WlSessionLockSurface {
             id: contentSlide
         }
 
+        // Shared SDF chrome field for lockscreen pills
+        BlobField {
+            id: pillsField
+
+            anchors.fill: parent
+            z: -1
+            tint: Theming.surface
+            floatTint: Theming.surface
+            floatAlpha: Theming.shellSurfaceOpacity
+            smoothing: 14
+            framed: false
+            shadowEnabled: MatusConfig.appearance.shadowsEnabled
+            shadowRadius: Theming.shellShadowBlurMax
+            shadowColor: Theming.shellShadowColor
+            shadowOpacity: Theming.shellShadowOpacity
+            borderWidth: Theming.shellBorderWidth
+            borderColor: Theming.shellBorderBaseColor
+            borderOpacity: Theming.shellBorderLayerOpacity
+            liquidGlass: Theming.liquidGlassActive
+            providesBackdrop: true
+            backdropOverride: lockBackdropAdapter
+            sceneOrigin: Qt.point(0, 0)
+            sceneSize: Qt.size(root.width, root.height)
+            shapes: {
+                const list = []
+                if (passwordField.visible && passwordField.width > 0 && passwordField.height > 0) {
+                    const r = passwordField.height / 2
+                    list.push(BlobFieldShapes.bodyShape("lockPassword", Qt.rect(authColumn.x + passwordField.x, authColumn.y + passwordField.y, passwordField.width, passwordField.height), {
+                        tl: r,
+                        tr: r,
+                        br: r,
+                        bl: r
+                    }, {
+                        material: 1
+                    }))
+                }
+                if (quickTools.visible && quickTools.width > 0 && quickTools.height > 0) {
+                    const r = quickTools.height / 2
+                    list.push(BlobFieldShapes.bodyShape("lockQuickTools", Qt.rect(quickTools.x, quickTools.y, quickTools.width, quickTools.height), {
+                        tl: r,
+                        tr: r,
+                        br: r,
+                        bl: r
+                    }, {
+                        material: 1
+                    }))
+                }
+                if (powerMenu.visible && powerMenu.width > 0 && powerMenu.height > 0) {
+                    const r = powerMenu.height / 2
+                    list.push(BlobFieldShapes.bodyShape("lockPowerMenu", Qt.rect(powerMenu.x, powerMenu.y, powerMenu.width, powerMenu.height), {
+                        tl: r,
+                        tr: r,
+                        br: r,
+                        bl: r
+                    }, {
+                        material: 1
+                    }))
+                }
+                if (notificationsCard.visible && notificationsCard.overflowVisible) {
+                    const r = notificationsCard.overflowRect.height / 2
+                    list.push(BlobFieldShapes.bodyShape("notifOverflow", Qt.rect(notificationsCard.x + notificationsCard.overflowRect.x, notificationsCard.y + notificationsCard.overflowRect.y, notificationsCard.overflowRect.width, notificationsCard.overflowRect.height), {
+                        tl: r,
+                        tr: r,
+                        br: r,
+                        bl: r
+                    }, {
+                        material: 1
+                    }))
+                }
+                return list
+            }
+        }
+
         // Clock and glance/media stack (top-left)
         ColumnLayout {
             id: clockSection
@@ -365,10 +464,13 @@ WlSessionLockSurface {
 
         // Notifications deck (top-right)
         LockNotificationsCard {
+            id: notificationsCard
+
             anchors.right: parent.right
             anchors.top: clockSection.top
             anchors.topMargin: Math.round(30 * Theming.paddingMultiplier)
             anchors.rightMargin: root._sideMargin
+            backdrop: lockBackdropAdapter
             visible: MatusConfig.configLoaded && MatusConfig.lockscreen.showNotifications
         }
 
@@ -452,6 +554,8 @@ WlSessionLockSurface {
 
         // Quick tools pill (bottom-left)
         LockQuickTools {
+            id: quickTools
+
             anchors.left: parent.left
             anchors.bottom: parent.bottom
             anchors.leftMargin: root._sideMargin
@@ -484,6 +588,10 @@ WlSessionLockSurface {
         z: 4
         opacity: 0
         visible: root.isPrimary
+        backdropOverride: lockBackdropAdapter
+        sceneX: toast.x + toastSlide.x
+        sceneY: toast.y + toastSlide.y
+        sceneSize: Qt.size(root.width, root.height)
 
         transform: Translate {
             id: toastSlide
