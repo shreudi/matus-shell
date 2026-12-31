@@ -191,7 +191,7 @@ func skwdConfigPath() string {
 	return filepath.Join(configDir, "skwd-wall-v2", "config.json")
 }
 
-func ensureSkwdConfig(onBattery bool, explicitFolders []string, explicitColors map[string]map[string]string) {
+func ensureSkwdConfig(onBattery bool, explicitFolders []string, explicitColors map[string]map[string]string) bool {
 	cfgPath := skwdConfigPath()
 	_ = os.MkdirAll(filepath.Dir(cfgPath), 0700)
 
@@ -200,7 +200,7 @@ func ensureSkwdConfig(onBattery bool, explicitFolders []string, explicitColors m
 	if err == nil && len(bytes.TrimSpace(data)) > 0 {
 		if err := json.Unmarshal(data, &root); err != nil {
 			logger.Warnf("SKWD", "skwd-wall-v2 config is not valid JSON; skipping integration setup: %v", err)
-			return
+			return false
 		}
 	}
 	if root == nil {
@@ -208,6 +208,7 @@ func ensureSkwdConfig(onBattery bool, explicitFolders []string, explicitColors m
 	}
 
 	modified := false
+	colorsChanged := false
 
 	// 1. paper.wallpaperLayer = "background"
 	paper, ok := root["paper"].(map[string]any)
@@ -391,11 +392,13 @@ func ensureSkwdConfig(onBattery bool, explicitFolders []string, explicitColors m
 			if !reflect.DeepEqual(transition["colors"], sanitized) {
 				transition["colors"] = sanitized
 				modified = true
+				colorsChanged = true
 			}
 		} else if transition != nil {
 			if _, exists := transition["colors"]; exists {
 				delete(transition, "colors")
 				modified = true
+				colorsChanged = true
 			}
 		}
 	}
@@ -404,21 +407,22 @@ func ensureSkwdConfig(onBattery bool, explicitFolders []string, explicitColors m
 		out, err := json.MarshalIndent(root, "", "  ")
 		if err != nil {
 			logger.Warnf("SKWD", "Failed to encode skwd-wall-v2 config: %v", err)
-			return
+			return false
 		}
 		// Atomic temp+rename so walld (or a crash) never observes a half-written file.
 		tmp := fmt.Sprintf("%s.tmp.%d.%d", cfgPath, os.Getpid(), time.Now().UnixNano())
 		defer os.Remove(tmp)
 		if err := os.WriteFile(tmp, out, 0600); err != nil {
 			logger.Warnf("SKWD", "Failed to write skwd-wall-v2 config: %v", err)
-			return
+			return false
 		}
 		if err := os.Rename(tmp, cfgPath); err != nil {
 			logger.Warnf("SKWD", "Failed to finalize skwd-wall-v2 config: %v", err)
-			return
+			return false
 		}
 		logger.Infof("SKWD", "Configured skwd-wall-v2 settings in %s", cfgPath)
 	}
+	return colorsChanged
 }
 
 // EnsureRunning starts skwd-walld if it is not already running and rate limits respawns.

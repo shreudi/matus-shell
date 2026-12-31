@@ -532,6 +532,11 @@ Item {
     // surface and walld's renderer presents beneath.
     readonly property bool walldRendering: walldConnected && !walldDegraded && !walldUnloaded && delegated(currentPath) && previewPath.length === 0 && (walldRenderReady || walldApplyPending)
 
+    // Deferred walld apply while waiting for matugen to produce the incoming
+    // wallpaper's palette (only for colourable transitions in "palette" mode).
+    property string _pendingWalldApplyPath: ""
+    property bool _pendingWalldApplyTransition: false
+
     // Whether the current apply may use the configured transition
     property bool applyUsesTransition: true
 
@@ -638,8 +643,16 @@ Item {
 
         previewDirection = 0
         previewPath = ""
-        if (delegated(clean))
-            applyToWalld(clean, useTransition === true)
+        if (delegated(clean)) {
+            if (dynamicTheme && useTransition === true && _shouldWaitForPalette()) {
+                _pendingWalldApplyPath = clean
+                _pendingWalldApplyTransition = true
+                _pendingApplyTimer.restart()
+            } else {
+                _cancelPendingWalldApply()
+                applyToWalld(clean, useTransition === true)
+            }
+        }
     }
 
     // Picks a random supported wallpaper (local folder + Wallpaper Engine
@@ -1064,10 +1077,35 @@ Item {
         root.paused = Boolean(pausedState)
     }
 
+    function _shouldWaitForPalette() {
+        var shader = MatusConfig.wallpaper.skwdTransition || ""
+        if (!skwdColourableTransitions[shader])
+            return false
+        return skwdTransitionColorSource(shader) === "palette"
+    }
+
+    function _cancelPendingWalldApply() {
+        _pendingApplyTimer.stop()
+        _pendingApplySettleTimer.stop()
+        _pendingWalldApplyPath = ""
+        _pendingWalldApplyTransition = false
+    }
+
+    function _flushPendingWalldApply() {
+        if (_pendingWalldApplyPath.length === 0)
+            return
+        var path = _pendingWalldApplyPath
+        var useTransition = _pendingWalldApplyTransition
+        _cancelPendingWalldApply()
+        if (cleanPath(currentPath) === path && delegated(path))
+            applyToWalld(path, useTransition)
+    }
+
     function applyToWalld(path, useTransition) {
         var clean = cleanPath(path)
         if (!clean || clean !== cleanPath(currentPath) || !delegated(clean))
             return
+        _cancelPendingWalldApply()
         walldUnloaded = false
         walldApplyPending = true
         walldApplyPath = clean
@@ -1089,6 +1127,8 @@ Item {
         if (useTransition === true) {
             params.transition = true
             params.transition_shader = MatusConfig.wallpaper.skwdTransition
+            // Ensure colors.json reflects the active palette before wall.apply runs
+            params.palette = buildSkwdPalette()
         }
         MatusDaemonService.send("skwd_apply", params)
     }
@@ -1361,9 +1401,29 @@ Item {
         onTriggered: root.syncSkwdTransitionColors()
     }
 
+    // Safety cap so a slow/failed matugen pass never stalls a wallpaper apply.
+    Timer {
+        id: _pendingApplyTimer
+
+        interval: 1500
+        repeat: false
+        onTriggered: root._flushPendingWalldApply()
+    }
+
+    // Brief settle after recolor_done so Theming tokens finish reloading.
+    Timer {
+        id: _pendingApplySettleTimer
+
+        interval: 80
+        repeat: false
+        onTriggered: root._flushPendingWalldApply()
+    }
+
     Connections {
         function onPrimaryChanged() {
             _paletteSyncTimer.restart()
+            if (root._pendingWalldApplyPath.length > 0)
+                _pendingApplySettleTimer.restart()
         }
 
         function onSurfaceChanged() {
@@ -1609,6 +1669,9 @@ Item {
                     root.syncWalldPause()
                 root.syncWalldBattery()
                 root.syncWalldUnload()
+            } else if (type === "recolor_done") {
+                if (root._pendingWalldApplyPath.length > 0)
+                    _pendingApplySettleTimer.restart()
             } else if (type === "skwd_transitions_reply" && data && data.ok) {
                 if (data.transitions && Array.isArray(data.transitions) && data.transitions.length > 0)
                     root.skwdTransitionCatalog = data.transitions

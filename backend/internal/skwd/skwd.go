@@ -578,6 +578,11 @@ func (s *Service) handleApply(client net.Conn, raw []byte) error {
 		}
 
 		// Prepare wall.apply request for walld
+		if len(req.Palette) > 0 {
+			if err := SyncSkwdPalette(req.Palette); err != nil {
+				logger.Warnf("SKWD", "Failed to sync skwd palette before apply: %v", err)
+			}
+		}
 		wType := wallpaperType(req.Path)
 		if wType == wallKindWE {
 			EnsureSkwdConfig(s.supervisor.batteryMode())
@@ -795,10 +800,21 @@ func (s *Service) handleSyncTransitionColors(client net.Conn, raw []byte) error 
 			}
 		}
 
-		ensureSkwdConfig(s.supervisor.batteryMode(), nil, req.Colors)
+		colorsChanged := ensureSkwdConfig(s.supervisor.batteryMode(), nil, req.Colors)
+		// skwd-walld caches config.json in memory (ConfigStore) and exposes no
+		// config.reload RPC verb, so restart only when transition.colors changed.
+		restarted := false
+		if req.Colors != nil && colorsChanged &&
+			s.client.IsConnected() && s.supervisor.IsAvailable() && walldWantedByConfig() {
+			logger.Infof("SKWD", "transition.colors changed; restarting walld to reload config")
+			s.supervisor.Restart()
+			s.client.Nudge()
+			restarted = true
+		}
 
 		_ = s.srv.ReplyWithID(client, reqID, "skwd_sync_transition_colors_reply", map[string]any{
-			"ok": true,
+			"ok":      true,
+			"restart": restarted,
 		})
 	})
 	return nil

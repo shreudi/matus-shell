@@ -67,13 +67,14 @@ type inboundLine struct {
 
 // applyParams are the parameters of the skwd_apply IPC action.
 type applyParams struct {
-	Path             string `json:"path"`
-	WeID             string `json:"we_id,omitempty"`
-	Output           string `json:"output,omitempty"`
-	Mute             *bool  `json:"mute,omitempty"`
-	NoTransition     *bool  `json:"no_transition,omitempty"`
-	Transition       *bool  `json:"transition,omitempty"`
-	TransitionShader string `json:"transition_shader,omitempty"`
+	Path             string            `json:"path"`
+	WeID             string            `json:"we_id,omitempty"`
+	Output           string            `json:"output,omitempty"`
+	Mute             *bool             `json:"mute,omitempty"`
+	NoTransition     *bool             `json:"no_transition,omitempty"`
+	Transition       *bool             `json:"transition,omitempty"`
+	TransitionShader string            `json:"transition_shader,omitempty"`
+	Palette          map[string]string `json:"palette,omitempty"`
 }
 
 // setPausedParams are the parameters of the skwd_set_paused IPC action.
