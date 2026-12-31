@@ -357,7 +357,7 @@ Item {
     // The 9 colourable skwd transitions and their slot metadata (mirrors paper-control/src/transitions/colours.rs).
     readonly property var skwdColourableTransitions: ({
             "photo-cutout": {
-                "defaultSource": "original",
+                "defaultSource": "palette",
                 "slots": [
                     {
                         "key": "backdrop",
@@ -377,7 +377,7 @@ Item {
                 ]
             },
             "slat-turn": {
-                "defaultSource": "original",
+                "defaultSource": "palette",
                 "slots": [
                     {
                         "key": "backdrop",
@@ -407,7 +407,7 @@ Item {
                 ]
             },
             "paper-heart": {
-                "defaultSource": "original",
+                "defaultSource": "palette",
                 "slots": [
                     {
                         "key": "backdrop",
@@ -422,7 +422,7 @@ Item {
                 ]
             },
             "circle-crop": {
-                "defaultSource": "original",
+                "defaultSource": "palette",
                 "slots": [
                     {
                         "key": "backdrop",
@@ -432,7 +432,7 @@ Item {
                 ]
             },
             "fadecolor": {
-                "defaultSource": "original",
+                "defaultSource": "palette",
                 "slots": [
                     {
                         "key": "colour",
@@ -442,7 +442,7 @@ Item {
                 ]
             },
             "ink-splash": {
-                "defaultSource": "original",
+                "defaultSource": "palette",
                 "slots": [
                     {
                         "key": "ink",
@@ -452,7 +452,7 @@ Item {
                 ]
             },
             "directional-scaled": {
-                "defaultSource": "original",
+                "defaultSource": "palette",
                 "slots": [
                     {
                         "key": "backdrop",
@@ -462,7 +462,7 @@ Item {
                 ]
             },
             "puzzle-right": {
-                "defaultSource": "original",
+                "defaultSource": "palette",
                 "slots": [
                     {
                         "key": "backdrop",

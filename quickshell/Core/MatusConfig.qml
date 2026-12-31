@@ -1053,7 +1053,35 @@ Item {
                 property string weWorkshopDir: ""
                 property string transition: "fade"
                 property string skwdTransition: "fade"
-                property var skwdTransitionColors: ({})
+                property var skwdTransitionColors: ({
+                        "photo-cutout": {
+                            "source": "palette"
+                        },
+                        "slat-turn": {
+                            "source": "palette"
+                        },
+                        "sunlit-arcade": {
+                            "source": "palette"
+                        },
+                        "paper-heart": {
+                            "source": "palette"
+                        },
+                        "circle-crop": {
+                            "source": "palette"
+                        },
+                        "fadecolor": {
+                            "source": "palette"
+                        },
+                        "ink-splash": {
+                            "source": "palette"
+                        },
+                        "directional-scaled": {
+                            "source": "palette"
+                        },
+                        "puzzle-right": {
+                            "source": "palette"
+                        }
+                    })
                 property string previewTransition: "fade"
                 property bool livePreview: true
                 property bool parallaxEnabled: true
