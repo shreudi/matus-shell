@@ -91,6 +91,7 @@ func (s *Supervisor) IsRunning() bool {
 //     scene fps cap is walld's own weRender.fps default (30).
 func walldEnv(sceneClamps bool) []string {
 	env := []string{
+		"SKWD_WALL_V2_CONFIG=" + skwdConfigDir(),
 		"SKWD_VK_LAYER=background",
 		"SKWD_VK_DEVICE=discrete",
 		"SKWD_VK_SCENE_SHM=1",
@@ -183,12 +184,19 @@ func userHomeDir() string {
 	return home
 }
 
-func skwdConfigPath() string {
+func skwdConfigDir() string {
+	if override := os.Getenv("SKWD_WALL_V2_CONFIG"); override != "" {
+		return override
+	}
 	configDir := os.Getenv("XDG_CONFIG_HOME")
 	if configDir == "" {
 		configDir = filepath.Join(userHomeDir(), ".config")
 	}
-	return filepath.Join(configDir, "skwd-wall-v2", "config.json")
+	return filepath.Join(configDir, "matushell", "skwd")
+}
+
+func skwdConfigPath() string {
+	return filepath.Join(skwdConfigDir(), "config.json")
 }
 
 func ensureSkwdConfig(onBattery bool, explicitFolders []string, explicitColors map[string]map[string]string) bool {

@@ -512,7 +512,7 @@ func TestSyncFoldersUpdatesConfigJSON(t *testing.T) {
 		t.Fatalf("unexpected reply: %+v", reply)
 	}
 
-	cfgPath := filepath.Join(configDir, "skwd-wall-v2", "config.json")
+	cfgPath := filepath.Join(configDir, "matushell", "skwd", "config.json")
 	raw, err := os.ReadFile(cfgPath)
 	if err != nil {
 		t.Fatalf("read skwd config: %v", err)
