@@ -200,7 +200,7 @@ Item {
                         MatusShellShadow {
                             anchors.fill: cardBg
                             radius: cardBg.radius
-                            active: !(root._fanProgress > 0 && root._fanProgress < 1)
+                            color: Theming.withAlpha(Theming.shellShadowColor, Theming.shellShadowOpacity * 0.5)
                         }
                     }
 

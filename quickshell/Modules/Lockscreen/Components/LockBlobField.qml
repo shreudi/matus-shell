@@ -16,7 +16,7 @@ BlobField {
     shadowEnabled: MatusConfig.appearance.shadowsEnabled
     shadowRadius: Theming.shellShadowBlurMax
     shadowColor: Theming.shellShadowColor
-    shadowOpacity: Theming.shellShadowOpacity
+    shadowOpacity: Theming.shellShadowOpacity * 0.5
     borderWidth: Theming.shellBorderWidth
     borderColor: Theming.shellBorderBaseColor
     borderOpacity: Theming.shellBorderLayerOpacity

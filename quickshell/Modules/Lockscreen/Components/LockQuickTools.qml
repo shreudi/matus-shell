@@ -100,44 +100,47 @@ Item {
                     }
                 }
 
-                // Do not disturb toggle
-                QuickToggleButton {
-                    iconName: MatusNotificationService.dndEnabled ? "notifications_off" : "notifications"
-                    active: MatusNotificationService.dndEnabled
-                    onToggled: MatusNotificationService.toggleDnd()
-                }
+                Repeater {
+                    model: [
+                        {
+                            icon: MatusNotificationService.dndEnabled ? "notifications_off" : "notifications",
+                            active: MatusNotificationService.dndEnabled,
+                            action: () => MatusNotificationService.toggleDnd()
+                        },
+                        {
+                            icon: "nightlight",
+                            active: MatusNightLightService.nightLightEnabled,
+                            action: () => MatusNightLightService.toggle()
+                        },
+                        {
+                            icon: MatusAudioService.outputMuted ? "volume_off" : "volume_up",
+                            active: MatusAudioService.outputMuted,
+                            action: () => MatusAudioService.toggleOutputMute()
+                        }
+                    ]
 
-                // Night light toggle
-                QuickToggleButton {
-                    iconName: "nightlight"
-                    active: MatusNightLightService.nightLightEnabled
-                    onToggled: MatusNightLightService.toggle()
-                }
+                    MatusIconButton {
+                        id: toggleBtn
 
-                // Audio mute toggle
-                QuickToggleButton {
-                    iconName: MatusAudioService.outputMuted ? "volume_off" : "volume_up"
-                    active: MatusAudioService.outputMuted
-                    onToggled: MatusAudioService.toggleOutputMute()
+                        required property var modelData
+
+                        buttonSize: root._buttonSize
+                        iconSize: Theming.iconSize
+                        iconName: toggleBtn.modelData.icon
+                        iconFill: toggleBtn.active ? 1 : 0
+                        active: toggleBtn.modelData.active
+                        flat: !root._isMaterial
+                        restShape: MaterialShape.Shape.Circle
+                        morphShape: root._isMaterial ? MaterialShape.Shape.Cookie6Sided : MaterialShape.Shape.Circle
+                        bgColor: root._isMaterial ? (toggleBtn.active ? Theming.primary : Theming.primaryContainer) : null
+                        iconColor: root._isMaterial ? (toggleBtn.active ? Theming.primaryOn : Theming.primaryContainerOn) : Theming.surfaceOn
+                        onClicked: {
+                            toggleBtn.modelData.action()
+                            root.focusRequested()
+                        }
+                    }
                 }
             }
-        }
-    }
-
-    component QuickToggleButton: MatusIconButton {
-        signal toggled
-
-        buttonSize: root._buttonSize
-        iconSize: Theming.iconSize
-        iconFill: active ? 1 : 0
-        flat: !root._isMaterial
-        restShape: MaterialShape.Shape.Circle
-        morphShape: root._isMaterial ? MaterialShape.Shape.Cookie6Sided : MaterialShape.Shape.Circle
-        bgColor: root._isMaterial ? (active ? Theming.primary : Theming.primaryContainer) : null
-        iconColor: root._isMaterial ? (active ? Theming.primaryOn : Theming.primaryContainerOn) : Theming.surfaceOn
-        onClicked: {
-            toggled()
-            root.focusRequested()
         }
     }
 }
