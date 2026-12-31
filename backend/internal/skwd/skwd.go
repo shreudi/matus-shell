@@ -800,21 +800,13 @@ func (s *Service) handleSyncTransitionColors(client net.Conn, raw []byte) error 
 			}
 		}
 
-		colorsChanged := ensureSkwdConfig(s.supervisor.batteryMode(), nil, req.Colors)
-		// skwd-walld caches config.json in memory (ConfigStore) and exposes no
-		// config.reload RPC verb, so restart only when transition.colors changed.
-		restarted := false
-		if req.Colors != nil && colorsChanged &&
-			s.client.IsConnected() && s.supervisor.IsAvailable() && walldWantedByConfig() {
-			logger.Infof("SKWD", "transition.colors changed; restarting walld to reload config")
-			s.supervisor.Restart()
-			s.client.Nudge()
-			restarted = true
-		}
+		// wall_apply in skwd-walld unconditionally calls state.reload_config()
+		// (ConfigStore::reload_if_changed), so writing config.json is sufficient
+		// without restarting walld.
+		ensureSkwdConfig(s.supervisor.batteryMode(), nil, req.Colors)
 
 		_ = s.srv.ReplyWithID(client, reqID, "skwd_sync_transition_colors_reply", map[string]any{
-			"ok":      true,
-			"restart": restarted,
+			"ok": true,
 		})
 	})
 	return nil
