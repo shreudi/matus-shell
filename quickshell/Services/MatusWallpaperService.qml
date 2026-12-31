@@ -362,19 +362,16 @@ Item {
                     {
                         "key": "backdrop",
                         "label": "Backdrop",
-                        "defaultHex": "#f1ebdc",
                         "role": "surface"
                     },
                     {
                         "key": "panel",
                         "label": "Panel",
-                        "defaultHex": "#b9c8ff",
                         "role": "primary"
                     },
                     {
                         "key": "second-panel",
                         "label": "Second panel",
-                        "defaultHex": "#ff542e",
                         "role": "tertiary"
                     }
                 ]
@@ -385,7 +382,6 @@ Item {
                     {
                         "key": "backdrop",
                         "label": "Backdrop",
-                        "defaultHex": "#e9e5dd",
                         "role": "surface"
                     }
                 ]
@@ -396,19 +392,16 @@ Item {
                     {
                         "key": "backdrop",
                         "label": "Backdrop",
-                        "defaultHex": "#0c1015",
                         "role": "surface"
                     },
                     {
                         "key": "floor",
                         "label": "Floor",
-                        "defaultHex": "#1f252c",
                         "role": "surfaceVariant"
                     },
                     {
                         "key": "columns",
                         "label": "Columns",
-                        "defaultHex": "#b5bfcb",
                         "role": "primaryContainer"
                     }
                 ]
@@ -419,13 +412,11 @@ Item {
                     {
                         "key": "backdrop",
                         "label": "Backdrop",
-                        "defaultHex": "#1b1824",
                         "role": "surface"
                     },
                     {
                         "key": "heart",
                         "label": "Heart",
-                        "defaultHex": "#e94b42",
                         "role": "primary"
                     }
                 ]
@@ -436,7 +427,6 @@ Item {
                     {
                         "key": "backdrop",
                         "label": "Backdrop",
-                        "defaultHex": "#000000",
                         "role": "primaryContainer"
                     }
                 ]
@@ -447,7 +437,6 @@ Item {
                     {
                         "key": "colour",
                         "label": "Fade colour",
-                        "defaultHex": "#000000",
                         "role": "primaryContainer"
                     }
                 ]
@@ -458,7 +447,6 @@ Item {
                     {
                         "key": "ink",
                         "label": "Ink",
-                        "defaultHex": "#08030f",
                         "role": "primaryContainer"
                     }
                 ]
@@ -469,7 +457,6 @@ Item {
                     {
                         "key": "backdrop",
                         "label": "Backdrop",
-                        "defaultHex": "#000000",
                         "role": "primaryContainer"
                     }
                 ]
@@ -480,7 +467,6 @@ Item {
                     {
                         "key": "backdrop",
                         "label": "Backdrop",
-                        "defaultHex": "#000000",
                         "role": "primaryContainer"
                     }
                 ]
@@ -532,11 +518,6 @@ Item {
     // surface and walld's renderer presents beneath.
     readonly property bool walldRendering: walldConnected && !walldDegraded && !walldUnloaded && delegated(currentPath) && previewPath.length === 0 && (walldRenderReady || walldApplyPending)
 
-    // Deferred walld apply while waiting for matugen to produce the incoming
-    // wallpaper's palette (only for colourable transitions in "palette" mode).
-    property string _pendingWalldApplyPath: ""
-    property bool _pendingWalldApplyTransition: false
-
     // Whether the current apply may use the configured transition
     property bool applyUsesTransition: true
 
@@ -545,6 +526,11 @@ Item {
 
     // Resolved still image of the applied wallpaper
     property string stillImageUrl: ""
+
+    // Deferred walld apply while waiting for matugen to produce the incoming
+    // wallpaper's palette (only for colourable transitions in "palette" mode).
+    property string _pendingWalldApplyPath: ""
+    property bool _pendingWalldApplyTransition: false
 
     // Waits for MatusConfig's debounced write to flush before daemon re-reads battery scene policy.
     property bool _pendingBatteryRefresh: false
@@ -870,7 +856,9 @@ Item {
             return Theming.primary
         if (role === "primary" || role === "primaryContainer")
             return Theming.primaryContainer
-        // "surface" and "surfaceVariant" both map to surfaceVariant
+        // sunlit-arcade uses both surface (backdrop) and surfaceVariant (floor)
+        if (role === "surfaceVariant")
+            return Theming.surfaceContainer
         return Theming.surfaceVariant
     }
 
