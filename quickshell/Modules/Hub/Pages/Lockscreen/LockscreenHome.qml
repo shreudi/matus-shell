@@ -157,6 +157,27 @@ HubPageBase {
         onClicked: root.hubState.openRoute("style/appearance")
     }
 
+    MatusConnectedRow {
+        interactive: false
+        iconName: "smart_button"
+        title: "Button style"
+        active: true
+        subtitle: MatusConfig.lockscreen.buttonStyle === "simple" ? "Simple (minimal floating icons with no background shape)" : "Material (opaque primary container circle morphing on hover)"
+
+        rightChildren: [
+            MatusConnectedButton {
+                mode: MatusConnectedButton.Mode.TextOnly
+                model: ["Material", "Simple"]
+                currentIndex: MatusConfig.lockscreen.buttonStyle === "simple" ? 1 : 0
+                onSelected: function (index) {
+                    const style = index === 1 ? "simple" : "material"
+                    MatusConfig.lockscreen.buttonStyle = style
+                    MatusLogger.log("Set", "Lockscreen button style: " + style)
+                }
+            }
+        ]
+    }
+
     // Element Visibility Section
     HubSectionHeader {
         text: "Element Visibility"

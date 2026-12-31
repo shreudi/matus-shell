@@ -85,6 +85,17 @@ Singleton {
         },
         {
             route: "lockscreen",
+            section: "ELEMENT PREVIEW",
+            title: "Button style",
+            subtitle: "Lockscreen quick tools and power button style",
+            keywords: "lockscreen button style material simple quick tools power",
+            controlType: "option",
+            iconName: "smart_button",
+            configKey: "lockscreen.buttonStyle",
+            options: ["material", "simple"]
+        },
+        {
+            route: "lockscreen",
             section: "ELEMENT VISIBILITY",
             title: "Clock & Date",
             subtitle: "Digital clock, date, and weather shown",

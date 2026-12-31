@@ -19,6 +19,7 @@ Item {
     property bool isCapsLock: false
     property real maxWidth: Math.round(380 * Theming.paddingMultiplier)
 
+    readonly property bool _isMaterial: MatusConfig.lockscreen.buttonStyle !== "simple"
     property int _prevBufferLen: 0
     readonly property var _shapeQueue: {
         const shapes = [MaterialShape.Shape.Slanted, MaterialShape.Shape.Arch, MaterialShape.Shape.Fan, MaterialShape.Shape.Arrow, MaterialShape.Shape.SemiCircle, MaterialShape.Shape.Triangle, MaterialShape.Shape.Diamond, MaterialShape.Shape.ClamShell, MaterialShape.Shape.Pentagon, MaterialShape.Shape.Gem, MaterialShape.Shape.Sunny, MaterialShape.Shape.VerySunny, MaterialShape.Shape.Cookie4Sided, MaterialShape.Shape.Ghostish, MaterialShape.Shape.SoftBurst]
@@ -258,7 +259,7 @@ Item {
                 id: submitShape
 
                 anchors.fill: parent
-                color: root.buffer !== "" ? Theming.primary : Theming.withAlpha(Theming.surfaceVariant, 0.6)
+                color: root.buffer !== "" ? Theming.primary : root._isMaterial ? Theming.primaryContainer : "transparent"
                 shape: root.buffer !== "" ? MaterialShape.Shape.Arrow : MaterialShape.Shape.Circle
                 rotation: 90
                 scale: root.buffer === "" ? 1 : submitMA.pressed ? 0.65 : submitMA.containsMouse ? 0.85 : 0.75
@@ -299,7 +300,7 @@ Item {
                 anchors.centerIn: parent
                 text: "arrow_forward"
                 font.pixelSize: Theming.iconSize
-                color: Theming.surfaceVariantOn
+                color: root._isMaterial ? Theming.primaryContainerOn : Theming.surfaceOn
                 opacity: root.buffer !== "" ? 0 : 1
 
                 Behavior on opacity {

@@ -5,13 +5,15 @@ import QtQuick.Layouts
 import qs.Core
 import qs.Services
 import qs.Components.Animations
-import qs.Components.Visual
+import qs.Components.Buttons
+import qs.Components.Shapes
 
 Item {
     id: root
 
     property bool _expanded: false
-    readonly property real _buttonSize: Math.round(44 * Theming.paddingMultiplier)
+    readonly property bool _isMaterial: MatusConfig.lockscreen.buttonStyle !== "simple"
+    readonly property int _buttonSize: Math.round(44 * Theming.paddingMultiplier)
     readonly property real _rowHeight: Math.round(52 * Theming.paddingMultiplier)
 
     signal focusRequested
@@ -60,46 +62,22 @@ Item {
             spacing: Math.round(6 * Theming.spacingMultiplier)
 
             // Expand/collapse trigger
-            Rectangle {
-                implicitWidth: root._buttonSize
-                implicitHeight: root._buttonSize
-                radius: width / 2
-                color: triggerMA.containsMouse ? Theming.withAlpha(Theming.surfaceOn, Theming.opacityHover) : "transparent"
+            MatusIconButton {
+                buttonSize: root._buttonSize
+                iconSize: Theming.iconSizeLg
+                iconName: root._expanded ? "close" : "tune"
+                engage: root._isMaterial ? MatusIconButton.Engage.Leap : MatusIconButton.Engage.Morph
+                restShape: MaterialShape.Shape.Circle
+                morphShape: root._isMaterial ? MaterialShape.Shape.Cookie6Sided : MaterialShape.Shape.Circle
+                bgColor: root._isMaterial ? (root._expanded ? Theming.primary : Theming.primaryContainer) : "transparent"
+                iconColor: root._isMaterial ? (root._expanded ? Theming.primaryOn : Theming.primaryContainerOn) : (root._expanded ? Theming.primary : Theming.surfaceOn)
+                iconRotation: root._expanded ? 90 : 0
+                onClicked: root._toggle()
 
-                Behavior on color {
-                    MatusColorAnim {
-                        type: MatusAnim.FastEffects
+                Behavior on iconRotation {
+                    MatusAnim {
+                        type: MatusAnim.FastSpatial
                     }
-                }
-
-                MatusIcon {
-                    anchors.centerIn: parent
-                    font.pixelSize: Theming.iconSizeLg
-                    text: root._expanded ? "close" : "tune"
-                    color: root._expanded ? Theming.surfaceOn : Theming.primary
-                    rotation: root._expanded ? 90 : 0
-                    renderType: Text.QtRendering
-
-                    Behavior on rotation {
-                        MatusAnim {
-                            type: MatusAnim.FastSpatial
-                        }
-                    }
-
-                    Behavior on color {
-                        MatusColorAnim {
-                            type: MatusAnim.FastEffects
-                        }
-                    }
-                }
-
-                MouseArea {
-                    id: triggerMA
-
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root._toggle()
                 }
             }
 
@@ -122,76 +100,60 @@ Item {
                     }
                 }
 
-                QuickToolButton {
-                    iconText: MatusNotificationService.dndEnabled ? "notifications_off" : "notifications"
+                // Do not disturb toggle
+                MatusIconButton {
+                    buttonSize: root._buttonSize
+                    iconSize: Theming.iconSize
+                    iconName: MatusNotificationService.dndEnabled ? "notifications_off" : "notifications"
+                    iconFill: MatusNotificationService.dndEnabled ? 1 : 0
                     active: MatusNotificationService.dndEnabled
+                    flat: !root._isMaterial
+                    restShape: MaterialShape.Shape.Circle
+                    morphShape: root._isMaterial ? MaterialShape.Shape.Cookie6Sided : MaterialShape.Shape.Circle
+                    bgColor: root._isMaterial ? (active ? Theming.primary : Theming.primaryContainer) : null
+                    iconColor: root._isMaterial ? (active ? Theming.primaryOn : Theming.primaryContainerOn) : Theming.surfaceOn
                     onClicked: {
                         MatusNotificationService.toggleDnd()
                         root.focusRequested()
                     }
                 }
 
-                QuickToolButton {
-                    iconText: "nightlight"
+                // Night light toggle
+                MatusIconButton {
+                    buttonSize: root._buttonSize
+                    iconSize: Theming.iconSize
+                    iconName: "nightlight"
+                    iconFill: MatusNightLightService.nightLightEnabled ? 1 : 0
                     active: MatusNightLightService.nightLightEnabled
+                    flat: !root._isMaterial
+                    restShape: MaterialShape.Shape.Circle
+                    morphShape: root._isMaterial ? MaterialShape.Shape.Cookie6Sided : MaterialShape.Shape.Circle
+                    bgColor: root._isMaterial ? (active ? Theming.primary : Theming.primaryContainer) : null
+                    iconColor: root._isMaterial ? (active ? Theming.primaryOn : Theming.primaryContainerOn) : Theming.surfaceOn
                     onClicked: {
                         MatusNightLightService.toggle()
                         root.focusRequested()
                     }
                 }
 
-                QuickToolButton {
-                    iconText: MatusAudioService.outputMuted ? "volume_off" : "volume_up"
+                // Audio mute toggle
+                MatusIconButton {
+                    buttonSize: root._buttonSize
+                    iconSize: Theming.iconSize
+                    iconName: MatusAudioService.outputMuted ? "volume_off" : "volume_up"
+                    iconFill: MatusAudioService.outputMuted ? 1 : 0
                     active: MatusAudioService.outputMuted
+                    flat: !root._isMaterial
+                    restShape: MaterialShape.Shape.Circle
+                    morphShape: root._isMaterial ? MaterialShape.Shape.Cookie6Sided : MaterialShape.Shape.Circle
+                    bgColor: root._isMaterial ? (active ? Theming.primary : Theming.primaryContainer) : null
+                    iconColor: root._isMaterial ? (active ? Theming.primaryOn : Theming.primaryContainerOn) : Theming.surfaceOn
                     onClicked: {
                         MatusAudioService.toggleOutputMute()
                         root.focusRequested()
                     }
                 }
             }
-        }
-    }
-
-    component QuickToolButton: Rectangle {
-        id: btnRoot
-
-        property string iconText: ""
-        property bool active: false
-
-        signal clicked
-
-        implicitWidth: root._buttonSize
-        implicitHeight: root._buttonSize
-        radius: width / 2
-        color: btnRoot.active ? Theming.primaryContainer : btnMA.containsMouse ? Theming.withAlpha(Theming.surfaceOn, Theming.opacityHover) : "transparent"
-
-        Behavior on color {
-            MatusColorAnim {
-                type: MatusAnim.FastEffects
-            }
-        }
-
-        MatusIcon {
-            anchors.centerIn: parent
-            font.pixelSize: Theming.iconSize
-            text: btnRoot.iconText
-            fill: btnRoot.active ? 1 : 0
-            color: btnRoot.active ? Theming.primaryContainerOn : Theming.surfaceOn
-
-            Behavior on color {
-                MatusColorAnim {
-                    type: MatusAnim.FastEffects
-                }
-            }
-        }
-
-        MouseArea {
-            id: btnMA
-
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: btnRoot.clicked()
         }
     }
 }

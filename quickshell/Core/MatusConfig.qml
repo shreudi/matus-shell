@@ -917,6 +917,14 @@ Item {
                 property string blurColor: "surface"
                 property int vignetteStrength: 65
                 property string vignetteColor: "surface"
+                property string buttonStyle: "material"
+
+                onButtonStyleChanged: {
+                    if (buttonStyle !== "material" && buttonStyle !== "simple") {
+                        MatusLogger.error("Cfg", "lockscreen.buttonStyle '" + buttonStyle + "' invalid, reset to material")
+                        buttonStyle = "material"
+                    }
+                }
             }
 
             property JsonObject appearance: JsonObject {
