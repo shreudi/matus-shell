@@ -243,6 +243,19 @@ func ensureSkwdConfig(onBattery bool, explicitFolders []string, explicitColors m
 		modified = true
 	}
 
+	// 3b. theme.policy = "off" — stop skwd-walld's 1.0.1 theme engine from
+	// overwriting ~/.cache/skwd-wall-v2/colors.json and caching its own palette
+	// in memory over matushell's Matugen palette.
+	theme, ok := root["theme"].(map[string]any)
+	if !ok || theme == nil {
+		theme = make(map[string]any)
+		root["theme"] = theme
+	}
+	if policy, ok := theme["policy"].(string); !ok || policy != "off" {
+		theme["policy"] = "off"
+		modified = true
+	}
+
 	// 4. restoreOnStartup = false (matushell manage it instead)
 	if restore, ok := root["restoreOnStartup"].(bool); !ok || restore {
 		root["restoreOnStartup"] = false
