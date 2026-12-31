@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import "../../UnifiedShell/BlobFieldShapes.js" as BlobFieldShapes
 import QtQuick
 import qs.Core
+import qs.Components.Visual
 import qs.Modules.UnifiedShell
 
 // Chrome visuals host; input is gated by EditModeChromeWindow's mask
@@ -108,5 +109,24 @@ Item {
     // topmost chrome layer for the same reason
     EditWidgetConfigPanel {
         id: widgetConfigPanel
+    }
+
+    // Control hints strip below the poster card (outside chromeMask, click-through)
+    MatusText {
+        id: controlHints
+
+        readonly property real _cardCenterX: root._cardTransform.x + (root.width * root._cardTransform.scale) / 2
+        readonly property real _cardBottomY: root._cardTransform.y + root.height * root._cardTransform.scale
+        readonly property real _bottomMargin: Math.max(0, root.height - _cardBottomY)
+
+        text: "Shift · Snap to grid   •   Alt · Free move   •   Arrows · Nudge   •   Right-click · Options"
+        size: Theming.fontSizeSmaller
+        weight: MatusText.Weight.Medium
+        color: Theming.withAlpha(Theming.surfaceOn, 0.65)
+        horizontalAlignment: Text.AlignHCenter
+        opacity: Math.max(0, Math.min(1, root.progress))
+        visible: opacity > 0.001
+        x: Math.min(Math.max(12 * Theming.paddingMultiplier, Math.round(_cardCenterX - width / 2)), Math.max(12 * Theming.paddingMultiplier, root.width - width - 12 * Theming.paddingMultiplier))
+        y: Math.min(Math.round(_cardBottomY + Math.max(8 * Theming.paddingMultiplier, (_bottomMargin - height) / 2)), Math.max(0, root.height - height - 8 * Theming.paddingMultiplier))
     }
 }

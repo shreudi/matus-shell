@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import "WidgetSnapping.js" as WidgetSnapping
 import QtQuick
 import qs.Core
 import qs.Services
@@ -28,7 +29,7 @@ Item {
     property string currentMode: ""
     property var canvas: null
 
-    readonly property bool dragging: dragArea.drag.active
+    readonly property bool dragging: root._dragging
     // Edit mode ignores the canvas lock: widgets are always editable there
     readonly property bool _dragLocked: root.locked && !MatusEditMode.active
     readonly property real effectiveScale: root.isResizing ? root.livePreviewScale : root.widgetScale
@@ -48,12 +49,39 @@ Item {
     property real resizeStartScale: 1.0
     property point resizeCenter: Qt.point(0, 0)
     property bool _nudging: false
+    property bool _dragging: false
+    property bool _dragPressed: false
+    property bool _dragMoved: false
+    property point _dragOriginCanvas: Qt.point(0, 0)
+    property real _dragStartVisualX: 0
+    property real _dragStartVisualY: 0
+    property var _dragOtherRects: null
 
     signal positionCommitted(real newX, real newY)
     signal scaleCommitted(real newScale)
     signal resizeCommitted(real newScale, real newX, real newY, bool posChanged)
     signal modeChanged(string newMode)
     signal modeCycleRequested
+
+    function visualRect() {
+        return {
+            x: root.x - root.visualMarginX,
+            y: root.y - root.visualMarginY,
+            width: root.width * root.scale,
+            height: root.height * root.scale
+        }
+    }
+
+    function _endDrag(cancelled) {
+        root._dragPressed = false
+        root._dragOtherRects = null
+        if (root.canvas && root.canvas.clearSnapGuides)
+            root.canvas.clearSnapGuides()
+        if (root._dragging)
+            root._dragging = false
+        if (cancelled)
+            root._dragMoved = false
+    }
 
     // Widget box in scene coords (transform-aware) for menu/panel anchoring
     function _sceneRect() {
@@ -259,12 +287,18 @@ Item {
 
     Component.onDestruction: {
         root.finishNudge()
+        if (root._dragging || root._dragPressed)
+            root._endDrag(true)
+        if (root.canvas && root.canvas.unregisterWrapper)
+            root.canvas.unregisterWrapper(root)
         if (MatusEditMode.selectedItem === root)
             MatusEditMode.selectedItem = null
     }
 
     Component.onCompleted: {
         root.canvas = root.findCanvas(root)
+        if (root.canvas && root.canvas.registerWrapper)
+            root.canvas.registerWrapper(root)
         root.applyConfigPosition()
         root.lockPulseArmed = true
     }
@@ -307,8 +341,11 @@ Item {
         }
         root.x = root.clampX(root.x)
         root.y = root.clampY(root.y)
-        if (root.canvas)
+        if (root.canvas) {
             root.canvas.setCenterActive(false, false)
+            if (root.canvas.clearSnapGuides)
+                root.canvas.clearSnapGuides()
+        }
         if (root.x !== root.dragStartX || root.y !== root.dragStartY) {
             MatusSoundService.playUi("widget-snap")
             root.positionCommitted(root.x, root.y)
@@ -429,14 +466,81 @@ Item {
 
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        drag.target: root._dragLocked || root.isResizing ? undefined : root
-        drag.minimumX: root.canvas ? root.visualMarginX : 0
-        drag.minimumY: root.canvas ? root.visualMarginY : 0
-        drag.maximumX: root.canvas ? Math.max(root.visualMarginX, root.canvas.width - root.width - root.visualMarginX) : 0
-        drag.maximumY: root.canvas ? Math.max(root.visualMarginY, root.canvas.height - root.height - root.visualMarginY) : 0
+        preventStealing: true
         cursorShape: root._dragLocked ? Qt.ArrowCursor : (root.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor)
 
+        onPressed: mouse => {
+            root._dragPressed = false
+            root._dragMoved = false
+            if (mouse.button !== Qt.LeftButton || root._dragLocked || root.isResizing || !root.canvas)
+                return
+            root._dragPressed = true
+            root._dragOriginCanvas = dragArea.mapToItem(root.canvas, mouse.x, mouse.y)
+            root._dragStartVisualX = root.x - root.visualMarginX
+            root._dragStartVisualY = root.y - root.visualMarginY
+            root._dragOtherRects = root.canvas.otherWrapperRects ? root.canvas.otherWrapperRects(root) : ({
+                    horizontal: [],
+                    vertical: []
+                })
+        }
+
+        onPositionChanged: mouse => {
+            if (!root._dragPressed || !root.canvas)
+                return
+            var pos = dragArea.mapToItem(root.canvas, mouse.x, mouse.y)
+            var dx = pos.x - root._dragOriginCanvas.x
+            var dy = pos.y - root._dragOriginCanvas.y
+            var canvasScale = Math.max(0.2, root.canvas.canvasScale !== undefined ? root.canvas.canvasScale : 1.0)
+            var threshold = Math.max(4, Qt.styleHints.startDragDistance) / canvasScale
+            if (!root._dragging) {
+                if (Math.hypot(dx, dy) < threshold)
+                    return
+                root._dragging = true
+                root._dragMoved = true
+            }
+
+            var rawVisualX = root._dragStartVisualX + dx
+            var rawVisualY = root._dragStartVisualY + dy
+
+            var altHeld = Boolean(mouse.modifiers & Qt.AltModifier)
+            var gridSnap = Boolean(mouse.modifiers & Qt.ShiftModifier) && !altHeld
+            var tolerance = altHeld ? 0 : (8 / canvasScale)
+            var grid = gridSnap ? WidgetSnapping.gridStep(root.canvas.width, root.canvas.height) : ({
+                    x: 0,
+                    y: 0
+                })
+            var otherRects = root._dragOtherRects || ({
+                    horizontal: [],
+                    vertical: []
+                })
+            var visW = root.width * root.scale
+            var visH = root.height * root.scale
+
+            var sx = WidgetSnapping.snapAxis(rawVisualX, visW, root.canvas.width, otherRects.horizontal, tolerance, grid.x)
+            var sy = WidgetSnapping.snapAxis(rawVisualY, visH, root.canvas.height, otherRects.vertical, tolerance, grid.y)
+
+            root.x = root.clampX(sx.value + root.visualMarginX)
+            root.y = root.clampY(sy.value + root.visualMarginY)
+
+            if (root.canvas.setSnapGuides)
+                root.canvas.setSnapGuides(sx.guide, sy.guide)
+        }
+
+        onReleased: {
+            if (root._dragPressed)
+                root._endDrag(false)
+        }
+
+        onCanceled: {
+            if (root._dragPressed)
+                root._endDrag(true)
+        }
+
         onClicked: mouse => {
+            if (root._dragMoved) {
+                root._dragMoved = false
+                return
+            }
             if (mouse.button === Qt.RightButton) {
                 if (MatusEditMode.active) {
                     if (root.registryId !== "") {

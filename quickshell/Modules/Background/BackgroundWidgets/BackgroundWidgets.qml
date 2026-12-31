@@ -82,8 +82,9 @@ Variants {
         // a yad file picker is open so the Hyprland dialog stays above the canvas.
         WlrLayershell.layer: (canvasWindow._isEditScreen && MatusEditMode.active && !MatusEditMode.suppressedForPicker) ? WlrLayer.Top : WlrLayer.Bottom
         WlrLayershell.namespace: "matushell:bgwidgets"
-        // OnDemand only while a widget edits text (todo/notes) on primary screen outside edit mode
-        WlrLayershell.keyboardFocus: (canvasWindow.isPrimary && !MatusEditMode.active && (MatusState.desktopWidgetEditing || MatusState.desktopWidgetFocused)) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        // OnDemand while unlocked or while a widget edits text / is focused on primary screen outside edit mode
+        // (required so Wayland delivers Shift/Alt modifier state during unlocked-canvas dragging)
+        WlrLayershell.keyboardFocus: (canvasWindow.isPrimary && !MatusEditMode.active && (!gridCanvas.locked || MatusState.desktopWidgetEditing || MatusState.desktopWidgetFocused)) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
 
@@ -226,11 +227,60 @@ Variants {
                 id: gridCanvas
 
                 readonly property bool isWidgetCanvas: true
+                readonly property real canvasScale: canvasWindow._editTransform.scale
                 property bool dragging: false
                 property bool nudging: false
                 property bool locked: true
                 property bool centerXActive: false
                 property bool centerYActive: false
+                property real guideX: -1
+                property real guideY: -1
+                property var _wrappers: []
+
+                function registerWrapper(w) {
+                    if (!w || gridCanvas._wrappers.indexOf(w) !== -1)
+                        return
+                    var next = gridCanvas._wrappers.slice()
+                    next.push(w)
+                    gridCanvas._wrappers = next
+                }
+
+                function unregisterWrapper(w) {
+                    var idx = gridCanvas._wrappers.indexOf(w)
+                    if (idx === -1)
+                        return
+                    var next = gridCanvas._wrappers.slice()
+                    next.splice(idx, 1)
+                    gridCanvas._wrappers = next
+                }
+
+                function otherWrapperRects(excludeWrapper) {
+                    var horizontal = []
+                    var vertical = []
+                    var list = gridCanvas._wrappers
+                    for (var i = 0; i < list.length; i++) {
+                        var w = list[i]
+                        if (!w || w === excludeWrapper || !w.visible || w.width <= 0 || w.height <= 0)
+                            continue
+                        var r = w.visualRect()
+                        horizontal.push([r.x, r.width])
+                        vertical.push([r.y, r.height])
+                    }
+                    return {
+                        horizontal: horizontal,
+                        vertical: vertical
+                    }
+                }
+
+                function setSnapGuides(gx, gy) {
+                    gridCanvas.guideX = gx
+                    gridCanvas.guideY = gy
+                }
+
+                function clearSnapGuides() {
+                    gridCanvas.guideX = -1
+                    gridCanvas.guideY = -1
+                }
 
                 function setDragging(active) {
                     gridCanvas.dragging = active
@@ -1523,6 +1573,28 @@ Variants {
                     shown: canvasWindow.isPrimary && !MatusEditMode.presented && (gridCanvas.dragging || gridCanvas.nudging)
                     centerXActive: gridCanvas.centerXActive
                     centerYActive: gridCanvas.centerYActive
+                }
+
+                // Vertical snap alignment guide
+                Rectangle {
+                    z: 999
+                    visible: gridCanvas.dragging && gridCanvas.guideX >= 0
+                    width: Math.max(1, 1 / Math.max(0.2, gridCanvas.canvasScale))
+                    height: parent.height
+                    x: gridCanvas.guideX - width / 2
+                    y: 0
+                    color: Theming.primary
+                }
+
+                // Horizontal snap alignment guide
+                Rectangle {
+                    z: 999
+                    visible: gridCanvas.dragging && gridCanvas.guideY >= 0
+                    width: parent.width
+                    height: Math.max(1, 1 / Math.max(0.2, gridCanvas.canvasScale))
+                    x: 0
+                    y: gridCanvas.guideY - height / 2
+                    color: Theming.primary
                 }
             }
         }
