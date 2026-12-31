@@ -636,13 +636,13 @@ func TestEnsureRunningSceneClampGate(t *testing.T) {
 
 func TestEnsureSkwdConfigSceneClipsDisabled(t *testing.T) {
 	tests := []struct {
-		name              string
-		matusCfg          string
-		skwdCfg           string
-		onBattery         bool
-		wantParticlesSet  bool
-		wantParticlesVal  bool
-		wantCustomQuality float64
+		name             string
+		matusCfg         string
+		skwdCfg          string
+		onBattery        bool
+		wantParticlesSet bool
+		wantParticlesVal bool
+		wantFPS          float64
 	}{
 		{
 			name:     "missing weRender without matushell config",
@@ -650,13 +650,13 @@ func TestEnsureSkwdConfigSceneClipsDisabled(t *testing.T) {
 			matusCfg: "",
 		},
 		{
-			name:              "forces sceneClips false and preserves other weRender keys",
-			matusCfg:          `{"wallpaper":{"optimizeScenesOnBattery":true}}`,
-			skwdCfg:           `{"weRender":{"sceneClips":true,"disableParticles":true,"fps":60}}`,
-			onBattery:         true,
-			wantParticlesSet:  true,
-			wantParticlesVal:  true,
-			wantCustomQuality: 60,
+			name:             "forces sceneClips false and preserves other weRender keys",
+			matusCfg:         `{"wallpaper":{"optimizeScenesOnBattery":true}}`,
+			skwdCfg:          `{"weRender":{"sceneClips":true,"disableParticles":true,"fps":60}}`,
+			onBattery:        true,
+			wantParticlesSet: true,
+			wantParticlesVal: true,
+			wantFPS:          60,
 		},
 		{
 			name:             "keeps sceneClips false when battery toggle is off",
@@ -698,9 +698,9 @@ func TestEnsureSkwdConfigSceneClipsDisabled(t *testing.T) {
 					t.Errorf("weRender.disableParticles = %v (ok=%v), want %v", weRender["disableParticles"], ok, tc.wantParticlesVal)
 				}
 			}
-			if tc.wantCustomQuality != 0 {
-				if fps, _ := weRender["fps"].(float64); fps != tc.wantCustomQuality {
-					t.Errorf("weRender.fps = %v, want %v", weRender["fps"], tc.wantCustomQuality)
+			if tc.wantFPS != 0 {
+				if fps, _ := weRender["fps"].(float64); fps != tc.wantFPS {
+					t.Errorf("weRender.fps = %v, want %v", weRender["fps"], tc.wantFPS)
 				}
 			}
 		})
