@@ -866,14 +866,12 @@ Item {
     }
 
     function skwdTransitionSlotPaletteColor(role) {
-        if (role === "primary")
-            return Theming.primary
         if (role === "tertiary")
-            return Theming.secondary
-        if (role === "surfaceVariant")
-            return Theming.secondaryContainer
-        // Both "primaryContainer" and remapped "surface" backdrop slots use primaryContainer
-        return Theming.primaryContainer
+            return Theming.primary
+        if (role === "primary" || role === "primaryContainer")
+            return Theming.primaryContainer
+        // "surface" and "surfaceVariant" both map to surfaceVariant
+        return Theming.surfaceVariant
     }
 
     function setSkwdTransitionColorSource(shaderId, source) {
@@ -888,16 +886,18 @@ Item {
     }
 
     function buildSkwdPalette() {
-        // Map skwd backdrop/floor/accent roles to primary & secondary M3 tones
-        // (avoiding flat near-black surface and unrelated tertiary hues).
+        // Ordered surfaceVariant -> primaryContainer -> primary:
+        // backdrop/floor (surface/surfaceVariant) -> surfaceVariant,
+        // panel/heart/columns (primary/primaryContainer) -> primaryContainer,
+        // second-panel (tertiary) -> primary.
         return {
-            "primary": _colorToHex(Theming.primary),
-            "primaryText": _colorToHex(Theming.primaryOn),
+            "primary": _colorToHex(Theming.primaryContainer),
+            "primaryText": _colorToHex(Theming.primaryContainerOn),
             "primaryContainer": _colorToHex(Theming.primaryContainer),
-            "tertiary": _colorToHex(Theming.secondary),
-            "surface": _colorToHex(Theming.primaryContainer),
-            "surfaceText": _colorToHex(Theming.primaryContainerOn),
-            "surfaceVariant": _colorToHex(Theming.secondaryContainer),
+            "tertiary": _colorToHex(Theming.primary),
+            "surface": _colorToHex(Theming.surfaceVariant),
+            "surfaceText": _colorToHex(Theming.surfaceVariantOn),
+            "surfaceVariant": _colorToHex(Theming.surfaceVariant),
             "surfaceContainer": _colorToHex(Theming.surfaceContainer),
             "background": _colorToHex(Theming.background),
             "outline": _colorToHex(Theming.outline)
@@ -1409,11 +1409,12 @@ Item {
         onTriggered: root._flushPendingWalldApply()
     }
 
-    // Brief settle after recolor_done so Theming tokens finish reloading.
+    // Fallback settle after recolor_done (must exceed Theming's 100ms
+    // colorReloadTimer) in case the incoming wallpaper keeps the same primary hex.
     Timer {
         id: _pendingApplySettleTimer
 
-        interval: 80
+        interval: 250
         repeat: false
         onTriggered: root._flushPendingWalldApply()
     }
@@ -1422,14 +1423,14 @@ Item {
         function onPrimaryChanged() {
             _paletteSyncTimer.restart()
             if (root._pendingWalldApplyPath.length > 0)
-                _pendingApplySettleTimer.restart()
+                Qt.callLater(root._flushPendingWalldApply)
         }
 
-        function onSurfaceChanged() {
+        function onSurfaceVariantChanged() {
             _paletteSyncTimer.restart()
         }
 
-        function onSecondaryChanged() {
+        function onPrimaryContainerChanged() {
             _paletteSyncTimer.restart()
         }
 
