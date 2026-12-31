@@ -14,6 +14,7 @@ import qs.Modules.Polkit
 import qs.Modules.ScreenCorners
 import qs.Modules.UnifiedShell
 import qs.Modules.AreaPicker.ColorPicker
+import qs.Modules.AreaPicker.ScreenOcr
 import qs.Modules.AreaPicker.ScreenRecorder
 import qs.Modules.AreaPicker.ScreenSnip
 import qs.Modules.Background.BackgroundWidgets
@@ -48,6 +49,8 @@ ShellRoot {
     ColorPicker {}
 
     ScreenSnip {}
+
+    ScreenOcr {}
 
     ScreenRecorder {}
 

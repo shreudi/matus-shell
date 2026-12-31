@@ -182,6 +182,13 @@ Item {
             root.closeInstant()
         }
 
+        function onOcrRequested() {
+            if (!root.snipOpen)
+                return
+            // Skip disarm: ScreenOcr.openMode() re-arms immediately and handler order is undefined
+            root.closeInstant()
+        }
+
         target: MatusOverlays
     }
 

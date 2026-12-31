@@ -34,6 +34,7 @@
   yad,
   trash-cli,
   pciutils,
+  tesseract,
   src ? ../..,
   version ? "unstable",
   commit ? "",
@@ -82,6 +83,7 @@
     yad
     trash-cli
     pciutils
+    (tesseract.override {enableLanguages = ["eng"];})
   ];
 
   runtimeDeps = coreRuntimeDeps ++ lib.optionals withFeatures featureRuntimeDeps;

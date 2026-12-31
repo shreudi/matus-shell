@@ -116,6 +116,11 @@ dispatch "colorPicker"
 sleep 3
 
 echo ""
+echo "--- Capture text / OCR (interactive: drag a region, or press Esc to cancel) ---"
+dispatch "captureText"
+sleep 3
+
+echo ""
 echo "--- Screen snipper - Region (interactive: drag a region, or press Esc to cancel) ---"
 dispatch "screenshotRegion"
 sleep 3

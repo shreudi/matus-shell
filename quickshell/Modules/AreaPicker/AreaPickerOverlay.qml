@@ -634,7 +634,7 @@ PanelWindow {
                 anchors.left: pill.right
                 anchors.leftMargin: Theming.spacingLg
                 anchors.verticalCenter: parent.verticalCenter
-                iconName: root.activeTool === 1 ? "videocam" : (root.activeTool === 2 ? "colorize" : "photo_camera")
+                iconName: root.activeTool === 1 ? "videocam" : (root.activeTool === 2 ? "colorize" : (root.activeTool === 3 ? "document_scanner" : "photo_camera"))
                 fabSize: Math.round(52 * Theming.paddingMultiplier)
                 itemHeight: Math.round(44 * Theming.paddingMultiplier)
                 buttonSize: MatusButton.Size.L
@@ -653,6 +653,10 @@ PanelWindow {
                     {
                         icon: "colorize",
                         label: "Color Picker"
+                    },
+                    {
+                        icon: "document_scanner",
+                        label: "Capture Text"
                     }
                 ]
 

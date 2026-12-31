@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell.Hyprland
 import qs.Core
 import qs.Services
+import qs.Modules.AreaPicker.ScreenOcr as ScreenOcr
 import qs.Modules.AreaPicker.ScreenRecorder
 import qs.Modules.AreaPicker.ScreenSnip
 
@@ -119,6 +120,13 @@ Item {
         name: "colorPicker"
         description: "Pick a screen color"
         onPressed: MatusOverlays.pickColor()
+    }
+
+    GlobalShortcut {
+        appid: "matushell"
+        name: "captureText"
+        description: "Capture text from screen (OCR)"
+        onPressed: MatusOverlays.ocrRequested(ScreenOcr.ScreenOcr.Mode.Region)
     }
 
     GlobalShortcut {

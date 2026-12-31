@@ -117,6 +117,8 @@ var featureArchDeps = []archDep{
 	{pkg: "gpu-screen-recorder", aliases: []string{"gpu-screen-recorder-git"}, bin: "gpu-screen-recorder", purpose: "screen recording", nixHint: "Enable programs.gpu-screen-recorder.enable = true; in your NixOS config"},
 	{pkg: "slurp", bin: "slurp", purpose: "fallback region selector"},
 	{pkg: "swappy", bin: "swappy", purpose: "screenshot annotation"},
+	{pkg: "tesseract", bin: "tesseract", purpose: "area picker text capture (OCR)"},
+	{pkg: "tesseract-data-eng", purpose: "English OCR language data"},
 	{pkg: "hyprsunset", aliases: []string{"hyprsunset-git"}, bin: "hyprsunset", purpose: "night light"},
 	{pkg: "brightnessctl", bin: "brightnessctl", purpose: "backlight control"},
 	{pkg: "ddcutil", bin: "ddcutil", purpose: "external monitor DDC/CI brightness", nixHint: "Enable hardware.i2c.enable = true; and add your user to the 'i2c' group in your NixOS config"},

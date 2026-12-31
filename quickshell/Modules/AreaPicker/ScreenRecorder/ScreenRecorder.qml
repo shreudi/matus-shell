@@ -97,6 +97,12 @@ Item {
             root.closeInstant()
         }
 
+        function onOcrRequested() {
+            if (!root.isOpen)
+                return
+            root.closeInstant()
+        }
+
         function onRecordFullscreenNow() {
             MatusRecorderService.startFullscreenNow()
         }

@@ -82,6 +82,8 @@ optdepends=(
   'lazygit: Git TUI alias (lg) in Fish'
   'figlet: ASCII welcome banner in Fish'
   'skwd-deck-steamworks-bin: Wallpaper Engine support for skwd-walld'
+  'tesseract: Area picker text capture (OCR)'
+  'tesseract-data-eng: English language data for text capture (OCR)'
 )
 install=matus-shell.install
 source=("${pkgname}::git+${url}.git")

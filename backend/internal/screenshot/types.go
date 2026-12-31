@@ -66,3 +66,22 @@ type ColorPickedData struct {
 	B        uint8  `json:"b"`
 	Copied   bool   `json:"copied"`
 }
+
+// SnipOcrRequest represents a region or fullscreen OCR capture request from Quickshell.
+type SnipOcrRequest struct {
+	Monitor    string `json:"monitor"`
+	X          int    `json:"x"`
+	Y          int    `json:"y"`
+	Width      int    `json:"width"`
+	Height     int    `json:"height"`
+	Fullscreen bool   `json:"fullscreen"`
+	Frozen     bool   `json:"frozen"`
+}
+
+// OcrDoneData represents the response payload emitted when an OCR capture finishes.
+type OcrDoneData struct {
+	Ok    bool   `json:"ok"`
+	Text  string `json:"text,omitempty"`
+	Empty bool   `json:"empty,omitempty"`
+	Error string `json:"error,omitempty"`
+}

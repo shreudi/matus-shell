@@ -77,6 +77,11 @@ Item {
                 root.closeInstant()
         }
 
+        function onOcrRequested() {
+            if (root.pickerOpen)
+                root.closeInstant()
+        }
+
         function onRecordRequested() {
             if (root.pickerOpen)
                 root.closeInstant()

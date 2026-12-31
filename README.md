@@ -149,6 +149,7 @@ nix run github:shreudi/matus-shell
 - Theming - `adw-gtk-theme`, `darkly`, `papirus-folders`, `python-materialyoucolor`, `qtengine`
 - `matus-dots` tools - `kitty`, `foot`, `fish`, `thunar`, `btop`, `yazi`, `fastfetch`, `eza`, `fzf`, `zoxide`, `lazygit`, `figlet`
 - Wallpaper Engine - `skwd-deck-steamworks`
+- Area picker OCR - `tesseract`, `tesseract-data-eng`
 
 ### Once all dependencies are installed, clone the repo and install the shell:
 

@@ -31,6 +31,7 @@ Singleton {
     signal confirmUnpinTaskbarApp(string appId)
     signal pickColor
     signal snipRequested(int mode)
+    signal ocrRequested(int mode)
     signal recordRequested(int mode)
     signal recordFullscreenNow
     signal showTextOsd(string icon, string text)
@@ -284,6 +285,8 @@ Singleton {
                 root.recordRequested(0)
             else if (targetTool === 2)
                 root.pickColor()
+            else if (targetTool === 3)
+                root.ocrRequested(0)
             else
                 root.snipRequested(0)
         }

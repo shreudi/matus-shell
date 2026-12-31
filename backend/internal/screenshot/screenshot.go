@@ -203,6 +203,21 @@ func (s *Service) registerHandlers() {
 		})
 		return nil
 	})
+
+	s.srv.RegisterHandler("snip_ocr", func(client net.Conn, raw []byte) error {
+		var req SnipOcrRequest
+		if err := json.Unmarshal(raw, &req); err != nil {
+			return err
+		}
+		s.srv.Go(func() {
+			data := s.SnipOcr(req)
+			if !data.Ok {
+				logger.Errorf("OCR", "snip_ocr failed: %s", data.Error)
+			}
+			s.srv.Broadcast("ocr_done", data)
+		})
+		return nil
+	})
 }
 
 func (s *Service) ensureConnected() error {
