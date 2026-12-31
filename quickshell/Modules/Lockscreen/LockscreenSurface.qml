@@ -605,7 +605,7 @@ WlSessionLockSurface {
         z: 4
         opacity: 0
         visible: root.isPrimary
-        backdropOverride: lockBackdropAdapter
+        backdrop: lockBackdropAdapter
         materialFrost: root._materialFrostActive ? materialFrostBlur : null
         sceneX: toast.x + toastSlide.x
         sceneY: toast.y + toastSlide.y

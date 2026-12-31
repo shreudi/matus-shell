@@ -17,7 +17,7 @@ Item {
     property bool isUnlocking: MatusLockService.unlocking
     property bool isCapsLock: MatusLockService.capsLock
     property string errorMessage: "Incorrect password"
-    property Item backdropOverride: null
+    property Item backdrop: null
     property Item materialFrost: null
     property real sceneX: root.x
     property real sceneY: root.y
@@ -111,7 +111,7 @@ Item {
         tint: root._pillColor
         floatTint: root._pillColor
         floatAlpha: (root.isError || root.isUnlocking) ? 0.92 : root._baseAlpha
-        backdropOverride: root.backdropOverride
+        backdropOverride: root.backdrop
         sceneOrigin: Qt.point(root.sceneX + shakeTransform.x - toastField._fieldPad, root.sceneY - toastField._fieldPad)
         sceneSize: root.sceneSize
         shapes: {

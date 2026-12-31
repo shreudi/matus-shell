@@ -6,16 +6,16 @@ import qs.Components.Animations
 MaterialShape {
     id: root
 
-    property real stiffness: 180
-    property real dampingRatio: 0.99
-    property real visibilityThreshold: 0.005
-    property real leapStartAngle: -35
+    readonly property real _stiffness: 180
+    readonly property real _dampingRatio: 0.99
+    readonly property real _visibilityThreshold: 0.005
+    readonly property real _leapStartAngle: -35
 
-    readonly property real _springWn: Math.sqrt(root.stiffness)
-    readonly property real _springWd: root._springWn * Math.sqrt(1 - root.dampingRatio * root.dampingRatio)
-    readonly property real _springZa: root.dampingRatio * root._springWn
+    readonly property real _springWn: Math.sqrt(root._stiffness)
+    readonly property real _springWd: root._springWn * Math.sqrt(1 - root._dampingRatio * root._dampingRatio)
+    readonly property real _springZa: root._dampingRatio * root._springWn
     readonly property real _springR: root._springZa / root._springWd
-    readonly property real _springDuration: Math.log(root.visibilityThreshold * Math.sqrt(1 - root.dampingRatio * root.dampingRatio)) / (-root._springZa)
+    readonly property real _springDuration: Math.log(root._visibilityThreshold * Math.sqrt(1 - root._dampingRatio * root._dampingRatio)) / (-root._springZa)
 
     property real _leapRotation: 0
     property bool _springSettled: true
@@ -23,7 +23,7 @@ MaterialShape {
     function triggerLeap(): void {
         if (!root._springSettled)
             return
-        root._leapRotation = root.leapStartAngle
+        root._leapRotation = root._leapStartAngle
         root._springSettled = false
         springClock.restart()
     }
@@ -52,7 +52,7 @@ MaterialShape {
             }
             const decay = Math.exp(-root._springZa * t)
             const pos = 1 - decay * (Math.cos(root._springWd * t) + root._springR * Math.sin(root._springWd * t))
-            root._leapRotation = root.leapStartAngle * (1 - pos)
+            root._leapRotation = root._leapStartAngle * (1 - pos)
         }
     }
 }
