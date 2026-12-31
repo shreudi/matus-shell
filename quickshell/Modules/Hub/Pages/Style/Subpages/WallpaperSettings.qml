@@ -21,7 +21,6 @@ HubPageBase {
     readonly property string _activeSkwdShader: MatusConfig.wallpaper.skwdTransition || "random"
     readonly property var _colourSpec: MatusWallpaperService.skwdTransitionColorSpec(root._activeSkwdShader)
     readonly property string _colourSource: MatusWallpaperService.skwdTransitionColorSource(root._activeSkwdShader)
-    readonly property bool _colourModified: MatusWallpaperService.skwdTransitionColorModified(root._activeSkwdShader)
 
     function validateAndResolveWorkshopPath(rawPath) {
         if (!rawPath || rawPath.trim().length === 0)
@@ -461,6 +460,7 @@ HubPageBase {
     // Contextual Transition Colour Controls (shown when a colourable skwd transition is selected)
     MatusConnectedRow {
         visible: MatusConfig.wallpaper.enabled && !MatusConfig.wallpaper.parallaxEnabled && root._colourSpec !== null
+        active: true
         interactive: false
         iconName: "palette"
         title: "Transition colours"
@@ -473,35 +473,20 @@ HubPageBase {
         }
 
         rightChildren: [
-            MatusResetButton {
-                isModified: root._colourModified
-                onClicked: MatusWallpaperService.resetSkwdTransitionColors(root._activeSkwdShader)
-            },
-            Row {
-                spacing: Math.round(4 * Theming.spacingMultiplier)
-
-                MatusButton {
-                    text: "Original"
-                    size: MatusButton.Size.XS
-                    tone: root.tone
-                    active: root._colourSource === "original"
-                    onClicked: MatusWallpaperService.setSkwdTransitionColorSource(root._activeSkwdShader, "original")
+            MatusConnectedButton {
+                mode: MatusConnectedButton.Mode.TextOnly
+                tone: root.tone
+                model: ["Original", "Theme", "Custom"]
+                currentIndex: {
+                    if (root._colourSource === "palette")
+                        return 1
+                    if (root._colourSource === "custom")
+                        return 2
+                    return 0
                 }
-
-                MatusButton {
-                    text: "Theme"
-                    size: MatusButton.Size.XS
-                    tone: root.tone
-                    active: root._colourSource === "palette"
-                    onClicked: MatusWallpaperService.setSkwdTransitionColorSource(root._activeSkwdShader, "palette")
-                }
-
-                MatusButton {
-                    text: "Custom"
-                    size: MatusButton.Size.XS
-                    tone: root.tone
-                    active: root._colourSource === "custom"
-                    onClicked: MatusWallpaperService.setSkwdTransitionColorSource(root._activeSkwdShader, "custom")
+                onSelected: function (index) {
+                    var modes = ["original", "palette", "custom"]
+                    MatusWallpaperService.setSkwdTransitionColorSource(root._activeSkwdShader, modes[index] || "original")
                 }
             }
         ]
@@ -510,6 +495,7 @@ HubPageBase {
     // Theme palette preview row when "Theme" mode is active
     MatusConnectedRow {
         visible: MatusConfig.wallpaper.enabled && !MatusConfig.wallpaper.parallaxEnabled && root._colourSpec !== null && root._colourSource === "palette"
+        active: true
         interactive: false
         iconName: "auto_awesome"
         title: "Active theme swatches"
@@ -558,7 +544,13 @@ HubPageBase {
             required property var modelData
 
             readonly property string currentHex: MatusWallpaperService.skwdTransitionSlotHex(root._activeSkwdShader, slotRow.modelData.key)
+            readonly property bool hasCustomHex: {
+                var all = MatusConfig.wallpaper.skwdTransitionColors
+                var entry = all && all[root._activeSkwdShader]
+                return !!(entry && typeof entry[slotRow.modelData.key] === "string" && entry[slotRow.modelData.key].length > 0)
+            }
 
+            active: slotRow.hasCustomHex
             interactive: false
             iconName: "colorize"
             title: slotRow.modelData.label
