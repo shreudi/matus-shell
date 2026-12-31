@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import "MarkdownDetect.js" as MarkdownDetect
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import qs.Core
 import qs.Services
@@ -218,18 +219,26 @@ Item {
             height: root._targetCardHeight
             opacity: 1.0 - root._depth * 0.15 * (1.0 - root._fanProgress)
 
-            // Shadowed glass card background (decoupled from content; group-opacity keeps Material shadow from bleeding through)
+            // Shadowed glass card background (decoupled from content; MultiEffect matches per-corner radii and translucent glass)
             Item {
                 id: cardBgGroup
 
-                readonly property real _pad: (!Theming.liquidGlassActive && MatusConfig.appearance.shadowsEnabled) ? Math.ceil(Theming.shellShadowBlurMax) : 0
+                readonly property real _pad: MatusConfig.appearance.shadowsEnabled ? Math.ceil(Theming.shellShadowBlurMax) : 0
 
                 x: -cardBgGroup._pad
                 y: -cardBgGroup._pad
                 width: parent.width + cardBgGroup._pad * 2
                 height: parent.height + cardBgGroup._pad * 2
                 opacity: Theming.liquidGlassActive ? 1.0 : Theming.shellSurfaceOpacity
-                layer.enabled: visible && !Theming.liquidGlassActive && Theming.shellSurfaceOpacity < 0.999
+                layer.enabled: visible && (MatusConfig.appearance.shadowsEnabled || (!Theming.liquidGlassActive && Theming.shellSurfaceOpacity < 0.999))
+                layer.smooth: true
+
+                layer.effect: MultiEffect {
+                    shadowEnabled: MatusConfig.appearance.shadowsEnabled
+                    blurMax: Theming.shellShadowBlurMax
+                    shadowColor: Theming.shellShadowColor
+                    shadowOpacity: Theming.shellShadowOpacity
+                }
 
                 MatusLiquidGlassContainer {
                     id: cardBg
@@ -285,11 +294,6 @@ Item {
                             type: MatusAnim.FastSpatial
                         }
                     }
-                }
-
-                MatusShellShadow {
-                    anchors.fill: cardBg
-                    radius: cardBg.radius
                 }
             }
 
