@@ -89,7 +89,7 @@ Item {
     property bool cavaRetained: false
 
     function syncCavaRetain() {
-        const shouldHold = section.visibleLayout.indexOf("audioVisualiser") !== -1
+        const shouldHold = section.visible && section.visibleLayout.indexOf("audioVisualiser") !== -1
         if (shouldHold && !section.cavaRetained) {
             section.cavaRetained = true
             MatusCavaService.retain()
@@ -134,6 +134,7 @@ Item {
     width: implicitWidth
     height: implicitHeight
 
+    onVisibleChanged: section.syncCavaRetain()
     onVisibleLayoutChanged: section.syncCavaRetain()
 
     Component.onCompleted: section.syncCavaRetain()
