@@ -159,8 +159,8 @@ func (m *Manager) QSTargetArgs() []string {
 			return target
 		}
 	}
-	if m.hasInstalledMatusConfig() {
-		return []string{"-c", "matus"}
+	if target, ok := m.installedMatusTargetArgs(); ok {
+		return target
 	}
 	if cwd, err := m.sys.getwd(); err == nil {
 		shellPath := filepath.Join(cwd, "quickshell", "shell.qml")
@@ -171,16 +171,25 @@ func (m *Manager) QSTargetArgs() []string {
 	return []string{"-c", "matus"}
 }
 
-func (m *Manager) hasInstalledMatusConfig() bool {
+// Quickshell ignores named config dirs when a sibling shell.qml exists;
+// a shadowed matus config must then be launched by path instead of -c matus.
+func (m *Manager) installedMatusTargetArgs() ([]string, bool) {
+	dirs := make([]string, 0, 2)
 	if configDir, err := m.sys.userConfigDir(); err == nil {
-		if _, err := m.sys.statFile(filepath.Join(configDir, "quickshell", "matus", "shell.qml")); err == nil {
-			return true
+		dirs = append(dirs, filepath.Join(configDir, "quickshell", "matus"))
+	}
+	dirs = append(dirs, "/etc/xdg/quickshell/matus")
+	for _, dir := range dirs {
+		shellPath := filepath.Join(dir, "shell.qml")
+		if _, err := m.sys.statFile(shellPath); err != nil {
+			continue
 		}
+		if _, err := m.sys.statFile(filepath.Join(filepath.Dir(dir), "shell.qml")); err == nil {
+			return []string{"-p", shellPath}, true
+		}
+		return []string{"-c", "matus"}, true
 	}
-	if _, err := m.sys.statFile("/etc/xdg/quickshell/matus/shell.qml"); err == nil {
-		return true
-	}
-	return false
+	return nil, false
 }
 
 func (m *Manager) devShellTargetArgs() ([]string, error) {

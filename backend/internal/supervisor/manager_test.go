@@ -531,6 +531,23 @@ func TestManagerQSTargetArgs(t *testing.T) {
 			want: []string{"-c", "matus"},
 		},
 		{
+			name: "user config shadowed by default shell.qml launches by path",
+			setup: func(sys *fakeSysAdapter) {
+				sys.configDir = "/home/user/.config"
+				sys.files["/home/user/.config/quickshell/shell.qml"] = []byte("// default")
+				sys.files["/home/user/.config/quickshell/matus/shell.qml"] = []byte("// user")
+			},
+			want: []string{"-p", "/home/user/.config/quickshell/matus/shell.qml"},
+		},
+		{
+			name: "system config shadowed by default shell.qml launches by path",
+			setup: func(sys *fakeSysAdapter) {
+				sys.files["/etc/xdg/quickshell/shell.qml"] = []byte("// default")
+				sys.files["/etc/xdg/quickshell/matus/shell.qml"] = []byte("// system")
+			},
+			want: []string{"-p", "/etc/xdg/quickshell/matus/shell.qml"},
+		},
+		{
 			name: "local checkout used when no installed config exists",
 			setup: func(sys *fakeSysAdapter) {
 				sys.cwd = "/repo"
