@@ -8,6 +8,7 @@ Rectangle {
     id: root
 
     property bool isOpen: false
+    property bool backdropActive: root.isOpen
     property var bar: null
 
     signal focusRequested
@@ -28,6 +29,7 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: Theming.panelPadding
         isOpen: root.isOpen
+        backdropActive: root.backdropActive
         onCloseRequested: root.focusRequested()
     }
 }

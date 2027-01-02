@@ -154,6 +154,19 @@ Variants {
             }
         }
 
+        // Pre-warmed single-slot wallpaper texture shared by CardPoster and EditModeBackdrop (no QQuickPixmapCache growth)
+        MatusWallpaperSource {
+            id: posterSource
+
+            readonly property real _cacheZoom: (MatusConfig.wallpaper.parallaxEnabled && MatusConfig.wallpaper.parallaxZoom > 1.0) ? MatusConfig.wallpaper.parallaxZoom : 1.0
+
+            width: canvasWindow.width
+            height: canvasWindow.height
+            active: canvasWindow.isPrimary
+            wallpaperUrl: MatusWallpaperService.wallpaperUrlForScreen(canvasWindow.modelData)
+            decodeSize: Qt.size(Math.round(canvasWindow.width * posterSource._cacheZoom * Screen.devicePixelRatio), Math.round(canvasWindow.height * posterSource._cacheZoom * Screen.devicePixelRatio))
+        }
+
         // Fullscreen frosted wallpaper backdrop covering open windows during edit mode
         Loader {
             anchors.fill: parent
@@ -161,6 +174,7 @@ Variants {
 
             sourceComponent: EditMode.EditModeBackdrop {
                 anchors.fill: parent
+                wallpaperSource: posterSource
             }
         }
 
@@ -170,6 +184,7 @@ Variants {
             active: canvasWindow._editPresented
 
             sourceComponent: EditMode.CardPoster {
+                wallpaperSource: posterSource
                 editTransform: canvasWindow._editTransform
                 gridVisible: gridCanvas.dragging || gridCanvas.nudging || MatusConfig.backgroundWidgets.alwaysShowGrid
                 centerXActive: gridCanvas.centerXActive

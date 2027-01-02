@@ -462,8 +462,8 @@ PanelWindow {
         y: (root.height - height) * root._parallaxFractionY - wallImg.hostOffsetY
         source: (!wallImg._loadFailed && MatusWallpaperService.stillImageUrl !== "") ? MatusWallpaperService.stillImageUrl : wallImg._defaultWallpaper
         fillMode: Image.PreserveAspectCrop
+        // Shared across both ParallaxWallpaper instances inside OverviewWindow and WallpaperContent/LockscreenSurface
         cache: true
-        // Synchronous decode hits the warm WallpaperContent/Lockscreen cache entry
         asynchronous: false
         sourceSize: root.overviewScreen ? Qt.size(Math.round(root.overviewScreen.width * root._parallaxZoom * Screen.devicePixelRatio), Math.round(root.overviewScreen.height * root._parallaxZoom * Screen.devicePixelRatio)) : undefined
 

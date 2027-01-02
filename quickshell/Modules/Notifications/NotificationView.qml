@@ -16,6 +16,7 @@ FocusScope {
     id: root
 
     property bool isOpen: false
+    property bool backdropActive: root.isOpen
 
     property var _notifModel: []
     property int _activeTab: 0
@@ -91,7 +92,7 @@ FocusScope {
     MatusGlassSource {
         id: softBackdrop
 
-        active: Theming.liquidGlassActive
+        active: Theming.liquidGlassActive && root.backdropActive
         preblur: true
         screen: root.QsWindow?.window?.screen ?? null
         wallpaperUrl: MatusWallpaperService.wallpaperUrlForScreen(root.QsWindow?.window?.screen ?? null)

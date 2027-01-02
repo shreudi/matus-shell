@@ -74,6 +74,7 @@ MatusBarPillWidget {
                 fillMode: Image.PreserveAspectFit
                 mipmap: true
                 asynchronous: true
+                cache: false
                 layer.enabled: root.orientation === BarGeometry.Orientation.Vertical && root.iconSource !== "" && MatusConfig.bar.widgets.activeWindow.iconStyle !== 0
 
                 layer.effect: MultiEffect {

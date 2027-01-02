@@ -176,6 +176,7 @@ Item {
                         fillMode: Image.PreserveAspectFit
                         mipmap: true
                         asynchronous: true
+                        cache: false
                     }
 
                     PopAnim {

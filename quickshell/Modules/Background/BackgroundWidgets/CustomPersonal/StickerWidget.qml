@@ -70,6 +70,7 @@ BackgroundWidgetRoot {
             source: root._resolvedSource
             fillMode: Image.PreserveAspectFit
             asynchronous: true
+            cache: false
             smooth: true
             mipmap: true
             // MatusSupersampled already scales width/height by renderScale

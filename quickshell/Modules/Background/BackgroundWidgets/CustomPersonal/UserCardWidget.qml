@@ -413,7 +413,7 @@ BackgroundWidgetRoot {
                             sourceSize: Qt.size(Math.ceil(Math.max(1, parent.width) * 2), Math.ceil(Math.max(1, parent.height) * 2))
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            cache: true
+                            cache: false
                             smooth: true
                             mipmap: true
                             visible: !root.preview && root.wallpaperSource !== ""
@@ -612,7 +612,7 @@ BackgroundWidgetRoot {
                             sourceSize: Qt.size(Math.ceil(Math.max(1, parent.width) * 2), Math.ceil(Math.max(1, parent.height) * 2))
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            cache: true
+                            cache: false
                             smooth: true
                             mipmap: true
                             visible: !root.preview && root.wallpaperSource !== ""

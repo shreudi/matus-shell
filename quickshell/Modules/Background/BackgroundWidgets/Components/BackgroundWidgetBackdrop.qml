@@ -14,6 +14,7 @@ Item {
     property real radius: 26
     property color materialColor: root.widgetRoot.bgColor
     property string wallpaperSource: root.widgetRoot.wallpaperSource
+    // Shared key (url + 480x240) across wallpaper-style widgets and CookieClock
     property bool cacheWallpaper: true
     property real borderWidth: root.widgetRoot.outerBorderWidth
     property color borderColor: root.widgetRoot.cardBorderColor
