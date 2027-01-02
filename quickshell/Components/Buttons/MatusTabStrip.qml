@@ -28,6 +28,7 @@ Item {
 
     property var tone: null
     property bool soundEnabled: true
+    property bool showShape: true
     readonly property var effTone: root.tone ?? QsWindow.window?.currentTone ?? null
     property color trackColor: root.effTone ? root.effTone.bg : Theming.primaryContainer
     property color activeColor: root.effTone ? root.effTone.acc : Theming.primary
@@ -268,6 +269,7 @@ Item {
 
                         MaterialShape {
                             anchors.centerIn: parent
+                            visible: root.showShape
                             implicitSize: parent.width
                             shape: tabItem.modelData.shape
                             scale: tabItem.isActive ? 1.0 : 0.0
@@ -315,6 +317,7 @@ Item {
                     }
 
                     MatusText {
+                        visible: text.length > 0
                         text: tabItem.modelData.title
                         color: tabItem.isActive ? root.activeContentColor : root.inactiveContentColor
                         size: Theming.fontSizeSmall

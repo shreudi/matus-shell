@@ -252,6 +252,24 @@ Item {
             }
 
             KeyHint {
+                visible: root.mode === "clipboard"
+                key: "←→"
+                label: "Filter"
+            }
+
+            KeyHint {
+                visible: root.mode === "clipboard"
+                key: "Ctrl+P"
+                label: "Pin"
+            }
+
+            KeyHint {
+                visible: root.mode === "clipboard"
+                key: "Del"
+                label: "Delete"
+            }
+
+            KeyHint {
                 key: "Enter"
                 label: root._activeCommand ? (root.mode === "wallpaper" || root.mode === "scheme" || root.mode === "colours" ? "Apply" : "Copy") : (root.mode === "commands" ? "Select" : "Open")
             }
@@ -434,7 +452,43 @@ Item {
                     }
 
                     Keys.onDeletePressed: function (event) {
+                        if ((event.modifiers & Qt.ShiftModifier) && root._activeItem && root._activeItem.armOrWipe) {
+                            root._activeItem.armOrWipe()
+                            event.accepted = true
+                            return
+                        }
                         event.accepted = root.deleteCurrentEntry()
+                    }
+
+                    Keys.onPressed: function (event) {
+                        const isShiftDelete = event.key === Qt.Key_Delete && (event.modifiers & Qt.ShiftModifier)
+                        if (!isShiftDelete && event.key !== Qt.Key_Shift && root._activeItem && root._activeItem.disarmWipe)
+                            root._activeItem.disarmWipe()
+
+                        if (event.key === Qt.Key_PageUp && root._activeItem && root._activeItem.selectPageUp) {
+                            root._activeItem.selectPageUp()
+                            event.accepted = true
+                            return
+                        }
+                        if (event.key === Qt.Key_PageDown && root._activeItem && root._activeItem.selectPageDown) {
+                            root._activeItem.selectPageDown()
+                            event.accepted = true
+                            return
+                        }
+                        if (root.mode === "clipboard" && root._activeItem) {
+                            if (event.key === Qt.Key_P && (event.modifiers & Qt.ControlModifier) && root._activeItem.togglePinCurrent) {
+                                root._activeItem.togglePinCurrent()
+                                event.accepted = true
+                                return
+                            }
+                            if ((event.modifiers & Qt.AltModifier) && root._activeItem.setFilter) {
+                                const idx = event.key - Qt.Key_1
+                                if (idx >= 0 && idx < 5) {
+                                    event.accepted = root._activeItem.setFilter(idx)
+                                    return
+                                }
+                            }
+                        }
                     }
                 }
             }
