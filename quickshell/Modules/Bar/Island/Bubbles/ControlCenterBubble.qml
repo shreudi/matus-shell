@@ -25,7 +25,10 @@ IslandBubble {
     readonly property color materialOuterColor: root.isRecording ? root._recordRed : (root.ccOpen ? Theming.primaryContainer : Theming.primary)
     readonly property color materialInnerColor: root.isRecording ? root._recordRedContainer : (root.ccOpen ? Theming.primaryContainerOn : Theming.primaryContainer)
     readonly property color materialIconColor: root.isRecording ? root._recordRed : (root.ccOpen ? Theming.primaryContainer : Theming.primary)
-    readonly property real expandedContentWidth: recordPill.implicitWidth + Math.round(6 * Theming.paddingMultiplier)
+    readonly property real pillInset: Math.round(3 * Theming.paddingMultiplier)
+    readonly property real discGap: Math.round(2 * Theming.paddingMultiplier)
+    readonly property real pillHeight: root.diameter - root.pillInset * 2
+    readonly property real expandedContentWidth: recordPill.implicitWidth + root.pillInset + root.discGap
 
     bubbleId: "bubble-controlcenter"
     expanded: root.isHovered && root.isRecording
@@ -99,10 +102,10 @@ IslandBubble {
         Rectangle {
             id: recordPill
 
-            x: root.isLeft ? Math.round(4 * Theming.paddingMultiplier) : root.diameter
+            x: root.isLeft ? root.pillInset : (root.diameter + root.discGap)
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: elapsedLabel.implicitWidth + Math.round(12 * Theming.paddingMultiplier)
-            implicitHeight: Math.round(24 * Theming.paddingMultiplier)
+            implicitHeight: root.pillHeight
             radius: Theming.radiusPill
             color: root._recordRedContainer
             opacity: root.isExpanded ? 1 : 0

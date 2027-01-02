@@ -112,12 +112,14 @@ IslandBubble {
 
     readonly property bool isViewOpen: root.island !== null && root.island.dashboardView === "clock"
     readonly property bool showRing: root.activeKind === "timer" || root.activeKind === "pomodoro" || root.activeKind === "stopwatch"
-    readonly property real btnSize: Math.max(Math.round(18 * Theming.paddingMultiplier), Math.round(root.diameter * 0.6))
+    readonly property real btnSize: root.isMaterial ? Math.max(Math.round(20 * Theming.paddingMultiplier), root.diameter - Math.round(10 * Theming.paddingMultiplier)) : Math.max(Math.round(18 * Theming.paddingMultiplier), Math.round(root.diameter * 0.6))
     readonly property real ringInset: Math.round(3 * Theming.paddingMultiplier)
+    readonly property real pillEdgePad: root.isMaterial ? Math.round((root.diameter - root.btnSize) / 2) : Math.round(8 * Theming.paddingMultiplier)
+    readonly property real discGap: Math.round(2 * Theming.paddingMultiplier)
     readonly property color materialOuterColor: (!root._isUrgent && root.isViewOpen) ? Theming.primaryContainer : root._activeMeta.matOuter
     readonly property color materialInnerColor: (!root._isUrgent && root.isViewOpen) ? Theming.primaryContainerOn : root._activeMeta.matInner
     readonly property color materialIconColor: (!root._isUrgent && root.isViewOpen) ? Theming.primaryContainer : root._activeMeta.matIcon
-    readonly property real expandedContentWidth: detailRow.implicitWidth + Math.round(12 * Theming.paddingMultiplier)
+    readonly property real expandedContentWidth: detailRow.implicitWidth + root.pillEdgePad + root.discGap
 
     readonly property bool _isUrgent: root.activeKind === "alarm" || (root.activeKind === "timer" && root.isTimerOverrun)
     readonly property bool _shouldFlipHourglass: root.visible && root.isMaterial && root.activeKind === "timer" && root.isTimerActive && !root.isTimerOverrun
@@ -275,7 +277,7 @@ IslandBubble {
         Row {
             id: detailRow
 
-            x: root.isLeft ? Math.round((root.isMaterial ? 8 : 10) * Theming.paddingMultiplier) : (root.diameter + Math.round(2 * Theming.paddingMultiplier))
+            x: root.isLeft ? root.pillEdgePad : (root.diameter + root.discGap)
             anchors.verticalCenter: parent.verticalCenter
             spacing: Math.round(4 * Theming.spacingMultiplier)
             opacity: root.isExpanded ? 1 : 0

@@ -26,10 +26,14 @@ IslandBubble {
         return 0
     }
     readonly property real ringInset: Math.round(3 * Theming.paddingMultiplier)
+    readonly property real pillInset: root.isMaterial ? Math.round(3 * Theming.paddingMultiplier) : 0
+    readonly property real pillEdgePad: root.isMaterial ? root.pillInset : Math.round(4 * Theming.paddingMultiplier)
+    readonly property real discGap: Math.round(2 * Theming.paddingMultiplier)
+    readonly property real pillHeight: root.diameter - root.pillInset * 2
     readonly property real artSize: Math.max(Math.round(12 * Theming.paddingMultiplier), root.diameter - root.ringInset * 2 - Math.round((root.isMaterial ? 5 : 6) * Theming.paddingMultiplier))
-    readonly property real btnSize: Math.max(Math.round(20 * Theming.paddingMultiplier), Math.round(root.diameter * 0.68))
-    readonly property real playBtnSize: root.isMaterial ? (root.isPlaying ? Math.max(Math.round(26 * Theming.paddingMultiplier), root.diameter - Math.round(2 * Theming.paddingMultiplier)) : root.btnSize) : root.btnSize
-    readonly property real controlsWidth: controlsPill.implicitWidth + Math.round((root.isMaterial ? 10 : 8) * Theming.paddingMultiplier)
+    readonly property real btnSize: root.isMaterial ? Math.max(Math.round(18 * Theming.paddingMultiplier), root.pillHeight - Math.round(4 * Theming.paddingMultiplier)) : Math.max(Math.round(20 * Theming.paddingMultiplier), Math.round(root.diameter * 0.68))
+    readonly property real playBtnSize: root.isMaterial ? (root.isPlaying ? Math.max(Math.round(22 * Theming.paddingMultiplier), root.pillHeight - Math.round(2 * Theming.paddingMultiplier)) : root.btnSize) : root.btnSize
+    readonly property real controlsWidth: controlsPill.implicitWidth + root.pillEdgePad + root.discGap
 
     bubbleId: "bubble-media"
     expanded: root.isHovered && root.hasPlayer
@@ -161,14 +165,14 @@ IslandBubble {
         Rectangle {
             id: controlsPill
 
-            readonly property real padH: root.isMaterial ? Math.round(4 * Theming.paddingMultiplier) : 0
+            readonly property real padH: root.isMaterial ? Math.round(2 * Theming.paddingMultiplier) : 0
 
-            x: root.isLeft ? Math.round(6 * Theming.paddingMultiplier) : (root.diameter + Math.round(2 * Theming.paddingMultiplier))
+            x: root.isLeft ? root.pillEdgePad : (root.diameter + root.discGap)
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: controlsRow.implicitWidth + padH * 2
-            implicitHeight: root.isMaterial ? Math.min(root.diameter, controlsRow.implicitHeight + Math.round(2 * Theming.paddingMultiplier)) : controlsRow.implicitHeight
+            implicitHeight: root.isMaterial ? root.pillHeight : controlsRow.implicitHeight
             radius: height / 2
-            color: root.isMaterial ? Theming.withAlpha(Theming.surfaceContainer, 0.85) : "transparent"
+            color: root.isMaterial ? Theming.withAlpha(Theming.surfaceContainer, MatusConfig.appearance.layerTransparency) : "transparent"
             opacity: root.isExpanded ? 1 : 0
             visible: opacity > 0.01
 
