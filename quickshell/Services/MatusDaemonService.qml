@@ -16,6 +16,8 @@ Item {
     property var _subscribers: ({})
     property var _connectCallbacks: []
 
+    signal messageReceived(string type, var data)
+
     function send(action, params) {
         var sock = socketLoader.item
         if (!sock || !sock.connected) {
@@ -96,6 +98,9 @@ Item {
                 }
             }
         }
+        // Skip 60 Hz cava frames — no onMessageReceived consumer handles them.
+        if (type !== "cava")
+            root.messageReceived(type, data)
     }
 
     onIsConnectedChanged: {
