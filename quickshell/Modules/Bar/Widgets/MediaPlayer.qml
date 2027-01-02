@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Shapes
 import Quickshell.Widgets
 import qs.Core
 import qs.Services
@@ -295,8 +294,6 @@ MatusBarPillWidget {
 
         readonly property real ringSize: Math.round(26 * Theming.paddingMultiplier)
         readonly property real lineWidth: Math.round(2 * Theming.paddingMultiplier)
-        readonly property real arcRadius: (ringSize - lineWidth) / 2
-        readonly property real center: ringSize / 2
         readonly property color fillColor: Theming.withAlpha(ring.accent, 0.3)
 
         // Vertical keeps a square barPillHeight slot for circular group chrome
@@ -351,8 +348,6 @@ MatusBarPillWidget {
 
         readonly property real ringSize: Math.round(26 * Theming.paddingMultiplier)
         readonly property real lineWidth: Math.round(2 * Theming.paddingMultiplier)
-        readonly property real arcRadius: (ringSize - lineWidth) / 2
-        readonly property real center: ringSize / 2
         readonly property real gapAngle: 10
 
         // Vertical keeps a square barPillHeight slot for circular group chrome

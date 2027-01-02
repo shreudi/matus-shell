@@ -24,6 +24,7 @@ Item {
 
     property var _heights: []
     property int _frame: 0
+    property bool _wasActive: false
 
     function _updateBars() {
         const count = root.barCount
@@ -69,9 +70,22 @@ Item {
     implicitWidth: root.orientation === BarGeometry.Orientation.Vertical ? maxBarHeight : barCount * slotWidth + (barCount - 1) * barSpacing
     implicitHeight: root.orientation === BarGeometry.Orientation.Vertical ? (barCount * slotHeight + (barCount - 1) * barSpacing) : maxBarHeight
 
-    onVisibleChanged: root._updateBars()
+    onVisibleChanged: {
+        root._wasActive = root.visible && root.opacity > 0.01
+        root._updateBars()
+    }
+    onOpacityChanged: {
+        const active = root.visible && root.opacity > 0.01
+        if (active !== root._wasActive) {
+            root._wasActive = active
+            root._updateBars()
+        }
+    }
     onBarCountChanged: root._updateBars()
-    Component.onCompleted: root._updateBars()
+    Component.onCompleted: {
+        root._wasActive = root.visible && root.opacity > 0.01
+        root._updateBars()
+    }
 
     Connections {
         function onCavaDataChanged() {
@@ -102,6 +116,7 @@ Item {
                 Rectangle {
                     width: root.dotSize
                     height: {
+                        // Touch _frame to re-evaluate after in-place _heights updates.
                         void root._frame
                         return root._heights[slot.index] ?? root.dotSize
                     }
@@ -140,6 +155,7 @@ Item {
 
                 Rectangle {
                     width: {
+                        // Touch _frame to re-evaluate after in-place _heights updates.
                         void root._frame
                         return root._heights[vslot.index] ?? root.dotSize
                     }

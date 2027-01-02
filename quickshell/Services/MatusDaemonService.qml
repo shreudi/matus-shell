@@ -78,24 +78,23 @@ Item {
             root._invokeConnected(list[i])
     }
 
+    function _invokeSubscriber(type, fn, data) {
+        try {
+            fn(data)
+        } catch (e) {
+            MatusLogger.error("Daemon", "Subscriber for '" + type + "' failed: " + e)
+        }
+    }
+
     function _dispatch(type, data) {
         var list = root._subscribers[type]
         if (list && list.length > 0) {
             if (list.length === 1) {
-                try {
-                    list[0](data)
-                } catch (e) {
-                    MatusLogger.error("Daemon", "Subscriber for '" + type + "' failed: " + e)
-                }
+                root._invokeSubscriber(type, list[0], data)
             } else {
                 var snapshot = list.slice()
-                for (var i = 0; i < snapshot.length; i++) {
-                    try {
-                        snapshot[i](data)
-                    } catch (e) {
-                        MatusLogger.error("Daemon", "Subscriber for '" + type + "' failed: " + e)
-                    }
-                }
+                for (var i = 0; i < snapshot.length; i++)
+                    root._invokeSubscriber(type, snapshot[i], data)
             }
         }
         // Skip 60 Hz cava frames — no onMessageReceived consumer handles them.

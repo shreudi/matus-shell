@@ -425,26 +425,7 @@ RowLayout {
         readonly property real _lineProgress: {
             if (!face._useLineShader)
                 return 0.0
-            const hostW = Math.max(1, sweepHost.width)
-            const count = wordRepeater.count
-            if (count === 0)
-                return 0.0
-            const clk = face.sweepClock
-            if (clk < 0)
-                return 0.0
-            let lastEnd = 0
-            for (let i = 0; i < count; i++) {
-                const it = wordRepeater.itemAt(i)
-                if (!it)
-                    continue
-                const p = LyricsModel.wordProgress(face.words[i], clk)
-                const localStart = face.rtl ? (hostW - (wordRow.x + it.x + it.width)) : (wordRow.x + it.x)
-                const localEnd = localStart + Math.max(0, it.width - (face.words[i].trailingGap ?? 0))
-                if (p < 0.998)
-                    return Math.max(0, Math.min(1, (localStart + (localEnd - localStart) * p) / hostW))
-                lastEnd = localEnd
-            }
-            return Math.max(0, Math.min(1, lastEnd / hostW))
+            return LyricsModel.lineProgress(face.words, wordRepeater, sweepHost.width, face.sweepClock, face.rtl, wordRow.x)
         }
 
         width: parent ? parent.width : 0

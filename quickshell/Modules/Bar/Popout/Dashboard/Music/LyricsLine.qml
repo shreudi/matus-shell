@@ -437,29 +437,7 @@ Item {
                     readonly property real _lineProgress: {
                         if (!wordRow._useLineShader)
                             return 0.0
-                        const hostW = Math.max(1, wordRow.width)
-                        const count = wordRepeater.count
-                        if (count === 0)
-                            return 0.0
-                        const clk = root._sweepClock
-                        if (clk < 0)
-                            return 0.0
-                        if (clk === Infinity)
-                            return 1.0
-                        let lastEnd = 0
-                        for (let i = 0; i < count; i++) {
-                            const it = wordRepeater.itemAt(i)
-                            if (!it)
-                                continue
-                            const w = row.modelData.words[i]
-                            const p = LyricsModel.wordProgress(w, clk)
-                            const localStart = lyricsPart?.rtl ? (hostW - (it.x + it.width)) : it.x
-                            const localEnd = localStart + Math.max(0, it.width - (w.trailingGap ?? 0))
-                            if (p < 0.998)
-                                return Math.max(0, Math.min(1, (localStart + (localEnd - localStart) * p) / hostW))
-                            lastEnd = localEnd
-                        }
-                        return Math.max(0, Math.min(1, lastEnd / hostW))
+                        return LyricsModel.lineProgress(row.modelData.words, wordRepeater, wordRow.width, root._sweepClock, lyricsPart?.rtl, 0)
                     }
                     readonly property bool _rowSweeping: wordRow._useLineShader && wordRow._lineProgress > 0.002 && wordRow._lineProgress < 0.998
 
