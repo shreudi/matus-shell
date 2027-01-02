@@ -96,7 +96,7 @@ in
     modRoot = "backend";
     subPackages = ["cmd/matus"];
 
-    vendorHash = "sha256-q5/CYZ7Lai7fd7/YyK2MfOiYKVsUPvZUiN8IP66CCSg=";
+    vendorHash = "sha256-mCuNFRBWSkM5NXzTYVKI2MB47Hv73Cx1SNfUG74bK8I=";
 
     env.CGO_ENABLED = "0";
     ldflags = [
