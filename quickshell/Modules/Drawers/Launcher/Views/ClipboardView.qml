@@ -1038,7 +1038,7 @@ Item {
                         return "No matches found"
                     return "Nothing in this category"
                 }
-                size: Theming.fontSizeSmall
+                size: Theming.fontSizeNormal
                 color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
             }
         }
@@ -1346,7 +1346,7 @@ Item {
         MatusText {
             anchors.centerIn: parent
             text: "Select an item to preview"
-            size: Theming.fontSizeSmall
+            size: Theming.fontSizeNormal
             color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
         }
     }
