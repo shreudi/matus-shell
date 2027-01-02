@@ -85,7 +85,8 @@ Item {
             anchors.margins: 2
             visible: root._hasImage
             source: root._iconSource
-            sourceSize: Qt.size(Math.round(64 * Theming.paddingMultiplier), Math.round(64 * Theming.paddingMultiplier))
+            sourceSize: Qt.size(Math.max(1, Math.round(width * Screen.devicePixelRatio)), Math.max(1, Math.round(height * Screen.devicePixelRatio)))
+            asynchronous: !root._iconSource.startsWith("image://")
             radius: Math.round(width / 2)
             cache: false
         }
@@ -107,7 +108,8 @@ Item {
             anchors.margins: 5
             visible: !root._usesSymbol && !root._hasImage && status === Image.Ready
             source: root._resolvedAppIcon || (root.notifData ? root.notifData.appIcon : "")
-            sourceSize: Qt.size(Math.round(26 * Theming.paddingMultiplier), Math.round(26 * Theming.paddingMultiplier))
+            sourceSize: Qt.size(Math.max(1, Math.round(width * Screen.devicePixelRatio)), Math.max(1, Math.round(height * Screen.devicePixelRatio)))
+            asynchronous: !source.toString().startsWith("image://")
             fillMode: Image.PreserveAspectFit
             cache: false
         }
@@ -151,7 +153,8 @@ Item {
             anchors.fill: parent
             anchors.margins: 2
             source: root._resolvedAppIcon
-            sourceSize: Qt.size(Math.round(root.width), Math.round(root.height))
+            sourceSize: Qt.size(Math.max(1, Math.round(width * Screen.devicePixelRatio)), Math.max(1, Math.round(height * Screen.devicePixelRatio)))
+            asynchronous: !root._resolvedAppIcon.startsWith("image://")
             fillMode: Image.PreserveAspectFit
             cache: false
         }

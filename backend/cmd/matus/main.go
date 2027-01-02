@@ -32,6 +32,7 @@ import (
 	"matus/internal/monitors"
 	"matus/internal/mpris"
 	"matus/internal/nightlight"
+	"matus/internal/notifications"
 	"matus/internal/power"
 	"matus/internal/recorder"
 	"matus/internal/screenshot"
@@ -649,8 +650,10 @@ func startDaemonServices(socketPath string) (func(), error) {
 	inputService := input.New(srv)
 	iconThemeService := icontheme.New(srv)
 	windowsService := windows.New(srv)
+	notificationsService := notifications.New(srv)
 
 	cleanup := func() {
+		notificationsService.Close()
 		windowsService.Close()
 		iconThemeService.Close()
 		inputService.Close()
