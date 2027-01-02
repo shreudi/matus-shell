@@ -325,7 +325,7 @@ Singleton {
             controlType: "option",
             iconName: "crop_square",
             configKey: "appearance.screenCorners.mode",
-            options: [0, 1, 2]
+            options: ["off", "always", "smart"]
         },
         {
             route: "style/appearance",

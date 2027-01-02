@@ -712,7 +712,7 @@ Singleton {
             controlType: "option",
             iconName: "palette",
             configKey: "bar.widgets.tray.iconStyle",
-            options: [0, 1, 2]
+            options: ["normal", "tint", "mono"]
         },
         {
             route: "bar/clock",
@@ -1007,7 +1007,7 @@ Singleton {
             controlType: "option",
             iconName: "palette",
             configKey: "bar.widgets.activeWindow.iconStyle",
-            options: [0, 1, 2]
+            options: ["normal", "tint", "mono"]
         },
         {
             route: "bar/audio-visualiser",

@@ -122,7 +122,7 @@ Singleton {
             controlType: "option",
             iconName: "palette",
             configKey: "dock.iconStyle",
-            options: [0, 1]
+            options: ["normal", "tint"]
         },
         {
             route: "dock",
