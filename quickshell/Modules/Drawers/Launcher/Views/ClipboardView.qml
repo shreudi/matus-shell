@@ -835,7 +835,7 @@ Item {
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: Theming.spacingSm
                         text: clipDelegate.isHeading ? clipDelegate.modelData.head : ""
-                        size: Theming.fontSizeSmallest
+                        size: Theming.fontSizeSmallie
                         weight: MatusText.Weight.DemiBold
                         color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
                     }
@@ -847,7 +847,7 @@ Item {
                         anchors.bottomMargin: Theming.spacingSm
                         visible: clipDelegate.isHeading && Boolean(clipDelegate.modelData.isFirstHead) && root._totalFiltered > 0
                         text: root._totalFiltered + (root._totalFiltered === 1 ? " item" : " items")
-                        size: Theming.fontSizeSmallest
+                        size: Theming.fontSizeSmallie
                         weight: MatusText.Weight.Medium
                         color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
                     }
@@ -937,7 +937,7 @@ Item {
                     text: clipDelegate.isHeading ? "" : clipDelegate.modelData.displayText
                     textFormat: Text.PlainText
                     color: rowBg.primaryTextColor
-                    size: Theming.fontSizeSmallie
+                    size: Theming.fontSizeNormal
                     weight: MatusText.Weight.Medium
                     elide: Text.ElideRight
                     maximumLineCount: 1
@@ -952,7 +952,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !clipDelegate.isHeading && !clipDelegate.showTools
                     text: clipDelegate.isHeading ? "" : root._formatAge(clipDelegate.modelData.timestamp, true)
-                    size: Theming.fontSizeSmallest
+                    size: Theming.fontSizeSmallie
                     weight: MatusText.Weight.Medium
                     color: rowBg.secondaryTextColor
                 }
@@ -1038,7 +1038,7 @@ Item {
                         return "No matches found"
                     return "Nothing in this category"
                 }
-                size: Theming.fontSizeMedium
+                size: Theming.fontSizeSmall
                 color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
             }
         }
@@ -1159,7 +1159,7 @@ Item {
 
                     MatusText {
                         text: previewCard._kind === "link" ? "Link" : "Text"
-                        size: Theming.fontSizeMedium
+                        size: Theming.fontSizeLarge
                         weight: MatusText.Weight.DemiBold
                         color: Theming.surfaceOn
                     }
@@ -1167,7 +1167,7 @@ Item {
                     MatusText {
                         visible: root._previewTruncated
                         text: "Preview truncated"
-                        size: Theming.fontSizeSmallest
+                        size: Theming.fontSizeSmallie
                         color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
                     }
                 }
@@ -1206,7 +1206,7 @@ Item {
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
                     color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityNearFull)
-                    size: Theming.fontSizeSmallie
+                    size: Theming.fontSizeNormal
                     lineHeight: 1.25
                 }
             }
@@ -1263,7 +1263,7 @@ Item {
                             return age.charAt(0).toUpperCase() + age.slice(1)
                         return "Copied before times were kept"
                     }
-                    size: Theming.fontSizeSmaller
+                    size: Theming.fontSizeMedium
                     weight: MatusText.Weight.DemiBold
                     color: Theming.surfaceOn
                 }
@@ -1294,7 +1294,7 @@ Item {
                         const prefix = root._previewTruncated ? "over " : ""
                         return prefix + chars + (chars === 1 ? " character" : " characters") + (lines > 1 ? (" · " + lines + " lines") : "")
                     }
-                    size: Theming.fontSizeSmallest
+                    size: Theming.fontSizeSmallie
                     weight: MatusText.Weight.Medium
                     color: root._wiping ? Theming.error : Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
                 }
@@ -1346,7 +1346,7 @@ Item {
         MatusText {
             anchors.centerIn: parent
             text: "Select an item to preview"
-            size: Theming.fontSizeSmallie
+            size: Theming.fontSizeSmall
             color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
         }
     }
