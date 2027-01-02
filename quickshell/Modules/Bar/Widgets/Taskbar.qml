@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Core
 import qs.Services
+import qs.Components.Animations
 import qs.Modules.Bar
 import qs.Modules.Drawers.Dock as Dock
 
@@ -50,15 +51,31 @@ Item {
     }
 
     visible: MatusTaskbarService.apps.length > 0
+    clip: widthAnim.running || heightAnim.running
     implicitWidth: visible ? (_isVertical ? Theming.barPillHeight : itemsGrid.implicitWidth + _pad * 2) : 0
     implicitHeight: visible ? (_isVertical ? itemsGrid.implicitHeight + _pad * 2 : Theming.barPillHeight) : 0
     width: implicitWidth
     height: implicitHeight
-
     Component.onDestruction: {
         if (root._previewApp !== null)
             if (MatusOverlays.taskbarPreviewPopup)
                 MatusOverlays.taskbarPreviewPopup.hidePreview()
+    }
+
+    Behavior on implicitWidth {
+        MatusAnim {
+            id: widthAnim
+
+            type: MatusAnim.Standard
+        }
+    }
+
+    Behavior on implicitHeight {
+        MatusAnim {
+            id: heightAnim
+
+            type: MatusAnim.Standard
+        }
     }
 
     Connections {

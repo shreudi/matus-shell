@@ -53,6 +53,7 @@ MouseArea {
     enabled: root.interactive
     hoverEnabled: root.interactive
     cursorShape: root.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
+    clip: widthAnim.running || heightAnim.running
     implicitWidth: loader.implicitWidth
     implicitHeight: loader.implicitHeight
     width: implicitWidth
@@ -66,6 +67,22 @@ MouseArea {
         if (root.interactive) {
             MatusSoundService.playUi("ui-click")
             MatusOverlays.requestOverlay("dashboard", "toggleWithView", ["home", root])
+        }
+    }
+
+    Behavior on implicitWidth {
+        MatusAnim {
+            id: widthAnim
+
+            type: MatusAnim.Standard
+        }
+    }
+
+    Behavior on implicitHeight {
+        MatusAnim {
+            id: heightAnim
+
+            type: MatusAnim.Standard
         }
     }
 

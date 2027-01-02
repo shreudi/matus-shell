@@ -59,7 +59,7 @@ Item {
             return 0
 
         if (!MatusConfig.bar.widgets.tray.compact)
-            return itemsWidth + padH * 2
+            return root.collapseSize + padH * 2
 
         const arrowWidth = Theming.barPillHeight
         if (root.itemsWidth === 0)
@@ -73,7 +73,7 @@ Item {
             return 0
 
         if (!MatusConfig.bar.widgets.tray.compact)
-            return itemsHeight + padH * 2
+            return root.collapseSize + padH * 2
 
         const arrowHeight = Theming.barPillHeight
         if (root.itemsHeight === 0)
