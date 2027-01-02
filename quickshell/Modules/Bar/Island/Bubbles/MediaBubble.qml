@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell.Widgets
 import qs.Core
 import qs.Services
 import qs.Components.Animations
@@ -98,20 +97,51 @@ IslandBubble {
                     }
                 }
 
-                ClippingRectangle {
-                    anchors.fill: parent
-                    radius: width / 2
-                    visible: root.hasArt
-                    color: "transparent"
+                // Analytic SDF circle crop via discart.frag keeps the edge crisp under hoverScale/deformMatrix.
+                Image {
+                    id: artImage
 
-                    Image {
-                        anchors.fill: parent
-                        source: root.hasArt ? root.player.trackArtUrl : ""
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        cache: false
-                        smooth: true
-                        sourceSize: Qt.size(Math.round(root.artSize * Screen.devicePixelRatio), Math.round(root.artSize * Screen.devicePixelRatio))
+                    anchors.fill: parent
+                    visible: false
+                    source: root.hasArt ? root.player.trackArtUrl : ""
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    cache: false
+                    smooth: true
+                    mipmap: true
+                    sourceSize: Qt.size(Math.round(root.artSize * Screen.devicePixelRatio * 1.25), Math.round(root.artSize * Screen.devicePixelRatio * 1.25))
+                }
+
+                ShaderEffectSource {
+                    id: artTexSource
+
+                    sourceItem: artImage
+                    smooth: true
+                    live: false
+                }
+
+                Connections {
+                    function onStatusChanged() {
+                        if (artImage.status === Image.Ready)
+                            artTexSource.scheduleUpdate()
+                    }
+
+                    target: artImage
+                }
+
+                ShaderEffect {
+                    property variant artTex: artTexSource
+                    property real itemWidth: width
+                    property real itemHeight: height
+
+                    anchors.fill: parent
+                    visible: root.hasArt
+                    blending: true
+                    fragmentShader: Qt.resolvedUrl("../../../../Shaders/qsb/discart.frag.qsb")
+
+                    onStatusChanged: {
+                        if (status === ShaderEffect.Error)
+                            MatusLogger.error("MediaBubble", "Disc art shader error: " + log)
                     }
                 }
 
