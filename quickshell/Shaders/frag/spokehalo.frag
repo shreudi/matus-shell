@@ -18,10 +18,28 @@ layout(std140, binding = 0) uniform buf {
     int spokeCount;
     int binCount;
     vec4 spokeColor;
+    vec4 b0;
+    vec4 b1;
+    vec4 b2;
+    vec4 b3;
+    vec4 b4;
+    vec4 b5;
+    vec4 b6;
 } ubuf;
 
-// 1-pixel-high level texture (one texel per bin, cava pipeline).
-layout(binding = 1) uniform sampler2D dataTex;
+float readBin(int idx) {
+    int vecIdx = idx / 4;
+    int comp = idx - vecIdx * 4;
+    vec4 v = vec4(0.0);
+    if (vecIdx == 0) v = ubuf.b0;
+    else if (vecIdx == 1) v = ubuf.b1;
+    else if (vecIdx == 2) v = ubuf.b2;
+    else if (vecIdx == 3) v = ubuf.b3;
+    else if (vecIdx == 4) v = ubuf.b4;
+    else if (vecIdx == 5) v = ubuf.b5;
+    else if (vecIdx == 6) v = ubuf.b6;
+    return comp == 0 ? v.x : (comp == 1 ? v.y : (comp == 2 ? v.z : v.w));
+}
 
 void main() {
     vec2 c = vec2(ubuf.itemWidth, ubuf.itemHeight) * 0.5;
@@ -47,7 +65,7 @@ void main() {
     // Mirror fold: each spoke shares its level bin with its left/right twin.
     int twin = ubuf.spokeCount - 1 - idx;
     int m = idx < twin ? idx : twin;
-    float level = texture(dataTex, vec2((float(m) + 0.5) / float(ubuf.binCount), 0.5)).r;
+    float level = readBin(m);
 
     // Capsule SDF in (radial, tangential) space around the nearest spoke axis.
     float barLen = ubuf.stubLength + level * ubuf.maxMagnitude;

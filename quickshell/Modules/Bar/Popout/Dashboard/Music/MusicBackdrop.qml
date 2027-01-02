@@ -80,7 +80,7 @@ Item {
         id: bgArt
 
         anchors.fill: parent
-        source: root.artUrl
+        source: root.isOpen ? root.artUrl : ""
         sourceSize.height: 300
         fillMode: Image.PreserveAspectCrop
         asynchronous: true

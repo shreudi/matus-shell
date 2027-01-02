@@ -81,16 +81,23 @@ Item {
     function _dispatch(type, data) {
         var list = root._subscribers[type]
         if (list && list.length > 0) {
-            var snapshot = list.slice()
-            for (var i = 0; i < snapshot.length; i++) {
+            if (list.length === 1) {
                 try {
-                    snapshot[i](data)
+                    list[0](data)
                 } catch (e) {
                     MatusLogger.error("Daemon", "Subscriber for '" + type + "' failed: " + e)
                 }
+            } else {
+                var snapshot = list.slice()
+                for (var i = 0; i < snapshot.length; i++) {
+                    try {
+                        snapshot[i](data)
+                    } catch (e) {
+                        MatusLogger.error("Daemon", "Subscriber for '" + type + "' failed: " + e)
+                    }
+                }
             }
         }
-        root.messageReceived(type, data)
     }
 
     onIsConnectedChanged: {

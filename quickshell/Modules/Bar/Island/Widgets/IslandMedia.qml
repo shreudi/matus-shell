@@ -449,7 +449,7 @@ RowLayout {
                             return 0.0
                         return LyricsModel.wordProgress(modelData, face.sweepClock)
                     }
-                    readonly property bool _isSweeping: face.isCurrent && face.timed && _progress > 0.002 && _progress < 0.998
+                    readonly property bool _isSweeping: root.visible && face.isCurrent && face.timed && _progress > 0.002 && _progress < 0.998
 
                     width: wordText.implicitWidth + (modelData.trailingGap ?? 0)
                     height: face.height
@@ -476,24 +476,31 @@ RowLayout {
                         font.italic: face.isBackgroundVocal
                         renderType: Text.QtRendering
                         verticalAlignment: Text.AlignVCenter
-                        color: wordItem._isSweeping ? "white" : (wordItem._progress >= 0.998 ? face.fillColor : face.unsungColor)
+                        color: wordItem._progress >= 0.998 ? face.fillColor : face.unsungColor
                         wrapMode: Text.NoWrap
                         Accessible.ignored: true
 
-                        layer.enabled: wordItem._isSweeping && wordText.implicitWidth > 0 && wordText.height > 0
-                        layer.smooth: true
-                        layer.effect: ShaderEffect {
-                            property var source: null
-                            property real progress: wordItem._progress
-                            property real feather: Math.max(0.08, Math.min(0.28, 12.0 / Math.max(24.0, wordText.implicitWidth)))
-                            property real glowBoost: face.isBackgroundVocal ? 0.28 : 0.55
-                            property real rtl: face.rtl ? 1 : 0
-                            property color activeColor: face.fillColor
-                            property color unsungColor: face.unsungColor
-                            property color glowColor: face.glowColor
+                        // Scissor-clipped sweep overlay avoids per-word FBO layer churn.
+                        Item {
+                            visible: wordItem._isSweeping
+                            clip: true
+                            x: face.rtl ? wordText.implicitWidth * (1 - wordItem._progress) : 0
+                            width: wordText.implicitWidth * wordItem._progress
+                            height: wordText.height
 
-                            blending: true
-                            fragmentShader: Qt.resolvedUrl("../../../../Shaders/qsb/karaoke_word.frag.qsb")
+                            MatusText {
+                                x: face.rtl ? -wordText.implicitWidth * (1 - wordItem._progress) : 0
+                                height: wordText.height
+                                text: wordText.text
+                                size: wordText.size
+                                weight: wordText.weight
+                                font.italic: wordText.font.italic
+                                renderType: Text.QtRendering
+                                verticalAlignment: Text.AlignVCenter
+                                color: face.fillColor
+                                wrapMode: Text.NoWrap
+                                Accessible.ignored: true
+                            }
                         }
 
                         Behavior on y {

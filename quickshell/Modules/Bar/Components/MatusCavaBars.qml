@@ -22,24 +22,37 @@ Item {
     property real slotHeight: dotSize
     readonly property bool isSilent: MatusCavaService.isSilent
 
-    // Downsample once per frame so Repeater delegates do direct index lookups.
-    readonly property var barHeights: {
+    property var _heights: []
+    property int _frame: 0
+
+    function _updateBars() {
         const count = root.barCount
         const dot = root.dotSize
+        let heights = root._heights
+        if (heights.length !== count) {
+            heights = new Array(count)
+            root._heights = heights
+        }
 
-        if (!root.visible || root.opacity <= 0.01)
-            return new Array(count).fill(dot)
+        if (!root.visible || root.opacity <= 0.01) {
+            for (let i = 0; i < count; i++)
+                heights[i] = dot
+            root._frame++
+            return
+        }
 
         const data = MatusCavaService.cavaData
         const maxH = root.maxBarHeight
         const dataLen = data.length
 
-        if (dataLen === 0)
-            return new Array(count).fill(dot)
+        if (dataLen === 0) {
+            for (let i = 0; i < count; i++)
+                heights[i] = dot
+            root._frame++
+            return
+        }
 
-        const heights = new Array(count)
         const binSize = dataLen / count
-
         for (let i = 0; i < count; i++) {
             const start = Math.floor(i * binSize)
             const end = Math.min(dataLen, Math.max(start + 1, Math.floor((i + 1) * binSize)))
@@ -50,11 +63,24 @@ Item {
             const val = Math.min(1.0, avg * root.gain)
             heights[i] = Math.max(dot, val * maxH)
         }
-        return heights
+        root._frame++
     }
 
     implicitWidth: root.orientation === BarGeometry.Orientation.Vertical ? maxBarHeight : barCount * slotWidth + (barCount - 1) * barSpacing
     implicitHeight: root.orientation === BarGeometry.Orientation.Vertical ? (barCount * slotHeight + (barCount - 1) * barSpacing) : maxBarHeight
+
+    onVisibleChanged: root._updateBars()
+    onBarCountChanged: root._updateBars()
+    Component.onCompleted: root._updateBars()
+
+    Connections {
+        function onCavaDataChanged() {
+            root._updateBars()
+        }
+
+        target: MatusCavaService
+        enabled: root.visible && root.opacity > 0.01
+    }
 
     // Fixed cell slots with center-pinned bars to prevent recentering bounce.
     Row {
@@ -75,7 +101,10 @@ Item {
 
                 Rectangle {
                     width: root.dotSize
-                    height: root.barHeights[slot.index] ?? root.dotSize
+                    height: {
+                        void root._frame
+                        return root._heights[slot.index] ?? root.dotSize
+                    }
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.verticalCenterOffset: Math.round(1.2 * Theming.fontMultiplier)
@@ -110,7 +139,10 @@ Item {
                 height: root.slotHeight
 
                 Rectangle {
-                    width: root.barHeights[vslot.index] ?? root.dotSize
+                    width: {
+                        void root._frame
+                        return root._heights[vslot.index] ?? root.dotSize
+                    }
                     height: root.dotSize
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.verticalCenter: parent.verticalCenter

@@ -303,45 +303,22 @@ MatusBarPillWidget {
         implicitWidth: orientation === BarGeometry.Orientation.Vertical ? Theming.barPillHeight : ringSize
         implicitHeight: orientation === BarGeometry.Orientation.Vertical ? Theming.barPillHeight : ringSize
 
-        // Track: dim full-circle backdrop for the pie to read against.
-        Rectangle {
-            anchors.centerIn: parent
-            width: ring.ringSize
-            height: width
-            radius: ring.ringSize / 2
-            color: Theming.withAlpha(ring.fillColor, 0.15)
-        }
-
         // Active fill: pie wedge swept clockwise from 12 o'clock.
-        Shape {
+        ShaderEffect {
+            property real itemWidth: width
+            property real itemHeight: height
+            property real strokeWidth: ring.lineWidth
+            property real progress: ring.sweep / 360
+            property real gapRad: 0
+            property int mode: 2
+            property color ringColor: ring.fillColor
+            property color trackColor: Theming.withAlpha(ring.fillColor, 0.15)
+
             anchors.centerIn: parent
             width: ring.ringSize
             height: width
-            asynchronous: true
-            preferredRendererType: Shape.CurveRenderer
-
-            ShapePath {
-                strokeColor: ring.fillColor
-                strokeWidth: ring.lineWidth
-                fillColor: ring.fillColor
-                capStyle: ShapePath.RoundCap
-                startX: ring.center
-                startY: ring.center
-
-                PathAngleArc {
-                    moveToStart: false
-                    centerX: ring.center
-                    centerY: ring.center
-                    radiusX: ring.arcRadius
-                    radiusY: ring.arcRadius
-                    startAngle: -90
-                    sweepAngle: ring.sweep
-                }
-                PathLine {
-                    x: ring.center
-                    y: ring.center
-                }
-            }
+            blending: true
+            fragmentShader: Qt.resolvedUrl("../../../Shaders/qsb/progressring.frag.qsb")
         }
 
         MatusIcon {
@@ -382,46 +359,21 @@ MatusBarPillWidget {
         implicitWidth: orientation === BarGeometry.Orientation.Vertical ? Theming.barPillHeight : ringSize
         implicitHeight: orientation === BarGeometry.Orientation.Vertical ? Theming.barPillHeight : ringSize
 
-        Shape {
+        ShaderEffect {
+            property real itemWidth: width
+            property real itemHeight: height
+            property real strokeWidth: outline.lineWidth
+            property real progress: outline.sweep / 360
+            property real gapRad: outline.gapAngle * Math.PI / 180
+            property int mode: 1
+            property color ringColor: outline.accent
+            property color trackColor: Theming.withAlpha(outline.accent, 0.5)
+
             anchors.centerIn: parent
             width: outline.ringSize
             height: width
-            asynchronous: true
-            preferredRendererType: Shape.CurveRenderer
-
-            // Value arc, inset by the gap on both ends.
-            ShapePath {
-                strokeColor: outline.accent
-                strokeWidth: outline.lineWidth
-                fillColor: "transparent"
-                capStyle: ShapePath.RoundCap
-
-                PathAngleArc {
-                    centerX: outline.center
-                    centerY: outline.center
-                    radiusX: outline.arcRadius
-                    radiusY: outline.arcRadius
-                    startAngle: -90 + outline.gapAngle
-                    sweepAngle: Math.max(0, outline.sweep - outline.gapAngle * 2)
-                }
-            }
-
-            // Track arc covering the remainder, inset by the gap.
-            ShapePath {
-                strokeColor: Theming.withAlpha(outline.accent, 0.5)
-                strokeWidth: outline.lineWidth
-                fillColor: "transparent"
-                capStyle: ShapePath.RoundCap
-
-                PathAngleArc {
-                    centerX: outline.center
-                    centerY: outline.center
-                    radiusX: outline.arcRadius
-                    radiusY: outline.arcRadius
-                    startAngle: -90 + outline.sweep + outline.gapAngle
-                    sweepAngle: Math.max(0, 360 - outline.sweep - outline.gapAngle * 2)
-                }
-            }
+            blending: true
+            fragmentShader: Qt.resolvedUrl("../../../Shaders/qsb/progressring.frag.qsb")
         }
 
         MatusIcon {

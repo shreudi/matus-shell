@@ -202,7 +202,7 @@ Item {
             y: root.shift
         }
 
-        layer.enabled: width > 0 && height > 0 && (root.blurAmount > 0.005 || root._shadowActive)
+        layer.enabled: root.visible && width > 0 && height > 0 && (root.blurAmount > 0.005 || root._shadowActive)
         layer.smooth: true
         layer.effect: MultiEffect {
             blurEnabled: root.blurAmount > 0.005
@@ -460,7 +460,7 @@ Item {
                                     return 1.0
                                 return LyricsModel.wordProgress(modelData, root._sweepClock)
                             }
-                            readonly property bool _isSweeping: root.sweep && lyricsPart?.timed && lyricsPart?.lit && _progress > 0.002 && _progress < 0.998
+                            readonly property bool _isSweeping: root.visible && root.sweep && lyricsPart?.timed && lyricsPart?.lit && _progress > 0.002 && _progress < 0.998
                             readonly property real _liftScale: root.leadFontSize / 20.0
 
                             width: wordText.implicitWidth + modelData.trailingGap
@@ -489,24 +489,32 @@ Item {
                                 renderType: Text.QtRendering
                                 lineHeight: 1.25
                                 verticalAlignment: Text.AlignVCenter
-                                color: wordItem._isSweeping ? "white" : ((wordItem._progress >= 0.998 ? lyricsPart?.fillColor : lyricsPart?.restColor) ?? "transparent")
+                                color: (wordItem._progress >= 0.998 ? lyricsPart?.fillColor : lyricsPart?.restColor) ?? "transparent"
                                 wrapMode: Text.NoWrap
                                 Accessible.ignored: true
 
-                                layer.enabled: wordItem._isSweeping && wordText.implicitWidth > 0 && wordText.height > 0
-                                layer.smooth: true
-                                layer.effect: ShaderEffect {
-                                    property var source: null
-                                    property real progress: wordItem._progress
-                                    property real feather: Math.max(0.06, Math.min(0.24, (14.0 * wordItem._liftScale) / Math.max(24.0, wordText.implicitWidth)))
-                                    property real glowBoost: lyricsPart?.part.background ? 0.2 : 0.4
-                                    property real rtl: lyricsPart?.rtl ? 1 : 0
-                                    property color activeColor: lyricsPart?.fillColor ?? "transparent"
-                                    property color unsungColor: lyricsPart?.restColor ?? "transparent"
-                                    property color glowColor: root.activeWordColor
+                                // Scissor-clipped sweep overlay avoids per-word FBO layer churn.
+                                Item {
+                                    visible: wordItem._isSweeping
+                                    clip: true
+                                    x: (lyricsPart?.rtl ?? false) ? wordText.implicitWidth * (1 - wordItem._progress) : 0
+                                    width: wordText.implicitWidth * wordItem._progress
+                                    height: wordText.height
 
-                                    blending: true
-                                    fragmentShader: Qt.resolvedUrl("../../../../../Shaders/qsb/karaoke_word.frag.qsb")
+                                    MatusText {
+                                        x: (lyricsPart?.rtl ?? false) ? -wordText.implicitWidth * (1 - wordItem._progress) : 0
+                                        height: wordText.height
+                                        text: wordText.text
+                                        size: wordText.size
+                                        weight: wordText.weight
+                                        font.italic: wordText.font.italic
+                                        renderType: Text.QtRendering
+                                        lineHeight: 1.25
+                                        verticalAlignment: Text.AlignVCenter
+                                        color: lyricsPart?.fillColor ?? "transparent"
+                                        wrapMode: Text.NoWrap
+                                        Accessible.ignored: true
+                                    }
                                 }
 
                                 Behavior on y {
