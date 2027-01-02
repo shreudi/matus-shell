@@ -286,7 +286,7 @@ func (s *Service) loadCustomThemes() (map[string]*customTheme, []string) {
 	// 1. Load embedded presets.
 	loadCustomThemesFromFS(embeddedPresets, "presets", false, themes)
 
-	// 2. Merge user drop-in themes from ~/.config/matushell/themes/*.json.
+	// 2. Merge user drop-in themes from ~/.config/matus/themes/*.json.
 	if s.themesDir != "" {
 		loadCustomThemesFromFS(os.DirFS(s.themesDir), ".", true, themes)
 	}

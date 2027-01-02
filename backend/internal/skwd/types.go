@@ -93,7 +93,7 @@ var videoExtensions = map[string]bool{
 	".avi":  true,
 }
 
-// minimalConfig is the slice of ~/.config/matushell/config.json the boot gate,
+// minimalConfig is the slice of ~/.config/matus/config.json the boot gate,
 // reconciliation, and library sync need; pointer fields fall back to QML defaults when absent.
 type minimalConfig struct {
 	Wallpaper struct {

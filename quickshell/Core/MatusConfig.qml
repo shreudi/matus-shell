@@ -4,7 +4,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtCore
 import Quickshell.Io
-import qs.Services
 
 Item {
     id: root
@@ -308,6 +307,7 @@ Item {
         MatusLogger.warn("Cfg", "Unknown config path: " + path)
     }
 
+    // QML JsonObject instances inherit from QObject's prototype rather than Object.prototype.
     function _isJsonObject(val: var): bool {
         return val !== null && typeof val === "object" && !Array.isArray(val) && Object.getPrototypeOf(val) !== Object.prototype
     }

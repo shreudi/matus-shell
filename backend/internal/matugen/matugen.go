@@ -241,7 +241,7 @@ func (s *Service) registerHandlers() {
 	})
 }
 
-// updateCurrentLink updates the ~/.config/matushell/current symlink atomically.
+// updateCurrentLink updates the ~/.config/matus/current symlink atomically.
 func (s *Service) updateCurrentLink(cleanPath string) {
 	if cleanPath == "" || s.currentLink == "" {
 		return

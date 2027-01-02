@@ -7,97 +7,117 @@ import (
 )
 
 func TestMigrateDir(t *testing.T) {
-	t.Run("no-op when legacy dir does not exist", func(t *testing.T) {
-		tmp := t.TempDir()
-		oldDir := filepath.Join(tmp, "matushell")
-		newDir := filepath.Join(tmp, "matus")
+	tests := []struct {
+		name           string
+		setup          func(t *testing.T, oldDir, newDir string)
+		wantNewCreated bool
+		wantOldRemoved bool
+		wantFiles      map[string]string
+		wantSymlinks   map[string]string
+	}{
+		{
+			name:           "no-op when legacy dir does not exist",
+			setup:          func(t *testing.T, _, _ string) {},
+			wantNewCreated: false,
+			wantOldRemoved: true,
+		},
+		{
+			name: "renames legacy dir when new dir does not exist",
+			setup: func(t *testing.T, oldDir, _ string) {
+				if err := os.MkdirAll(filepath.Join(oldDir, "themes"), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(oldDir, "config.json"), []byte(`{"schemaVersion":1}`), 0644); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(oldDir, "themes", "custom.json"), []byte(`{}`), 0644); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink("/tmp/wallpaper.png", filepath.Join(oldDir, "current")); err != nil {
+					t.Fatal(err)
+				}
+			},
+			wantNewCreated: true,
+			wantOldRemoved: true,
+			wantFiles: map[string]string{
+				"config.json":        `{"schemaVersion":1}`,
+				"themes/custom.json": `{}`,
+			},
+			wantSymlinks: map[string]string{
+				"current": "/tmp/wallpaper.png",
+			},
+		},
+		{
+			name: "merges into existing new dir without clobbering and deletes legacy dir",
+			setup: func(t *testing.T, oldDir, newDir string) {
+				if err := os.MkdirAll(filepath.Join(oldDir, "hypr"), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.MkdirAll(filepath.Join(newDir, "hypr"), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(oldDir, "config.json"), []byte(`old`), 0644); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(newDir, "config.json"), []byte(`new`), 0644); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(oldDir, "hypr", "shell-override.lua"), []byte(`override`), 0644); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(oldDir, "only-old.txt"), []byte(`keep`), 0644); err != nil {
+					t.Fatal(err)
+				}
+			},
+			wantNewCreated: true,
+			wantOldRemoved: true,
+			wantFiles: map[string]string{
+				"config.json":             "new",
+				"hypr/shell-override.lua": "override",
+				"only-old.txt":            "keep",
+			},
+		},
+	}
 
-		if err := MigrateDir(oldDir, newDir); err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if _, err := os.Stat(newDir); !os.IsNotExist(err) {
-			t.Fatalf("expected newDir not to be created, got err=%v", err)
-		}
-	})
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			tmp := t.TempDir()
+			oldDir := filepath.Join(tmp, "matushell")
+			newDir := filepath.Join(tmp, "matus")
 
-	t.Run("renames legacy dir when new dir does not exist", func(t *testing.T) {
-		tmp := t.TempDir()
-		oldDir := filepath.Join(tmp, "matushell")
-		newDir := filepath.Join(tmp, "matus")
+			tc.setup(t, oldDir, newDir)
 
-		if err := os.MkdirAll(filepath.Join(oldDir, "themes"), 0755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(oldDir, "config.json"), []byte(`{"schemaVersion":1}`), 0644); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(oldDir, "themes", "custom.json"), []byte(`{}`), 0644); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.Symlink("/tmp/wallpaper.png", filepath.Join(oldDir, "current")); err != nil {
-			t.Fatal(err)
-		}
+			if err := MigrateDir(oldDir, newDir); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
 
-		if err := MigrateDir(oldDir, newDir); err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if _, err := os.Lstat(oldDir); !os.IsNotExist(err) {
-			t.Fatalf("expected legacy dir to be removed, got err=%v", err)
-		}
-		got, err := os.ReadFile(filepath.Join(newDir, "config.json"))
-		if err != nil || string(got) != `{"schemaVersion":1}` {
-			t.Fatalf("config.json mismatch: got=%q err=%v", string(got), err)
-		}
-		if _, err := os.Stat(filepath.Join(newDir, "themes", "custom.json")); err != nil {
-			t.Fatalf("expected themes/custom.json to be migrated: %v", err)
-		}
-		target, err := os.Readlink(filepath.Join(newDir, "current"))
-		if err != nil || target != "/tmp/wallpaper.png" {
-			t.Fatalf("expected symlink preserved, got=%q err=%v", target, err)
-		}
-	})
+			_, newErr := os.Stat(newDir)
+			if tc.wantNewCreated && newErr != nil {
+				t.Fatalf("expected newDir to exist, got err=%v", newErr)
+			}
+			if !tc.wantNewCreated && !os.IsNotExist(newErr) {
+				t.Fatalf("expected newDir not to be created, got err=%v", newErr)
+			}
 
-	t.Run("merges into existing new dir without clobbering and deletes legacy dir", func(t *testing.T) {
-		tmp := t.TempDir()
-		oldDir := filepath.Join(tmp, "matushell")
-		newDir := filepath.Join(tmp, "matus")
+			if tc.wantOldRemoved {
+				if _, err := os.Lstat(oldDir); !os.IsNotExist(err) {
+					t.Fatalf("expected legacy dir to be removed, got err=%v", err)
+				}
+			}
 
-		if err := os.MkdirAll(filepath.Join(oldDir, "hypr"), 0755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.MkdirAll(filepath.Join(newDir, "hypr"), 0755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(oldDir, "config.json"), []byte(`old`), 0644); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(newDir, "config.json"), []byte(`new`), 0644); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(oldDir, "hypr", "shell-override.lua"), []byte(`override`), 0644); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(oldDir, "only-old.txt"), []byte(`keep`), 0644); err != nil {
-			t.Fatal(err)
-		}
+			for rel, want := range tc.wantFiles {
+				got, err := os.ReadFile(filepath.Join(newDir, rel))
+				if err != nil || string(got) != want {
+					t.Fatalf("%s mismatch: got=%q want=%q err=%v", rel, string(got), want, err)
+				}
+			}
 
-		if err := MigrateDir(oldDir, newDir); err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if _, err := os.Lstat(oldDir); !os.IsNotExist(err) {
-			t.Fatalf("expected legacy dir to be removed, got err=%v", err)
-		}
-		gotCfg, err := os.ReadFile(filepath.Join(newDir, "config.json"))
-		if err != nil || string(gotCfg) != "new" {
-			t.Fatalf("expected new config.json preserved, got=%q err=%v", string(gotCfg), err)
-		}
-		gotOverride, err := os.ReadFile(filepath.Join(newDir, "hypr", "shell-override.lua"))
-		if err != nil || string(gotOverride) != "override" {
-			t.Fatalf("expected hypr/shell-override.lua merged, got=%q err=%v", string(gotOverride), err)
-		}
-		gotOld, err := os.ReadFile(filepath.Join(newDir, "only-old.txt"))
-		if err != nil || string(gotOld) != "keep" {
-			t.Fatalf("expected only-old.txt merged, got=%q err=%v", string(gotOld), err)
-		}
-	})
+			for rel, want := range tc.wantSymlinks {
+				got, err := os.Readlink(filepath.Join(newDir, rel))
+				if err != nil || got != want {
+					t.Fatalf("symlink %s mismatch: got=%q want=%q err=%v", rel, got, want, err)
+				}
+			}
+		})
+	}
 }
