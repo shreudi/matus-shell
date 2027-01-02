@@ -188,6 +188,7 @@ RowLayout {
 
             sourceComponent: DashboardNotifications {
                 isOpen: root.isOpen && root.activeIndex === 5
+                backdropActive: notificationsLoader.visible
                 bar: root.bar
                 onFocusRequested: root.focusRequested()
             }

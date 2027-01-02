@@ -18,7 +18,7 @@ Item {
             x: 0.0,
             y: 0.0
         })
-    property var wallpaperSource: null
+    property MatusWallpaperSource wallpaperSource: null
     property bool gridVisible: false
     property bool centerXActive: false
     property bool centerYActive: false
@@ -81,6 +81,10 @@ Item {
             visible: root.wallpaperSource !== null && root.wallpaperSource.ready
 
             Component.onCompleted: {
+                if (root.wallpaperSource && root.wallpaperSource.ready)
+                    scheduleUpdate()
+            }
+            onTextureSizeChanged: {
                 if (root.wallpaperSource && root.wallpaperSource.ready)
                     scheduleUpdate()
             }

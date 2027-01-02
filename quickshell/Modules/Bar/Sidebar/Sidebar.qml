@@ -337,6 +337,7 @@ Item {
                 hubToggleFn: root.hubToggleFn
                 settingsOpen: root.settingsOpen
                 isOpen: root.isOpen
+                backdropActive: root.isOpen || root.revealProgress > 0
                 onCloseRequested: root.closeRequested()
                 onDispatchAfterCloseRequested: fn => root.dispatchAfterClose(fn)
 

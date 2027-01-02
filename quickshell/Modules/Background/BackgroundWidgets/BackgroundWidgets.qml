@@ -154,7 +154,7 @@ Variants {
             }
         }
 
-        // Pre-warmed single-slot wallpaper texture shared by CardPoster (no QQuickPixmapCache growth)
+        // Pre-warmed single-slot wallpaper texture shared by CardPoster and EditModeBackdrop (no QQuickPixmapCache growth)
         MatusWallpaperSource {
             id: posterSource
 
@@ -162,7 +162,7 @@ Variants {
 
             width: canvasWindow.width
             height: canvasWindow.height
-            active: canvasWindow._wallpaperUrl !== ""
+            active: canvasWindow.isPrimary && canvasWindow._wallpaperUrl !== ""
             wallpaperUrl: canvasWindow._wallpaperUrl
             decodeSize: Qt.size(Math.round(canvasWindow.width * posterSource._cacheZoom * Screen.devicePixelRatio), Math.round(canvasWindow.height * posterSource._cacheZoom * Screen.devicePixelRatio))
         }

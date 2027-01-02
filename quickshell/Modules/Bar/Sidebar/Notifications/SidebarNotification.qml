@@ -10,6 +10,7 @@ Rectangle {
     id: root
 
     property bool isOpen: false
+    property bool backdropActive: root.isOpen
 
     signal closeRequested
 
@@ -47,6 +48,7 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: Theming.panelPadding
         isOpen: root.isOpen
+        backdropActive: root.backdropActive
         onCloseRequested: root.closeRequested()
     }
 }

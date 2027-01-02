@@ -11,12 +11,12 @@ Item {
     property url fallbackUrl: Qt.resolvedUrl("../../assets/wallpaper/matushell.png")
     property size decodeSize: Qt.size(0, 0)
 
-    property bool _loadFailed: false
-    property int _version: 0
-
     readonly property bool ready: wallpaperImage.status === Image.Ready
     readonly property Item texture: wallpaperImage
     readonly property int version: root._version
+
+    property bool _loadFailed: false
+    property int _version: 0
 
     // Kept opacity: 0 (not visible: false) so Qt keeps the texture ready for ShaderEffectSource consumers
     opacity: 0

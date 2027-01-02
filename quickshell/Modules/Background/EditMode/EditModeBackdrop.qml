@@ -4,11 +4,12 @@ import QtQuick
 import QtQuick.Effects
 import qs.Core
 import qs.Services
+import qs.Components.Visual
 
 Item {
     id: root
 
-    property var wallpaperSource: null
+    property MatusWallpaperSource wallpaperSource: null
 
     readonly property size _backdropSize: Qt.size(Math.max(1, Math.round(width / 5)), Math.max(1, Math.round(height / 5)))
 

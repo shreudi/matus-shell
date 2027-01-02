@@ -17,6 +17,7 @@ Item {
     property var hubToggleFn: null
     property bool settingsOpen: false
     property bool isOpen: false
+    property bool backdropActive: root.isOpen
 
     property string activeDialog: ""
     property int currentPage: 0
@@ -173,6 +174,7 @@ Item {
                     width: viewsFlickable.width
                     height: viewsFlickable.height
                     isOpen: root.isOpen
+                    backdropActive: root.backdropActive
 
                     onCloseRequested: root.closeRequested()
                 }
