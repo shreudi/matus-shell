@@ -91,7 +91,9 @@ func mergeDir(srcDir, dstDir string) error {
 			if err := mergeDir(src, dst); err != nil {
 				return err
 			}
+			continue
 		}
+		logger.Warnf("Cfg", "Skipping legacy config entry %s (destination %s already exists)", src, dst)
 	}
 	return nil
 }
