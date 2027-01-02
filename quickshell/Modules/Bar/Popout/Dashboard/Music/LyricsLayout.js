@@ -329,6 +329,31 @@ function wordProgress(word, at) {
     return totalW > 0 ? Math.max(0, Math.min(1, doneW / totalW)) : 0
 }
 
+// Normalized karaoke sweep progress [0, 1] across a laid-out row of word items.
+function lineProgress(words, repeater, hostWidth, at, rtl, rowOffsetX) {
+    const hostW = Math.max(1, hostWidth)
+    const count = repeater.count
+    if (count === 0 || at < 0)
+        return 0.0
+    if (at === Infinity)
+        return 1.0
+    const offset = rowOffsetX ?? 0
+    let lastEnd = 0
+    for (let i = 0; i < count; i++) {
+        const it = repeater.itemAt(i)
+        if (!it)
+            continue
+        const w = words[i]
+        const p = wordProgress(w, at)
+        const localStart = rtl ? (hostW - (offset + it.x + it.width)) : (offset + it.x)
+        const localEnd = localStart + Math.max(0, it.width - (w.trailingGap ?? 0))
+        if (p < 0.998)
+            return Math.max(0, Math.min(1, (localStart + (localEnd - localStart) * p) / hostW))
+        lastEnd = localEnd
+    }
+    return Math.max(0, Math.min(1, lastEnd / hostW))
+}
+
 // The first strong character decides, so digits and punctuation do not count.
 function isRtl(text) {
     for (let i = 0; i < text.length; i++) {

@@ -421,94 +421,112 @@ RowLayout {
         readonly property color unsungColor: Theming.withAlpha(face.accentColor, face.isBackgroundVocal ? 0.28 : LyricsModel.metrics.sweepRestAlpha)
         readonly property color glowColor: root._mixColor(face.accentColor, Theming.surfaceOn, 0.35)
 
+        readonly property bool _useLineShader: root.visible && face.isCurrent && face.timed && face.words.length > 0
+        readonly property real _lineProgress: {
+            if (!face._useLineShader)
+                return 0.0
+            return LyricsModel.lineProgress(face.words, wordRepeater, sweepHost.width, face.sweepClock, face.rtl, wordRow.x)
+        }
+
         width: parent ? parent.width : 0
         height: parent ? parent.height : 0
         Accessible.name: face.text
 
-        Row {
-            id: wordRow
+        // Single fixed-size layer for the entire active line avoids per-word FBO create/destroy churn.
+        Item {
+            id: sweepHost
 
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.left: face.rtl ? undefined : parent.left
-            anchors.right: face.rtl ? parent.right : undefined
-            layoutDirection: face.rtl ? Qt.RightToLeft : Qt.LeftToRight
-            spacing: 0
+            x: face.rtl ? (face.width - width) : 0
+            width: root.maxLyricWidth
+            height: face.height
 
-            Repeater {
-                model: face.words
+            layer.enabled: face._useLineShader && width > 0 && height > 0
+            layer.smooth: true
+            layer.effect: ShaderEffect {
+                property var source: null
+                property real progress: face._lineProgress
+                property real feather: Math.max(0.02, Math.min(0.12, 12.0 / Math.max(24.0, sweepHost.width)))
+                property real glowBoost: face.isBackgroundVocal ? 0.28 : 0.55
+                property real rtl: face.rtl ? 1 : 0
+                property color activeColor: face.fillColor
+                property color unsungColor: face.unsungColor
+                property color glowColor: face.glowColor
 
-                Item {
-                    id: wordItem
+                blending: true
+                fragmentShader: Qt.resolvedUrl("../../../../Shaders/qsb/karaoke_word.frag.qsb")
+            }
 
-                    required property var modelData
+            Row {
+                id: wordRow
 
-                    readonly property real _progress: {
-                        if (!face.timed)
-                            return 1.0
-                        if (face.sweepClock < 0)
-                            return 0.0
-                        return LyricsModel.wordProgress(modelData, face.sweepClock)
-                    }
-                    readonly property bool _isSweeping: face.isCurrent && face.timed && _progress > 0.002 && _progress < 0.998
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.left: face.rtl ? undefined : parent.left
+                anchors.right: face.rtl ? parent.right : undefined
+                layoutDirection: face.rtl ? Qt.RightToLeft : Qt.LeftToRight
+                spacing: 0
 
-                    width: wordText.implicitWidth + (modelData.trailingGap ?? 0)
-                    height: face.height
+                Repeater {
+                    id: wordRepeater
 
-                    MatusText {
-                        id: wordText
+                    model: face.words
 
-                        x: face.rtl ? (wordItem.modelData.trailingGap ?? 0) : 0
-                        y: {
-                            if (face.isBackgroundVocal || root.snapping)
-                                return 0
-                            if (wordItem._progress <= 0.002)
-                                return 0
-                            if (wordItem._progress < 0.998)
-                                return -2.2 * Theming.paddingMultiplier
-                            return -0.6 * Theming.paddingMultiplier
+                    Item {
+                        id: wordItem
+
+                        required property var modelData
+
+                        readonly property real _progress: {
+                            if (!face.timed)
+                                return 1.0
+                            if (face.sweepClock < 0)
+                                return 0.0
+                            return LyricsModel.wordProgress(modelData, face.sweepClock)
                         }
-                        scale: (!face.isBackgroundVocal && wordItem._isSweeping && !root.snapping) ? 1.04 : 1.0
-                        transformOrigin: Item.Center
+                        readonly property bool _isSweeping: root.visible && face.isCurrent && face.timed && _progress > 0.002 && _progress < 0.998
+
+                        width: wordText.implicitWidth + (modelData.trailingGap ?? 0)
                         height: face.height
-                        text: wordItem.modelData.text
-                        size: Theming.fontSizeSmall
-                        weight: face.isBackgroundVocal ? MatusText.Weight.Regular : MatusText.Weight.Medium
-                        font.italic: face.isBackgroundVocal
-                        renderType: Text.QtRendering
-                        verticalAlignment: Text.AlignVCenter
-                        color: wordItem._isSweeping ? "white" : (wordItem._progress >= 0.998 ? face.fillColor : face.unsungColor)
-                        wrapMode: Text.NoWrap
-                        Accessible.ignored: true
 
-                        layer.enabled: wordItem._isSweeping && wordText.implicitWidth > 0 && wordText.height > 0
-                        layer.smooth: true
-                        layer.effect: ShaderEffect {
-                            property var source: null
-                            property real progress: wordItem._progress
-                            property real feather: Math.max(0.08, Math.min(0.28, 12.0 / Math.max(24.0, wordText.implicitWidth)))
-                            property real glowBoost: face.isBackgroundVocal ? 0.28 : 0.55
-                            property real rtl: face.rtl ? 1 : 0
-                            property color activeColor: face.fillColor
-                            property color unsungColor: face.unsungColor
-                            property color glowColor: face.glowColor
+                        MatusText {
+                            id: wordText
 
-                            blending: true
-                            fragmentShader: Qt.resolvedUrl("../../../../Shaders/qsb/karaoke_word.frag.qsb")
-                        }
-
-                        Behavior on y {
-                            enabled: face.isCurrent && !root.snapping
-
-                            MatusAnim {
-                                type: MatusAnim.FastSpatial
+                            x: face.rtl ? (wordItem.modelData.trailingGap ?? 0) : 0
+                            y: {
+                                if (face.isBackgroundVocal || root.snapping)
+                                    return 0
+                                if (wordItem._progress <= 0.002)
+                                    return 0
+                                if (wordItem._progress < 0.998)
+                                    return -2.2 * Theming.paddingMultiplier
+                                return -0.6 * Theming.paddingMultiplier
                             }
-                        }
+                            scale: (!face.isBackgroundVocal && wordItem._isSweeping && !root.snapping) ? 1.04 : 1.0
+                            transformOrigin: Item.Center
+                            height: face.height
+                            text: wordItem.modelData.text
+                            size: Theming.fontSizeSmall
+                            weight: face.isBackgroundVocal ? MatusText.Weight.Regular : MatusText.Weight.Medium
+                            font.italic: face.isBackgroundVocal
+                            renderType: Text.QtRendering
+                            verticalAlignment: Text.AlignVCenter
+                            color: face._useLineShader ? "white" : (wordItem._progress >= 0.998 ? face.fillColor : face.unsungColor)
+                            wrapMode: Text.NoWrap
+                            Accessible.ignored: true
 
-                        Behavior on scale {
-                            enabled: face.isCurrent && !root.snapping
+                            Behavior on y {
+                                enabled: face.isCurrent && !root.snapping
 
-                            MatusAnim {
-                                type: MatusAnim.FastSpatial
+                                MatusAnim {
+                                    type: MatusAnim.FastSpatial
+                                }
+                            }
+
+                            Behavior on scale {
+                                enabled: face.isCurrent && !root.snapping
+
+                                MatusAnim {
+                                    type: MatusAnim.FastSpatial
+                                }
                             }
                         }
                     }

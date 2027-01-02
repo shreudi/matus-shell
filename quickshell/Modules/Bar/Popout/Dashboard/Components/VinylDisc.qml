@@ -32,6 +32,34 @@ Item {
     readonly property int barWidth: Math.max(2, Math.round(3 * Theming.paddingMultiplier))
     readonly property int stubLength: Math.max(2, Math.round(3 * Theming.paddingMultiplier))
 
+    property var _bins: new Array(28)
+
+    function _updateHaloBins() {
+        const src = root.isOpen ? MatusCavaService.cavaData : []
+        const n = src.length
+        const out = root._bins
+        if (n === 0) {
+            for (let i = 0; i < 28; i++)
+                out[i] = 0
+        } else {
+            for (let i = 0; i < root.binCount; i++) {
+                const start = Math.floor(i * n / root.binCount)
+                const end = Math.min(n, Math.max(start + 1, Math.floor((i + 1) * n / root.binCount)))
+                let sum = 0
+                for (let j = start; j < end; j++)
+                    sum += src[j]
+                out[i] = Math.max(0, Math.min(1, sum / (end - start)))
+            }
+        }
+        haloShader.b0 = Qt.vector4d(out[0], out[1], out[2], out[3])
+        haloShader.b1 = Qt.vector4d(out[4], out[5], out[6], out[7])
+        haloShader.b2 = Qt.vector4d(out[8], out[9], out[10], out[11])
+        haloShader.b3 = Qt.vector4d(out[12], out[13], out[14], out[15])
+        haloShader.b4 = Qt.vector4d(out[16], out[17], out[18], out[19])
+        haloShader.b5 = Qt.vector4d(out[20], out[21], out[22], out[23])
+        haloShader.b6 = Qt.vector4d(out[24], out[25], out[26], out[27])
+    }
+
     function resetEntrance() {
         reelAnim.reset()
         haloAnim.reset()
@@ -44,7 +72,7 @@ Item {
 
     onIsOpenChanged: {
         if (isOpen) {
-            dataCanvas.requestPaint()
+            root._updateHaloBins()
             resetEntrance()
             Qt.callLater(startEntrance)
         }
@@ -52,7 +80,7 @@ Item {
 
     Component.onCompleted: {
         if (isOpen) {
-            dataCanvas.requestPaint()
+            root._updateHaloBins()
             Qt.callLater(startEntrance)
         }
     }
@@ -60,7 +88,7 @@ Item {
     Connections {
         function onCavaDataChanged() {
             if (root.isOpen)
-                dataCanvas.requestPaint()
+                root._updateHaloBins()
         }
 
         target: MatusCavaService
@@ -79,63 +107,9 @@ Item {
             delayBase: root.haloDelayBase
         }
 
-        Canvas {
-            id: dataCanvas
-
-            // Pre-allocated grey table avoids color allocations in onPaint
-            readonly property var greys: {
-                const g = new Array(256)
-                for (let i = 0; i < 256; i++) {
-                    const f = i / 255
-                    g[i] = Qt.rgba(f, f, f, 1)
-                }
-                return g
-            }
-
-            width: root.binCount
-            height: 1
-            visible: false
-            renderTarget: Canvas.Image
-            renderStrategy: Canvas.Cooperative
-
-            onPaint: {
-                const ctx = getContext("2d")
-                const g = dataCanvas.greys
-                const src = root.isOpen ? MatusCavaService.cavaData : []
-                const n = src.length
-                if (n === 0) {
-                    ctx.fillStyle = g[0]
-                    ctx.fillRect(0, 0, width, 1)
-                } else {
-                    // Downsample cava bins into the halo's mirror-mapped bins
-                    for (let i = 0; i < root.binCount; i++) {
-                        const start = Math.floor(i * n / root.binCount)
-                        const end = Math.min(n, Math.max(start + 1, Math.floor((i + 1) * n / root.binCount)))
-                        let sum = 0
-                        for (let j = start; j < end; j++)
-                            sum += src[j]
-                        const level = Math.max(0, Math.min(1, sum / (end - start)))
-                        ctx.fillStyle = g[(level * 255) | 0]
-                        ctx.fillRect(i, 0, 1, 1)
-                    }
-                }
-                dataTexSource.scheduleUpdate()
-            }
-
-            Component.onCompleted: requestPaint()
-        }
-
-        ShaderEffectSource {
-            id: dataTexSource
-
-            sourceItem: dataCanvas
-            hideSource: true
-            smooth: false
-            live: false
-        }
-
         ShaderEffect {
-            property variant dataTex: dataTexSource
+            id: haloShader
+
             property real itemWidth: width
             property real itemHeight: height
             property real innerRadius: root.rootRadius
@@ -145,6 +119,14 @@ Item {
             property int spokeCount: root.spokeCount
             property int binCount: root.binCount
             property color spokeColor: Theming.primary
+            // 7 vec4 uniforms carrying 4 cava bins each (28 bins max).
+            property vector4d b0: Qt.vector4d(0, 0, 0, 0)
+            property vector4d b1: Qt.vector4d(0, 0, 0, 0)
+            property vector4d b2: Qt.vector4d(0, 0, 0, 0)
+            property vector4d b3: Qt.vector4d(0, 0, 0, 0)
+            property vector4d b4: Qt.vector4d(0, 0, 0, 0)
+            property vector4d b5: Qt.vector4d(0, 0, 0, 0)
+            property vector4d b6: Qt.vector4d(0, 0, 0, 0)
 
             anchors.fill: parent
             blending: true
@@ -196,7 +178,7 @@ Item {
 
             anchors.fill: parent
             visible: false
-            source: root.player ? root.player.trackArtUrl : ""
+            source: root.isOpen && root.player ? root.player.trackArtUrl : ""
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: false

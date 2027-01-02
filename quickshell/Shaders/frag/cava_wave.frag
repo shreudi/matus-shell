@@ -3,8 +3,7 @@
 // Audio frequency visualiser (BackgroundVisualiser): two wave styles —
 // outlined wave (1) and pure wave (2) — anchored to any of
 // the four screen edges (0: bottom, 1: top, 2: left, 3: right). Bar levels
-// arrive as a 1-pixel-high data texture, one texel per bar; curves are
-// splined on GPU.
+// arrive via vec4 uniform bins (b0..b15, 4 bins each); curves are splined on GPU.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -25,15 +24,52 @@ layout(std140, binding = 0) uniform buf {
     float waveGlow;
     vec4 colorMain;
     vec4 colorAlt;
+    vec4 b0;
+    vec4 b1;
+    vec4 b2;
+    vec4 b3;
+    vec4 b4;
+    vec4 b5;
+    vec4 b6;
+    vec4 b7;
+    vec4 b8;
+    vec4 b9;
+    vec4 b10;
+    vec4 b11;
+    vec4 b12;
+    vec4 b13;
+    vec4 b14;
+    vec4 b15;
 } ubuf;
 
-layout(binding = 1) uniform sampler2D dataTex;
+float readBin(int idx) {
+    int vecIdx = idx / 4;
+    int comp = idx - vecIdx * 4;
+    vec4 v = vec4(0.0);
+    if (vecIdx == 0) v = ubuf.b0;
+    else if (vecIdx == 1) v = ubuf.b1;
+    else if (vecIdx == 2) v = ubuf.b2;
+    else if (vecIdx == 3) v = ubuf.b3;
+    else if (vecIdx == 4) v = ubuf.b4;
+    else if (vecIdx == 5) v = ubuf.b5;
+    else if (vecIdx == 6) v = ubuf.b6;
+    else if (vecIdx == 7) v = ubuf.b7;
+    else if (vecIdx == 8) v = ubuf.b8;
+    else if (vecIdx == 9) v = ubuf.b9;
+    else if (vecIdx == 10) v = ubuf.b10;
+    else if (vecIdx == 11) v = ubuf.b11;
+    else if (vecIdx == 12) v = ubuf.b12;
+    else if (vecIdx == 13) v = ubuf.b13;
+    else if (vecIdx == 14) v = ubuf.b14;
+    else if (vecIdx == 15) v = ubuf.b15;
+    return comp == 0 ? v.x : (comp == 1 ? v.y : (comp == 2 ? v.z : v.w));
+}
 
 float sampleBar(int i) {
     int n = ubuf.barCount;
+    if (n > 64) n = 64;
     int ci = (i < 0) ? 0 : ((i >= n) ? (n - 1) : i);
-    float u = (float(ci) + 0.5) / float(n);
-    return texture(dataTex, vec2(u, 0.5)).r;
+    return readBin(ci);
 }
 
 float catmullRom(float u) {

@@ -207,6 +207,8 @@ Item {
             property real _prevBass: 0
             property real _beatEnergy: 0
             property bool _glowSettled: false
+            property bool _pushedZero: false
+            property var _packedBins: new Array(64)
 
             function _syncBarCount(n) {
                 const clamped = Math.max(1, n)
@@ -321,7 +323,53 @@ Item {
                 }
             }
 
+            function _pushBins() {
+                const bars = gpuContent._animated ? gpuContent._smoothData : MatusCavaService.cavaData
+                const peaks = gpuContent._isBarsCap ? gpuContent._peakData : null
+                const n = bars.length
+                const gain = gpuContent._animated ? 1.0 : MatusConfig.visualiser.gain
+                const out = gpuContent._packedBins
+                let peak = 0
+
+                if (n === 0 || (!root._simulating && MatusCavaService.isSilent && !gpuContent._animated)) {
+                    if (gpuContent._pushedZero)
+                        return
+                    for (let i = 0; i < 64; i++)
+                        out[i] = 0
+                    gpuContent._pushedZero = true
+                    shaderItem.maxLevel = 0
+                    shaderItem.barCount = Math.min(64, gpuContent._barCount)
+                    shaderItem.setBins(out)
+                    return
+                }
+
+                gpuContent._pushedZero = false
+                const count = Math.min(64, n)
+                const scale = n > 64 ? (n / 64) : 1
+                for (let i = 0; i < count; i++) {
+                    const srcIdx = n > 64 ? Math.min(n - 1, Math.floor(i * scale)) : i
+                    const b = bars[srcIdx] * gain
+                    const clamped = b <= 0 ? 0 : b >= 1 ? 1 : b
+                    if (clamped > peak)
+                        peak = clamped
+                    if (peaks !== null) {
+                        // Pack quantized level in integer part (0..255) and falling peak cap in fractional part (0..0.5).
+                        const pv = srcIdx < peaks.length ? (peaks[srcIdx] <= 0 ? 0 : peaks[srcIdx] >= 1 ? 1 : peaks[srcIdx]) : 0
+                        out[i] = Math.floor(clamped * 255 + 0.5) + pv * 0.5
+                    } else {
+                        out[i] = clamped
+                    }
+                }
+                for (let i = count; i < 64; i++)
+                    out[i] = 0
+                shaderItem.maxLevel = peak
+                shaderItem.barCount = count
+                shaderItem.setBins(out)
+            }
+
             anchors.fill: parent
+
+            Component.onCompleted: gpuContent._pushBins()
 
             Connections {
                 function on_SimulatingChanged() {
@@ -332,123 +380,28 @@ Item {
                 target: root
             }
 
-            Canvas {
-                id: dataCanvas
-
-                readonly property var greys: {
-                    const arr = new Array(256)
-                    for (let i = 0; i < 256; i++) {
-                        const c = i / 255
-                        arr[i] = Qt.rgba(c, c, c, 1)
+            Connections {
+                function onCavaDataChanged() {
+                    if (!root.visible)
+                        return
+                    const len = MatusCavaService.cavaData.length
+                    if (len > 0)
+                        gpuContent._syncBarCount(len)
+                    if (gpuContent._animated) {
+                        gpuContent._glowSettled = false
+                        return
                     }
-                    return arr
-                }
-                property bool paintedZero: false
-                property var _rgCache: ({})
-                property int _rgCacheSize: 0
-
-                width: gpuContent._barCount
-                height: 1
-                visible: false
-
-                renderTarget: Canvas.Image
-                renderStrategy: Canvas.Cooperative
-
-                onPaint: {
-                    const ctx = getContext("2d")
-                    const bars = gpuContent._animated ? gpuContent._smoothData : MatusCavaService.cavaData
-                    const peaks = gpuContent._isBarsCap ? gpuContent._peakData : null
-                    const n = bars.length
-                    const g = dataCanvas.greys
-                    const gain = gpuContent._animated ? 1.0 : MatusConfig.visualiser.gain
-                    const w = Math.max(1, width)
-                    let peak = 0
-
-                    if (n === 0 || (!root._simulating && MatusCavaService.isSilent && !gpuContent._animated)) {
-                        ctx.fillStyle = g[0]
-                        ctx.fillRect(0, 0, w, 1)
-                        dataCanvas.paintedZero = true
-                    } else {
-                        dataCanvas.paintedZero = false
-                        let lastV = -1
-                        let lastRv = -1
-                        let lastGv = -1
-                        let rgCache = dataCanvas._rgCache
-                        const count = n < w ? n : w
-                        for (let i = 0; i < count; i++) {
-                            const b = bars[i] * gain
-                            const clamped = b <= 0 ? 0 : b >= 1 ? 1 : b
-                            if (clamped > peak)
-                                peak = clamped
-                            if (peaks !== null) {
-                                // Pack level in .r and falling peak cap in .g so dataTex stays 1px tall
-                                const rv = (clamped * 255) | 0
-                                const pv = i < peaks.length ? (peaks[i] <= 0 ? 0 : peaks[i] >= 1 ? 1 : peaks[i]) : 0
-                                const gv = (pv * 255) | 0
-                                if (rv !== lastRv || gv !== lastGv) {
-                                    const key = (rv << 8) | gv
-                                    let col = rgCache[key]
-                                    if (col === undefined) {
-                                        if (dataCanvas._rgCacheSize >= 2048) {
-                                            rgCache = {}
-                                            dataCanvas._rgCache = rgCache
-                                            dataCanvas._rgCacheSize = 0
-                                        }
-                                        col = "rgb(" + rv + "," + gv + "," + rv + ")"
-                                        rgCache[key] = col
-                                        dataCanvas._rgCacheSize++
-                                    }
-                                    ctx.fillStyle = col
-                                    lastRv = rv
-                                    lastGv = gv
-                                    lastV = -1
-                                }
-                            } else {
-                                const v = (clamped * 255) | 0
-                                if (v !== lastV) {
-                                    ctx.fillStyle = g[v]
-                                    lastV = v
-                                }
-                            }
-                            ctx.fillRect(i, 0, 1, 1)
-                        }
-                    }
-                    shaderItem.maxLevel = peak
-                    dataTexSource.scheduleUpdate()
+                    if (MatusCavaService.isSilent && gpuContent._pushedZero)
+                        return
+                    gpuContent._pushBins()
                 }
 
-                Component.onCompleted: requestPaint()
-
-                Connections {
-                    function onCavaDataChanged() {
-                        const len = MatusCavaService.cavaData.length
-                        if (len > 0)
-                            gpuContent._syncBarCount(len)
-                        if (gpuContent._animated) {
-                            gpuContent._glowSettled = false
-                            return
-                        }
-                        if (MatusCavaService.isSilent && dataCanvas.paintedZero)
-                            return
-                        dataCanvas.requestPaint()
-                    }
-
-                    function onIsSilentChanged() {
-                        if (gpuContent._animated && !MatusCavaService.isSilent)
-                            gpuContent._glowSettled = false
-                    }
-
-                    target: MatusCavaService
+                function onIsSilentChanged() {
+                    if (gpuContent._animated && !MatusCavaService.isSilent)
+                        gpuContent._glowSettled = false
                 }
-            }
 
-            ShaderEffectSource {
-                id: dataTexSource
-
-                sourceItem: dataCanvas
-                hideSource: true
-                smooth: false
-                live: false
+                target: MatusCavaService
             }
 
             // Time driver for the animated glow style (and catalog previews,
@@ -464,12 +417,12 @@ Item {
                     gpuContent._time += frameTime
                     if (root._simulating)
                         gpuContent._simTime += frameTime
-                    const minStep = 1.0 / Math.max(15, MatusConfig.visualiser.fps)
+                    const minStep = 1.0 / Math.max(15, Math.min(60, MatusConfig.visualiser.fps))
                     if (_accum >= minStep) {
                         if (root._simulating)
                             gpuContent._genSimData()
                         gpuContent._updateSmoothed(_accum)
-                        dataCanvas.requestPaint()
+                        gpuContent._pushBins()
                         _accum = 0
                     }
                 }
@@ -495,9 +448,25 @@ Item {
                 // while scaling amplitudeScale so drawDepth stays pixel-identical.
                 readonly property real _bandDepth: _style === "glow" ? _fullDepth : Math.min(_fullDepth, Math.ceil(root.frameInset + _targetDrawDepth + 6))
 
-                property variant dataTex: dataTexSource
                 property real itemWidth: width
                 property real itemHeight: height
+                // 16 vec4 uniforms carrying 4 packed cava bins each (64 bins max).
+                property vector4d b0: Qt.vector4d(0, 0, 0, 0)
+                property vector4d b1: Qt.vector4d(0, 0, 0, 0)
+                property vector4d b2: Qt.vector4d(0, 0, 0, 0)
+                property vector4d b3: Qt.vector4d(0, 0, 0, 0)
+                property vector4d b4: Qt.vector4d(0, 0, 0, 0)
+                property vector4d b5: Qt.vector4d(0, 0, 0, 0)
+                property vector4d b6: Qt.vector4d(0, 0, 0, 0)
+                property vector4d b7: Qt.vector4d(0, 0, 0, 0)
+                property vector4d b8: Qt.vector4d(0, 0, 0, 0)
+                property vector4d b9: Qt.vector4d(0, 0, 0, 0)
+                property vector4d b10: Qt.vector4d(0, 0, 0, 0)
+                property vector4d b11: Qt.vector4d(0, 0, 0, 0)
+                property vector4d b12: Qt.vector4d(0, 0, 0, 0)
+                property vector4d b13: Qt.vector4d(0, 0, 0, 0)
+                property vector4d b14: Qt.vector4d(0, 0, 0, 0)
+                property vector4d b15: Qt.vector4d(0, 0, 0, 0)
                 property int barCount: gpuContent._barCount
                 property int styleMode: _style === "wave" ? 2 : (_style === "wave_outlined" || _style === "bars_cap") ? 1 : 0
                 property int edge: root._edge
@@ -516,6 +485,25 @@ Item {
                 // Glow uniforms use deeper, more saturated tones so northern lights stay vivid instead of washing white
                 property color colorPrimary: Theming.withAlpha(root._stylePalette[0], 0.88)
                 property color colorSecondary: Theming.withAlpha(root._liftColor(root._stylePalette[1], 0.72, 0.48, 0.62), 0.92)
+
+                function setBins(a) {
+                    b0 = Qt.vector4d(a[0], a[1], a[2], a[3])
+                    b1 = Qt.vector4d(a[4], a[5], a[6], a[7])
+                    b2 = Qt.vector4d(a[8], a[9], a[10], a[11])
+                    b3 = Qt.vector4d(a[12], a[13], a[14], a[15])
+                    b4 = Qt.vector4d(a[16], a[17], a[18], a[19])
+                    b5 = Qt.vector4d(a[20], a[21], a[22], a[23])
+                    b6 = Qt.vector4d(a[24], a[25], a[26], a[27])
+                    b7 = Qt.vector4d(a[28], a[29], a[30], a[31])
+                    b8 = Qt.vector4d(a[32], a[33], a[34], a[35])
+                    b9 = Qt.vector4d(a[36], a[37], a[38], a[39])
+                    b10 = Qt.vector4d(a[40], a[41], a[42], a[43])
+                    b11 = Qt.vector4d(a[44], a[45], a[46], a[47])
+                    b12 = Qt.vector4d(a[48], a[49], a[50], a[51])
+                    b13 = Qt.vector4d(a[52], a[53], a[54], a[55])
+                    b14 = Qt.vector4d(a[56], a[57], a[58], a[59])
+                    b15 = Qt.vector4d(a[60], a[61], a[62], a[63])
+                }
 
                 x: root._edge === 3 ? gpuContent.width - width : 0
                 y: root._edge === 0 ? gpuContent.height - height : 0
