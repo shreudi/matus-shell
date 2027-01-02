@@ -1202,7 +1202,7 @@ Item {
                     id: previewBodyText
 
                     width: previewFlickable.width
-                    text: root._previewText
+                    text: root._previewText.replace(/^(?:[ \t]*\n)+/, "").replace(/\n+$/, "")
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
                     color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityNearFull)
