@@ -123,14 +123,16 @@ Item {
         text: "Ag"
     }
 
-    MatusAnim {
+    NumberAnimation {
         id: entryAnim
 
         target: contentItem
         property: "x"
         from: (root._atLeft ? -1 : 1) * (root._cardWidth + root._leftSwipeBuffer + root._rightSwipeBuffer)
         to: 0
-        type: MatusAnim.DefaultSpatial
+        duration: MatusMotion.durationMedium4
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: MatusMotion.curveEmphasizedDecel
     }
 
     ParallelAnimation {
@@ -141,11 +143,13 @@ Item {
             root._snapping = false
         }
 
-        MatusAnim {
+        NumberAnimation {
             target: contentItem
             property: "x"
             to: 0
-            type: MatusAnim.DefaultEffects
+            duration: MatusMotion.durationMedium4
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: MatusMotion.curveEmphasizedDecel
         }
 
         MatusAnim {
@@ -159,18 +163,22 @@ Item {
     ParallelAnimation {
         id: exitAnim
 
-        MatusAnim {
+        NumberAnimation {
             target: contentItem
             property: "x"
             to: (root._atLeft ? -1 : 1) * (root._cardWidth * 2 + root._leftSwipeBuffer + root._rightSwipeBuffer)
-            type: MatusAnim.SlowEffects
+            duration: MatusMotion.durationMedium3
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: MatusMotion.curveEmphasizedAccel
         }
 
-        MatusAnim {
+        NumberAnimation {
             target: contentCard
             property: "opacity"
             to: 0
-            type: MatusAnim.SlowEffects
+            duration: MatusMotion.durationMedium3
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: MatusMotion.curveEmphasizedAccel
         }
     }
 
@@ -419,8 +427,10 @@ Item {
                     clip: true
 
                     Behavior on height {
-                        MatusAnim {
-                            type: root._expanding ? MatusAnim.Emphasized : MatusAnim.Standard
+                        NumberAnimation {
+                            duration: root._expanding ? MatusMotion.durationMedium4 : MatusMotion.durationMedium3
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: root._expanding ? MatusMotion.curveEmphasizedDecel : MatusMotion.curveEmphasizedAccel
                         }
                     }
 

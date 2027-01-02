@@ -5,7 +5,6 @@ import Quickshell
 import Quickshell.Wayland
 import qs.Core
 import qs.Services
-import qs.Components.Animations
 import qs.Components.Visual
 import qs.Modules.Bar
 
@@ -39,7 +38,7 @@ PanelWindow {
     // Skip frameInset when a side bar occupies that edge so it isn't double-counted.
     readonly property real _sideMargin: Theming.barPadding + ((bar && bar.geometry.frameInset > 0 && !bar.state.fullscreen && !root._barOnSideSide) ? bar.geometry.frameInset : 0) + (MatusConfig.appearance.screenCornerRadius > 0 ? Math.round(MatusConfig.appearance.screenCornerRadius / 2) : 0) + root._barSideClearance
     readonly property int _contentX: root._atLeft ? Math.round(root._sideMargin) : root._leftSwipeBuffer
-    readonly property int _exitDuration: MatusMotion.durationSlowEffects + 100
+    readonly property int _exitDuration: MatusMotion.durationMedium3 + 100
     readonly property var _allPopups: MatusNotificationService.popups || []
     readonly property var _visiblePopups: {
         const out = []
@@ -213,8 +212,10 @@ PanelWindow {
     }
 
     Behavior on _fanProgress {
-        MatusAnim {
-            type: MatusAnim.Emphasized
+        NumberAnimation {
+            duration: root._expanded ? MatusMotion.durationMedium4 : MatusMotion.durationMedium3
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: root._expanded ? MatusMotion.curveEmphasizedDecel : MatusMotion.curveEmphasizedAccel
         }
     }
 
@@ -312,9 +313,9 @@ PanelWindow {
             displaced: Transition {
                 NumberAnimation {
                     property: "y"
-                    duration: MatusMotion.durationSlowEffects
+                    duration: MatusMotion.durationMedium4
                     easing.type: Easing.BezierSpline
-                    easing.bezierCurve: MatusMotion.curveSlowEffects
+                    easing.bezierCurve: MatusMotion.curveEmphasizedDecel
                 }
             }
 
