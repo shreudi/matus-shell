@@ -307,6 +307,13 @@ Item {
         MatusLogger.warn("Cfg", "Unknown config path: " + path)
     }
 
+    function _validateIconStyle(key: string, value: string): string {
+        if (value === "normal" || value === "tint" || value === "mono")
+            return value
+        MatusLogger.error("Cfg", key + " '" + value + "' invalid, reset to normal")
+        return "normal"
+    }
+
     // QML JsonObject instances inherit from QObject's prototype rather than Object.prototype.
     function _isJsonObject(val: var): bool {
         return val !== null && typeof val === "object" && !Array.isArray(val) && Object.getPrototypeOf(val) !== Object.prototype
@@ -519,10 +526,9 @@ Item {
                         property string iconStyle: "normal"
 
                         onIconStyleChanged: {
-                            if (iconStyle !== "normal" && iconStyle !== "tint" && iconStyle !== "mono") {
-                                MatusLogger.error("Cfg", "bar.widgets.tray.iconStyle '" + iconStyle + "' invalid, reset to normal")
-                                iconStyle = "normal"
-                            }
+                            const valid = root._validateIconStyle("bar.widgets.tray.iconStyle", iconStyle)
+                            if (iconStyle !== valid)
+                                iconStyle = valid
                         }
                     }
 
@@ -537,10 +543,9 @@ Item {
                         property string iconStyle: "normal"
 
                         onIconStyleChanged: {
-                            if (iconStyle !== "normal" && iconStyle !== "tint" && iconStyle !== "mono") {
-                                MatusLogger.error("Cfg", "bar.widgets.activeWindow.iconStyle '" + iconStyle + "' invalid, reset to normal")
-                                iconStyle = "normal"
-                            }
+                            const valid = root._validateIconStyle("bar.widgets.activeWindow.iconStyle", iconStyle)
+                            if (iconStyle !== valid)
+                                iconStyle = valid
                         }
                     }
 
@@ -597,10 +602,9 @@ Item {
                         property int monoBrightness: -25
 
                         onIconStyleChanged: {
-                            if (iconStyle !== "normal" && iconStyle !== "tint" && iconStyle !== "mono") {
-                                MatusLogger.error("Cfg", "bar.widgets.taskbar.iconStyle '" + iconStyle + "' invalid, reset to normal")
-                                iconStyle = "normal"
-                            }
+                            const valid = root._validateIconStyle("bar.widgets.taskbar.iconStyle", iconStyle)
+                            if (iconStyle !== valid)
+                                iconStyle = valid
                         }
                     }
                 }
@@ -1415,21 +1419,8 @@ Item {
                     property string alignment: "center"
                     property bool invertColors: false
 
-                    property JsonObject border: JsonObject {
-                        property bool enabled: false
-                        property int width: 2
-                        property real opacity: 0.3
-                        property string color: "primary"
-                    }
-
-                    property JsonObject liquidGlass: JsonObject {
-                        property string preset: "liquid"
-                        property bool rimEnabled: true
-                        property string rimStyle: "specular"
-                        property int rimWidth: 1
-                        property real rimStrength: 1.0
-                        property string rimColor: "white"
-                    }
+                    property WidgetBorderConfig border: WidgetBorderConfig {}
+                    property WidgetLiquidGlassConfig liquidGlass: WidgetLiquidGlassConfig {}
                 }
 
                 property JsonObject customImage: JsonObject {
