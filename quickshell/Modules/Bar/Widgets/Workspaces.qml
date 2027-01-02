@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell.Hyprland
 import qs.Core
 import qs.Services
+import qs.Components.Animations
 import qs.Modules.Bar
 import qs.Modules.Bar.Widgets as BarWidgets
 
@@ -86,12 +87,33 @@ Item {
         root.focusWorkspace(targetName)
     }
 
+    clip: widthAnim.running || heightAnim.running
     implicitWidth: activeView.implicitWidth
     implicitHeight: activeView.implicitHeight
     width: implicitWidth
     height: implicitHeight
 
     Component.onCompleted: root.updateWorkspaceData()
+
+    Behavior on implicitWidth {
+        enabled: root.animationsEnabled
+
+        MatusAnim {
+            id: widthAnim
+
+            type: MatusAnim.Standard
+        }
+    }
+
+    Behavior on implicitHeight {
+        enabled: root.animationsEnabled
+
+        MatusAnim {
+            id: heightAnim
+
+            type: MatusAnim.Standard
+        }
+    }
 
     Connections {
         function onValuesChanged() {
