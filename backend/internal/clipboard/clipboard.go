@@ -19,6 +19,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"matus/internal/logger"
 	"matus/internal/server"
@@ -35,9 +36,25 @@ func runtimePath(subpaths ...string) string {
 	return filepath.Join(elem...)
 }
 
+func statePath(subpaths ...string) string {
+	base := os.Getenv("XDG_STATE_HOME")
+	if base == "" {
+		home, err := os.UserHomeDir()
+		if err != nil || home == "" {
+			base = "/tmp"
+		} else {
+			base = filepath.Join(home, ".local", "state")
+		}
+	}
+	elem := append([]string{base, "matushell"}, subpaths...)
+	return filepath.Join(elem...)
+}
+
 func getClipDir() string      { return runtimePath("clipboard-notif") }
 func getClipImageDir() string { return runtimePath("cliphist-image") }
 func getLastHashFile() string { return runtimePath("clipboard-notif", ".last_hash") }
+func getStateFile() string    { return statePath("clipboard.json") }
+func getPinDir() string       { return statePath("clipboard-pins") }
 
 const (
 	maxClips = 10
@@ -45,43 +62,64 @@ const (
 	// pathological cliphist store must not grow daemon RSS without limit.
 	maxCliphistListBytes = 16 << 20
 	maxClipImageBytes    = 64 << 20
+	maxDecodedTextBytes  = 12000
+	ownCopyWindow        = 3 * time.Second
 )
 
 var (
 	dimRegex  = regexp.MustCompile(`(\d+)x(\d+)`)
 	typeRegex = regexp.MustCompile(`(?i)\b(png|jpg|jpeg|gif|webp)\b`)
+	sizeRegex = regexp.MustCompile(`(?i)\bbinary data\s+(\d+(?:\.\d+)?\s*(?:B|KiB|MiB|GiB|KB|MB|GB))\b`)
 )
 
-// Service supervises the Wayland clipboard image watcher and daemon clipboard handlers.
+// Service supervises the Wayland clipboard watchers and daemon clipboard handlers.
 type Service struct {
-	srv *server.Server
-	cmd *exec.Cmd
-	mu  sync.Mutex
+	srv            *server.Server
+	cmd            *exec.Cmd
+	changeCmd      *exec.Cmd
+	activeWindowFn func() string
+	mu             sync.Mutex
+	saveMu         sync.Mutex
+
+	times        map[int]EntryMeta
+	pins         []PinnedEntry
+	lastSeenID   int
+	ownCopyUntil time.Time
+	ownCopyAppID string
+	ownCopyPinID string
 }
 
 // New creates and starts the clipboard watcher service and registers IPC handlers.
-func New(srv *server.Server) *Service {
+// activeWindowFn is queried when a new external copy is detected; it may be nil.
+func New(srv *server.Server, activeWindowFn func() string) *Service {
 	s := &Service{
-		srv: srv,
+		srv:            srv,
+		activeWindowFn: activeWindowFn,
+		times:          map[int]EntryMeta{},
+		pins:           []PinnedEntry{},
 	}
 
 	_ = os.MkdirAll(getClipDir(), 0700)
 	_ = os.MkdirAll(getClipImageDir(), 0700)
+	_ = os.MkdirAll(getPinDir(), 0700)
 
+	s.loadState()
 	s.registerHandlers()
 
 	if _, err := exec.LookPath("wl-paste"); err != nil {
-		logger.Infof("Clipboard", "wl-paste not found in PATH, image watcher disabled")
+		logger.Infof("Clipboard", "wl-paste not found in PATH, clipboard watchers disabled")
 		return s
 	}
 
 	s.seedInitialHash()
+	s.seedInitialID()
 	s.startWatcher()
+	s.startChangeWatcher()
 
 	return s
 }
 
-// Close stops the clipboard watcher child process.
+// Close stops the clipboard watcher child processes.
 func (s *Service) Close() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -90,6 +128,81 @@ func (s *Service) Close() {
 		_ = s.cmd.Process.Kill()
 		s.cmd = nil
 	}
+	if s.changeCmd != nil && s.changeCmd.Process != nil {
+		_ = s.changeCmd.Process.Kill()
+		s.changeCmd = nil
+	}
+}
+
+func (s *Service) ensureCollectionsLocked() {
+	if s.times == nil {
+		s.times = map[int]EntryMeta{}
+	}
+	if s.pins == nil {
+		s.pins = []PinnedEntry{}
+	}
+}
+
+func (s *Service) loadState() {
+	data, err := os.ReadFile(getStateFile())
+	if err != nil {
+		return
+	}
+	var st PersistedState
+	if err := json.Unmarshal(data, &st); err != nil {
+		logger.Warnf("Clipboard", "Failed to parse %s: %v", getStateFile(), err)
+		return
+	}
+	s.mu.Lock()
+	if st.Times != nil {
+		s.times = st.Times
+	} else {
+		s.times = map[int]EntryMeta{}
+	}
+	if st.Pins != nil {
+		s.pins = st.Pins
+	} else {
+		s.pins = []PinnedEntry{}
+	}
+	s.mu.Unlock()
+}
+
+func (s *Service) saveState() error {
+	s.mu.Lock()
+	s.ensureCollectionsLocked()
+	timesCopy := make(map[int]EntryMeta, len(s.times))
+	for k, v := range s.times {
+		timesCopy[k] = v
+	}
+	pinsCopy := make([]PinnedEntry, len(s.pins))
+	copy(pinsCopy, s.pins)
+	s.mu.Unlock()
+
+	data, err := json.Marshal(PersistedState{
+		Times: timesCopy,
+		Pins:  pinsCopy,
+	})
+	if err != nil {
+		return err
+	}
+
+	s.saveMu.Lock()
+	defer s.saveMu.Unlock()
+
+	stateFile := getStateFile()
+	dir := filepath.Dir(stateFile)
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return err
+	}
+	tmp := fmt.Sprintf("%s.tmp.%d.%d", stateFile, os.Getpid(), time.Now().UnixNano())
+	if err := os.WriteFile(tmp, data, 0600); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, stateFile); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return nil
 }
 
 func (s *Service) registerHandlers() {
@@ -98,11 +211,14 @@ func (s *Service) registerHandlers() {
 	}
 
 	s.srv.RegisterHandler("get_clipboard_history", func(client net.Conn, raw []byte) error {
-		resp, err := GetHistory()
-		if err != nil {
-			logger.Warnf("Clipboard", "get_clipboard_history error: %v", err)
-		}
-		return s.srv.Reply(client, "clipboard_history", resp)
+		s.srv.Go(func() {
+			resp, err := s.GetHistory()
+			if err != nil {
+				logger.Warnf("Clipboard", "get_clipboard_history error: %v", err)
+			}
+			_ = s.srv.Reply(client, "clipboard_history", resp)
+		})
+		return nil
 	})
 
 	s.srv.RegisterHandler("copy_clipboard_entry", func(client net.Conn, raw []byte) error {
@@ -111,8 +227,8 @@ func (s *Service) registerHandlers() {
 			return err
 		}
 		s.srv.Go(func() {
-			if err := CopyEntry(req.ID, req.IsImage, req.ImageType); err != nil {
-				logger.Errorf("Clipboard", "Failed to copy entry %d: %v", req.ID, err)
+			if err := s.CopyEntry(req.ID, req.PinID, req.IsImage, req.ImageType); err != nil {
+				logger.Errorf("Clipboard", "Failed to copy entry (id=%d pinId=%s): %v", req.ID, req.PinID, err)
 			}
 		})
 		return nil
@@ -124,18 +240,66 @@ func (s *Service) registerHandlers() {
 			return err
 		}
 		s.srv.Go(func() {
-			if err := DeleteEntry(req.ID); err != nil {
-				logger.Errorf("Clipboard", "Failed to delete entry %d: %v", req.ID, err)
+			if err := s.DeleteEntry(req.ID, req.PinID); err != nil {
+				logger.Errorf("Clipboard", "Failed to delete entry (id=%d pinId=%s): %v", req.ID, req.PinID, err)
 			}
+		})
+		return nil
+	})
+
+	s.srv.RegisterHandler("pin_clipboard_entry", func(client net.Conn, raw []byte) error {
+		var req PinClipboardEntryRequest
+		if err := json.Unmarshal(raw, &req); err != nil {
+			return err
+		}
+		s.srv.Go(func() {
+			pins, err := s.PinEntry(req.ID)
+			if err != nil {
+				logger.Errorf("Clipboard", "Failed to pin entry %d: %v", req.ID, err)
+				return
+			}
+			_ = s.srv.Reply(client, "clipboard_pins_updated", ClipboardPinsUpdatedResponse{Pins: pins})
+		})
+		return nil
+	})
+
+	s.srv.RegisterHandler("unpin_clipboard_entry", func(client net.Conn, raw []byte) error {
+		var req UnpinClipboardEntryRequest
+		if err := json.Unmarshal(raw, &req); err != nil {
+			return err
+		}
+		s.srv.Go(func() {
+			pins, err := s.UnpinEntry(req.PinID)
+			if err != nil {
+				logger.Errorf("Clipboard", "Failed to unpin entry %s: %v", req.PinID, err)
+				return
+			}
+			_ = s.srv.Reply(client, "clipboard_pins_updated", ClipboardPinsUpdatedResponse{Pins: pins})
 		})
 		return nil
 	})
 
 	s.srv.RegisterHandler("wipe_clipboard", func(client net.Conn, raw []byte) error {
 		s.srv.Go(func() {
-			if err := Wipe(); err != nil {
+			if err := s.Wipe(); err != nil {
 				logger.Errorf("Clipboard", "Failed to wipe clipboard: %v", err)
 			}
+		})
+		return nil
+	})
+
+	s.srv.RegisterHandler("decode_clipboard_text", func(client net.Conn, raw []byte) error {
+		var req DecodeClipboardTextRequest
+		if err := json.Unmarshal(raw, &req); err != nil {
+			return err
+		}
+		s.srv.Go(func() {
+			resp, err := s.DecodeText(req.ID, req.PinID)
+			if err != nil {
+				logger.Warnf("Clipboard", "Failed to decode text entry (id=%d pinId=%s): %v", req.ID, req.PinID, err)
+				return
+			}
+			_ = s.srv.Reply(client, "clipboard_text_decoded", resp)
 		})
 		return nil
 	})
@@ -161,10 +325,21 @@ func (s *Service) registerHandlers() {
 	})
 }
 
-// GetHistory queries cliphist list and returns parsed entries plus existing decoded image cache.
-func GetHistory() (ClipboardHistoryResponse, error) {
+func (s *Service) pinsSnapshot() []PinnedEntry {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.ensureCollectionsLocked()
+	out := make([]PinnedEntry, len(s.pins))
+	copy(out, s.pins)
+	return out
+}
+
+// GetHistory queries cliphist list, enriches entries with tracked metadata, prunes stale times,
+// and returns entries, pins, and existing decoded image cache.
+func (s *Service) GetHistory() (ClipboardHistoryResponse, error) {
 	empty := ClipboardHistoryResponse{
 		Entries:       []ClipboardEntry{},
+		Pins:          s.pinsSnapshot(),
 		DecodedImages: map[int]string{},
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -189,8 +364,39 @@ func GetHistory() (ClipboardHistoryResponse, error) {
 		return empty, waitErr
 	}
 
+	liveIDs := make(map[int]struct{}, len(entries))
+	for _, e := range entries {
+		liveIDs[e.ID] = struct{}{}
+	}
+
+	s.mu.Lock()
+	s.ensureCollectionsLocked()
+	for i := range entries {
+		if meta, ok := s.times[entries[i].ID]; ok {
+			entries[i].Timestamp = meta.Timestamp
+			entries[i].AppID = meta.AppID
+		}
+	}
+	pruned := false
+	for id := range s.times {
+		if _, ok := liveIDs[id]; !ok {
+			delete(s.times, id)
+			pruned = true
+		}
+	}
+	pinsCopy := make([]PinnedEntry, len(s.pins))
+	copy(pinsCopy, s.pins)
+	s.mu.Unlock()
+
+	if pruned {
+		if err := s.saveState(); err != nil {
+			logger.Warnf("Clipboard", "Failed to save pruned state: %v", err)
+		}
+	}
+
 	return ClipboardHistoryResponse{
 		Entries:       entries,
+		Pins:          pinsCopy,
 		DecodedImages: scanDecodedImages(getClipImageDir()),
 	}, nil
 }
@@ -265,6 +471,9 @@ func parseCliphistLine(line []byte) (ClipboardEntry, bool) {
 		entry.Content = ""
 	} else if strings.HasPrefix(content, "[[") && strings.Contains(content, "binary data") {
 		entry.IsImage = true
+		if sizeMatch := sizeRegex.FindStringSubmatch(content); len(sizeMatch) >= 2 {
+			entry.SizeBytes = strings.TrimSpace(sizeMatch[1])
+		}
 		if dimMatch := dimRegex.FindString(content); dimMatch != "" {
 			entry.Dimensions = dimMatch
 		}
@@ -306,6 +515,87 @@ func FindLineForID(listOutput []byte, id int) []byte {
 		}
 	}
 	return nil
+}
+
+func (s *Service) markOwnCopy(appID, pinID string) {
+	s.mu.Lock()
+	s.ownCopyUntil = time.Now().Add(ownCopyWindow)
+	s.ownCopyAppID = appID
+	s.ownCopyPinID = pinID
+	s.mu.Unlock()
+}
+
+func (s *Service) findPin(pinID string) (PinnedEntry, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, p := range s.pins {
+		if p.PinID == pinID {
+			return p, true
+		}
+	}
+	return PinnedEntry{}, false
+}
+
+func pinFilePath(p PinnedEntry) string {
+	if p.IsImage && p.ImagePath != "" {
+		return p.ImagePath
+	}
+	if p.IsImage {
+		return filepath.Join(getPinDir(), p.PinID+"."+ExtForMime(p.ImageType))
+	}
+	return filepath.Join(getPinDir(), p.PinID+".txt")
+}
+
+// CopyEntry copies either a pinned entry (from disk) or a cliphist entry by ID to wl-copy,
+// and arms the own-copy window so the watcher preserves its original appId.
+func (s *Service) CopyEntry(id int, pinID string, isImage bool, imageType string) error {
+	if pinID != "" {
+		pin, ok := s.findPin(pinID)
+		if !ok {
+			return fmt.Errorf("pin %q not found", pinID)
+		}
+		s.markOwnCopy(pin.AppID, pin.PinID)
+		path := pinFilePath(pin)
+		useImage := isImage || pin.IsImage
+		mime := imageType
+		if mime == "" {
+			mime = pin.ImageType
+		}
+		return copyFileToClipboard(path, useImage, mime)
+	}
+
+	s.mu.Lock()
+	var origAppID string
+	if s.times != nil {
+		origAppID = s.times[id].AppID
+	}
+	s.mu.Unlock()
+	s.markOwnCopy(origAppID, "")
+
+	return CopyEntry(id, isImage, imageType)
+}
+
+func copyFileToClipboard(path string, isImage bool, imageType string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	var copyCmd *exec.Cmd
+	if isImage {
+		mime := imageType
+		if mime == "" {
+			mime = "image/png"
+		}
+		copyCmd = exec.CommandContext(ctx, "wl-copy", "-t", mime)
+	} else {
+		copyCmd = exec.CommandContext(ctx, "wl-copy")
+	}
+	copyCmd.Stdin = f
+	return copyCmd.Run()
 }
 
 // CopyEntry decodes a cliphist entry by ID and streams it directly to wl-copy.
@@ -363,6 +653,61 @@ func CopyEntry(id int, isImage bool, imageType string) error {
 	return decodeErr
 }
 
+// DeleteEntry deletes a pinned entry (and its cliphist source if fromId > 0) or a cliphist entry by ID.
+func (s *Service) DeleteEntry(id int, pinID string) error {
+	if pinID != "" {
+		removed, found := s.removePin(pinID)
+		if !found {
+			return fmt.Errorf("pin %q not found", pinID)
+		}
+		_ = os.Remove(pinFilePath(removed))
+		if err := s.saveState(); err != nil {
+			logger.Warnf("Clipboard", "Failed to save state after deleting pin %s: %v", pinID, err)
+		}
+		if removed.FromID > 0 {
+			if err := DeleteEntry(removed.FromID); err != nil {
+				logger.Warnf("Clipboard", "Failed to delete cliphist entry %d for pin %s: %v", removed.FromID, pinID, err)
+			}
+			s.deleteTime(removed.FromID)
+		}
+		return nil
+	}
+
+	err := DeleteEntry(id)
+	s.deleteTime(id)
+	return err
+}
+
+func (s *Service) deleteTime(id int) {
+	s.mu.Lock()
+	var existed bool
+	if s.times != nil {
+		if _, ok := s.times[id]; ok {
+			delete(s.times, id)
+			existed = true
+		}
+	}
+	s.mu.Unlock()
+	if existed {
+		if err := s.saveState(); err != nil {
+			logger.Warnf("Clipboard", "Failed to save state after deleting time %d: %v", id, err)
+		}
+	}
+}
+
+func (s *Service) removePin(pinID string) (PinnedEntry, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.ensureCollectionsLocked()
+	for i, p := range s.pins {
+		if p.PinID == pinID {
+			s.pins = append(s.pins[:i], s.pins[i+1:]...)
+			return p, true
+		}
+	}
+	return PinnedEntry{}, false
+}
+
 // DeleteEntry deletes an entry by ID from cliphist and deletes any cached thumbnail file.
 func DeleteEntry(id int) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -411,6 +756,82 @@ func DeleteEntry(id int) error {
 	return nil
 }
 
+// PinEntry decodes a cliphist entry to persistent pin storage, prepends it to pins, and saves state.
+func (s *Service) PinEntry(id int) ([]PinnedEntry, error) {
+	entry, err := lookupCliphistEntry(id)
+	if err != nil {
+		return nil, err
+	}
+
+	pinDir := getPinDir()
+	if err := os.MkdirAll(pinDir, 0700); err != nil {
+		return nil, err
+	}
+
+	pinID := fmt.Sprintf("pin_%d_%d", id, time.Now().UnixNano())
+	var dest string
+	if entry.IsImage {
+		dest = filepath.Join(pinDir, fmt.Sprintf("%s.%s", pinID, ExtForMime(entry.ImageType)))
+	} else {
+		dest = filepath.Join(pinDir, fmt.Sprintf("%s.txt", pinID))
+	}
+
+	if err := decodeCliphistToFile(id, dest, 0600); err != nil {
+		return nil, err
+	}
+
+	s.mu.Lock()
+	s.ensureCollectionsLocked()
+	meta := s.times[id]
+	pin := PinnedEntry{
+		PinID:      pinID,
+		FromID:     entry.ID,
+		Content:    entry.Content,
+		IsImage:    entry.IsImage,
+		ImageType:  entry.ImageType,
+		Dimensions: entry.Dimensions,
+		SizeBytes:  entry.SizeBytes,
+		Timestamp:  meta.Timestamp,
+		AppID:      meta.AppID,
+	}
+	if entry.IsImage {
+		pin.ImagePath = dest
+	}
+	s.pins = append([]PinnedEntry{pin}, s.pins...)
+	pinsCopy := make([]PinnedEntry, len(s.pins))
+	copy(pinsCopy, s.pins)
+	s.mu.Unlock()
+
+	if err := s.saveState(); err != nil {
+		return nil, err
+	}
+	return pinsCopy, nil
+}
+
+// UnpinEntry removes a pin from state, deletes its file on disk, and persists state.
+func (s *Service) UnpinEntry(pinID string) ([]PinnedEntry, error) {
+	removed, found := s.removePin(pinID)
+	if found {
+		_ = os.Remove(pinFilePath(removed))
+		if err := s.saveState(); err != nil {
+			return nil, err
+		}
+	}
+	return s.pinsSnapshot(), nil
+}
+
+// Wipe clears cliphist history, image cache, and tracked timestamps while preserving pins.
+func (s *Service) Wipe() error {
+	if err := Wipe(); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.times = map[int]EntryMeta{}
+	s.lastSeenID = 0
+	s.mu.Unlock()
+	return s.saveState()
+}
+
 // Wipe clears all clipboard entries and wipes the image cache.
 func Wipe() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -423,6 +844,178 @@ func Wipe() error {
 		for _, m := range matches {
 			_ = os.Remove(m)
 		}
+	}
+	return nil
+}
+
+// DecodeText reads full text for a pin or cliphist entry, capped at 12000 bytes.
+func (s *Service) DecodeText(id int, pinID string) (TextDecodedResponse, error) {
+	var data []byte
+	var err error
+
+	if pinID != "" {
+		pin, ok := s.findPin(pinID)
+		if !ok {
+			return TextDecodedResponse{}, fmt.Errorf("pin %q not found", pinID)
+		}
+		data, err = readFileLimited(pinFilePath(pin), maxDecodedTextBytes+1)
+		if err != nil {
+			return TextDecodedResponse{}, err
+		}
+	} else {
+		data, err = decodeCliphistBytes(id, maxDecodedTextBytes+1)
+		if err != nil {
+			return TextDecodedResponse{}, err
+		}
+	}
+
+	text, truncated := truncateUTF8(data, maxDecodedTextBytes)
+	return TextDecodedResponse{
+		ID:        id,
+		PinID:     pinID,
+		Text:      text,
+		Truncated: truncated,
+	}, nil
+}
+
+func truncateUTF8(data []byte, limit int) (string, bool) {
+	if len(data) <= limit {
+		return string(data), false
+	}
+	cut := limit
+	for cut > 0 && !utf8.RuneStart(data[cut]) {
+		cut--
+	}
+	if cut == 0 {
+		cut = limit
+	}
+	return string(data[:cut]), true
+}
+
+func readFileLimited(path string, limit int64) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return io.ReadAll(io.LimitReader(f, limit))
+}
+
+func decodeCliphistBytes(id int, limit int64) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "cliphist", "decode", strconv.Itoa(id))
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	data, readErr := io.ReadAll(io.LimitReader(stdout, limit))
+	if readErr != nil || int64(len(data)) >= limit {
+		cancel()
+	}
+	waitErr := cmd.Wait()
+	if readErr != nil {
+		return nil, readErr
+	}
+	if int64(len(data)) < limit && waitErr != nil {
+		return nil, waitErr
+	}
+	return data, nil
+}
+
+// runCliphistStdout runs cliphist with the given args under a timeout, passes
+// its stdout pipe to fn, and cancels early if fn returns earlyStop=true or an error.
+func runCliphistStdout(timeout time.Duration, args []string, fn func(r io.Reader) (earlyStop bool, err error)) error {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "cliphist", args...)
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	earlyStop, readErr := fn(stdout)
+	if earlyStop || readErr != nil {
+		cancel()
+	}
+	waitErr := cmd.Wait()
+	if readErr != nil {
+		return readErr
+	}
+	if earlyStop {
+		return nil
+	}
+	return waitErr
+}
+
+func lookupCliphistEntry(id int) (ClipboardEntry, error) {
+	var line []byte
+	err := runCliphistStdout(10*time.Second, []string{"list"}, func(stdout io.Reader) (bool, error) {
+		var scanErr error
+		line, scanErr = findLineForID(stdout, id)
+		return line != nil, scanErr
+	})
+	if err != nil {
+		return ClipboardEntry{}, err
+	}
+	if len(line) == 0 {
+		return ClipboardEntry{}, fmt.Errorf("entry with id %d not found in cliphist list", id)
+	}
+	entry, ok := parseCliphistLine(line)
+	if !ok {
+		return ClipboardEntry{}, fmt.Errorf("failed to parse cliphist entry %d", id)
+	}
+	return entry, nil
+}
+
+func decodeCliphistToFile(id int, dest string, perm os.FileMode) error {
+	tmp := fmt.Sprintf("%s.tmp.%d.%d", dest, os.Getpid(), time.Now().UnixNano())
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "cliphist", "decode", strconv.Itoa(id))
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("failed to decode entry %d: %w", id, err)
+	}
+	f, err := os.Create(tmp)
+	if err != nil {
+		cancel()
+		_ = cmd.Wait()
+		return err
+	}
+	n, copyErr := io.Copy(f, io.LimitReader(stdout, maxClipImageBytes+1))
+	if copyErr != nil || n > maxClipImageBytes {
+		cancel()
+	}
+	closeErr := f.Close()
+	waitErr := cmd.Wait()
+	if copyErr != nil || waitErr != nil || closeErr != nil || n == 0 || n > maxClipImageBytes {
+		_ = os.Remove(tmp)
+		switch {
+		case copyErr != nil:
+			return fmt.Errorf("failed to decode entry %d: %w", id, copyErr)
+		case n > maxClipImageBytes:
+			return fmt.Errorf("failed to decode entry %d: exceeds %d bytes", id, maxClipImageBytes)
+		case waitErr != nil:
+			return fmt.Errorf("failed to decode entry %d: %w", id, waitErr)
+		case closeErr != nil:
+			return closeErr
+		default:
+			return fmt.Errorf("failed to decode entry %d: empty output", id)
+		}
+	}
+	_ = os.Chmod(tmp, perm)
+	if err := os.Rename(tmp, dest); err != nil {
+		_ = os.Remove(tmp)
+		return err
 	}
 	return nil
 }
@@ -568,6 +1161,124 @@ func (s *Service) seedInitialHash() {
 	hashStr := hex.EncodeToString(hasher.Sum(nil))
 	_ = os.MkdirAll(getClipDir(), 0700)
 	_ = os.WriteFile(getLastHashFile(), []byte(hashStr), 0600)
+}
+
+func newestCliphistID() (int, bool) {
+	var id int
+	var ok bool
+	_ = runCliphistStdout(3*time.Second, []string{"-preview-width", "1", "list"}, func(stdout io.Reader) (bool, error) {
+		scanner := bufio.NewScanner(io.LimitReader(stdout, 4096))
+		if scanner.Scan() {
+			line := scanner.Bytes()
+			if tabIdx := bytes.IndexByte(line, '\t'); tabIdx > 0 {
+				if parsed, err := strconv.Atoi(string(line[:tabIdx])); err == nil && parsed > 0 {
+					id = parsed
+					ok = true
+				}
+			}
+		}
+		return true, nil
+	})
+	return id, ok
+}
+
+func (s *Service) activeWindowClass() string {
+	if s.activeWindowFn == nil {
+		return ""
+	}
+	return s.activeWindowFn()
+}
+
+func (s *Service) seedInitialID() {
+	if id, ok := newestCliphistID(); ok {
+		s.mu.Lock()
+		s.lastSeenID = id
+		s.mu.Unlock()
+	}
+}
+
+func (s *Service) recordLatestClip() {
+	id, ok := newestCliphistID()
+	if !ok {
+		return
+	}
+
+	s.mu.Lock()
+	if id == s.lastSeenID {
+		s.mu.Unlock()
+		return
+	}
+	s.lastSeenID = id
+
+	isOwn := time.Now().Before(s.ownCopyUntil)
+	var appID string
+	var ownPinID string
+	if isOwn {
+		appID = s.ownCopyAppID
+		ownPinID = s.ownCopyPinID
+		s.ownCopyUntil = time.Time{}
+		s.ownCopyAppID = ""
+		s.ownCopyPinID = ""
+	}
+	s.mu.Unlock()
+
+	if !isOwn {
+		appID = s.activeWindowClass()
+	}
+
+	s.mu.Lock()
+	s.ensureCollectionsLocked()
+	s.times[id] = EntryMeta{
+		Timestamp: time.Now().Unix(),
+		AppID:     appID,
+	}
+	if ownPinID != "" {
+		for i := range s.pins {
+			if s.pins[i].PinID == ownPinID {
+				s.pins[i].FromID = id
+				break
+			}
+		}
+	}
+	s.mu.Unlock()
+
+	if err := s.saveState(); err != nil {
+		logger.Warnf("Clipboard", "Failed to save clipboard state: %v", err)
+	}
+}
+
+func (s *Service) startChangeWatcher() {
+	// Long-lived watcher: no timeout context (killed via Service.Close).
+	cmd := exec.CommandContext(context.Background(), "wl-paste", "--watch", "echo", "1")
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		logger.Errorf("Clipboard", "Failed to pipe wl-paste change watcher stdout: %v", err)
+		return
+	}
+	if err := cmd.Start(); err != nil {
+		logger.Errorf("Clipboard", "Failed to start wl-paste change watcher: %v", err)
+		return
+	}
+
+	s.mu.Lock()
+	s.changeCmd = cmd
+	s.mu.Unlock()
+
+	logger.Infof("Clipboard", "Clipboard change watcher started (PID %d)", cmd.Process.Pid)
+
+	go func() {
+		scanner := bufio.NewScanner(stdout)
+		for scanner.Scan() {
+			time.Sleep(150 * time.Millisecond)
+			s.recordLatestClip()
+		}
+		_ = cmd.Wait()
+		s.mu.Lock()
+		if s.changeCmd == cmd {
+			s.changeCmd = nil
+		}
+		s.mu.Unlock()
+	}()
 }
 
 func (s *Service) startWatcher() {
