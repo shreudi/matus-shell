@@ -22,7 +22,7 @@ func readMatusConfig() (*minimalConfig, error) {
 		configHome = filepath.Join(home, ".config")
 	}
 
-	configPath := filepath.Join(configHome, "matushell", "config.json")
+	configPath := filepath.Join(configHome, "matus", "config.json")
 	data, err := os.ReadFile(configPath)
 	if err != nil {
 		return nil, err

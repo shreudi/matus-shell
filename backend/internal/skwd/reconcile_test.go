@@ -101,7 +101,7 @@ func newReconcileHarness(t *testing.T, configJSON string) (chan recordedCall, *S
 	sockPath := filepath.Join(tmpDir, "reconcile_wall.sock")
 	t.Setenv("SKWD_WALL_V2_SOCK", sockPath)
 
-	cfgDir := filepath.Join(tmpDir, "matushell")
+	cfgDir := filepath.Join(tmpDir, "matus")
 	if err := os.MkdirAll(cfgDir, 0700); err != nil {
 		t.Fatalf("failed to create config dir: %v", err)
 	}
@@ -327,7 +327,7 @@ func TestWalldWantedByConfig(t *testing.T) {
 			tmpDir := t.TempDir()
 			t.Setenv("XDG_CONFIG_HOME", tmpDir)
 			t.Setenv("HOME", tmpDir)
-			cfgDir := filepath.Join(tmpDir, "matushell")
+			cfgDir := filepath.Join(tmpDir, "matus")
 			if err := os.MkdirAll(cfgDir, 0700); err != nil {
 				t.Fatalf("failed to create config dir: %v", err)
 			}

@@ -460,7 +460,7 @@ func TestApplyComponent(t *testing.T) {
 func TestBackupPathFor(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	backupRoot := filepath.Join(home, ".config", "matushell", "backups", "config.bak-test")
+	backupRoot := filepath.Join(home, ".config", "matus", "backups", "config.bak-test")
 
 	tests := []struct {
 		name string
@@ -474,8 +474,8 @@ func TestBackupPathFor(t *testing.T) {
 		},
 		{
 			name: "preserves nested path under .config",
-			dst:  filepath.Join(home, ".config", "matushell", "hypr"),
-			want: filepath.Join(backupRoot, "matushell", "hypr"),
+			dst:  filepath.Join(home, ".config", "matus", "hypr"),
+			want: filepath.Join(backupRoot, "matus", "hypr"),
 		},
 		{
 			name: "keeps relative home path outside .config",

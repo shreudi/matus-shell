@@ -83,7 +83,7 @@ func TestResolveThumbPaths(t *testing.T) {
 	t.Setenv("SKWD_WALL_V2_CACHE", cacheDir)
 	t.Setenv("XDG_CONFIG_HOME", configDir)
 
-	matusDir := filepath.Join(configDir, "matushell")
+	matusDir := filepath.Join(configDir, "matus")
 	_ = os.MkdirAll(matusDir, 0700)
 	cfgJSON := `{"wallpaper": {"directories": ["` + primaryDir + `", "` + extraDir + `"]}}`
 	_ = os.WriteFile(filepath.Join(matusDir, "config.json"), []byte(cfgJSON), 0600)
@@ -174,7 +174,7 @@ func TestLibraryFolders(t *testing.T) {
 	t.Run("matushell config directories", func(t *testing.T) {
 		tmp := t.TempDir()
 		t.Setenv("XDG_CONFIG_HOME", tmp)
-		cfgDir := filepath.Join(tmp, "matushell")
+		cfgDir := filepath.Join(tmp, "matus")
 		_ = os.MkdirAll(cfgDir, 0700)
 		cfgJSON := `{"wallpaper": {"directories": ["/custom/walls", "/other/walls/", "/custom/walls"]}}`
 		_ = os.WriteFile(filepath.Join(cfgDir, "config.json"), []byte(cfgJSON), 0600)
@@ -198,7 +198,7 @@ func TestResolveImage(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", configDir)
 	t.Setenv("PATH", t.TempDir()) // disable skwd-wall-scan and ffmpeg
 
-	matusDir := filepath.Join(configDir, "matushell")
+	matusDir := filepath.Join(configDir, "matus")
 	_ = os.MkdirAll(matusDir, 0700)
 	cfgJSON := `{"wallpaper": {"directories": ["` + wallDir + `"]}}`
 	_ = os.WriteFile(filepath.Join(matusDir, "config.json"), []byte(cfgJSON), 0600)
@@ -251,9 +251,9 @@ func TestEnsureThumbAndPosterHandlers(t *testing.T) {
 	configDir := filepath.Join(tmpDir, "config")
 	wallDir := filepath.Join(tmpDir, "walls")
 	_ = os.MkdirAll(wallDir, 0755)
-	_ = os.MkdirAll(filepath.Join(configDir, "matushell"), 0700)
+	_ = os.MkdirAll(filepath.Join(configDir, "matus"), 0700)
 	_ = os.WriteFile(
-		filepath.Join(configDir, "matushell", "config.json"),
+		filepath.Join(configDir, "matus", "config.json"),
 		[]byte(`{"wallpaper":{"directories":["`+wallDir+`"]}}`),
 		0600,
 	)
@@ -512,7 +512,7 @@ func TestSyncFoldersUpdatesConfigJSON(t *testing.T) {
 		t.Fatalf("unexpected reply: %+v", reply)
 	}
 
-	cfgPath := filepath.Join(configDir, "matushell", "skwd", "config.json")
+	cfgPath := filepath.Join(configDir, "matus", "skwd", "config.json")
 	raw, err := os.ReadFile(cfgPath)
 	if err != nil {
 		t.Fatalf("read skwd config: %v", err)
@@ -536,9 +536,9 @@ func TestEnsureThumbBatchAndDedupe(t *testing.T) {
 	configDir := filepath.Join(tmpDir, "config")
 	wallDir := filepath.Join(tmpDir, "walls")
 	_ = os.MkdirAll(wallDir, 0755)
-	_ = os.MkdirAll(filepath.Join(configDir, "matushell"), 0700)
+	_ = os.MkdirAll(filepath.Join(configDir, "matus"), 0700)
 	_ = os.WriteFile(
-		filepath.Join(configDir, "matushell", "config.json"),
+		filepath.Join(configDir, "matus", "config.json"),
 		[]byte(`{"wallpaper":{"directories":["`+wallDir+`"]}}`),
 		0600,
 	)
@@ -916,9 +916,9 @@ func TestSyncFoldersProactivelyScansNewFolder(t *testing.T) {
 	subDir := filepath.Join(newDir, "nested")
 	_ = os.MkdirAll(oldDir, 0755)
 	_ = os.MkdirAll(subDir, 0755)
-	_ = os.MkdirAll(filepath.Join(configDir, "matushell"), 0700)
+	_ = os.MkdirAll(filepath.Join(configDir, "matus"), 0700)
 	_ = os.WriteFile(
-		filepath.Join(configDir, "matushell", "config.json"),
+		filepath.Join(configDir, "matus", "config.json"),
 		[]byte(`{"wallpaper":{"directories":["`+oldDir+`"]}}`),
 		0600,
 	)
@@ -1109,9 +1109,9 @@ func TestRunScanAndRefreshStandaloneInParallaxMode(t *testing.T) {
 			_ = os.MkdirAll(binDir, 0755)
 			_ = os.MkdirAll(primaryDir, 0755)
 			_ = os.MkdirAll(extraDir, 0755)
-			_ = os.MkdirAll(filepath.Join(configDir, "matushell"), 0700)
+			_ = os.MkdirAll(filepath.Join(configDir, "matus"), 0700)
 			_ = os.WriteFile(
-				filepath.Join(configDir, "matushell", "config.json"),
+				filepath.Join(configDir, "matus", "config.json"),
 				[]byte(`{"wallpaper":{"enabled":true,"parallaxEnabled":true,"directories":["`+primaryDir+`","`+extraDir+`"]}}`),
 				0600,
 			)

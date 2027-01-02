@@ -27,7 +27,7 @@ func DefaultPath() string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(home, ".config", "matushell", "hypr", "shell-override.lua")
+	return filepath.Join(home, ".config", "matus", "hypr", "shell-override.lua")
 }
 
 // QuoteLua encodes s as a double-quoted Lua string literal.

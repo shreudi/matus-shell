@@ -198,7 +198,7 @@ Item {
 
         preload: false
         blockLoading: true
-        path: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/matushell/gamemode-state.json"
+        path: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/matus/gamemode-state.json"
         onLoaded: {
             fileLoaded = true
             if (adapter.active && !root.active) {

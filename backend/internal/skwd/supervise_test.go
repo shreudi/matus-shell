@@ -16,7 +16,7 @@ import (
 // its path. Must be called after t.Setenv.
 func seedConfig(t *testing.T, content string) string {
 	t.Helper()
-	cfgDir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "matushell", "skwd")
+	cfgDir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "matus", "skwd")
 	if err := os.MkdirAll(cfgDir, 0700); err != nil {
 		t.Fatalf("failed to create config dir: %v", err)
 	}
@@ -274,7 +274,7 @@ func TestEnsureSkwdConfigIdempotent(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 
 	EnsureSkwdConfig(false)
-	cfgPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "matushell", "skwd", "config.json")
+	cfgPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "matus", "skwd", "config.json")
 	first, err := os.ReadFile(cfgPath)
 	if err != nil {
 		t.Fatalf("config missing after first run: %v", err)
@@ -293,7 +293,7 @@ func TestEnsureSkwdConfigIdempotent(t *testing.T) {
 
 func seedMatushellConfig(t *testing.T, wallpaper string) {
 	t.Helper()
-	dir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "matushell")
+	dir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "matus")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatalf("failed to create matushell config dir: %v", err)
 	}

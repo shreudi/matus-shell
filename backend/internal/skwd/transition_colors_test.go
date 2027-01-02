@@ -92,7 +92,7 @@ func TestEnsureSkwdConfig_TransitionColors(t *testing.T) {
 		},
 	})
 
-	cfgPath := filepath.Join(cfgHome, "matushell", "skwd", "config.json")
+	cfgPath := filepath.Join(cfgHome, "matus", "skwd", "config.json")
 	data, err := os.ReadFile(cfgPath)
 	if err != nil {
 		t.Fatalf("read config.json: %v", err)

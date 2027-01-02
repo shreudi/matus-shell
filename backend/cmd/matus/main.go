@@ -20,6 +20,7 @@ import (
 	"matus/internal/cli/hostenv"
 	"matus/internal/cli/setup"
 	"matus/internal/clipboard"
+	"matus/internal/configmigrate"
 	"matus/internal/display"
 	"matus/internal/hyprland"
 	"matus/internal/icontheme"
@@ -548,6 +549,9 @@ func main() {
 	if len(args) > 0 && isHelpFlag(args[0]) {
 		fmt.Print(cmd.help)
 		return
+	}
+	if err := configmigrate.MigrateLegacyConfigDir(); err != nil {
+		logger.Warnf("Cfg", "Legacy config migration failed: %v", err)
 	}
 	cmd.run(args)
 }

@@ -9,7 +9,7 @@ import qs.Services
 Item {
     id: root
 
-    readonly property string configPath: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/matushell/config.json"
+    readonly property string configPath: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/matus/config.json"
     readonly property bool gamemodeEffectiveDirectScanout: services.gamemode.hyprDirectScanout && services.gamemode.hyprHwCursor && services.gamemode.disableShellOnFullscreen
     readonly property bool configLoaded: configFile._fileLoaded
     readonly property int schemaVersion: adapter.schemaVersion

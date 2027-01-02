@@ -191,7 +191,7 @@ func skwdConfigDir() string {
 	if configDir == "" {
 		configDir = filepath.Join(userHomeDir(), ".config")
 	}
-	return filepath.Join(configDir, "matushell", "skwd")
+	return filepath.Join(configDir, "matus", "skwd")
 }
 
 func skwdConfigPath() string {
