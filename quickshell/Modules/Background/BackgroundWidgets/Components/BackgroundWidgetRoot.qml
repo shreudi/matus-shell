@@ -47,16 +47,17 @@ Item {
     readonly property real dimOpacity: 0.65
 
     // Per-widget border override (falls back to global backgroundWidgets defaults when styleConfig is null)
-    readonly property var _borderConfig: root.styleConfig ?? MatusConfig.backgroundWidgets
-    readonly property string _borderColorRole: root._borderConfig.borderColorRole || "primary"
-    readonly property bool showBorders: root._borderConfig.showBorders ?? false
-    readonly property real outerBorderWidth: root.isLiquid ? 0 : MatusWidgetRegistry.resolveBorderWidth(root.showBorders, root._borderConfig.borderWidth ?? 2)
+    readonly property var _borderConfig: (root.styleConfig ?? MatusConfig.backgroundWidgets).border
+    readonly property string _borderColorRole: root._borderConfig?.color || "primary"
+    readonly property bool showBorders: root._borderConfig?.enabled ?? false
+    readonly property real outerBorderWidth: root.isLiquid ? 0 : MatusWidgetRegistry.resolveBorderWidth(root.showBorders, root._borderConfig?.width ?? 2)
     readonly property real cardBorderWidth: (root.showBorders && !root.isLiquid) ? 1 : 0
-    readonly property color cardBorderColor: MatusWidgetRegistry.resolveBorderColor(root._borderColorRole, root._borderConfig.borderOpacity ?? 0.3)
+    readonly property color cardBorderColor: MatusWidgetRegistry.resolveBorderColor(root._borderColorRole, root._borderConfig?.opacity ?? 0.3)
 
     // Per-widget Liquid Glass lens and specular rim tokens
-    readonly property var _liquidRecipe: Theming.resolveLiquidRecipe(root.styleConfig?.liquidGlassPreset || "liquid")
-    readonly property var _liquidRimRecipe: Theming.resolveLiquidRimRecipe(root.styleConfig?.liquidGlassRimStyle || "specular", root.styleConfig?.liquidGlassRimColor || "white", root.styleConfig?.liquidGlassRimWidth ?? 1, root.styleConfig?.liquidGlassRimStrength ?? 1.0, root.styleConfig?.liquidGlassRimEnabled ?? true, root._liquidRecipe.rim)
+    readonly property var _liquidConfig: root.styleConfig?.liquidGlass ?? MatusConfig.backgroundWidgets.liquidGlass
+    readonly property var _liquidRecipe: Theming.resolveLiquidRecipe(root._liquidConfig?.preset || "liquid")
+    readonly property var _liquidRimRecipe: Theming.resolveLiquidRimRecipe(root._liquidConfig?.rimStyle || "specular", root._liquidConfig?.rimColor || "white", root._liquidConfig?.rimWidth ?? 1, root._liquidConfig?.rimStrength ?? 1.0, root._liquidConfig?.rimEnabled ?? true, root._liquidRecipe.rim)
     readonly property real liquidBlur: root._liquidRecipe.blur
     readonly property real liquidTint: root._liquidRecipe.tint
     readonly property real liquidBevel: root._liquidRecipe.bevel

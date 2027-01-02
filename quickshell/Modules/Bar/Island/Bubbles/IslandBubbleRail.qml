@@ -202,7 +202,7 @@ Item {
             floatTint: Theming.surface
             floatAlpha: (!Theming.liquidGlassActive && MatusConfig.bar.island.transparent) ? Theming.shellSurfaceOpacity : 1.0
             // Reduce bubble shadow opacity and blur slightly so clustered bubbles stay subtle.
-            shadowEnabled: MatusConfig.appearance.shadowsEnabled
+            shadowEnabled: MatusConfig.appearance.shadows.enabled
             shadowRadius: Math.round(Theming.shellShadowBlurMax * 0.6)
             shadowColor: Theming.shellShadowColor
             shadowOpacity: Theming.shellShadowOpacity * 0.7

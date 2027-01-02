@@ -62,7 +62,7 @@ HubIllustratorCard {
         Item {
             id: launcherPanel
 
-            readonly property real _fillet: Math.min(MatusConfig.dock.roundCornerRadius, Math.round(22 * Theming.radiusMultiplier))
+            readonly property real _fillet: Math.min(MatusConfig.dock.roundCornerSize, Math.round(22 * Theming.radiusMultiplier))
 
             width: Math.min(stage.width - Math.round(48 * Theming.paddingMultiplier), Math.round(320 * Theming.paddingMultiplier))
             height: panelCol.implicitHeight + Math.round(18 * Theming.paddingMultiplier)

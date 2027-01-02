@@ -45,7 +45,7 @@ Item {
         return 0.6 * MatusConfig.wallpaper.windowBlur.dimStrength / 100.0
     }
 
-    // Complete frost layerrule, emitted by MatusConfig.updateHyprlandLayerRules().
+    // Complete frost layerrule, emitted by HyprLayerRulesService.updateHyprlandLayerRules().
     // Own blur flag tied to the feature toggle so chrome transparency edges
     // (baseTransparency 0/1, OLED) never degrade the frost to dim-only.
     function hyprlandLayerRuleLua(): string {

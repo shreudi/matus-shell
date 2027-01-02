@@ -79,11 +79,11 @@ Item {
     }
 
     function _shouldShowPopup(urgency) {
-        if (urgency === 2 && MatusConfig.appearance.showCriticalAlways)
+        if (urgency === 2 && MatusConfig.notifications.showCriticalAlways)
             return true
         if (_internal.dndEnabled)
             return false
-        if (!MatusConfig.appearance.notifFullscreenPopups && fullscreenActive)
+        if (!MatusConfig.notifications.fullscreenPopups && fullscreenActive)
             return false
         return true
     }
@@ -455,7 +455,7 @@ Item {
     }
 
     onDndEnabledChanged: {
-        MatusConfig.appearance.dndEnabled = dndEnabled
+        MatusState.dndEnabled = dndEnabled
         MatusLogger.log("Notif", "DND " + (dndEnabled ? "enabled" : "disabled"))
         if (dndEnabled)
             _dismissAllPopups()
@@ -463,7 +463,7 @@ Item {
 
     onFullscreenActiveChanged: {
         MatusLogger.log("Notif", "Fullscreen active: " + fullscreenActive)
-        if (fullscreenActive && !MatusConfig.appearance.notifFullscreenPopups) {
+        if (fullscreenActive && !MatusConfig.notifications.fullscreenPopups) {
             MatusLogger.log("Notif", "Fullscreen entered, suppressing popups")
             _dismissAllPopups()
         }
@@ -520,15 +520,15 @@ Item {
     QtObject {
         id: _internal
 
-        property bool dndEnabled: MatusConfig.appearance.dndEnabled
+        property bool dndEnabled: MatusState.dndEnabled
     }
 
     Connections {
         function onDndEnabledChanged() {
-            _internal.dndEnabled = MatusConfig.appearance.dndEnabled
+            _internal.dndEnabled = MatusState.dndEnabled
         }
 
-        target: MatusConfig.appearance
+        target: MatusState
     }
 
     Component {

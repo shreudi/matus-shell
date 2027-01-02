@@ -68,7 +68,7 @@ Item {
             return 0.0
         return Math.min(0.42, 0.14 * distance)
     }
-    readonly property bool _shadowActive: MatusConfig.appearance.shadowsEnabled && root.desktopPalette && !root.lit && !root.isPlain && root.synced && root.following
+    readonly property bool _shadowActive: MatusConfig.appearance.shadows.enabled && root.desktopPalette && !root.lit && !root.isPlain && root.synced && root.following
     readonly property real _effShadowOpacity: 0.30 * (1.0 - _focusProgress) + 0.28 * _focusProgress
     readonly property real _effShadowBlur: 0.32 * (1.0 - _focusProgress) + 0.54 * _focusProgress
     readonly property color _effShadowColor: _mixColor(shadowBaseColor, _lineGlowColor, _focusProgress)

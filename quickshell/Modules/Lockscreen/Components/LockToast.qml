@@ -101,7 +101,7 @@ Item {
     LockBlobField {
         id: toastField
 
-        readonly property real _fieldPad: Math.ceil(toastField.reach + (MatusConfig.appearance.shadowsEnabled ? Theming.shellShadowBlurMax : 0))
+        readonly property real _fieldPad: Math.ceil(toastField.reach + (MatusConfig.appearance.shadows.enabled ? Theming.shellShadowBlurMax : 0))
 
         x: -toastField._fieldPad
         y: -toastField._fieldPad

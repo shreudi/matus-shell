@@ -8,7 +8,7 @@ RectangularShadow {
 
     anchors.fill: parent
     z: -1
-    visible: MatusConfig.appearance.shadowsEnabled && active
+    visible: MatusConfig.appearance.shadows.enabled && active
     radius: parent && parent.radius !== undefined ? parent.radius : 0
     blur: Theming.shellShadowBlurMax
     color: Theming.withAlpha(Theming.shellShadowColor, Theming.shellShadowOpacity)

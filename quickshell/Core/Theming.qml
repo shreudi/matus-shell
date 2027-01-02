@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtCore
 import Quickshell.Io
+import qs.Services
 
 // Design token singleton: colors, typography, scale multipliers, and dimensions.
 Item {
@@ -109,7 +110,7 @@ Item {
 
     // Liquid Glass surface mode and lens recipe tokens (OLED always overrides to solid black).
     readonly property bool liquidGlassActive: !oledMode && MatusConfig.appearance.surfaceStyle === "liquid"
-    readonly property string liquidGlassPreset: MatusConfig.appearance.liquidGlassPreset
+    readonly property string liquidGlassPreset: MatusConfig.appearance.liquidGlass.preset
     readonly property var _liquidFactory: ({
             "blur": 13,
             "tint": 0,
@@ -178,8 +179,8 @@ Item {
             "label": "Tertiary"
         }
     ]
-    readonly property bool liquidGlassRimEnabled: MatusConfig.appearance.liquidGlassRimEnabled
-    readonly property string liquidGlassRimStyle: MatusConfig.appearance.liquidGlassRimStyle
+    readonly property bool liquidGlassRimEnabled: MatusConfig.appearance.liquidGlass.rimEnabled
+    readonly property string liquidGlassRimStyle: MatusConfig.appearance.liquidGlass.rimStyle
     readonly property var _liquidRimStyles: ({
             "specular": {
                 "dark": {
@@ -243,14 +244,14 @@ Item {
             }
         })
     readonly property var _liquidRimRecipe: (_liquidRimStyles[liquidGlassRimStyle] ?? _liquidRimStyles.specular)[isDark ? "dark" : "light"]
-    readonly property real liquidRim: liquidGlassRimEnabled ? (_liquidRecipe.rim / 100.0) * MatusConfig.appearance.liquidGlassRimStrength : 0.0
+    readonly property real liquidRim: liquidGlassRimEnabled ? (_liquidRecipe.rim / 100.0) * MatusConfig.appearance.liquidGlass.rimStrength : 0.0
     readonly property color liquidRimColor: liquidGlassRimStyle === "hairline" ? liquidEdgeColor : (isDark ? withAlpha(primaryFixed, 0.14) : withAlpha(onPrimaryFixedVariant, 0.14))
     readonly property real liquidEdgeLight: _liquidRimRecipe.light
     readonly property real liquidEdgeLine: _liquidRimRecipe.line
     readonly property real liquidEdgeLip: _liquidRimRecipe.lip
-    readonly property color liquidEdgeColor: resolveLiquidGlassRimColor(MatusConfig.appearance.liquidGlassRimColor)
+    readonly property color liquidEdgeColor: resolveLiquidGlassRimColor(MatusConfig.appearance.liquidGlass.rimColor)
     readonly property color liquidEdgeLipColor: shadow
-    readonly property real liquidEdgeWidth: Math.max(1.0, Math.min(3.0, MatusConfig.appearance.liquidGlassRimWidth === 1 ? 1.25 : MatusConfig.appearance.liquidGlassRimWidth))
+    readonly property real liquidEdgeWidth: Math.max(1.0, Math.min(3.0, MatusConfig.appearance.liquidGlass.rimWidth === 1 ? 1.25 : MatusConfig.appearance.liquidGlass.rimWidth))
     readonly property real liquidBlurMax: liquidBlur
     readonly property real liquidBlurAmount: liquidBlur > 0 ? 1.0 : 0.0
 
@@ -276,10 +277,10 @@ Item {
             "label": "White"
         }
     ]
-    readonly property bool shellBorderEnabled: MatusConfig.appearance.shellBorderEnabled
-    readonly property int shellBorderWidth: shellBorderEnabled ? MatusConfig.appearance.shellBorderWidth : 0
-    readonly property color shellBorderBaseColor: resolveShellBorderColor(MatusConfig.appearance.shellBorderColor)
-    readonly property real shellBorderOpacity: shellBorderEnabled ? MatusConfig.appearance.shellBorderOpacity : 0.0
+    readonly property bool shellBorderEnabled: MatusConfig.appearance.shellBorder.enabled
+    readonly property int shellBorderWidth: shellBorderEnabled ? MatusConfig.appearance.shellBorder.width : 0
+    readonly property color shellBorderBaseColor: resolveShellBorderColor(MatusConfig.appearance.shellBorder.color)
+    readonly property real shellBorderOpacity: shellBorderEnabled ? MatusConfig.appearance.shellBorder.opacity : 0.0
     readonly property color shellBorderColor: withAlpha(shellBorderBaseColor, shellBorderOpacity)
     // Compensated opacity for surfaces inside group-opacity FBOs (e.g. shellBackground) so the
     // final border alpha matches standalone surfaces like DesktopMenuCard.
@@ -400,8 +401,8 @@ Item {
     readonly property real opacityScrimModal: 0.45
 
     readonly property color shellShadowColor: shadow
-    readonly property real shellShadowOpacity: Math.max(0, Math.min(1, MatusConfig.appearance.shellShadowOpacity))
-    readonly property int shellShadowBlurMax: Math.max(0, Math.min(40, Math.round(MatusConfig.appearance.shellShadowBlur)))
+    readonly property real shellShadowOpacity: Math.max(0, Math.min(1, MatusConfig.appearance.shadows.opacity))
+    readonly property int shellShadowBlurMax: Math.max(0, Math.min(40, Math.round(MatusConfig.appearance.shadows.blur)))
 
     // Adaptive contrast scrim gradient stops (scaled by bar.shadowStrength).
     readonly property real scrimAlphaNear: 0.7
@@ -1093,7 +1094,7 @@ Item {
             parseColors()
             updateAutoTheme()
             // ponytail: re-apply dynamic alpha/blur rules wiped by Hyprland's matugen-triggered config reload
-            MatusConfig.updateHyprlandLayerRules()
+            HyprLayerRulesService.updateHyprlandLayerRules()
         }
     }
 

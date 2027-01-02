@@ -59,7 +59,7 @@ Variants {
                 const group = nodes[i]
                 if (!isNodeActive(group) || !isLiquid(group.style))
                     continue
-                const blurMax = Theming.resolveLiquidRecipe(group.liquidGlassPreset || "liquid").blur
+                const blurMax = Theming.resolveLiquidRecipe(group.liquidGlass?.preset || "liquid").blur
                 if (!seen[blurMax]) {
                     seen[blurMax] = true
                     result.push(blurMax)

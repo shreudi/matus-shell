@@ -21,7 +21,7 @@ Item {
     property bool capslockOn: false
 
     readonly property bool fullscreenActive: MatusHyprlandState.isMonitorFullscreen(Hyprland.focusedMonitor)
-    readonly property bool fullscreenSuppressed: fullscreenActive && (!MatusConfig.appearance.osdFullscreenPopups || MatusState.disableShellOnFullscreen)
+    readonly property bool fullscreenSuppressed: fullscreenActive && (!MatusConfig.osd.fullscreenPopups || MatusState.disableShellOnFullscreen)
 
     // 2s startup grace avoids false OSD popups from initial Pipewire/backlight reports
     property bool _suppressOsd: true

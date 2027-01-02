@@ -70,8 +70,8 @@ Item {
         MultiEffect {
             anchors.fill: parent
             source: cookieShape
-            visible: MatusConfig.appearance.shadowsEnabled
-            shadowEnabled: MatusConfig.appearance.shadowsEnabled
+            visible: MatusConfig.appearance.shadows.enabled
+            shadowEnabled: MatusConfig.appearance.shadows.enabled
             shadowColor: Theming.withAlpha(root.effTone.bg, 0.3)
             shadowBlur: 0.6
         }

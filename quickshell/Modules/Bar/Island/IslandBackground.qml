@@ -169,7 +169,7 @@ Item {
         floatTint: Theming.surface
         opacity: (!Theming.liquidGlassActive && MatusConfig.bar.island.transparent) ? Theming.shellSurfaceOpacity : 1.0
         layer.enabled: visible && !Theming.liquidGlassActive && MatusConfig.bar.island.transparent && Theming.shellSurfaceOpacity < 0.999
-        shadowEnabled: MatusConfig.appearance.shadowsEnabled
+        shadowEnabled: MatusConfig.appearance.shadows.enabled
         shadowRadius: Theming.shellShadowBlurMax
         shadowColor: Theming.shellShadowColor
         shadowOpacity: Theming.shellShadowOpacity

@@ -142,7 +142,7 @@ Item {
     onActiveChanged: {
         if (root.active) {
             if (!root._restoring) {
-                root._prevDnd = MatusConfig.appearance.dndEnabled
+                root._prevDnd = MatusState.dndEnabled
                 root._prevKeepAwake = MatusState.idleInhibited
                 root._prevCava = MatusCavaService.enabled
                 root._prevWallpaper = MatusWallpaperService.enabled

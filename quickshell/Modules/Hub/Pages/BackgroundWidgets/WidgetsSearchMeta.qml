@@ -45,7 +45,7 @@ Singleton {
             keywords: "widget borders outline hairline global override wallpaper material blur enable",
             controlType: "toggle",
             iconName: "border_outer",
-            configKey: "backgroundWidgets.showBorders"
+            configKey: "backgroundWidgets.border.enabled"
         },
         {
             route: "widgets",
@@ -55,7 +55,7 @@ Singleton {
             keywords: "widget border thickness width stroke outer frame",
             controlType: "stepper",
             iconName: "line_weight",
-            configKey: "backgroundWidgets.borderWidth",
+            configKey: "backgroundWidgets.border.width",
             from: 1,
             to: 4,
             unit: " px",
@@ -69,7 +69,7 @@ Singleton {
             keywords: "widget border opacity alpha transparency outline",
             controlType: "stepper",
             iconName: "opacity",
-            configKey: "backgroundWidgets.borderOpacity",
+            configKey: "backgroundWidgets.border.opacity",
             from: 0,
             to: 1,
             step: 0.1,
@@ -84,7 +84,7 @@ Singleton {
             keywords: "widget border color colour role outline primary surfaceOn white",
             controlType: "option",
             iconName: "palette",
-            configKey: "backgroundWidgets.borderColorRole",
+            configKey: "backgroundWidgets.border.color",
             options: ["outline", "primary", "surfaceOn", "white"]
         },
         {

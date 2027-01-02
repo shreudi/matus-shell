@@ -629,14 +629,14 @@ WlSessionLockSurface {
     // Screen bezel corners
     Item {
         anchors.fill: parent
-        visible: MatusConfig.configLoaded && MatusConfig.appearance.screenCornerMode > 0
+        visible: MatusConfig.configLoaded && MatusConfig.appearance.screenCorners.mode !== "off"
         z: 1000
 
         RoundCorner {
             anchors.left: parent.left
             anchors.top: parent.top
             corner: RoundCorner.CornerEnum.TopLeft
-            implicitSize: MatusConfig.appearance.screenCornerRadius
+            implicitSize: MatusConfig.appearance.screenCorners.radius
             color: "#000000"
         }
 
@@ -644,7 +644,7 @@ WlSessionLockSurface {
             anchors.right: parent.right
             anchors.top: parent.top
             corner: RoundCorner.CornerEnum.TopRight
-            implicitSize: MatusConfig.appearance.screenCornerRadius
+            implicitSize: MatusConfig.appearance.screenCorners.radius
             color: "#000000"
         }
 
@@ -652,7 +652,7 @@ WlSessionLockSurface {
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             corner: RoundCorner.CornerEnum.BottomLeft
-            implicitSize: MatusConfig.appearance.screenCornerRadius
+            implicitSize: MatusConfig.appearance.screenCorners.radius
             color: "#000000"
         }
 
@@ -660,7 +660,7 @@ WlSessionLockSurface {
             anchors.bottom: parent.bottom
             anchors.right: parent.right
             corner: RoundCorner.CornerEnum.BottomRight
-            implicitSize: MatusConfig.appearance.screenCornerRadius
+            implicitSize: MatusConfig.appearance.screenCorners.radius
             color: "#000000"
         }
     }

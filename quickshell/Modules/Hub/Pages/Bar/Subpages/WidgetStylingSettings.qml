@@ -247,7 +247,7 @@ HubPageBase {
     BarComponents.BarPopoutStyleIllustrator {
         tone: root.tone
         onModeSelected: function (mode) {
-            MatusConfig.appearance.popoutMode = mode
+            MatusConfig.appearance.popouts.mode = mode
             MatusLogger.log("Set", "Popout mode: " + mode)
         }
     }
@@ -255,13 +255,13 @@ HubPageBase {
     MatusStepperRow {
         id: popoutRoundCornerSizeStepper
 
-        visible: MatusConfig.appearance.popoutMode === "connected"
+        visible: MatusConfig.appearance.popouts.mode === "connected"
         title: "Round corner size"
         subtitle: "Rounding size of connected popout corners and fillets"
         iconName: "rounded_corner"
-        configKey: "appearance.popoutRoundCornerSize"
+        configKey: "appearance.popouts.roundCornerSize"
         defaultValue: 24
-        value: MatusConfig.appearance.popoutRoundCornerSize
+        value: MatusConfig.appearance.popouts.roundCornerSize
         from: 0
         to: 40
         stepSize: 2

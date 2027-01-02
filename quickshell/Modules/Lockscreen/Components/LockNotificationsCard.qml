@@ -194,7 +194,7 @@ Item {
                         id: cardBgGroup
 
                         readonly property real _alpha: cardItem._isCritical ? 0.90 : Theming.shellSurfaceOpacity
-                        readonly property real _pad: (!Theming.liquidGlassActive && MatusConfig.appearance.shadowsEnabled) ? Math.ceil(Theming.shellShadowBlurMax) : 0
+                        readonly property real _pad: (!Theming.liquidGlassActive && MatusConfig.appearance.shadows.enabled) ? Math.ceil(Theming.shellShadowBlurMax) : 0
 
                         x: -cardBgGroup._pad
                         y: -cardBgGroup._pad

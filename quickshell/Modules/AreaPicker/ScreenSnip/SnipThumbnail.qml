@@ -26,7 +26,7 @@ PanelWindow {
     readonly property bool _active: root.previewOpen || root._isHiding
     readonly property bool _isHovered: cardHoverSink.containsMouse || saveMa.containsMouse || editBtn.hovered || dismissMa.containsMouse
 
-    readonly property bool _flipRight: MatusConfig.appearance.notifPosition === "bottom-left"
+    readonly property bool _flipRight: MatusConfig.notifications.position === "bottom-left"
     readonly property bool _isBarBottom: MatusConfig.bar.position === "bottom"
     readonly property bool _isVerticalBar: MatusConfig.bar.position === "left" || MatusConfig.bar.position === "right"
     readonly property bool _isLeftBar: MatusConfig.bar.position === "left"
