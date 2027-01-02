@@ -325,6 +325,10 @@ Item {
         for (let i = 0; i < keys.length; i++) {
             const key = keys[i]
             const fullPath = prefix ? prefix + "." + key : key
+            if (fullPath === "schemaVersion") {
+                MatusLogger.warn("Cfg", "applyPatch: ignoring schemaVersion override")
+                continue
+            }
             if (target[key] === undefined) {
                 _warnUnknownPath(fullPath)
                 continue
@@ -1110,21 +1114,8 @@ Item {
                 property bool alwaysShowGrid: true
                 property bool showShadows: false
 
-                property JsonObject border: JsonObject {
-                    property bool enabled: false
-                    property int width: 2
-                    property string color: "primary"
-                    property real opacity: 0.3
-                }
-
-                property JsonObject liquidGlass: JsonObject {
-                    property string preset: "liquid"
-                    property bool rimEnabled: true
-                    property string rimStyle: "specular"
-                    property int rimWidth: 1
-                    property real rimStrength: 1.0
-                    property string rimColor: "white"
-                }
+                property WidgetBorderConfig border: WidgetBorderConfig {}
+                property WidgetLiquidGlassConfig liquidGlass: WidgetLiquidGlassConfig {}
 
                 property JsonObject clock: JsonObject {
                     property StyledWidgetConfig cookie: StyledWidgetConfig {

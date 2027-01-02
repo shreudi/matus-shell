@@ -77,6 +77,26 @@ func TestMigrateDir(t *testing.T) {
 				"only-old.txt":            "keep",
 			},
 		},
+		{
+			name: "skips merge when legacy dir is a symlink and new dir exists",
+			setup: func(t *testing.T, oldDir, newDir string) {
+				target := filepath.Join(filepath.Dir(oldDir), "external-target")
+				if err := os.MkdirAll(target, 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(target, "keep.txt"), []byte(`stay`), 0644); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(target, oldDir); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.MkdirAll(newDir, 0755); err != nil {
+					t.Fatal(err)
+				}
+			},
+			wantNewCreated: true,
+			wantOldRemoved: false,
+		},
 	}
 
 	for _, tc := range tests {
@@ -102,6 +122,16 @@ func TestMigrateDir(t *testing.T) {
 			if tc.wantOldRemoved {
 				if _, err := os.Lstat(oldDir); !os.IsNotExist(err) {
 					t.Fatalf("expected legacy dir to be removed, got err=%v", err)
+				}
+			} else {
+				if _, err := os.Lstat(oldDir); err != nil {
+					t.Fatalf("expected legacy symlink to remain, got err=%v", err)
+				}
+				if got, err := os.ReadFile(filepath.Join(tmp, "external-target", "keep.txt")); err != nil || string(got) != "stay" {
+					t.Fatalf("expected symlink target file to stay untouched, got=%q err=%v", string(got), err)
+				}
+				if _, err := os.Lstat(filepath.Join(newDir, "keep.txt")); !os.IsNotExist(err) {
+					t.Fatalf("expected symlink target file not to be moved into newDir, got err=%v", err)
 				}
 			}
 

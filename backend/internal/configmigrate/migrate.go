@@ -33,7 +33,8 @@ func MigrateLegacyConfigDir() error {
 // MigrateDir moves oldDir to newDir if oldDir exists, merging into newDir when
 // both exist, and removes oldDir afterward.
 func MigrateDir(oldDir, newDir string) error {
-	if _, err := os.Lstat(oldDir); err != nil {
+	oldInfo, err := os.Lstat(oldDir)
+	if err != nil {
 		if os.IsNotExist(err) {
 			return nil
 		}
@@ -51,6 +52,11 @@ func MigrateDir(oldDir, newDir string) error {
 		return nil
 	} else if err != nil {
 		return fmt.Errorf("stat new config dir: %w", err)
+	}
+
+	if oldInfo.Mode()&os.ModeSymlink != 0 {
+		logger.Warnf("Cfg", "Skipping legacy config directory %s: path is a symlink and %s already exists", oldDir, newDir)
+		return nil
 	}
 
 	if err := mergeDir(oldDir, newDir); err != nil {
