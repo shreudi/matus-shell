@@ -522,7 +522,7 @@ func ApplyWithTapes(dotsDir string, dryRun bool) ([]string, error) {
 	}
 
 	// Copy user override templates if missing.
-	overrideSrc := filepath.Join(dotsDir, "matushell", "hypr")
+	overrideSrc := filepath.Join(dotsDir, "matus", "hypr")
 	overrideDst := ExpandHome("~/.config/matus/hypr")
 	if _, err := os.Stat(overrideSrc); err == nil {
 		if _, err := os.Stat(overrideDst); os.IsNotExist(err) {
