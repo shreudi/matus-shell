@@ -346,7 +346,7 @@ BackgroundWidgetRoot {
                         sourceSize: Qt.size(480, 240)
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
-                        cache: true
+                        cache: false
                         visible: false
                     }
 

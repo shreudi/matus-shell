@@ -90,9 +90,9 @@ Item {
             y: root._parallaxActive ? (-(height - parent.height) * root._parallaxFractionY) : 0
             source: (!posterImage._loadFailed && root._posterUrl !== "") ? root._posterUrl : posterImage._defaultWallpaper
             fillMode: Image.PreserveAspectCrop
-            cache: true
-            // Synchronous decode hits the already-warmed WallpaperContent/Lockscreen cache key without flicker
-            asynchronous: false
+            cache: false
+            asynchronous: true
+            retainWhileLoading: true
             sourceSize: Qt.size(Math.round(parent.width * posterImage._cacheZoom * Screen.devicePixelRatio), Math.round(parent.height * posterImage._cacheZoom * Screen.devicePixelRatio))
 
             onStatusChanged: {

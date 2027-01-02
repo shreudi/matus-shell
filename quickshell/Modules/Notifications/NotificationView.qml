@@ -91,7 +91,7 @@ FocusScope {
     MatusGlassSource {
         id: softBackdrop
 
-        active: Theming.liquidGlassActive
+        active: Theming.liquidGlassActive && root.isOpen
         preblur: true
         screen: root.QsWindow?.window?.screen ?? null
         wallpaperUrl: MatusWallpaperService.wallpaperUrlForScreen(root.QsWindow?.window?.screen ?? null)

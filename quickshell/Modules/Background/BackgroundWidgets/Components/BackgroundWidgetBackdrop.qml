@@ -14,7 +14,7 @@ Item {
     property real radius: 26
     property color materialColor: root.widgetRoot.bgColor
     property string wallpaperSource: root.widgetRoot.wallpaperSource
-    property bool cacheWallpaper: true
+    property bool cacheWallpaper: false
     property real borderWidth: root.widgetRoot.outerBorderWidth
     property color borderColor: root.widgetRoot.cardBorderColor
     property real canvasOffsetX: 0

@@ -88,7 +88,7 @@ Item {
         height: root.orientation === BarGeometry.Orientation.Vertical ? root.contentWidth : parent.height
 
         Repeater {
-            model: root.count
+            model: root.visible ? root.count : 0
 
             delegate: Item {
                 id: cell

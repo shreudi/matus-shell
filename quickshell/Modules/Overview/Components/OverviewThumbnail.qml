@@ -378,6 +378,8 @@ Item {
             anchors.fill: parent
             source: root._appIconUrl
             sourceSize: Qt.size(parent.width, parent.height)
+            asynchronous: true
+            cache: false
             visible: status === Image.Ready
         }
 

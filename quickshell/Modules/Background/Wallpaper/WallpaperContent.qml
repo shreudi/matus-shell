@@ -102,6 +102,9 @@ Variants {
         function showCurrent() {
             if (currentPath === "" || currentPath === undefined)
                 return
+            // Skip decoding full-res wallpaper layers while skwd-walld owns the unmapped surface
+            if (bgRoot.walldRendering && bgRoot.delegatedSurfaceHidden)
+                return
             const previewing = bgRoot.previewActive
             const targetSource = layerSourceFor(currentPath)
 
@@ -200,6 +203,7 @@ Variants {
             } else {
                 hideSurfaceTimer.stop()
                 delegatedSurfaceHidden = false
+                showCurrent()
             }
         }
 
@@ -238,6 +242,8 @@ Variants {
 
         Connections {
             function onThumbReady(path) {
+                if (bgRoot.walldRendering && bgRoot.delegatedSurfaceHidden)
+                    return
                 if (currentLayer && MatusWallpaperService.cleanPath(path) === MatusWallpaperService.cleanPath(currentPath) && currentLayer.source !== MatusWallpaperService.posterUrlFor(currentPath))
                     currentLayer.retryPoster(MatusWallpaperService.posterUrlFor(currentPath))
             }

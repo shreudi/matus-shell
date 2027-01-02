@@ -36,8 +36,7 @@ Item {
         sourceSize: Qt.size(Math.max(1, Math.round(root.screenWidth / 2)), Math.max(1, Math.round(root.screenHeight / 2)))
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        // Shared wallpaper URL + sourceSize across widgets collapses into one decode
-        cache: true
+        cache: false
         visible: false
     }
 
