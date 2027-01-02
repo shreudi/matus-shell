@@ -4,7 +4,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtCore
 import Quickshell.Io
-import qs.Services
 
 // Design token singleton: colors, typography, scale multipliers, and dimensions.
 Item {
@@ -592,6 +591,7 @@ Item {
     signal recolorRequested
     signal themeModeChanged
     signal themeChangeBlocked(string reason)
+    signal colorsReloaded
 
     function _snapOpsz(px: real): int {
         const v = Math.max(6, Math.min(144, px))
@@ -1093,8 +1093,8 @@ Item {
             }
             parseColors()
             updateAutoTheme()
-            // ponytail: re-apply dynamic alpha/blur rules wiped by Hyprland's matugen-triggered config reload
-            HyprLayerRulesService.updateHyprlandLayerRules()
+            // Re-apply dynamic alpha/blur rules wiped by Hyprland's matugen-triggered config reload
+            root.colorsReloaded()
         }
     }
 

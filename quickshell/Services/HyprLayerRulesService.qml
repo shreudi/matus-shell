@@ -45,6 +45,15 @@ Item {
     }
 
     Connections {
+        function onColorsReloaded() {
+            if (MatusConfig.configLoaded)
+                root.updateHyprlandLayerRules()
+        }
+
+        target: Theming
+    }
+
+    Connections {
         function onRawEvent(event) {
             if (event.name === "configreloaded" && MatusConfig.configLoaded)
                 root.updateHyprlandLayerRules()
