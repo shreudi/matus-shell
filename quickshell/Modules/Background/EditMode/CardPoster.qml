@@ -18,11 +18,10 @@ Item {
             x: 0.0,
             y: 0.0
         })
+    property var wallpaperSource: null
     property bool gridVisible: false
     property bool centerXActive: false
     property bool centerYActive: false
-    // Retained poster URL: stillImageUrl briefly empties during refresh
-    property string _posterUrl: MatusWallpaperService.stillImageUrl
 
     readonly property real _safeScale: Math.max(0.1, root.scale)
     readonly property real _cardCornerRadius: MatusEditMode.cardCornerRadiusForScale(root._safeScale)
@@ -53,15 +52,6 @@ Item {
             MatusWallpaperService.ensurePoster(p, 0)
     }
 
-    Connections {
-        function onStillImageUrlChanged() {
-            if (MatusWallpaperService.stillImageUrl !== "")
-                root._posterUrl = MatusWallpaperService.stillImageUrl
-        }
-
-        target: MatusWallpaperService
-    }
-
     // Floating desktop card shadow
     MatusShellShadow {
         active: MatusEditMode.progress > 0.05
@@ -77,37 +67,30 @@ Item {
         radius: root._cardCornerRadius
         color: Theming.surface
 
-        Image {
-            id: posterImage
-
-            readonly property url _defaultWallpaper: Qt.resolvedUrl("../../../assets/wallpaper/matushell.png")
-            readonly property real _cacheZoom: (MatusConfig.wallpaper.parallaxEnabled && MatusConfig.wallpaper.parallaxZoom > 1.0) ? MatusConfig.wallpaper.parallaxZoom : 1.0
-            property bool _loadFailed: false
+        ShaderEffectSource {
+            id: posterTexture
 
             width: root._parallaxActive ? (parent.width * root._parallaxZoom) : parent.width
             height: root._parallaxActive ? (parent.height * root._parallaxZoom) : parent.height
             x: root._parallaxActive ? (-(width - parent.width) * root._parallaxFractionX) : 0
             y: root._parallaxActive ? (-(height - parent.height) * root._parallaxFractionY) : 0
-            source: (!posterImage._loadFailed && root._posterUrl !== "") ? root._posterUrl : posterImage._defaultWallpaper
-            fillMode: Image.PreserveAspectCrop
-            cache: false
-            asynchronous: true
-            retainWhileLoading: true
-            sourceSize: Qt.size(Math.round(parent.width * posterImage._cacheZoom * Screen.devicePixelRatio), Math.round(parent.height * posterImage._cacheZoom * Screen.devicePixelRatio))
+            sourceItem: root.wallpaperSource ? root.wallpaperSource.texture : null
+            textureSize: root.wallpaperSource ? root.wallpaperSource.decodeSize : Qt.size(0, 0)
+            live: false
+            smooth: true
+            visible: root.wallpaperSource !== null && root.wallpaperSource.ready
 
-            onStatusChanged: {
-                if (status === Image.Error)
-                    posterImage._loadFailed = true
-                else if (status === Image.Ready)
-                    posterImage._loadFailed = false
+            Component.onCompleted: {
+                if (root.wallpaperSource && root.wallpaperSource.ready)
+                    scheduleUpdate()
             }
 
             Connections {
-                function onStillImageUrlChanged() {
-                    posterImage._loadFailed = false
+                function onVersionChanged() {
+                    posterTexture.scheduleUpdate()
                 }
 
-                target: MatusWallpaperService
+                target: root.wallpaperSource
             }
 
             Behavior on x {
