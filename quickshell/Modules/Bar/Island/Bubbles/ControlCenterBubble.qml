@@ -19,12 +19,12 @@ IslandBubble {
             return false
         return overlay.dashboardView === "controlcenter" || ((overlay.isPopout === true || overlay.isSidebar === true) && overlay.toggleWidgetId === "controlCenterToggle")
     }
-    readonly property color _recordRed: "#FF5449" // hardcode red on purpose
+    readonly property color _recordRed: "#e53935" // hardcode red on purpose
     readonly property color _recordRedContainer: "#93000A" // hardcode red on purpose
-    readonly property color _recordWhite: "#FFFFFF" // hardcode white on purpose
-    readonly property color materialOuterColor: root.isRecording ? root._recordRed : (root.ccOpen ? Theming.primaryContainer : Theming.primary)
-    readonly property color materialInnerColor: root.isRecording ? root._recordRedContainer : (root.ccOpen ? Theming.primaryContainerOn : Theming.primaryContainer)
-    readonly property color materialIconColor: root.isRecording ? root._recordRed : (root.ccOpen ? Theming.primaryContainer : Theming.primary)
+    readonly property color _recordWhite: "#ffffff" // hardcode white on purpose
+    readonly property color materialOuterColor: root.ccOpen ? Theming.primaryContainer : Theming.primary
+    readonly property color materialInnerColor: root.ccOpen ? Theming.primaryContainerOn : Theming.primaryContainer
+    readonly property color materialIconColor: root.isRecording ? root._recordWhite : (root.ccOpen ? Theming.primaryContainer : Theming.primary)
     readonly property real pillInset: Math.round(3 * Theming.paddingMultiplier)
     readonly property real discGap: Math.round(2 * Theming.paddingMultiplier)
     readonly property real pillHeight: root.diameter - root.pillInset * 2
@@ -56,12 +56,28 @@ IslandBubble {
             // Outer accent circle + inner scalloped container (M3 expressive badge)
             BubbleMaterialBadge {
                 anchors.centerIn: parent
-                visible: root.isMaterial
+                visible: root.isMaterial && !root.isRecording
                 diameter: root.diameter
                 outerColor: root.materialOuterColor
                 innerColor: root.materialInnerColor
-                innerShape: root.isRecording ? MaterialShape.Shape.SoftBurst : (root.ccOpen ? MaterialShape.Shape.Clover4Leaf : MaterialShape.Shape.Cookie9Sided)
-                spinning: root.isMaterial && root.ccOpen && !root.isRecording
+                innerShape: root.ccOpen ? MaterialShape.Shape.Clover4Leaf : MaterialShape.Shape.Cookie9Sided
+                spinning: root.isMaterial && root.ccOpen
+            }
+
+            // Plain muted-red bg circle while recording in Material mode (no scalloped shape)
+            Rectangle {
+                anchors.centerIn: parent
+                visible: root.isMaterial && root.isRecording
+                width: Math.max(Math.round(20 * Theming.paddingMultiplier), root.diameter - Math.round(4 * Theming.paddingMultiplier))
+                height: width
+                radius: width / 2
+                color: root.isPaused ? Theming.secondaryContainer : root._recordRedContainer
+
+                Behavior on color {
+                    MatusColorAnim {
+                        type: MatusAnim.FastEffects
+                    }
+                }
             }
 
             BubbleIconMorph {
@@ -71,7 +87,7 @@ IslandBubble {
                 iconName: root.isRecording ? (root.isPaused ? "pause" : "radio_button_checked") : "tune"
                 iconFill: root.isMaterial ? 1 : 0
                 iconSize: root.isMaterial ? Theming.iconSizeSm : Theming.iconSize
-                iconColor: root.isMaterial ? root.materialIconColor : (root.isRecording ? root._recordRed : Theming.withAlpha(Theming.surfaceOn, Theming.opacityNearFull))
+                iconColor: root.isMaterial ? (root.isRecording && root.isPaused ? Theming.secondaryContainerOn : root.materialIconColor) : (root.isRecording ? root._recordRed : Theming.withAlpha(Theming.surfaceOn, Theming.opacityNearFull))
 
                 SequentialAnimation {
                     id: blinkAnim

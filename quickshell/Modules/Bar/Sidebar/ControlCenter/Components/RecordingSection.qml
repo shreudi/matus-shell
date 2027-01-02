@@ -139,7 +139,7 @@ Rectangle {
 
                             anchors.centerIn: parent
                             fill: 1
-                            text: root.paused ? "pause" : "fiber_manual_record"
+                            text: root.paused ? "pause" : "radio_button_checked"
                             color: root.paused ? Theming.secondaryContainerOn : root.recordWhite
                             font.pixelSize: root.paused ? Theming.iconSizeSm : Theming.iconSize
 
@@ -316,7 +316,7 @@ Rectangle {
 
                             anchors.centerIn: parent
                             fill: 1
-                            text: root.paused ? "pause" : "fiber_manual_record"
+                            text: root.paused ? "pause" : "radio_button_checked"
                             color: root.paused ? Theming.secondaryContainerOn : root.recordWhite
                             font.pixelSize: root.paused ? Theming.iconSizeSm : Theming.iconSize
 
