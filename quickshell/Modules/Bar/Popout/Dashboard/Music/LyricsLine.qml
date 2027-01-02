@@ -428,11 +428,40 @@ Item {
                 width: Math.min(lyricsPart.width, wordRow.implicitWidth > 0 ? wordRow.implicitWidth : modelData.width)
                 height: lyricsPart.layout.rowHeight
 
-                // Per-word row enabling individual word lift and smooth shader sweep
+                // Per-word row enabling individual word lift and single-row shader sweep
                 Row {
                     id: wordRow
 
                     readonly property real _fitScale: implicitWidth > 0 && lyricsPart.width > 0 ? Math.min(1.0, lyricsPart.width / implicitWidth) : 1.0
+                    readonly property bool _useLineShader: root.visible && root.sweep && lyricsPart?.timed && lyricsPart?.lit && row.modelData.words.length > 0
+                    readonly property real _lineProgress: {
+                        if (!wordRow._useLineShader)
+                            return 0.0
+                        const hostW = Math.max(1, wordRow.width)
+                        const count = wordRepeater.count
+                        if (count === 0)
+                            return 0.0
+                        const clk = root._sweepClock
+                        if (clk < 0)
+                            return 0.0
+                        if (clk === Infinity)
+                            return 1.0
+                        let lastEnd = 0
+                        for (let i = 0; i < count; i++) {
+                            const it = wordRepeater.itemAt(i)
+                            if (!it)
+                                continue
+                            const w = row.modelData.words[i]
+                            const p = LyricsModel.wordProgress(w, clk)
+                            const localStart = lyricsPart?.rtl ? (hostW - (it.x + it.width)) : it.x
+                            const localEnd = localStart + Math.max(0, it.width - (w.trailingGap ?? 0))
+                            if (p < 0.998)
+                                return Math.max(0, Math.min(1, (localStart + (localEnd - localStart) * p) / hostW))
+                            lastEnd = localEnd
+                        }
+                        return Math.max(0, Math.min(1, lastEnd / hostW))
+                    }
+                    readonly property bool _rowSweeping: wordRow._useLineShader && wordRow._lineProgress > 0.002 && wordRow._lineProgress < 0.998
 
                     anchors.verticalCenter: parent.verticalCenter
                     x: lyricsPart?.alignment === Text.AlignLeft ? 0 : (lyricsPart?.alignment === Text.AlignRight ? row.width - width : (row.width - width) / 2)
@@ -441,7 +470,25 @@ Item {
                     transformOrigin: lyricsPart?.alignment === Text.AlignLeft ? Item.Left : (lyricsPart?.alignment === Text.AlignRight ? Item.Right : Item.Center)
                     spacing: 0
 
+                    layer.enabled: wordRow._rowSweeping && wordRow.width > 0 && wordRow.height > 0
+                    layer.smooth: true
+                    layer.effect: ShaderEffect {
+                        property var source: null
+                        property real progress: wordRow._lineProgress
+                        property real feather: Math.max(0.02, Math.min(0.12, (14.0 * root.leadFontSize / 20.0) / Math.max(24.0, wordRow.width)))
+                        property real glowBoost: lyricsPart?.part.background ? 0.2 : 0.4
+                        property real rtl: lyricsPart?.rtl ? 1 : 0
+                        property color activeColor: lyricsPart?.fillColor ?? "transparent"
+                        property color unsungColor: lyricsPart?.restColor ?? "transparent"
+                        property color glowColor: root.activeWordColor
+
+                        blending: true
+                        fragmentShader: Qt.resolvedUrl("../../../../../Shaders/qsb/karaoke_word.frag.qsb")
+                    }
+
                     Repeater {
+                        id: wordRepeater
+
                         model: row.modelData.words
 
                         Item {
@@ -489,25 +536,9 @@ Item {
                                 renderType: Text.QtRendering
                                 lineHeight: 1.25
                                 verticalAlignment: Text.AlignVCenter
-                                color: wordItem._isSweeping ? "white" : ((wordItem._progress >= 0.998 ? lyricsPart?.fillColor : lyricsPart?.restColor) ?? "transparent")
+                                color: wordRow._rowSweeping ? "white" : ((wordItem._progress >= 0.998 ? lyricsPart?.fillColor : lyricsPart?.restColor) ?? "transparent")
                                 wrapMode: Text.NoWrap
                                 Accessible.ignored: true
-
-                                layer.enabled: wordItem._isSweeping && wordText.implicitWidth > 0 && wordText.height > 0
-                                layer.smooth: true
-                                layer.effect: ShaderEffect {
-                                    property var source: null
-                                    property real progress: wordItem._progress
-                                    property real feather: Math.max(0.06, Math.min(0.24, (14.0 * wordItem._liftScale) / Math.max(24.0, wordText.implicitWidth)))
-                                    property real glowBoost: lyricsPart?.part.background ? 0.2 : 0.4
-                                    property real rtl: lyricsPart?.rtl ? 1 : 0
-                                    property color activeColor: lyricsPart?.fillColor ?? "transparent"
-                                    property color unsungColor: lyricsPart?.restColor ?? "transparent"
-                                    property color glowColor: root.activeWordColor
-
-                                    blending: true
-                                    fragmentShader: Qt.resolvedUrl("../../../../../Shaders/qsb/karaoke_word.frag.qsb")
-                                }
 
                                 Behavior on y {
                                     enabled: root.animationsEnabled

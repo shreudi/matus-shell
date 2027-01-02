@@ -119,6 +119,7 @@ Item {
             property int spokeCount: root.spokeCount
             property int binCount: root.binCount
             property color spokeColor: Theming.primary
+            // 7 vec4 uniforms carrying 4 cava bins each (28 bins max).
             property vector4d b0: Qt.vector4d(0, 0, 0, 0)
             property vector4d b1: Qt.vector4d(0, 0, 0, 0)
             property vector4d b2: Qt.vector4d(0, 0, 0, 0)

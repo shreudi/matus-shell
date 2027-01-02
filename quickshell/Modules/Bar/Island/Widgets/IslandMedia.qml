@@ -438,7 +438,7 @@ RowLayout {
                 if (!it)
                     continue
                 const p = LyricsModel.wordProgress(face.words[i], clk)
-                const localStart = face.rtl ? (hostW - (it.x + it.width)) : it.x
+                const localStart = face.rtl ? (hostW - (wordRow.x + it.x + it.width)) : (wordRow.x + it.x)
                 const localEnd = localStart + Math.max(0, it.width - (face.words[i].trailingGap ?? 0))
                 if (p < 0.998)
                     return Math.max(0, Math.min(1, (localStart + (localEnd - localStart) * p) / hostW))

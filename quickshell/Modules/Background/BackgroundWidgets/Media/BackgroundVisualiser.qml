@@ -353,6 +353,7 @@ Item {
                     if (clamped > peak)
                         peak = clamped
                     if (peaks !== null) {
+                        // Pack quantized level in integer part (0..255) and falling peak cap in fractional part (0..0.5).
                         const pv = srcIdx < peaks.length ? (peaks[srcIdx] <= 0 ? 0 : peaks[srcIdx] >= 1 ? 1 : peaks[srcIdx]) : 0
                         out[i] = Math.floor(clamped * 255 + 0.5) + pv * 0.5
                     } else {
@@ -449,6 +450,7 @@ Item {
 
                 property real itemWidth: width
                 property real itemHeight: height
+                // 16 vec4 uniforms carrying 4 packed cava bins each (64 bins max).
                 property vector4d b0: Qt.vector4d(0, 0, 0, 0)
                 property vector4d b1: Qt.vector4d(0, 0, 0, 0)
                 property vector4d b2: Qt.vector4d(0, 0, 0, 0)

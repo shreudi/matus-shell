@@ -3,8 +3,7 @@
 // Audio frequency visualiser (BackgroundVisualiser): two wave styles —
 // outlined wave (1) and pure wave (2) — anchored to any of
 // the four screen edges (0: bottom, 1: top, 2: left, 3: right). Bar levels
-// arrive as a 1-pixel-high data texture, one texel per bar; curves are
-// splined on GPU.
+// arrive via vec4 uniform bins (b0..b15, 4 bins each); curves are splined on GPU.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;

@@ -16,8 +16,6 @@ Item {
     property var _subscribers: ({})
     property var _connectCallbacks: []
 
-    signal messageReceived(string type, var data)
-
     function send(action, params) {
         var sock = socketLoader.item
         if (!sock || !sock.connected) {

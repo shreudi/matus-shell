@@ -82,15 +82,13 @@ void main() {
         if (prog > 0.001) {
             float pieMask = 1.0;
             if (prog < 0.999) {
-                float a = atan(p.x, -p.y);
-                if (a < 0.0)
-                    a += TAU;
-                // Smooth angular edge in pixels
-                float pxArc = max(length(p), 1.0);
-                float edgeAA = aa / pxArc;
-                float startEdge = smoothstep(-edgeAA, edgeAA, a);
-                float endEdge = 1.0 - smoothstep(sweep - edgeAA, sweep + edgeAA, a);
-                pieMask = startEdge * endEdge;
+                // Signed distances to the 12 o'clock start ray and sweep end ray give symmetric AA across 0/TAU.
+                vec2 nStart = vec2(1.0, 0.0);
+                vec2 nEnd = vec2(-cos(sweep), -sin(sweep));
+                float dStart = dot(p, nStart);
+                float dEnd = dot(p, nEnd);
+                float dWedge = sweep <= PI ? min(dStart, dEnd) : max(dStart, dEnd);
+                pieMask = smoothstep(-aa, aa, dWedge);
             }
             float m = discMask * pieMask;
             col = ubuf.ringColor * m + col * (1.0 - ubuf.ringColor.a * m);

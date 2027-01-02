@@ -25,6 +25,7 @@ GLSL fragment shaders (`frag/*.frag`) are compiled to Qt shader binaries (`qsb/*
 | `discart.frag` | `quickshell/Modules/Bar/Popout/Dashboard/Components/VinylDisc.qml` | Circular album art crop |
 | `wavydivider.frag` | `quickshell/Components/Visual/MatusWavyDivider.qml` | Flowing sinusoidal divider line (animated SDF wave) |
 | `wavyprogress.frag` | `quickshell/Components/Visual/MatusCircularProgress.qml` (`Type.Wavy`) | Wavy circular progress ring (SDF arc, sine-modulated radius) |
+| `progressring.frag` | `quickshell/Modules/Bar/Island/Bubbles/BubbleProgressRing.qml`, `quickshell/Modules/Bar/Widgets/MediaPlayer.qml` | Analytical SDF progress ring (`mode` 0: stroke arc, 1: gapped outline ring, 2: filled pie wedge) |
 
 ---
 

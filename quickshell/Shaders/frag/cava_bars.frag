@@ -1,10 +1,10 @@
 #version 450
 
 // Capsule-top frequency bars visualiser (BackgroundVisualiser): slim centered
-// bars interpolated from the 1px cava data texture with a 3-tap spatial
-// smoothing kernel and intensity-mapped color. Two modes via styleMode:
+// bars interpolated from vec4 uniform bins (b0..b15, 4 bins each) with a 3-tap
+// spatial smoothing kernel and intensity-mapped color. Two modes via styleMode:
 //   0: linear bars
-//   1: centered mirrored bars with falling peak caps (dataTex .r = level, .g = peak)
+//   1: centered mirrored bars with falling peak caps (integer = level*255, frac = peak*0.5)
 // Anchored to any of the four screen edges (0: bottom, 1: top, 2: left, 3: right).
 
 layout(location = 0) in vec2 qt_TexCoord0;
@@ -74,6 +74,7 @@ float readBin(int idx) {
     return comp == 0 ? v.x : (comp == 1 ? v.y : (comp == 2 ? v.z : v.w));
 }
 
+// Unpack bars_cap encoding: floor(packed)/255 = level, fract(packed)*2 = peak cap.
 float sampleLevel(int i) {
     float packed = readBin(clampIdx(i));
     return ubuf.styleMode == 1 ? floor(packed) / 255.0 : packed;
