@@ -128,6 +128,34 @@ func TestQueryMissingSignature(t *testing.T) {
 	}
 }
 
+func TestActiveWindowClass(t *testing.T) {
+	tests := []struct {
+		name     string
+		response string
+		want     string
+	}{
+		{name: "valid window", response: `{"class":"kitty","title":"shell"}`, want: "kitty"},
+		{name: "empty object", response: `{}`, want: ""},
+		{name: "invalid json", response: `not-json`, want: ""},
+		{name: "empty response", response: ``, want: ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, cleanup := startMockHyprSocket(t, func(cmd string) string {
+				if cmd != "j/activewindow" {
+					t.Errorf("got cmd %q, want %q", cmd, "j/activewindow")
+				}
+				return tc.response
+			})
+			defer cleanup()
+
+			if got := ActiveWindowClass(); got != tc.want {
+				t.Fatalf("ActiveWindowClass() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestServiceHandlers(t *testing.T) {
 	var mu sync.Mutex
 	received := make([]string, 0, 3)

@@ -76,6 +76,22 @@ func querySocket(sockPath, cmd string, timeout time.Duration) ([]byte, error) {
 	return resp, nil
 }
 
+// ActiveWindowClass queries Hyprland over .socket.sock for the active window's class.
+// Returns an empty string on error or when no window is focused.
+func ActiveWindowClass() string {
+	resp, err := Query("j/activewindow")
+	if err != nil || len(resp) == 0 {
+		return ""
+	}
+	var win struct {
+		Class string `json:"class"`
+	}
+	if err := json.Unmarshal(resp, &win); err != nil {
+		return ""
+	}
+	return win.Class
+}
+
 type evalRequest struct {
 	Script string `json:"script"`
 }

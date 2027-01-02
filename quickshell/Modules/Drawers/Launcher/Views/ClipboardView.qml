@@ -71,7 +71,9 @@ Item {
     property var _pins: []
     property var _rows: []
     property int _totalFiltered: 0
-    property var _heads: ({})
+    property var _appMetaCache: ({})
+    property var _rowCache: ({})
+    property var _headCache: ({})
     property var _queuedImages: ({})
     property var _localDecodedImages: ({})
     property var _decodedPaths: ({})
@@ -309,36 +311,30 @@ Item {
         return "rgb(" + r + ", " + g + ", " + b + ")"
     }
 
-    function _desktopEntry(appId: string): var {
+    function _appMeta(appId: string): var {
         if (!appId)
-            return null
-        return DesktopEntries.heuristicLookup(appId) || null
+            return {
+                "name": "",
+                "iconUrl": ""
+            }
+        const cached = root._appMetaCache[appId]
+        if (cached)
+            return cached
+        const entry = DesktopEntries.heuristicLookup(appId) || null
+        const meta = {
+            "name": entry ? entry.name : appId,
+            "iconUrl": (entry && entry.icon) ? (Quickshell.iconPath(entry.icon, true) || "") : ""
+        }
+        root._appMetaCache[appId] = meta
+        return meta
     }
 
     function _appName(appId: string): string {
-        if (!appId)
-            return ""
-        const entry = _desktopEntry(appId)
-        return entry ? entry.name : appId
+        return _appMeta(appId).name
     }
 
     function _appIconSource(appId: string): string {
-        if (!appId)
-            return ""
-        const entry = _desktopEntry(appId)
-        if (!entry || !entry.icon)
-            return ""
-        return Quickshell.iconPath(entry.icon, true) || ""
-    }
-
-    function _formatBytes(bytes: int): string {
-        if (!bytes || bytes <= 0)
-            return ""
-        if (bytes < 1024)
-            return bytes + " B"
-        if (bytes < 1024 * 1024)
-            return Math.round(bytes / 1024) + " KB"
-        return (bytes / (1024 * 1024)).toFixed(1) + " MB"
+        return _appMeta(appId).iconUrl
     }
 
     function _ageBucket(ts: int): int {
@@ -402,13 +398,25 @@ Item {
     }
 
     function _makeRow(entry: var, isPin: bool): var {
-        const kind = _detectKind(entry)
+        const key = isPin ? ("p:" + entry.pinId) : ("e:" + entry.id)
         const content = entry.content || ""
         const appId = entry.appId || ""
+        const isImage = !!entry.isImage
+        const imageType = entry.imageType || "image/png"
+        const imagePath = entry.imagePath || ""
+        const dimensions = entry.dimensions || ""
+        const sizeBytes = entry.sizeBytes || ""
+        const timestamp = entry.timestamp || 0
+
+        const cached = root._rowCache[key]
+        if (cached && cached.content === content && cached.appId === appId && cached.isImage === isImage && cached.imageType === imageType && cached.imagePath === imagePath && cached.dimensions === dimensions && cached.sizeBytes === sizeBytes && cached.timestamp === timestamp)
+            return cached
+
+        const kind = _detectKind(entry)
         const appName = _appName(appId)
         let displayText = content
         if (kind === "image")
-            displayText = entry.dimensions ? ("Image · " + entry.dimensions) : "Image"
+            displayText = dimensions ? ("Image · " + dimensions) : "Image"
         else if (kind === "link")
             displayText = content.trim().replace(/^https?:\/\/(www\.)?/i, "")
         else if (kind === "color")
@@ -416,8 +424,8 @@ Item {
         else
             displayText = content.replace(/\s+/g, " ").trim()
 
-        return {
-            "_key": isPin ? ("p:" + entry.pinId) : ("e:" + entry.id),
+        const row = {
+            "_key": key,
             "head": "",
             "isFirstHead": false,
             "groupFirst": false,
@@ -429,16 +437,18 @@ Item {
             "content": content,
             "displayText": displayText,
             "kind": kind,
-            "isImage": !!entry.isImage,
-            "imageType": entry.imageType || "image/png",
-            "imagePath": entry.imagePath || "",
-            "dimensions": entry.dimensions || "",
-            "sizeBytes": entry.sizeBytes || 0,
-            "timestamp": entry.timestamp || 0,
+            "isImage": isImage,
+            "imageType": imageType,
+            "imagePath": imagePath,
+            "dimensions": dimensions,
+            "sizeBytes": sizeBytes,
+            "timestamp": timestamp,
             "appId": appId,
             "appName": appName,
-            "searchBlob": (content + " " + appName + " " + (entry.dimensions || "")).toLowerCase()
+            "searchBlob": (content + " " + appName + " " + dimensions).toLowerCase()
         }
+        root._rowCache[key] = row
+        return row
     }
 
     function _rebuildRows(resetToTop = true): void {
@@ -487,6 +497,8 @@ Item {
         }
 
         const out = []
+        const nextRowCache = ({})
+        const nextHeadCache = ({})
         let count = 0
         let firstHeadPlaced = false
         for (let g = 0; g < groups.length; g++) {
@@ -494,23 +506,36 @@ Item {
             if (items.length === 0)
                 continue
             const headKey = "h:" + g
-            const headObj = {
-                "_key": headKey,
-                "head": _ages[g],
-                "isFirstHead": !firstHeadPlaced
-            }
+            const isFirst = !firstHeadPlaced
             firstHeadPlaced = true
-            _heads[headKey] = headObj
+            let headObj = root._headCache[headKey]
+            if (!headObj || headObj.isFirstHead !== isFirst) {
+                headObj = {
+                    "_key": headKey,
+                    "head": _ages[g],
+                    "isFirstHead": isFirst
+                }
+            }
+            nextHeadCache[headKey] = headObj
             out.push(headObj)
             for (let j = 0; j < items.length; j++) {
-                const it = items[j]
-                it.groupFirst = (j === 0)
-                it.groupLast = (j === items.length - 1)
+                let it = items[j]
+                const gFirst = (j === 0)
+                const gLast = (j === items.length - 1)
+                if (it.groupFirst !== gFirst || it.groupLast !== gLast) {
+                    it = Object.assign({}, it, {
+                        "groupFirst": gFirst,
+                        "groupLast": gLast
+                    })
+                }
+                nextRowCache[it._key] = it
                 out.push(it)
                 count++
             }
         }
 
+        root._rowCache = nextRowCache
+        root._headCache = nextHeadCache
         root._rows = out
         root._totalFiltered = count
         clipScriptModel.values = out
@@ -571,19 +596,25 @@ Item {
         return "file://" + root._clipImageDir + "/" + row.id + "." + ext
     }
 
-    function _queueImageDecodeForRow(row: var): void {
-        if (!row || !row.isImage || row.isPin)
-            return
+    function _enqueueImageDecode(row: var, pending: var): var {
+        if (!row || row.head || !row.isImage || row.isPin)
+            return pending
         const id = row.id
-        if (root._decodedImages[id] !== undefined || root._queuedImages[id])
-            return
-        const nextQueued = Object.assign({}, _queuedImages)
-        nextQueued[id] = true
-        _queuedImages = nextQueued
+        if (root._decodedImages[id] !== undefined || root._queuedImages[id] || (pending && pending[id]))
+            return pending
+        const nextPending = pending || Object.assign({}, _queuedImages)
+        nextPending[id] = true
         MatusDaemonService.send("decode_clipboard_image", {
             "id": id,
             "imageType": row.imageType || "image/png"
         })
+        return nextPending
+    }
+
+    function _queueImageDecodeForRow(row: var): void {
+        const nextQueued = _enqueueImageDecode(row, null)
+        if (nextQueued)
+            _queuedImages = nextQueued
     }
 
     function _queueVisibleImageDecodes(): void {
@@ -593,21 +624,8 @@ Item {
         const approxLast = Math.min(_rows.length - 1, Math.ceil((clipList.contentY + clipList.height) / root._rowHeight) + 4)
 
         let nextQueued = null
-        for (let i = approxFirst; i <= approxLast; i++) {
-            const row = _rows[i]
-            if (!row || row.head || !row.isImage || row.isPin)
-                continue
-            const id = row.id
-            if (root._decodedImages[id] !== undefined || root._queuedImages[id] || (nextQueued && nextQueued[id]))
-                continue
-            if (!nextQueued)
-                nextQueued = Object.assign({}, _queuedImages)
-            nextQueued[id] = true
-            MatusDaemonService.send("decode_clipboard_image", {
-                "id": id,
-                "imageType": row.imageType || "image/png"
-            })
-        }
+        for (let i = approxFirst; i <= approxLast; i++)
+            nextQueued = _enqueueImageDecode(_rows[i], nextQueued)
         if (nextQueued)
             _queuedImages = nextQueued
     }
@@ -655,6 +673,7 @@ Item {
         id: clipScriptModel
 
         objectProp: "_key"
+        comparisonMode: ObjectComparison.Identity
     }
 
     Timer {
@@ -746,7 +765,7 @@ Item {
             activeTab: root._filterIndex
             tabHeight: Math.round(30 * Theming.paddingMultiplier)
             tabPaddingH: Math.round(6 * Theming.paddingMultiplier)
-            trackColor: root._simple ? Theming.withAlpha(Theming.surfaceOn, 0.04) : Theming.withAlpha(Theming.surfaceContainerLow, MatusConfig.appearance.layerTransparency)
+            trackColor: root._simple ? Theming.withAlpha(Theming.surfaceOn, Theming.opacityHover) : Theming.withAlpha(Theming.surfaceContainerLow, MatusConfig.appearance.layerTransparency)
             activeColor: root._simple ? Theming.withAlpha(Theming.surfaceOn, Theming.opacityPress) : Theming.primaryContainer
             activeContentColor: root._simple ? Theming.surfaceOn : Theming.primaryContainerOn
             inactiveContentColor: Theming.withAlpha(Theming.surfaceOn, Theming.opacitySecondary)
@@ -797,7 +816,7 @@ Item {
                 readonly property bool isColor: !isHeading && modelData.kind === "color"
                 readonly property bool isLink: !isHeading && modelData.kind === "link"
                 readonly property string imageSource: isImage ? root._imageUrlForRow(modelData) : ""
-                readonly property bool showTools: !isHeading && (rowMouse.containsMouse || pinBtn.hovered || delMouse.containsMouse)
+                readonly property bool showTools: !isHeading && (rowMouse.containsMouse || pinBtn.hovered || delBtn.hovered)
 
                 width: ListView.view ? ListView.view.width : 0
                 height: isHeading ? root._headerHeight : root._rowHeight
@@ -884,8 +903,8 @@ Item {
                         if (clipDelegate.isColor)
                             return clipDelegate.modelData.content.trim()
                         if (rowBg.accentSelected)
-                            return Theming.withAlpha(Theming.primaryOn, 0.2)
-                        return root._simple ? Theming.withAlpha(Theming.surfaceOn, 0.06) : Theming.surfaceContainerHighest
+                            return Theming.withAlpha(Theming.primaryOn, Theming.opacityPress)
+                        return root._simple ? Theming.withAlpha(Theming.surfaceOn, Theming.opacityHover) : Theming.surfaceContainerHighest
                     }
 
                     MatusIcon {
@@ -972,29 +991,21 @@ Item {
                     }
 
                     // Delete button
-                    Rectangle {
-                        width: Math.round(26 * Theming.paddingMultiplier)
-                        height: Math.round(26 * Theming.paddingMultiplier)
-                        radius: Theming.radiusTrack
-                        color: delMouse.containsMouse ? Theming.withAlpha(Theming.error, Theming.opacityHover) : "transparent"
+                    MatusIconButton {
+                        id: delBtn
 
-                        MatusIcon {
-                            anchors.centerIn: parent
-                            text: "delete"
-                            font.pixelSize: Theming.iconSizeSm
-                            color: delMouse.containsMouse ? Theming.error : rowBg.secondaryTextColor
-                        }
-
-                        MouseArea {
-                            id: delMouse
-
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                clipList.currentIndex = clipDelegate.index
-                                root._deleteRow(clipDelegate.modelData)
-                            }
+                        iconName: "delete"
+                        flat: root._simple
+                        morphShape: MaterialShape.Shape.Pill
+                        buttonSize: Math.round(28 * Theming.paddingMultiplier)
+                        iconSize: Theming.iconSizeSm
+                        bgColor: "transparent"
+                        hoverColor: Theming.withAlpha(Theming.error, Theming.opacityHover)
+                        iconColor: rowBg.secondaryTextColor
+                        hoverIconColor: Theming.error
+                        onClicked: {
+                            clipList.currentIndex = clipDelegate.index
+                            root._deleteRow(clipDelegate.modelData)
                         }
                     }
                 }
@@ -1037,11 +1048,11 @@ Item {
     ClippingRectangle {
         id: previewCard
 
-        readonly property var entry: root._currentRow
-        readonly property string kind: entry ? entry.kind : ""
-        readonly property string imageSource: (entry && entry.isImage) ? root._imageUrlForRow(entry) : ""
-        readonly property string appIconUrl: entry ? root._appIconSource(entry.appId) : ""
-        readonly property int footerHeight: Math.round(58 * Theming.paddingMultiplier)
+        readonly property var _entry: root._currentRow
+        readonly property string _kind: _entry ? _entry.kind : ""
+        readonly property string _imageSource: (_entry && _entry.isImage) ? root._imageUrlForRow(_entry) : ""
+        readonly property string _appIconUrl: _entry ? root._appIconSource(_entry.appId) : ""
+        readonly property int _footerHeight: Math.round(58 * Theming.paddingMultiplier)
 
         anchors.left: leftPane.right
         anchors.leftMargin: root._gap
@@ -1049,8 +1060,8 @@ Item {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         radius: Theming.radiusLg
-        color: root._simple ? Theming.withAlpha(Theming.surfaceOn, 0.04) : Theming.withAlpha(Theming.surfaceContainerLow, MatusConfig.appearance.layerTransparency)
-        visible: entry !== null
+        color: root._simple ? Theming.withAlpha(Theming.surfaceOn, Theming.opacityHover) : Theming.withAlpha(Theming.surfaceContainerLow, MatusConfig.appearance.layerTransparency)
+        visible: _entry !== null
 
         // Color swatch hero
         Rectangle {
@@ -1058,8 +1069,8 @@ Item {
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: previewFooter.top
-            visible: previewCard.kind === "color"
-            color: (previewCard.kind === "color" && previewCard.entry) ? previewCard.entry.content.trim() : "transparent"
+            visible: previewCard._kind === "color"
+            color: (previewCard._kind === "color" && previewCard._entry) ? previewCard._entry.content.trim() : "transparent"
         }
 
         // Image preview
@@ -1071,7 +1082,7 @@ Item {
             anchors.top: parent.top
             anchors.bottom: previewFooter.top
             anchors.margins: Theming.spacingMd
-            visible: previewCard.kind === "image"
+            visible: previewCard._kind === "image"
 
             ClippingRectangle {
                 id: previewImageClip
@@ -1086,13 +1097,13 @@ Item {
                 height: Math.round(_fitH)
                 radius: Theming.radius
                 color: "transparent"
-                visible: previewCard.imageSource.length > 0 && previewImage.status === Image.Ready
+                visible: previewCard._imageSource.length > 0 && previewImage.status === Image.Ready
 
                 Image {
                     id: previewImage
 
                     anchors.fill: parent
-                    source: previewCard.imageSource.length > 0 ? previewCard.imageSource : ""
+                    source: previewCard._imageSource.length > 0 ? previewCard._imageSource : ""
                     fillMode: Image.PreserveAspectFit
                     verticalAlignment: Image.AlignTop
                     asynchronous: true
@@ -1103,7 +1114,7 @@ Item {
 
             MatusIcon {
                 anchors.centerIn: parent
-                visible: previewCard.imageSource.length === 0 || previewImage.status === Image.Loading
+                visible: previewCard._imageSource.length === 0 || previewImage.status === Image.Loading
                 text: "image"
                 font.pixelSize: Theming.iconSizeXXl
                 color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
@@ -1116,7 +1127,7 @@ Item {
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: previewFooter.top
-            visible: previewCard.kind === "text" || previewCard.kind === "link"
+            visible: previewCard._kind === "text" || previewCard._kind === "link"
 
             // Preview header badge
             Row {
@@ -1132,11 +1143,11 @@ Item {
                     width: Math.round(40 * Theming.paddingMultiplier)
                     height: Math.round(40 * Theming.paddingMultiplier)
                     radius: Theming.radius
-                    color: root._simple ? Theming.withAlpha(Theming.surfaceOn, 0.08) : Theming.primaryContainer
+                    color: root._simple ? Theming.withAlpha(Theming.surfaceOn, Theming.opacityPress) : Theming.primaryContainer
 
                     MatusIcon {
                         anchors.centerIn: parent
-                        text: previewCard.kind === "link" ? "link" : "description"
+                        text: previewCard._kind === "link" ? "link" : "description"
                         font.pixelSize: Theming.iconSizeMd
                         color: root._simple ? Theming.surfaceOn : Theming.primaryContainerOn
                     }
@@ -1147,7 +1158,7 @@ Item {
                     spacing: Math.round(2 * Theming.spacingMultiplier)
 
                     MatusText {
-                        text: previewCard.kind === "link" ? "Link" : "Text"
+                        text: previewCard._kind === "link" ? "Link" : "Text"
                         size: Theming.fontSizeMedium
                         weight: MatusText.Weight.DemiBold
                         color: Theming.surfaceOn
@@ -1194,7 +1205,7 @@ Item {
                     text: root._previewText
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
-                    color: Theming.withAlpha(Theming.surfaceOn, 0.88)
+                    color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityNearFull)
                     size: Theming.fontSizeSmallie
                     lineHeight: 1.25
                 }
@@ -1208,8 +1219,8 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            height: previewCard.footerHeight
-            color: root._simple ? Theming.withAlpha(Theming.surfaceOn, 0.04) : Theming.withAlpha(Theming.surfaceContainer, MatusConfig.appearance.layerTransparency)
+            height: previewCard._footerHeight
+            color: root._simple ? Theming.withAlpha(Theming.surfaceOn, Theming.opacityHover) : Theming.withAlpha(Theming.surfaceContainer, MatusConfig.appearance.layerTransparency)
 
             Image {
                 id: footerAppIcon
@@ -1219,8 +1230,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.round(24 * Theming.paddingMultiplier)
                 height: Math.round(24 * Theming.paddingMultiplier)
-                visible: previewCard.appIconUrl.length > 0
-                source: visible ? previewCard.appIconUrl : ""
+                visible: previewCard._appIconUrl.length > 0
+                source: visible ? previewCard._appIconUrl : ""
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
                 cache: false
@@ -1239,7 +1250,7 @@ Item {
                     width: parent.width
                     elide: Text.ElideRight
                     text: {
-                        const e = previewCard.entry
+                        const e = previewCard._entry
                         if (!e)
                             return ""
                         const age = e.timestamp > 0 ? root._formatAge(e.timestamp, false) : ""
@@ -1263,16 +1274,16 @@ Item {
                     text: {
                         if (root._wiping)
                             return "Shift+Delete again wipes " + root._entries.length + (root._pins.length > 0 ? " unpinned" : " entries")
-                        const e = previewCard.entry
+                        const e = previewCard._entry
                         if (!e)
                             return ""
-                        if (previewCard.kind === "image") {
-                            const sizeStr = root._formatBytes(e.sizeBytes)
+                        if (previewCard._kind === "image") {
+                            const sizeStr = e.sizeBytes || ""
                             if (e.dimensions && sizeStr)
                                 return e.dimensions + " · " + sizeStr
                             return e.dimensions || sizeStr || e.imageType
                         }
-                        if (previewCard.kind === "color") {
+                        if (previewCard._kind === "color") {
                             const hex = e.content.trim().toUpperCase()
                             const rgb = root._parseColorRgb(hex)
                             return rgb ? (hex + " · " + rgb) : hex
@@ -1299,7 +1310,7 @@ Item {
 
                 MatusIconButton {
                     iconName: "keep"
-                    active: Boolean(previewCard.entry && previewCard.entry.isPin)
+                    active: Boolean(previewCard._entry && previewCard._entry.isPin)
                     iconFill: active ? 1.0 : 0.0
                     flat: root._simple
                     morphShape: MaterialShape.Shape.Pill
@@ -1328,9 +1339,9 @@ Item {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        visible: previewCard.entry === null
+        visible: previewCard._entry === null
         radius: Theming.radiusLg
-        color: root._simple ? Theming.withAlpha(Theming.surfaceOn, 0.03) : Theming.withAlpha(Theming.surfaceContainerLow, MatusConfig.appearance.layerTransparency)
+        color: root._simple ? Theming.withAlpha(Theming.surfaceOn, Theming.opacityHover) : Theming.withAlpha(Theming.surfaceContainerLow, MatusConfig.appearance.layerTransparency)
 
         MatusText {
             anchors.centerIn: parent

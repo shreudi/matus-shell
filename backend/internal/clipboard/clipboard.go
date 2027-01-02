@@ -74,11 +74,12 @@ var (
 
 // Service supervises the Wayland clipboard watchers and daemon clipboard handlers.
 type Service struct {
-	srv       *server.Server
-	cmd       *exec.Cmd
-	changeCmd *exec.Cmd
-	mu        sync.Mutex
-	saveMu    sync.Mutex
+	srv            *server.Server
+	cmd            *exec.Cmd
+	changeCmd      *exec.Cmd
+	activeWindowFn func() string
+	mu             sync.Mutex
+	saveMu         sync.Mutex
 
 	times        map[int]EntryMeta
 	pins         []PinnedEntry
@@ -89,11 +90,13 @@ type Service struct {
 }
 
 // New creates and starts the clipboard watcher service and registers IPC handlers.
-func New(srv *server.Server) *Service {
+// activeWindowFn is queried when a new external copy is detected; it may be nil.
+func New(srv *server.Server, activeWindowFn func() string) *Service {
 	s := &Service{
-		srv:   srv,
-		times: map[int]EntryMeta{},
-		pins:  []PinnedEntry{},
+		srv:            srv,
+		activeWindowFn: activeWindowFn,
+		times:          map[int]EntryMeta{},
+		pins:           []PinnedEntry{},
 	}
 
 	_ = os.MkdirAll(getClipDir(), 0700)
@@ -1172,20 +1175,11 @@ func newestCliphistID() (int, bool) {
 	return id, ok
 }
 
-func activeWindowClass() string {
-	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, "hyprctl", "activewindow", "-j").Output()
-	if err != nil || len(out) == 0 {
+func (s *Service) activeWindowClass() string {
+	if s.activeWindowFn == nil {
 		return ""
 	}
-	var win struct {
-		Class string `json:"class"`
-	}
-	if err := json.Unmarshal(out, &win); err != nil {
-		return ""
-	}
-	return win.Class
+	return s.activeWindowFn()
 }
 
 func (s *Service) seedInitialID() {
@@ -1222,7 +1216,7 @@ func (s *Service) recordLatestClip() {
 	s.mu.Unlock()
 
 	if !isOwn {
-		appID = activeWindowClass()
+		appID = s.activeWindowClass()
 	}
 
 	s.mu.Lock()

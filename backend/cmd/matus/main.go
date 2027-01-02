@@ -642,7 +642,7 @@ func startDaemonServices(socketPath string) (func(), error) {
 	nightlightService := nightlight.New(srv)
 	recorderService := recorder.New(srv)
 	cavaService := cava.New(srv)
-	clipboardService := clipboard.New(srv)
+	clipboardService := clipboard.New(srv, hyprland.ActiveWindowClass)
 	keyboardService := keyboard.New(srv)
 	screenshotService := screenshot.New(srv)
 	hyprlandService := hyprland.New(srv)
