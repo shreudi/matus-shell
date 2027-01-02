@@ -23,7 +23,7 @@ PanelWindow {
     property bool isActive: false
     property int windowRounding: 20
 
-    readonly property real _screenCornerRadius: MatusConfig.appearance.screenCornerMode > 0 ? MatusConfig.appearance.screenCornerRadius : 0
+    readonly property real _screenCornerRadius: MatusConfig.appearance.screenCorners.mode !== "off" ? MatusConfig.appearance.screenCorners.radius : 0
     property string _activatedAddress: ""
     property int _targetWorkspaceId: -1
     property bool _targetIsSpecial: false

@@ -91,11 +91,11 @@ func SaveState(st State) error {
 	return os.WriteFile(path, data, 0644)
 }
 
-// DefaultBackupRoot returns ~/.config/matushell/backups/config.bak-<timestamp>.
+// DefaultBackupRoot returns ~/.config/matus/backups/config.bak-<timestamp>.
 func DefaultBackupRoot() string {
 	home, _ := os.UserHomeDir()
 	ts := time.Now().Format("20060102-150405")
-	return filepath.Join(home, ".config", "matushell", "backups", "config.bak-"+ts)
+	return filepath.Join(home, ".config", "matus", "backups", "config.bak-"+ts)
 }
 
 // ApplyComponent installs a single manifest component into $HOME with backups.
@@ -522,8 +522,8 @@ func ApplyWithTapes(dotsDir string, dryRun bool) ([]string, error) {
 	}
 
 	// Copy user override templates if missing.
-	overrideSrc := filepath.Join(dotsDir, "matushell", "hypr")
-	overrideDst := ExpandHome("~/.config/matushell/hypr")
+	overrideSrc := filepath.Join(dotsDir, "matus", "hypr")
+	overrideDst := ExpandHome("~/.config/matus/hypr")
 	if _, err := os.Stat(overrideSrc); err == nil {
 		if _, err := os.Stat(overrideDst); os.IsNotExist(err) {
 			_ = copyPath(overrideSrc, overrideDst)

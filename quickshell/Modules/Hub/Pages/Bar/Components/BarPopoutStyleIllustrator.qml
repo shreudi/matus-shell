@@ -14,7 +14,7 @@ HubIllustratorCard {
 
     // Docked popouts are impossible on isolated/transparent bar silhouettes.
     readonly property bool _available: MatusConfig.bar.mode !== "transparent" && !(MatusConfig.bar.mode === "float" && MatusConfig.bar.floatStyle === "isolated") && !(MatusConfig.bar.mode === "connected" && MatusConfig.bar.connectedShape === "isolated")
-    readonly property string _mode: _available ? MatusConfig.appearance.popoutMode : "float"
+    readonly property string _mode: _available ? MatusConfig.appearance.popouts.mode : "float"
 
     signal modeSelected(string mode)
 

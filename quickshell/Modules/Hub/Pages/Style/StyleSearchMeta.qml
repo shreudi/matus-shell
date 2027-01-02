@@ -293,7 +293,7 @@ Singleton {
             keywords: "shadow drop depth elevation",
             controlType: "toggle",
             iconName: "shadow",
-            configKey: "appearance.shadowsEnabled"
+            configKey: "appearance.shadows.enabled"
         },
         {
             route: "style/appearance",
@@ -324,8 +324,8 @@ Singleton {
             keywords: "screen corners bezel rounding display laptop",
             controlType: "option",
             iconName: "crop_square",
-            configKey: "appearance.screenCornerMode",
-            options: [0, 1, 2]
+            configKey: "appearance.screenCorners.mode",
+            options: ["off", "always", "smart"]
         },
         {
             route: "style/appearance",
@@ -335,7 +335,7 @@ Singleton {
             keywords: "screen corner radius size rounding",
             controlType: "slider",
             iconName: "rounded_corner",
-            configKey: "appearance.screenCornerRadius",
+            configKey: "appearance.screenCorners.radius",
             from: 5,
             to: 50,
             step: 1,
@@ -362,7 +362,7 @@ Singleton {
             keywords: "liquid glass preset clear soft frosted drop refraction bevel blur",
             controlType: "option",
             iconName: "lens_blur",
-            configKey: "appearance.liquidGlassPreset",
+            configKey: "appearance.liquidGlass.preset",
             options: ["liquid", "clear", "soft", "frosted", "drop"],
             defaultValue: "liquid"
         },
@@ -414,7 +414,7 @@ Singleton {
             keywords: "border outline stroke shell surface bar drawer popout",
             controlType: "toggle",
             iconName: "border_outer",
-            configKey: "appearance.shellBorderEnabled"
+            configKey: "appearance.shellBorder.enabled"
         },
         {
             route: "style/appearance",
@@ -424,7 +424,7 @@ Singleton {
             keywords: "border thickness width stroke px outline",
             controlType: "stepper",
             iconName: "line_weight",
-            configKey: "appearance.shellBorderWidth",
+            configKey: "appearance.shellBorder.width",
             from: 1,
             to: 4,
             step: 1,
@@ -439,7 +439,7 @@ Singleton {
             keywords: "border opacity alpha transparency outline",
             controlType: "stepper",
             iconName: "opacity",
-            configKey: "appearance.shellBorderOpacity",
+            configKey: "appearance.shellBorder.opacity",
             from: 0,
             to: 1,
             step: 0.1,
@@ -454,7 +454,7 @@ Singleton {
             keywords: "border color colour palette outline primary surfaceOn white",
             controlType: "option",
             iconName: "palette",
-            configKey: "appearance.shellBorderColor",
+            configKey: "appearance.shellBorder.color",
             options: ["outline", "primary", "surfaceOn", "white"]
         },
         {
@@ -465,7 +465,7 @@ Singleton {
             keywords: "liquid glass rim reflections specular highlight hairline edge lip border",
             controlType: "toggle",
             iconName: "flare",
-            configKey: "appearance.liquidGlassRimEnabled"
+            configKey: "appearance.liquidGlass.rimEnabled"
         },
         {
             route: "style/appearance",
@@ -475,7 +475,7 @@ Singleton {
             keywords: "liquid glass rim style preset specular hairline soft glow crisp lens prism matte frosted edge bevel",
             controlType: "option",
             iconName: "auto_awesome",
-            configKey: "appearance.liquidGlassRimStyle",
+            configKey: "appearance.liquidGlass.rimStyle",
             options: ["specular", "hairline", "soft", "prism", "frosted"],
             defaultValue: "specular"
         },
@@ -487,7 +487,7 @@ Singleton {
             keywords: "liquid glass rim thickness width edge stroke px",
             controlType: "stepper",
             iconName: "line_weight",
-            configKey: "appearance.liquidGlassRimWidth",
+            configKey: "appearance.liquidGlass.rimWidth",
             from: 1,
             to: 3,
             step: 1,
@@ -502,7 +502,7 @@ Singleton {
             keywords: "liquid glass reflection intensity rim strength specular brightness",
             controlType: "slider",
             iconName: "brightness_6",
-            configKey: "appearance.liquidGlassRimStrength",
+            configKey: "appearance.liquidGlass.rimStrength",
             from: 0.0,
             to: 2.0,
             step: 0.01,
@@ -518,7 +518,7 @@ Singleton {
             keywords: "liquid glass rim color colour white primary secondary tertiary",
             controlType: "option",
             iconName: "palette",
-            configKey: "appearance.liquidGlassRimColor",
+            configKey: "appearance.liquidGlass.rimColor",
             options: ["white", "primary", "secondary", "tertiary"],
             defaultValue: "white"
         },

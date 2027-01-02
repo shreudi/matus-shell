@@ -53,7 +53,7 @@ Item {
         required property bool fullscreen
         readonly property bool _fullscreenDisabled: cornerPanelWindow.fullscreen && MatusState.disableShellOnFullscreen
 
-        visible: !cornerPanelWindow._fullscreenDisabled && (MatusConfig.appearance.screenCornerMode === 1 || (MatusConfig.appearance.screenCornerMode === 2 && !cornerPanelWindow.fullscreen))
+        visible: !cornerPanelWindow._fullscreenDisabled && (MatusConfig.appearance.screenCorners.mode === "always" || (MatusConfig.appearance.screenCorners.mode === "smart" && !cornerPanelWindow.fullscreen))
         WlrLayershell.namespace: "matushell:screencorners"
         WlrLayershell.layer: cornerPanelWindow._fullscreenDisabled ? WlrLayer.Top : WlrLayer.Overlay
         color: "transparent"
@@ -78,7 +78,7 @@ Item {
 
             anchors.fill: parent
             corner: cornerPanelWindow.corner
-            implicitSize: MatusConfig.appearance.screenCornerRadius
+            implicitSize: MatusConfig.appearance.screenCorners.radius
             color: Qt.rgba(0, 0, 0, 1)
         }
     }

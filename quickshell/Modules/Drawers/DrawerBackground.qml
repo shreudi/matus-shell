@@ -74,7 +74,7 @@ Item {
     readonly property bool _dockAtStart: _dockPosition === "top" || _dockPosition === "left"
     readonly property bool _dockAtTop: _dockPosition === "top"
     readonly property int _frameInset: drawers ? drawers.frameInset : 0
-    readonly property real _roundedCornerRadius: drawers ? drawers.roundedCornerRadius : MatusConfig.dock.roundCornerRadius
+    readonly property real _roundedCornerRadius: drawers ? drawers.roundedCornerRadius : MatusConfig.dock.roundCornerSize
     readonly property real _drawerRadius: Theming.radiusLg
     readonly property real _floatRadius: MatusConfig.dock.floatRadius
     readonly property bool _isFloat: MatusConfig.dock.mode === "float"

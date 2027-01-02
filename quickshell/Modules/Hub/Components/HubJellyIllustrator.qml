@@ -16,7 +16,7 @@ HubIllustratorCard {
     property bool _demoOpen: false
 
     readonly property real _illustratorRadius: Theming.radiusLg
-    readonly property real _edgeRadius: MatusConfig.dock.roundCornerRadius
+    readonly property real _edgeRadius: MatusConfig.dock.roundCornerSize
     readonly property real _bandThickness: Math.round(10 * Theming.paddingMultiplier)
     readonly property real _extent: Math.max(root._illustratorRadius + root._edgeRadius, stage.height * 0.72)
     readonly property real _across: root._demoProgress > 0 ? BlobJelly.jellyExtent(root._extent, root._edgeRadius, root._demoProgress) : 0

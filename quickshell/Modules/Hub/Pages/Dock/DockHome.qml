@@ -119,8 +119,8 @@ HubPageBase {
         title: "Round corner size"
         subtitle: "Rounding size of the concaved edge corners"
         iconName: "rounded_corner"
-        configKey: "dock.roundCornerRadius"
-        value: MatusConfig.dock.roundCornerRadius
+        configKey: "dock.roundCornerSize"
+        value: MatusConfig.dock.roundCornerSize
         from: 0
         to: 40
         stepSize: 2
@@ -141,23 +141,24 @@ HubPageBase {
         iconName: "palette"
         title: "Icon color"
         active: true
-        subtitle: MatusConfig.dock.iconStyle === 0 ? "Show all dock icons with their original colors" : "Tint dock icons with the primary theme color"
+        subtitle: MatusConfig.dock.iconStyle === "normal" ? "Show all dock icons with their original colors" : "Tint dock icons with the primary theme color"
 
         rightChildren: [
             MatusConnectedButton {
                 mode: MatusConnectedButton.Mode.TextOnly
                 model: ["Normal", "Tint"]
-                currentIndex: MatusConfig.dock.iconStyle
+                currentIndex: MatusConfig.dock.iconStyle === "tint" ? 1 : 0
                 onSelected: function (index) {
-                    MatusConfig.dock.iconStyle = index
-                    MatusLogger.log("Set", "Dock icon style: " + index)
+                    const styles = ["normal", "tint"]
+                    MatusConfig.dock.iconStyle = styles[index]
+                    MatusLogger.log("Set", "Dock icon style: " + styles[index])
                 }
             }
         ]
     }
 
     MatusSliderRow {
-        visible: MatusConfig.dock.enabled && MatusConfig.dock.style === "simple" && MatusConfig.dock.iconStyle !== 0
+        visible: MatusConfig.dock.enabled && MatusConfig.dock.style === "simple" && MatusConfig.dock.iconStyle !== "normal"
         iconName: "format_color_fill"
         title: "Tint strength"
         subtitle: "How strongly icons take the theme color"
@@ -170,7 +171,7 @@ HubPageBase {
     }
 
     MatusSliderRow {
-        visible: MatusConfig.dock.enabled && MatusConfig.dock.style === "simple" && MatusConfig.dock.iconStyle !== 0
+        visible: MatusConfig.dock.enabled && MatusConfig.dock.style === "simple" && MatusConfig.dock.iconStyle !== "normal"
         iconName: "water_drop"
         title: "Saturation"
         subtitle: "Color intensity — negative desaturates"
@@ -183,7 +184,7 @@ HubPageBase {
     }
 
     MatusSliderRow {
-        visible: MatusConfig.dock.enabled && MatusConfig.dock.style === "simple" && MatusConfig.dock.iconStyle !== 0
+        visible: MatusConfig.dock.enabled && MatusConfig.dock.style === "simple" && MatusConfig.dock.iconStyle !== "normal"
         iconName: "contrast"
         title: "Contrast"
         subtitle: "Difference between light and dark areas"
@@ -196,7 +197,7 @@ HubPageBase {
     }
 
     MatusSliderRow {
-        visible: MatusConfig.dock.enabled && MatusConfig.dock.style === "simple" && MatusConfig.dock.iconStyle !== 0
+        visible: MatusConfig.dock.enabled && MatusConfig.dock.style === "simple" && MatusConfig.dock.iconStyle !== "normal"
         iconName: "brightness_6"
         title: "Brightness"
         subtitle: "Lightness of the tinted icons"

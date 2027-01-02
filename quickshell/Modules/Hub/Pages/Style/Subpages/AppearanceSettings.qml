@@ -116,8 +116,8 @@ HubPageBase {
     readonly property string currentShadowPreset: {
         if (_selectedShadowPreset !== "")
             return _selectedShadowPreset
-        const o = Math.round(MatusConfig.appearance.shellShadowOpacity * 100)
-        const b = Math.round(MatusConfig.appearance.shellShadowBlur)
+        const o = Math.round(MatusConfig.appearance.shadows.opacity * 100)
+        const b = Math.round(MatusConfig.appearance.shadows.blur)
         if (o === 25 && b === 10)
             return "soft"
         if (o === 50 && b === 14)
@@ -165,16 +165,16 @@ HubPageBase {
     function applyShadowPreset(preset) {
         _selectedShadowPreset = preset
         if (preset === "soft") {
-            MatusConfig.appearance.shellShadowOpacity = 0.25
-            MatusConfig.appearance.shellShadowBlur = 10
+            MatusConfig.appearance.shadows.opacity = 0.25
+            MatusConfig.appearance.shadows.blur = 10
             MatusLogger.log("Set", "Applied shadow preset: Soft (25/10)")
         } else if (preset === "subtle") {
-            MatusConfig.appearance.shellShadowOpacity = 0.50
-            MatusConfig.appearance.shellShadowBlur = 14
+            MatusConfig.appearance.shadows.opacity = 0.50
+            MatusConfig.appearance.shadows.blur = 14
             MatusLogger.log("Set", "Applied shadow preset: Subtle (50/14)")
         } else if (preset === "default") {
-            MatusConfig.appearance.shellShadowOpacity = 0.75
-            MatusConfig.appearance.shellShadowBlur = 20
+            MatusConfig.appearance.shadows.opacity = 0.75
+            MatusConfig.appearance.shadows.blur = 20
             MatusLogger.log("Set", "Applied shadow preset: Default (75/20)")
         } else if (preset === "custom") {
             MatusLogger.log("Set", "Custom shadow mode active")
@@ -223,9 +223,9 @@ HubPageBase {
             morphShape: MaterialShape.Shape.Sunny
             title: "Drop shadows"
             subtitle: "Depth elevation behind shell surfaces"
-            checked: MatusConfig.appearance.shadowsEnabled
+            checked: MatusConfig.appearance.shadows.enabled
             onToggled: function (checked) {
-                MatusConfig.appearance.shadowsEnabled = checked
+                MatusConfig.appearance.shadows.enabled = checked
                 MatusLogger.log("Set", "Shadows enabled: " + checked)
             }
         }
@@ -234,7 +234,7 @@ HubPageBase {
     // Shell Shadow Preset Chooser Grid
     HubSectionHeader {
         first: false
-        visible: MatusConfig.appearance.shadowsEnabled
+        visible: MatusConfig.appearance.shadows.enabled
         text: "Shadow Preset"
     }
 
@@ -242,7 +242,7 @@ HubPageBase {
         id: shadowCard
 
         Layout.fillWidth: true
-        visible: MatusConfig.appearance.shadowsEnabled
+        visible: MatusConfig.appearance.shadows.enabled
         tone: root.tone
         showHeader: false
 
@@ -266,27 +266,27 @@ HubPageBase {
 
         connected: true
         Layout.fillWidth: true
-        visible: MatusConfig.appearance.shadowsEnabled && root.isCustomShadow
+        visible: MatusConfig.appearance.shadows.enabled && root.isCustomShadow
         title: "Shadow opacity"
         subtitle: "Intensity of drop shadows behind shell surfaces"
         iconName: "opacity"
         mode: MatusSliderRow.Mode.Title
         revealActive: root.revealActive
         updateOnRelease: true
-        value: Math.round(MatusConfig.appearance.shellShadowOpacity * 100)
+        value: Math.round(MatusConfig.appearance.shadows.opacity * 100)
         minValue: 0
         maxValue: 100
         unit: "%"
         defaultValue: 75
         onSliderValueChanged: function (newValue) {
             root._selectedShadowPreset = "custom"
-            MatusConfig.appearance.shellShadowOpacity = Math.round(newValue) / 100
-            MatusLogger.log("Set", "Shell shadow opacity: " + MatusConfig.appearance.shellShadowOpacity)
+            MatusConfig.appearance.shadows.opacity = Math.round(newValue) / 100
+            MatusLogger.log("Set", "Shell shadow opacity: " + MatusConfig.appearance.shadows.opacity)
         }
         onResetClicked: {
             root._selectedShadowPreset = "custom"
-            MatusConfig.appearance.shellShadowOpacity = 0.75
-            MatusLogger.log("Set", "Shell shadow opacity reset to " + MatusConfig.appearance.shellShadowOpacity)
+            MatusConfig.appearance.shadows.opacity = 0.75
+            MatusLogger.log("Set", "Shell shadow opacity reset to " + MatusConfig.appearance.shadows.opacity)
         }
     }
 
@@ -295,27 +295,27 @@ HubPageBase {
 
         connected: true
         Layout.fillWidth: true
-        visible: MatusConfig.appearance.shadowsEnabled && root.isCustomShadow
+        visible: MatusConfig.appearance.shadows.enabled && root.isCustomShadow
         title: "Shadow blur"
         subtitle: "Softness and spread radius of shell drop shadows"
         iconName: "blur_on"
         mode: MatusSliderRow.Mode.Title
         revealActive: root.revealActive
         updateOnRelease: true
-        value: Math.round(MatusConfig.appearance.shellShadowBlur)
+        value: Math.round(MatusConfig.appearance.shadows.blur)
         minValue: 4
         maxValue: 40
         unit: " px"
         defaultValue: 20
         onSliderValueChanged: function (newValue) {
             root._selectedShadowPreset = "custom"
-            MatusConfig.appearance.shellShadowBlur = Math.round(newValue)
-            MatusLogger.log("Set", "Shell shadow blur: " + MatusConfig.appearance.shellShadowBlur)
+            MatusConfig.appearance.shadows.blur = Math.round(newValue)
+            MatusLogger.log("Set", "Shell shadow blur: " + MatusConfig.appearance.shadows.blur)
         }
         onResetClicked: {
             root._selectedShadowPreset = "custom"
-            MatusConfig.appearance.shellShadowBlur = 20
-            MatusLogger.log("Set", "Shell shadow blur reset to " + MatusConfig.appearance.shellShadowBlur)
+            MatusConfig.appearance.shadows.blur = 20
+            MatusLogger.log("Set", "Shell shadow blur reset to " + MatusConfig.appearance.shadows.blur)
         }
     }
 
@@ -405,12 +405,12 @@ HubPageBase {
         title: "Screen corners"
         active: true
         subtitle: {
-            switch (MatusConfig.appearance.screenCornerMode) {
-            case 0:
+            switch (MatusConfig.appearance.screenCorners.mode) {
+            case "off":
                 return "Off (sharp display corners)"
-            case 1:
+            case "always":
                 return "Always visible"
-            case 2:
+            case "smart":
                 return "Hidden when fullscreen"
             }
             return "Unknown"
@@ -420,10 +420,11 @@ HubPageBase {
             MatusConnectedButton {
                 mode: MatusConnectedButton.Mode.TextOnly
                 model: ["Off", "Always", "Auto"]
-                currentIndex: MatusConfig.appearance.screenCornerMode
+                currentIndex: ["off", "always", "smart"].indexOf(MatusConfig.appearance.screenCorners.mode)
                 onSelected: function (index) {
-                    MatusConfig.appearance.screenCornerMode = index
-                    MatusLogger.log("Set", "Screen corner mode: " + index)
+                    const modes = ["off", "always", "smart"]
+                    MatusConfig.appearance.screenCorners.mode = modes[index]
+                    MatusLogger.log("Set", "Screen corner mode: " + modes[index])
                 }
             }
         ]
@@ -434,14 +435,14 @@ HubPageBase {
 
         connected: true
         Layout.fillWidth: true
-        visible: MatusConfig.appearance.screenCornerMode !== 0
+        visible: MatusConfig.appearance.screenCorners.mode !== "off"
         title: "Corner radius"
         subtitle: "Rounded screen corner size"
         iconName: "rounded_corner"
         mode: MatusSliderRow.Mode.Title
         revealActive: root.revealActive
-        configKey: "appearance.screenCornerRadius"
-        value: MatusConfig.appearance.screenCornerRadius
+        configKey: "appearance.screenCorners.radius"
+        value: MatusConfig.appearance.screenCorners.radius
         minValue: 5
         maxValue: 50
         unit: " px"
@@ -483,13 +484,13 @@ HubPageBase {
         showPresetCard: true
         showRimSection: false
         tone: root.tone
-        preset: MatusConfig.appearance.liquidGlassPreset
+        preset: MatusConfig.appearance.liquidGlass.preset
         presetTitle: "Liquid Glass preset"
         presetSubtitle: MatusConfig.appearance.oledMode ? "OLED mode overrides glass with pure black surfaces" : "Tune refraction depth, blur, and bevel sheen"
         tileHeight: Math.round(96 * Theming.paddingMultiplier)
         cardTopMargin: 0
         onPresetSelected: function (value) {
-            MatusConfig.appearance.liquidGlassPreset = value
+            MatusConfig.appearance.liquidGlass.preset = value
             MatusLogger.log("Set", "Liquid glass preset: " + value)
         }
     }
@@ -586,24 +587,24 @@ HubPageBase {
 
     MatusToggleRow {
         visible: !root._isLiquidMode
-        configKey: "appearance.shellBorderEnabled"
+        configKey: "appearance.shellBorder.enabled"
         iconName: "border_outer"
         title: "Shell surface borders"
         subtitle: "Draw an outline around bars, drawers, popouts, and overlays"
-        checked: MatusConfig.appearance.shellBorderEnabled
+        checked: MatusConfig.appearance.shellBorder.enabled
     }
 
     MatusStepperRow {
         id: borderWidthStepper
 
         Layout.fillWidth: true
-        visible: !root._isLiquidMode && MatusConfig.appearance.shellBorderEnabled
+        visible: !root._isLiquidMode && MatusConfig.appearance.shellBorder.enabled
         title: "Border thickness"
         subtitle: "Outline stroke width on shell surfaces"
         iconName: "line_weight"
-        configKey: "appearance.shellBorderWidth"
+        configKey: "appearance.shellBorder.width"
         defaultValue: 2
-        value: Math.max(1, Math.min(4, Math.round(MatusConfig.appearance.shellBorderWidth)))
+        value: Math.max(1, Math.min(4, Math.round(MatusConfig.appearance.shellBorder.width)))
         from: 1
         to: 4
         stepSize: 1
@@ -614,22 +615,22 @@ HubPageBase {
         id: borderOpacityStepper
 
         Layout.fillWidth: true
-        visible: !root._isLiquidMode && MatusConfig.appearance.shellBorderEnabled
+        visible: !root._isLiquidMode && MatusConfig.appearance.shellBorder.enabled
         title: "Border opacity"
         subtitle: "Transparency of the shell surface outline"
         iconName: "opacity"
         defaultValue: 30
-        value: Math.round(MatusConfig.appearance.shellBorderOpacity * 100)
+        value: Math.round(MatusConfig.appearance.shellBorder.opacity * 100)
         from: 0
         to: 100
         stepSize: 10
         suffix: "%"
         onValueModified: function (newValue) {
-            MatusConfig.appearance.shellBorderOpacity = Math.round(newValue) / 100
-            MatusLogger.log("Set", "Shell border opacity: " + MatusConfig.appearance.shellBorderOpacity)
+            MatusConfig.appearance.shellBorder.opacity = Math.round(newValue) / 100
+            MatusLogger.log("Set", "Shell border opacity: " + MatusConfig.appearance.shellBorder.opacity)
         }
         onResetClicked: {
-            MatusConfig.appearance.shellBorderOpacity = 0.3
+            MatusConfig.appearance.shellBorder.opacity = 0.3
             MatusLogger.log("Set", "Shell border opacity reset to 0.3")
         }
     }
@@ -638,14 +639,14 @@ HubPageBase {
         id: borderColorCard
 
         Layout.fillWidth: true
-        visible: !root._isLiquidMode && MatusConfig.appearance.shellBorderEnabled
+        visible: !root._isLiquidMode && MatusConfig.appearance.shellBorder.enabled
         tone: root.tone
         title: "Border colour"
         roles: Theming.shellBorderColorRoles
-        activeRole: MatusConfig.appearance.shellBorderColor
+        activeRole: MatusConfig.appearance.shellBorder.color
         resolveColor: role => Theming.resolveShellBorderColor(role)
         onRoleSelected: function (role) {
-            MatusConfig.appearance.shellBorderColor = role
+            MatusConfig.appearance.shellBorder.color = role
             MatusLogger.log("Set", "Shell border colour: " + role)
         }
     }
@@ -658,11 +659,11 @@ HubPageBase {
         showRimSection: true
         tone: root.tone
         revealActive: root.revealActive
-        rimEnabled: MatusConfig.appearance.liquidGlassRimEnabled
-        rimStyle: MatusConfig.appearance.liquidGlassRimStyle
-        rimWidth: Math.max(1, Math.min(3, Math.round(MatusConfig.appearance.liquidGlassRimWidth)))
-        rimStrength: MatusConfig.appearance.liquidGlassRimStrength
-        rimColor: MatusConfig.appearance.liquidGlassRimColor
+        rimEnabled: MatusConfig.appearance.liquidGlass.rimEnabled
+        rimStyle: MatusConfig.appearance.liquidGlass.rimStyle
+        rimWidth: Math.max(1, Math.min(3, Math.round(MatusConfig.appearance.liquidGlass.rimWidth)))
+        rimStrength: MatusConfig.appearance.liquidGlass.rimStrength
+        rimColor: MatusConfig.appearance.liquidGlass.rimColor
         rimToggleTitle: "Glass rim & reflections"
         rimToggleSubtitle: "Specular highlight, hairline edge, and bottom lip on Liquid Glass surfaces"
         rimWidthTitle: "Rim thickness"
@@ -671,23 +672,23 @@ HubPageBase {
         tileHeight: Math.round(96 * Theming.paddingMultiplier)
         cardTopMargin: 0
         onRimEnabledToggled: function (enabled) {
-            MatusConfig.appearance.liquidGlassRimEnabled = enabled
+            MatusConfig.appearance.liquidGlass.rimEnabled = enabled
             MatusLogger.log("Set", "Liquid glass rim enabled: " + enabled)
         }
         onRimStyleSelected: function (value) {
-            MatusConfig.appearance.liquidGlassRimStyle = value
+            MatusConfig.appearance.liquidGlass.rimStyle = value
             MatusLogger.log("Set", "Liquid glass rim style: " + value)
         }
         onRimWidthModified: function (width) {
-            MatusConfig.appearance.liquidGlassRimWidth = width
+            MatusConfig.appearance.liquidGlass.rimWidth = width
             MatusLogger.log("Set", "Liquid glass rim width: " + width)
         }
         onRimStrengthModified: function (value) {
-            MatusConfig.appearance.liquidGlassRimStrength = value
+            MatusConfig.appearance.liquidGlass.rimStrength = value
             MatusLogger.log("Set", "Liquid glass rim strength: " + value)
         }
         onRimColorSelected: function (role) {
-            MatusConfig.appearance.liquidGlassRimColor = role
+            MatusConfig.appearance.liquidGlass.rimColor = role
             MatusLogger.log("Set", "Liquid glass rim colour: " + role)
         }
     }

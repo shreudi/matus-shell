@@ -68,12 +68,12 @@ HubPageBase {
 
     // OSD fullscreen toggle
     MatusToggleRow {
-        configKey: "appearance.osdFullscreenPopups"
+        configKey: "osd.fullscreenPopups"
         iconName: "fullscreen"
         title: "Show OSD in fullscreen"
         subtitle: !enabled ? "Unavailable while Game Mode hides shell on fullscreen" : (checked ? "OSD appears in fullscreen" : "OSD hidden while in fullscreen")
         active: checked
-        checked: MatusConfig.appearance.osdFullscreenPopups
+        checked: MatusConfig.osd.fullscreenPopups
         enabled: !MatusGamemodeService.isLocked("fullscreen")
     }
 }

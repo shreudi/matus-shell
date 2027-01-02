@@ -15,7 +15,7 @@ Item {
 
     readonly property bool _isVertical: root.orientation === BarGeometry.Orientation.Vertical
     readonly property bool _materialStyle: MatusConfig.bar.widgets.taskbar.style === "material"
-    readonly property bool _monoIcons: MatusConfig.bar.widgets.taskbar.iconStyle === Dock.DockContent.IconStyle.Mono
+    readonly property bool _monoIcons: MatusConfig.bar.widgets.taskbar.iconStyle === "mono"
     readonly property int _pad: Math.round(4 * Theming.paddingMultiplier)
     readonly property int _itemSpacing: Math.round(Theming.spacingXs)
     readonly property int _containerSize: Theming.barPillHeight - Math.round(4 * Theming.paddingMultiplier)

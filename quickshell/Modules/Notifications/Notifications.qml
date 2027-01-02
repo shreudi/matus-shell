@@ -22,21 +22,21 @@ PanelWindow {
     readonly property int _peek: Math.round(6 * Theming.paddingMultiplier)
     readonly property int _fanGap: Theming.spacingXs
     readonly property int _overshootBuffer: MatusConfig.animation.overshootEnabled ? MatusMotion.panelOvershootBuffer : 0
-    readonly property int _shadowBuffer: MatusConfig.appearance.shadowsEnabled ? Math.ceil(Theming.shellShadowBlurMax) : 0
+    readonly property int _shadowBuffer: MatusConfig.appearance.shadows.enabled ? Math.ceil(Theming.shellShadowBlurMax) : 0
     readonly property int _leftSwipeBuffer: Math.max(_overshootBuffer * 4, _popupWidth, _shadowBuffer)
     readonly property int _rightSwipeBuffer: Math.max(_overshootBuffer, _shadowBuffer)
     readonly property int _verticalSwipeBuffer: Math.max(_overshootBuffer, _shadowBuffer)
-    readonly property string _anchorPosition: MatusConfig.appearance.notifPosition
+    readonly property string _anchorPosition: MatusConfig.notifications.position
     readonly property bool _atTop: root._anchorPosition.startsWith("top")
     readonly property bool _atLeft: root._anchorPosition.endsWith("left")
     readonly property bool _growDown: root._atTop
     readonly property bool _barOnSameSide: bar && bar.geometry ? ((bar.geometry.isVertical) ? false : ((bar.geometry.orientation === BarGeometry.Orientation.Horizontal && bar.geometry.edge === BarGeometry.Edge.End) !== root._atTop)) : false
     readonly property bool _barOnSideSide: bar && bar.geometry && bar.geometry.isVertical ? ((bar.geometry.edge === BarGeometry.Edge.Start && root._atLeft) || (bar.geometry.edge === BarGeometry.Edge.End && !root._atLeft)) : false
-    readonly property real _baseVerticalMargin: Theming.barPadding + ((bar && bar.geometry.frameInset > 0 && !bar.state.fullscreen) ? bar.geometry.frameInset : 0) + (MatusConfig.appearance.screenCornerRadius > 0 ? Math.round(MatusConfig.appearance.screenCornerRadius / 2) : 0)
+    readonly property real _baseVerticalMargin: Theming.barPadding + ((bar && bar.geometry.frameInset > 0 && !bar.state.fullscreen) ? bar.geometry.frameInset : 0) + (MatusConfig.appearance.screenCorners.radius > 0 ? Math.round(MatusConfig.appearance.screenCorners.radius / 2) : 0)
     readonly property real _barClearance: (bar && !bar.state.fullscreen && root._barOnSameSide) ? (((bar.geometry.orientation === BarGeometry.Orientation.Horizontal && bar.geometry.edge === BarGeometry.Edge.End) ? (bar.geometry.windowHeight - (bar.geometry.isDynamicIslandPill ? Math.min(bar.geometry.startPos, bar.geometry.windowHeight - bar.geometry.dynamicIslandFarEdge) : bar.geometry.startPos)) : (bar.geometry.isDynamicIslandPill ? Math.max(bar.geometry.endPos, bar.geometry.dynamicIslandFarEdge) : bar.geometry.endPos)) * (bar.state.revealProgress !== undefined ? bar.state.revealProgress : 1)) : 0
     readonly property real _barSideClearance: (bar && !bar.state.fullscreen && root._barOnSideSide) ? (((bar.geometry.isVertical) ? (bar.geometry.edge === BarGeometry.Edge.Start ? bar.geometry.endPos : (bar.geometry.windowWidth - bar.geometry.startPos)) : 0) * (bar.state.revealProgress !== undefined ? bar.state.revealProgress : 1)) : 0
     // Skip frameInset when a side bar occupies that edge so it isn't double-counted.
-    readonly property real _sideMargin: Theming.barPadding + ((bar && bar.geometry.frameInset > 0 && !bar.state.fullscreen && !root._barOnSideSide) ? bar.geometry.frameInset : 0) + (MatusConfig.appearance.screenCornerRadius > 0 ? Math.round(MatusConfig.appearance.screenCornerRadius / 2) : 0) + root._barSideClearance
+    readonly property real _sideMargin: Theming.barPadding + ((bar && bar.geometry.frameInset > 0 && !bar.state.fullscreen && !root._barOnSideSide) ? bar.geometry.frameInset : 0) + (MatusConfig.appearance.screenCorners.radius > 0 ? Math.round(MatusConfig.appearance.screenCorners.radius / 2) : 0) + root._barSideClearance
     readonly property int _contentX: root._atLeft ? Math.round(root._sideMargin) : root._leftSwipeBuffer
     readonly property int _exitDuration: MatusMotion.durationMedium3 + 100
     readonly property var _allPopups: MatusNotificationService.popups || []

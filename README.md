@@ -198,7 +198,7 @@ matus doctor     # check dependencies, fonts, shaders, and runtime health
 
 ## Dotfiles (optional)
 
-matus works on its own, so the [extra dotfiles](https://github.com/shreudi/matus-dots) are completely optional. `matus setup` installs them and backs up your existing files, backups are created in `~/.config/matushell/backups`:
+matus works on its own, so the [extra dotfiles](https://github.com/shreudi/matus-dots) are completely optional. `matus setup` installs them and backs up your existing files, backups are created in `~/.config/matus/backups`:
 
 ```bash
 matus setup                    # interactive TUI

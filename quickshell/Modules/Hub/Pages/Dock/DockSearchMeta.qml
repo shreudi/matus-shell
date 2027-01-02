@@ -107,7 +107,7 @@ Singleton {
             keywords: "dock round corner size concave fillet",
             controlType: "stepper",
             iconName: "rounded_corner",
-            configKey: "dock.roundCornerRadius",
+            configKey: "dock.roundCornerSize",
             from: 0,
             to: 40,
             step: 2,
@@ -122,7 +122,7 @@ Singleton {
             controlType: "option",
             iconName: "palette",
             configKey: "dock.iconStyle",
-            options: [0, 1]
+            options: ["normal", "tint"]
         },
         {
             route: "dock",

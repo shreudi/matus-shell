@@ -22,20 +22,20 @@ HubPageBase {
     // Popup behavior
     NotifPositionOption {
         tone: root.tone
-        position: MatusConfig.appearance.notifPosition
+        position: MatusConfig.notifications.position
         onPositionSelected: function (position) {
-            MatusConfig.appearance.notifPosition = position
+            MatusConfig.notifications.position = position
             MatusLogger.log("Set", "Notification popup position: " + position)
         }
     }
 
     MatusToggleRow {
-        configKey: "appearance.notifFullscreenPopups"
+        configKey: "notifications.fullscreenPopups"
         iconName: "fullscreen"
         title: "Show in fullscreen"
         subtitle: !enabled ? "Unavailable while Game Mode hides shell on fullscreen" : (checked ? "Popups appear in fullscreen" : "Popups hidden while in fullscreen")
         active: checked
-        checked: MatusConfig.appearance.notifFullscreenPopups
+        checked: MatusConfig.notifications.fullscreenPopups
         enabled: !MatusGamemodeService.isLocked("fullscreen")
     }
 
@@ -50,11 +50,11 @@ HubPageBase {
     }
 
     MatusToggleRow {
-        configKey: "appearance.showCriticalAlways"
+        configKey: "notifications.showCriticalAlways"
         iconName: "priority"
         title: "Always show critical"
         subtitle: checked ? "Critical popups bypass DND and fullscreen" : "Critical popups follow DND and fullscreen rules"
         active: checked
-        checked: MatusConfig.appearance.showCriticalAlways
+        checked: MatusConfig.notifications.showCriticalAlways
     }
 }

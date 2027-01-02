@@ -15,10 +15,10 @@ HubPageBase {
         title: "Taskbar Icon Style"
         active: true
         subtitle: {
-            if (MatusConfig.bar.widgets.taskbar.iconStyle === Dock.DockContent.IconStyle.Normal)
+            if (MatusConfig.bar.widgets.taskbar.iconStyle === "normal")
                 return "Show all taskbar icons with their original colors"
 
-            if (MatusConfig.bar.widgets.taskbar.iconStyle === Dock.DockContent.IconStyle.Tint)
+            if (MatusConfig.bar.widgets.taskbar.iconStyle === "tint")
                 return "Tint taskbar icons with the primary theme color"
 
             return "Render taskbar icons in high-contrast monochrome tint"
@@ -28,10 +28,11 @@ HubPageBase {
             MatusConnectedButton {
                 mode: MatusConnectedButton.Mode.TextOnly
                 model: ["Normal", "Tint", "Mono"]
-                currentIndex: MatusConfig.bar.widgets.taskbar.iconStyle
+                currentIndex: ["normal", "tint", "mono"].indexOf(MatusConfig.bar.widgets.taskbar.iconStyle)
                 onSelected: function (index) {
-                    MatusConfig.bar.widgets.taskbar.iconStyle = index
-                    MatusLogger.log("Set", "Taskbar icon style: " + index)
+                    const styles = ["normal", "tint", "mono"]
+                    MatusConfig.bar.widgets.taskbar.iconStyle = styles[index]
+                    MatusLogger.log("Set", "Taskbar icon style: " + styles[index])
                 }
             }
         ]

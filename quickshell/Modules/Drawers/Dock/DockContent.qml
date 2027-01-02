@@ -14,12 +14,6 @@ import qs.Modules.Bar
 Button {
     id: root
 
-    enum IconStyle {
-        Normal = 0,
-        Tint = 1,
-        Mono = 2
-    }
-
     required property var appToplevel
     property real iconSize: Theming.dockIconSize
     property int orientation: BarGeometry.Orientation.Horizontal
@@ -27,7 +21,7 @@ Button {
     property real edgeOffset: Theming.dockConnectedYOffset
     property bool materialStyle: Theming.dockMaterial
     property int containerSize: Theming.dockContainerSize
-    property int iconStyle: MatusConfig.dock.iconStyle
+    property string iconStyle: MatusConfig.dock.iconStyle
     property real iconTint: MatusConfig.dock.iconTint
     property real iconSaturation: MatusConfig.dock.iconSaturation
     property real iconContrast: MatusConfig.dock.iconContrast
@@ -258,7 +252,7 @@ Button {
                 fillMode: Image.PreserveAspectFit
                 mipmap: true
                 asynchronous: false
-                layer.enabled: (root._iconSource !== "") && (root.iconStyle !== DockContent.IconStyle.Normal || root.materialStyle)
+                layer.enabled: (root._iconSource !== "") && (root.iconStyle !== "normal" || root.materialStyle)
                 layer.effect: MultiEffect {
                     colorization: root.materialStyle ? 1.0 : root.iconTint / 100
                     colorizationColor: root.materialStyle ? root._containerIconColor : Theming.primary

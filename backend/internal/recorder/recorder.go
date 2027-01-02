@@ -37,16 +37,16 @@ func DefaultSaveDir() string {
 	return filepath.Join(home, "Videos", "Recordings")
 }
 
-// DefaultConfigPath returns the path to Matushell's config.json.
+// DefaultConfigPath returns the path to Matus's config.json.
 func DefaultConfigPath() string {
 	if cfgDir := os.Getenv("XDG_CONFIG_HOME"); cfgDir != "" {
-		return filepath.Join(cfgDir, "matushell", "config.json")
+		return filepath.Join(cfgDir, "matus", "config.json")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		home = os.Getenv("HOME")
 	}
-	return filepath.Join(home, ".config", "matushell", "config.json")
+	return filepath.Join(home, ".config", "matus", "config.json")
 }
 
 // LoadRecordingConfig reads services.recording from Matushell's config.json,

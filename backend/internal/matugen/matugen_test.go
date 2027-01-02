@@ -99,7 +99,7 @@ func TestOledImportJSON(t *testing.T) {
 
 func TestUpdateCurrentLink(t *testing.T) {
 	tmpDir := t.TempDir()
-	linkPath := filepath.Join(tmpDir, "matushell", "current")
+	linkPath := filepath.Join(tmpDir, "matus", "current")
 	targetPath := filepath.Join(tmpDir, "wall.png")
 
 	_ = os.WriteFile(targetPath, []byte("dummy image"), 0644)

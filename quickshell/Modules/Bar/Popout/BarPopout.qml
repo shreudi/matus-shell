@@ -30,7 +30,7 @@ Item {
     property int contentHeight: 400
     property real floatHeroHeight: 0
     property bool floatScaleSync: false
-    property bool connectedMode: MatusConfig.appearance.popoutMode === "connected"
+    property bool connectedMode: MatusConfig.appearance.popouts.mode === "connected"
     property alias contentRect: contentRect
     default property alias contentData: contentSlot.data
     readonly property real effectiveFloatHeroHeight: root.floatHeroHeight > 0 ? Math.min(root.contentHeight, root.floatHeroHeight) : Math.min(root.contentHeight, Math.round(root.contentHeight * 0.45))
@@ -74,7 +74,7 @@ Item {
     readonly property bool isLeft: isHugging && (isDockedLeft || (!isAnchored && effectiveAnchorSection === "left"))
     readonly property bool isMiddle: !isLeft && !isRight
     readonly property bool isConnected: connectedMode && !(bar && bar.geometry.isIsolated && !isEdgeAnchored)
-    readonly property int roundedCornerRadius: MatusConfig.appearance.popoutRoundCornerSize
+    readonly property int roundedCornerRadius: MatusConfig.appearance.popouts.roundCornerSize
     readonly property bool doubleRoundedCorners: root.isConnected && (!root.isHugging || (!root.isLeft && !root.isRight && !root.isDockedTop && !root.isDockedBottom))
     readonly property int connectionPadding: isConnected ? (doubleRoundedCorners ? root.roundedCornerRadius * 2 : root.roundedCornerRadius) : 0
     readonly property bool hasBottomCorner: isHugging && isConnected && (isRight || isLeft)

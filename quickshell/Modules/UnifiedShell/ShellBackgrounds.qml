@@ -80,8 +80,8 @@ Item {
     }
     readonly property real _innerRadius: {
         if (_fullscreen && !(root._hasBar && MatusEditMode.presented))
-            return MatusConfig.appearance.screenCornerRadius * root._fullscreenRevealProgress
-        return MatusConfig.appearance.screenCornerRadius * root._editFrameProgress
+            return MatusConfig.appearance.screenCorners.radius * root._fullscreenRevealProgress
+        return MatusConfig.appearance.screenCorners.radius * root._editFrameProgress
     }
     readonly property int _barOrientation: bar && bar.geometry ? bar.geometry.orientation : ((MatusConfig.bar.position === "left" || MatusConfig.bar.position === "right") ? BarGeometry.Orientation.Vertical : BarGeometry.Orientation.Horizontal)
     readonly property int _barEdge: bar && bar.geometry ? bar.geometry.edge : ((MatusConfig.bar.position === "bottom" || MatusConfig.bar.position === "right") ? BarGeometry.Edge.End : BarGeometry.Edge.Start)
@@ -202,7 +202,7 @@ Item {
             frameRight: root._rightThickness
             frameBottom: root._bottomThickness
             frameRadius: root._innerRadius
-            shadowEnabled: MatusConfig.appearance.shadowsEnabled
+            shadowEnabled: MatusConfig.appearance.shadows.enabled
             shadowRadius: Theming.shellShadowBlurMax
             shadowColor: Theming.shellShadowColor
             shadowOpacity: Theming.shellShadowOpacity

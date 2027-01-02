@@ -131,7 +131,7 @@ HubIllustratorCard {
             frameTop: connectedPreview._thickness + (connectedPreview._band - connectedPreview._thickness) * Math.min(root._shapeProgress, 1)
             frameRight: connectedPreview._band
             frameBottom: connectedPreview._band
-            frameRadius: MatusConfig.appearance.screenCornerRadius
+            frameRadius: MatusConfig.appearance.screenCorners.radius
             shapes: connectedPreview._shapes
         }
 

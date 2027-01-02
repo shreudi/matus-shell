@@ -73,9 +73,9 @@ HubIllustratorCard {
             id: dockBody
 
             readonly property bool _float: MatusConfig.dock.mode === "float"
-            // Connected fillet follows roundCornerRadius (DrawerBackground's
+            // Connected fillet follows roundCornerSize (DrawerBackground's
             // fuse radius); the float pill corner uses floatRadius instead.
-            readonly property real _fillet: Math.min(MatusConfig.dock.roundCornerRadius, height / 2)
+            readonly property real _fillet: Math.min(MatusConfig.dock.roundCornerSize, height / 2)
             readonly property real _edgeGap: Math.min(MatusConfig.dock.floatEdgeMargin, stage.height - height)
 
             visible: root._enabled

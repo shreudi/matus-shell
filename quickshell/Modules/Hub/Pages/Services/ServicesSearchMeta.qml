@@ -71,7 +71,7 @@ Singleton {
             keywords: "osd fullscreen show volume brightness overlay",
             controlType: "toggle",
             iconName: "fullscreen",
-            configKey: "appearance.osdFullscreenPopups"
+            configKey: "osd.fullscreenPopups"
         },
         {
             route: "services/night-light",
@@ -429,7 +429,7 @@ Singleton {
             keywords: "notification popup position corner top bottom left right",
             controlType: "option",
             iconName: "notifications",
-            configKey: "appearance.notifPosition",
+            configKey: "notifications.position",
             options: ["top-left", "top-right", "bottom-left", "bottom-right"]
         },
         {
@@ -440,7 +440,7 @@ Singleton {
             keywords: "notification fullscreen show popups",
             controlType: "toggle",
             iconName: "fullscreen",
-            configKey: "appearance.notifFullscreenPopups"
+            configKey: "notifications.fullscreenPopups"
         },
         {
             route: "services/notifications",
@@ -458,7 +458,7 @@ Singleton {
             keywords: "notification critical bypass dnd urgent",
             controlType: "toggle",
             iconName: "priority",
-            configKey: "appearance.showCriticalAlways"
+            configKey: "notifications.showCriticalAlways"
         },
         {
             route: "services/sound-effects",

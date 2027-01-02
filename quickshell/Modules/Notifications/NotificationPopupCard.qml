@@ -67,7 +67,7 @@ Item {
         return MatusNotificationService.relativeTime(root.notifData ? root.notifData.createdAt : 0)
     }
     readonly property int _overshootBuffer: MatusConfig.animation.overshootEnabled ? MatusMotion.panelOvershootBuffer : 0
-    readonly property int _shadowBuffer: MatusConfig.appearance.shadowsEnabled ? Math.ceil(Theming.shellShadowBlurMax) : 0
+    readonly property int _shadowBuffer: MatusConfig.appearance.shadows.enabled ? Math.ceil(Theming.shellShadowBlurMax) : 0
     readonly property int _leftSwipeBuffer: Math.max(_overshootBuffer * 4, _cardWidth, _shadowBuffer)
     readonly property int _rightSwipeBuffer: Math.max(_overshootBuffer, _shadowBuffer)
     readonly property bool _exiting: ListView.view ? ListView.view.isExiting(root.notifData) : false
@@ -243,11 +243,11 @@ Item {
                 width: parent.width + cardBgGroup._pad * 2
                 height: parent.height + cardBgGroup._pad * 2
                 opacity: Theming.liquidGlassActive ? 1.0 : Theming.shellSurfaceOpacity
-                layer.enabled: visible && (MatusConfig.appearance.shadowsEnabled || (!Theming.liquidGlassActive && Theming.shellSurfaceOpacity < 0.999))
+                layer.enabled: visible && (MatusConfig.appearance.shadows.enabled || (!Theming.liquidGlassActive && Theming.shellSurfaceOpacity < 0.999))
                 layer.smooth: true
 
                 layer.effect: MultiEffect {
-                    shadowEnabled: MatusConfig.appearance.shadowsEnabled
+                    shadowEnabled: MatusConfig.appearance.shadows.enabled
                     blurMax: Theming.shellShadowBlurMax
                     shadowColor: Theming.shellShadowColor
                     shadowOpacity: Theming.shellShadowOpacity

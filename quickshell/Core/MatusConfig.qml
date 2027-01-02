@@ -3,16 +3,15 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtCore
-import Quickshell.Hyprland
 import Quickshell.Io
-import qs.Services
 
 Item {
     id: root
 
-    readonly property string configPath: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/matushell/config.json"
+    readonly property string configPath: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/matus/config.json"
     readonly property bool gamemodeEffectiveDirectScanout: services.gamemode.hyprDirectScanout && services.gamemode.hyprHwCursor && services.gamemode.disableShellOnFullscreen
     readonly property bool configLoaded: configFile._fileLoaded
+    readonly property int schemaVersion: adapter.schemaVersion
 
     // Default quick-toggle layout (outside JsonAdapter so it is never serialized).
     readonly property var defaultSidebarPages: [[
@@ -208,6 +207,8 @@ Item {
     property JsonObject sidebar: adapter.sidebar
     property JsonObject lockscreen: adapter.lockscreen
     property JsonObject appearance: adapter.appearance
+    property JsonObject notifications: adapter.notifications
+    property JsonObject osd: adapter.osd
     property JsonObject animation: adapter.animation
     property JsonObject theme: adapter.theme
     property JsonObject wallpaper: adapter.wallpaper
@@ -217,8 +218,8 @@ Item {
     property int configRevision: 0
     // Paths already reported by _warnUnknownPath (warn-once guard)
     property var _warnedUnknownPaths: ({})
-    // Re-apply layer rules once the daemon socket connects if an eval was queued early
-    property bool _pendingHyprLayerRules: false
+    // Suppresses per-property revision bumps and timer restarts during applyPatch()
+    property bool _batching: false
 
     signal configReloadedExternally
     // Emitted after the debounced config write has landed on disk (FileView saved)
@@ -306,52 +307,66 @@ Item {
         MatusLogger.warn("Cfg", "Unknown config path: " + path)
     }
 
-    // One-time migration for legacy wallpaper.colorScheme / wallpaper.matugenType keys.
-    function _migrateLegacyThemeConfig(): bool {
-        try {
-            const rawText = configFile.text()
-            if (!rawText)
-                return false
-            const parsed = JSON.parse(rawText)
-            if (parsed.theme !== undefined || !parsed.wallpaper)
-                return false
-            let migrated = false
-            if (typeof parsed.wallpaper.colorScheme === "string" && parsed.wallpaper.colorScheme.length > 0) {
-                adapter.theme.mode = parsed.wallpaper.colorScheme
-                migrated = true
-            }
-            if (typeof parsed.wallpaper.matugenType === "string" && parsed.wallpaper.matugenType.length > 0) {
-                adapter.theme.matugenType = parsed.wallpaper.matugenType
-                migrated = true
-            }
-            if (migrated)
-                MatusLogger.log("Cfg", "Migrated legacy wallpaper theme settings to theme.*")
-            return migrated
-        } catch (e) {
-            return false
-        }
+    function _validateIconStyle(key: string, value: string): string {
+        if (value === "normal" || value === "tint" || value === "mono")
+            return value
+        MatusLogger.error("Cfg", key + " '" + value + "' invalid, reset to normal")
+        return "normal"
     }
 
-    function updateHyprlandLayerRules() {
-        // OLED mode and Liquid Glass render opaque surfaces (Liquid Glass refracts directly at alpha 1).
-        var isTransparent = !appearance.oledMode && appearance.surfaceStyle !== "liquid" && appearance.baseTransparency > 0 && appearance.baseTransparency < 1.0
-        var effectiveBlur = appearance.blurEnabled && isTransparent
-        var ignoreVal = Math.max(0, appearance.baseTransparency - 0.03).toFixed(2)
-        var luaScript = "hl.layer_rule({ name = 'matushell-blur', match = { namespace = '^matushell:.*' }, blur = " + (effectiveBlur ? "true" : "false") + " }); "
-        if (effectiveBlur) {
-            luaScript += "hl.layer_rule({ name = 'matushell-ignore-alpha', match = { namespace = '^matushell:.*' }, ignore_alpha = " + ignoreVal + " }); "
+    // QML JsonObject instances inherit from QObject's prototype rather than Object.prototype.
+    function _isJsonObject(val: var): bool {
+        return val !== null && typeof val === "object" && !Array.isArray(val) && Object.getPrototypeOf(val) !== Object.prototype
+    }
+
+    function _applyPatchNode(target: var, patch: var, prefix: string): bool {
+        let changed = false
+        const keys = Object.keys(patch)
+        for (let i = 0; i < keys.length; i++) {
+            const key = keys[i]
+            const fullPath = prefix ? prefix + "." + key : key
+            if (fullPath === "schemaVersion") {
+                MatusLogger.warn("Cfg", "applyPatch: ignoring schemaVersion override")
+                continue
+            }
+            if (target[key] === undefined) {
+                _warnUnknownPath(fullPath)
+                continue
+            }
+            const currVal = target[key]
+            const nextVal = patch[key]
+            if (_isJsonObject(currVal)) {
+                if (nextVal !== null && typeof nextVal === "object" && !Array.isArray(nextVal)) {
+                    if (_applyPatchNode(currVal, nextVal, fullPath))
+                        changed = true
+                } else {
+                    _warnUnknownPath(fullPath)
+                }
+            } else {
+                target[key] = nextVal
+                changed = true
+            }
         }
-        luaScript += MatusWindowFrost.hyprlandLayerRuleLua()
-        luaScript += "hl.layer_rule({ name = 'matushell-nonblur', match = { namespace = '^matushell:(reservation|wallpaper|screencorners|bgwidgets|snip|colorpicker|notifimagecache|adaptiveshadow|overview)$' }, blur = false }); "
-        luaScript += "hl.layer_rule({ name = 'matushell-overview-rules', match = { namespace = '^matushell:overview$' }, blur = false, no_anim = true, ignore_alpha = 0.0 }); "
-        luaScript += "hl.layer_rule({ name = 'skwd-paper-noanim', match = { namespace = '^skwd-paper.*' }, no_anim = true }); "
-        luaScript += "hl.layer_rule({ name = 'skwd-wall-noanim', match = { namespace = '^skwd-wall.*' }, no_anim = true });"
-        if (!MatusDaemonService.send("hypr_eval", {
-            "script": luaScript
-        }))
-            root._pendingHyprLayerRules = true
-        else
-            root._pendingHyprLayerRules = false
+        return changed
+    }
+
+    // Deep-merges nested JsonObjects into adapter, replaces arrays/maps wholesale,
+    // and coalesces all changes into one configRevision bump and debounced write.
+    function applyPatch(patch: var): void {
+        if (!patch || typeof patch !== "object" || Array.isArray(patch))
+            return
+        root._batching = true
+        let changed = false
+        try {
+            changed = _applyPatchNode(adapter, patch, "")
+        } finally {
+            root._batching = false
+        }
+        if (changed && configFile._fileLoaded) {
+            root.configRevision++
+            blockReloadTimer.restart()
+            writeDebounceTimer.restart()
+        }
     }
 
     function iconWidgetStyle(id) {
@@ -363,75 +378,6 @@ Item {
         const map = Object.assign({}, bar.iconWidgetStyles)
         map[id] = style
         bar.iconWidgetStyles = map
-    }
-
-    onConfigLoadedChanged: if (configLoaded)
-        updateHyprlandLayerRules()
-
-    Connections {
-        function onRawEvent(event) {
-            if (event.name === "configreloaded" && root.configLoaded) {
-                root.updateHyprlandLayerRules()
-            }
-        }
-
-        target: Hyprland
-    }
-
-    Connections {
-        function onIsConnectedChanged() {
-            if (MatusDaemonService.isConnected && root._pendingHyprLayerRules && root.configLoaded) {
-                root._pendingHyprLayerRules = false
-                root.updateHyprlandLayerRules()
-            }
-        }
-
-        target: MatusDaemonService
-    }
-
-    Connections {
-        function onBaseTransparencyChanged() {
-            if (root.configLoaded)
-                frostRuleDebounce.schedule()
-        }
-
-        function onOledModeChanged() {
-            if (root.configLoaded)
-                root.updateHyprlandLayerRules()
-        }
-
-        function onBlurEnabledChanged() {
-            if (root.configLoaded)
-                root.updateHyprlandLayerRules()
-        }
-
-        function onSurfaceStyleChanged() {
-            if (root.configLoaded)
-                root.updateHyprlandLayerRules()
-        }
-
-        target: adapter.appearance
-    }
-
-    Connections {
-        function onDimStrengthChanged() {
-            if (root.configLoaded)
-                frostRuleDebounce.schedule()
-        }
-
-        function onEnabledChanged() {
-            if (root.configLoaded)
-                root.updateHyprlandLayerRules()
-        }
-
-        target: wallpaper.windowBlur
-    }
-
-    // One hyprctl eval per dim-strength slider drag, not per step
-    MatusDebounce {
-        id: frostRuleDebounce
-
-        onTriggered: root.updateHyprlandLayerRules()
     }
 
     Timer {
@@ -482,15 +428,10 @@ Item {
             }
         }
         onLoaded: {
-            const migrated = root._migrateLegacyThemeConfig()
             _fileLoaded = true
-            if (migrated) {
-                blockReloadTimer.restart()
-                writeDebounceTimer.restart()
-            }
         }
         onAdapterUpdated: {
-            if (_fileLoaded) {
+            if (_fileLoaded && !root._batching) {
                 root.configRevision++
                 blockReloadTimer.restart()
                 writeDebounceTimer.restart()
@@ -508,6 +449,8 @@ Item {
 
         JsonAdapter {
             id: adapter
+
+            property int schemaVersion: 1
 
             property JsonObject bar: JsonObject {
                 property int height: 40
@@ -584,7 +527,13 @@ Item {
                     property JsonObject tray: JsonObject {
                         property bool compact: true
                         property bool clickExpand: false
-                        property int iconStyle: 0
+                        property string iconStyle: "normal"
+
+                        onIconStyleChanged: {
+                            const valid = root._validateIconStyle("bar.widgets.tray.iconStyle", iconStyle)
+                            if (iconStyle !== valid)
+                                iconStyle = valid
+                        }
                     }
 
                     property JsonObject audioVisualiser: JsonObject {
@@ -595,7 +544,13 @@ Item {
                     property JsonObject activeWindow: JsonObject {
                         property string showMode: "both"
                         property string alignment: "left"
-                        property int iconStyle: 0
+                        property string iconStyle: "normal"
+
+                        onIconStyleChanged: {
+                            const valid = root._validateIconStyle("bar.widgets.activeWindow.iconStyle", iconStyle)
+                            if (iconStyle !== valid)
+                                iconStyle = valid
+                        }
                     }
 
                     property JsonObject powerProfile: JsonObject {
@@ -641,7 +596,7 @@ Item {
                     property JsonObject taskbar: JsonObject {
                         property string style: "simple"
                         property bool previewEnabled: true
-                        property int iconStyle: 0
+                        property string iconStyle: "normal"
                         property int iconTint: 90
                         property int iconSaturation: 0
                         property int iconContrast: 0
@@ -649,6 +604,12 @@ Item {
                         property int monoSaturation: -100
                         property int monoContrast: 25
                         property int monoBrightness: -25
+
+                        onIconStyleChanged: {
+                            const valid = root._validateIconStyle("bar.widgets.taskbar.iconStyle", iconStyle)
+                            if (iconStyle !== valid)
+                                iconStyle = valid
+                        }
                     }
                 }
 
@@ -761,7 +722,7 @@ Item {
                 property bool enabled: true
                 property string position: "bottom"
                 property string style: "simple"
-                property int iconStyle: 0
+                property string iconStyle: "normal"
                 property bool showPinButton: true
                 property bool showLauncherButton: true
                 property bool previewEnabled: true
@@ -774,7 +735,7 @@ Item {
                 property string mode: "float"
                 property int floatEdgeMargin: 18
                 property int floatRadius: 30
-                property int roundCornerRadius: 22
+                property int roundCornerSize: 22
 
                 // Clamp hand-edited values to the Hub stepper ranges with logging if out of range
                 onPositionChanged: {
@@ -792,10 +753,9 @@ Item {
                 }
 
                 onIconStyleChanged: {
-                    const clamped = Math.max(0, Math.min(1, iconStyle))
-                    if (clamped !== iconStyle) {
-                        MatusLogger.error("Cfg", "dock.iconStyle " + iconStyle + " out of range (0-1), clamped to " + clamped)
-                        iconStyle = clamped
+                    if (iconStyle !== "normal" && iconStyle !== "tint") {
+                        MatusLogger.error("Cfg", "dock.iconStyle '" + iconStyle + "' invalid, reset to normal")
+                        iconStyle = "normal"
                     }
                 }
 
@@ -863,11 +823,11 @@ Item {
                     }
                 }
 
-                onRoundCornerRadiusChanged: {
-                    const clamped = Math.max(0, Math.min(40, roundCornerRadius))
-                    if (clamped !== roundCornerRadius) {
-                        MatusLogger.error("Cfg", "dock.roundCornerRadius " + roundCornerRadius + " out of range (0-40), clamped to " + clamped)
-                        roundCornerRadius = clamped
+                onRoundCornerSizeChanged: {
+                    const clamped = Math.max(0, Math.min(40, roundCornerSize))
+                    if (clamped !== roundCornerSize) {
+                        MatusLogger.error("Cfg", "dock.roundCornerSize " + roundCornerSize + " out of range (0-40), clamped to " + clamped)
+                        roundCornerSize = clamped
                     }
                 }
             }
@@ -877,10 +837,6 @@ Item {
                 property string style: "material"
 
                 onModeChanged: {
-                    if (mode === "morph") {
-                        mode = "merge"
-                        return
-                    }
                     if (mode !== "merge" && mode !== "spotlight") {
                         MatusLogger.error("Cfg", "launcher.mode '" + mode + "' invalid, reset to merge")
                         mode = "merge"
@@ -934,37 +890,102 @@ Item {
                 property int paddingScale: 5
                 property int spacingScale: 5
                 property int radiusScale: 5
-                property bool dndEnabled: false
                 property bool blurEnabled: false
-                property bool shadowsEnabled: true
-                property real shellShadowOpacity: 0.75
-                property int shellShadowBlur: 20
                 property bool oledMode: false
                 // Where the OLED surface override applies: "shell" patches the
                 // shell tokens only; "matugen" also bakes it into the daemon's
                 // palette generation.
                 property string oledScope: "matugen"
-                property bool notifFullscreenPopups: true
-                property string notifPosition: "bottom-right"
-                property bool osdFullscreenPopups: true
-                property bool showCriticalAlways: true
-                property int screenCornerMode: 2
-                property int screenCornerRadius: 23
                 property real baseTransparency: 1.0
                 property real layerTransparency: 1.0
                 property string surfaceStyle: "material"
-                property string liquidGlassPreset: "liquid"
-                property bool liquidGlassRimEnabled: true
-                property string liquidGlassRimStyle: "specular"
-                property int liquidGlassRimWidth: 1
-                property real liquidGlassRimStrength: 1.0
-                property string liquidGlassRimColor: "white"
-                property bool shellBorderEnabled: false
-                property int shellBorderWidth: 2
-                property string shellBorderColor: "primary"
-                property real shellBorderOpacity: 0.3
-                property string popoutMode: "connected"
-                property int popoutRoundCornerSize: 24
+
+                property JsonObject shadows: JsonObject {
+                    property bool enabled: true
+                    property real opacity: 0.75
+                    property int blur: 20
+                }
+
+                property JsonObject screenCorners: JsonObject {
+                    property string mode: "smart"
+                    property int radius: 23
+
+                    onModeChanged: {
+                        if (mode !== "off" && mode !== "always" && mode !== "smart") {
+                            MatusLogger.error("Cfg", "appearance.screenCorners.mode '" + mode + "' invalid, reset to smart")
+                            mode = "smart"
+                        }
+                    }
+                }
+
+                property JsonObject popouts: JsonObject {
+                    property string mode: "connected"
+                    property int roundCornerSize: 24
+
+                    onRoundCornerSizeChanged: {
+                        const clamped = Math.max(0, Math.min(40, roundCornerSize))
+                        if (clamped !== roundCornerSize) {
+                            MatusLogger.error("Cfg", "appearance.popouts.roundCornerSize " + roundCornerSize + " out of range (0-40), clamped to " + clamped)
+                            roundCornerSize = clamped
+                        }
+                    }
+                }
+
+                property JsonObject liquidGlass: JsonObject {
+                    property string preset: "liquid"
+                    property bool rimEnabled: true
+                    property string rimStyle: "specular"
+                    property int rimWidth: 1
+                    property real rimStrength: 1.0
+                    property string rimColor: "white"
+
+                    onPresetChanged: {
+                        const valid = ["liquid", "clear", "soft", "frosted", "drop"]
+                        if (valid.indexOf(preset) === -1) {
+                            MatusLogger.error("Cfg", "appearance.liquidGlass.preset '" + preset + "' invalid, reset to liquid")
+                            preset = "liquid"
+                        }
+                    }
+
+                    onRimStyleChanged: {
+                        const valid = ["specular", "hairline", "soft", "prism", "frosted"]
+                        if (valid.indexOf(rimStyle) === -1) {
+                            MatusLogger.error("Cfg", "appearance.liquidGlass.rimStyle '" + rimStyle + "' invalid, reset to specular")
+                            rimStyle = "specular"
+                        }
+                    }
+
+                    onRimWidthChanged: {
+                        const clamped = Math.max(1, Math.min(3, Math.round(rimWidth)))
+                        if (clamped !== rimWidth) {
+                            MatusLogger.error("Cfg", "appearance.liquidGlass.rimWidth " + rimWidth + " out of range (1-3), clamped to " + clamped)
+                            rimWidth = clamped
+                        }
+                    }
+
+                    onRimStrengthChanged: {
+                        const clamped = isNaN(rimStrength) ? 1.0 : Math.max(0.0, Math.min(2.0, rimStrength))
+                        if (clamped !== rimStrength) {
+                            MatusLogger.error("Cfg", "appearance.liquidGlass.rimStrength " + rimStrength + " out of range (0.0-2.0), clamped to " + clamped)
+                            rimStrength = clamped
+                        }
+                    }
+
+                    onRimColorChanged: {
+                        const valid = ["white", "primary", "secondary", "tertiary"]
+                        if (valid.indexOf(rimColor) === -1) {
+                            MatusLogger.error("Cfg", "appearance.liquidGlass.rimColor '" + rimColor + "' invalid, reset to white")
+                            rimColor = "white"
+                        }
+                    }
+                }
+
+                property JsonObject shellBorder: JsonObject {
+                    property bool enabled: false
+                    property int width: 2
+                    property string color: "primary"
+                    property real opacity: 0.3
+                }
 
                 onSurfaceStyleChanged: {
                     if (surfaceStyle !== "material" && surfaceStyle !== "liquid") {
@@ -972,54 +993,16 @@ Item {
                         surfaceStyle = "material"
                     }
                 }
+            }
 
-                onLiquidGlassPresetChanged: {
-                    const valid = ["liquid", "clear", "soft", "frosted", "drop"]
-                    if (valid.indexOf(liquidGlassPreset) === -1) {
-                        MatusLogger.error("Cfg", "appearance.liquidGlassPreset '" + liquidGlassPreset + "' invalid, reset to liquid")
-                        liquidGlassPreset = "liquid"
-                    }
-                }
+            property JsonObject notifications: JsonObject {
+                property string position: "bottom-right"
+                property bool fullscreenPopups: true
+                property bool showCriticalAlways: true
+            }
 
-                onLiquidGlassRimStyleChanged: {
-                    const valid = ["specular", "hairline", "soft", "prism", "frosted"]
-                    if (valid.indexOf(liquidGlassRimStyle) === -1) {
-                        MatusLogger.error("Cfg", "appearance.liquidGlassRimStyle '" + liquidGlassRimStyle + "' invalid, reset to specular")
-                        liquidGlassRimStyle = "specular"
-                    }
-                }
-
-                onLiquidGlassRimWidthChanged: {
-                    const clamped = Math.max(1, Math.min(3, Math.round(liquidGlassRimWidth)))
-                    if (clamped !== liquidGlassRimWidth) {
-                        MatusLogger.error("Cfg", "appearance.liquidGlassRimWidth " + liquidGlassRimWidth + " out of range (1-3), clamped to " + clamped)
-                        liquidGlassRimWidth = clamped
-                    }
-                }
-
-                onLiquidGlassRimStrengthChanged: {
-                    const clamped = isNaN(liquidGlassRimStrength) ? 1.0 : Math.max(0.0, Math.min(2.0, liquidGlassRimStrength))
-                    if (clamped !== liquidGlassRimStrength) {
-                        MatusLogger.error("Cfg", "appearance.liquidGlassRimStrength " + liquidGlassRimStrength + " out of range (0.0-2.0), clamped to " + clamped)
-                        liquidGlassRimStrength = clamped
-                    }
-                }
-
-                onLiquidGlassRimColorChanged: {
-                    const valid = ["white", "primary", "secondary", "tertiary"]
-                    if (valid.indexOf(liquidGlassRimColor) === -1) {
-                        MatusLogger.error("Cfg", "appearance.liquidGlassRimColor '" + liquidGlassRimColor + "' invalid, reset to white")
-                        liquidGlassRimColor = "white"
-                    }
-                }
-
-                onPopoutRoundCornerSizeChanged: {
-                    const clamped = Math.max(0, Math.min(40, popoutRoundCornerSize))
-                    if (clamped !== popoutRoundCornerSize) {
-                        MatusLogger.error("Cfg", "appearance.popoutRoundCornerSize " + popoutRoundCornerSize + " out of range (0-40), clamped to " + clamped)
-                        popoutRoundCornerSize = clamped
-                    }
-                }
+            property JsonObject osd: JsonObject {
+                property bool fullscreenPopups: true
             }
 
             property JsonObject animation: JsonObject {
@@ -1129,11 +1112,10 @@ Item {
             property JsonObject backgroundWidgets: JsonObject {
                 property bool enabled: true
                 property bool alwaysShowGrid: true
-                property bool showBorders: false
-                property int borderWidth: 2
-                property string borderColorRole: "primary"
-                property real borderOpacity: 0.3
                 property bool showShadows: false
+
+                property WidgetBorderConfig border: WidgetBorderConfig {}
+                property WidgetLiquidGlassConfig liquidGlass: WidgetLiquidGlassConfig {}
 
                 property JsonObject clock: JsonObject {
                     property StyledWidgetConfig cookie: StyledWidgetConfig {
@@ -1249,33 +1231,13 @@ Item {
                     property StyledWidgetConfig card: StyledWidgetConfig {
                         property string backgroundColor: "primaryContainer"
 
-                        property JsonObject v1x1: JsonObject {
-                            property bool enabled: false
-                            property real x: -1
-                            property real y: -1
-                            property real scale: 1.0
-                        }
+                        property WidgetSlotConfig v1x1: WidgetSlotConfig {}
 
-                        property JsonObject v1x2: JsonObject {
-                            property bool enabled: false
-                            property real x: -1
-                            property real y: -1
-                            property real scale: 1.0
-                        }
+                        property WidgetSlotConfig v1x2: WidgetSlotConfig {}
 
-                        property JsonObject v1x3: JsonObject {
-                            property bool enabled: false
-                            property real x: -1
-                            property real y: -1
-                            property real scale: 1.0
-                        }
+                        property WidgetSlotConfig v1x3: WidgetSlotConfig {}
 
-                        property JsonObject v2x3: JsonObject {
-                            property bool enabled: false
-                            property real x: -1
-                            property real y: -1
-                            property real scale: 1.0
-                        }
+                        property WidgetSlotConfig v2x3: WidgetSlotConfig {}
                     }
 
                     property StyledWidgetConfig pill: StyledWidgetConfig {
@@ -1289,65 +1251,25 @@ Item {
                     property StyledWidgetConfig sun: StyledWidgetConfig {
                         property string backgroundColor: "primaryContainer"
 
-                        property JsonObject compact: JsonObject {
-                            property bool enabled: false
-                            property real x: -1
-                            property real y: -1
-                            property real scale: 1.0
-                        }
+                        property WidgetSlotConfig compact: WidgetSlotConfig {}
 
-                        property JsonObject times: JsonObject {
-                            property bool enabled: false
-                            property real x: -1
-                            property real y: -1
-                            property real scale: 1.0
-                        }
+                        property WidgetSlotConfig times: WidgetSlotConfig {}
 
-                        property JsonObject arc: JsonObject {
-                            property bool enabled: false
-                            property real x: -1
-                            property real y: -1
-                            property real scale: 1.0
-                        }
+                        property WidgetSlotConfig arc: WidgetSlotConfig {}
                     }
 
                     property StyledWidgetConfig widget: StyledWidgetConfig {
                         property string backgroundColor: "primaryContainer"
 
-                        property JsonObject compact: JsonObject {
-                            property bool enabled: false
-                            property real x: -1
-                            property real y: -1
-                            property real scale: 1.0
-                        }
+                        property WidgetSlotConfig compact: WidgetSlotConfig {}
 
-                        property JsonObject current: JsonObject {
-                            property bool enabled: false
-                            property real x: -1
-                            property real y: -1
-                            property real scale: 1.0
-                        }
+                        property WidgetSlotConfig current: WidgetSlotConfig {}
 
-                        property JsonObject details: JsonObject {
-                            property bool enabled: false
-                            property real x: -1
-                            property real y: -1
-                            property real scale: 1.0
-                        }
+                        property WidgetSlotConfig details: WidgetSlotConfig {}
 
-                        property JsonObject forecast: JsonObject {
-                            property bool enabled: false
-                            property real x: -1
-                            property real y: -1
-                            property real scale: 1.0
-                        }
+                        property WidgetSlotConfig forecast: WidgetSlotConfig {}
 
-                        property JsonObject hourly: JsonObject {
-                            property bool enabled: false
-                            property real x: -1
-                            property real y: -1
-                            property real scale: 1.0
-                        }
+                        property WidgetSlotConfig hourly: WidgetSlotConfig {}
                     }
                 }
 
@@ -1364,86 +1286,31 @@ Item {
                 }
 
                 property StyledWidgetConfig calendar: StyledWidgetConfig {
-                    property JsonObject v1x1: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v1x1: WidgetSlotConfig {}
 
-                    property JsonObject v1x2: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v1x2: WidgetSlotConfig {}
 
-                    property JsonObject v2x2: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v2x2: WidgetSlotConfig {}
 
-                    property JsonObject v2x3: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v2x3: WidgetSlotConfig {}
                 }
 
                 property StyledWidgetConfig todo: StyledWidgetConfig {
-                    property JsonObject v1x1: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v1x1: WidgetSlotConfig {}
 
-                    property JsonObject v1x2: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v1x2: WidgetSlotConfig {}
 
-                    property JsonObject v2x2: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v2x2: WidgetSlotConfig {}
 
-                    property JsonObject v2x3: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v2x3: WidgetSlotConfig {}
                 }
 
                 property StyledWidgetConfig notes: StyledWidgetConfig {
-                    property JsonObject v1x1: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v1x1: WidgetSlotConfig {}
 
-                    property JsonObject v1x2: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v1x2: WidgetSlotConfig {}
 
-                    property JsonObject v2x2: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v2x2: WidgetSlotConfig {}
                 }
 
                 property StyledWidgetConfig timers: StyledWidgetConfig {
@@ -1505,80 +1372,31 @@ Item {
                 }
 
                 property StyledWidgetConfig usercard: StyledWidgetConfig {
-                    property JsonObject v1x2: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v1x2: WidgetSlotConfig {}
 
-                    property JsonObject v2x2: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v2x2: WidgetSlotConfig {}
 
-                    property JsonObject v2x3: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v2x3: WidgetSlotConfig {}
                 }
 
                 property StyledWidgetConfig media: StyledWidgetConfig {
                     property string backgroundMode: "art"
 
-                    property JsonObject v1x1: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v1x1: WidgetSlotConfig {}
 
-                    property JsonObject v1x2: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v1x2: WidgetSlotConfig {}
 
-                    property JsonObject v2x2: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v2x2: WidgetSlotConfig {}
 
-                    property JsonObject v1x3: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig v1x3: WidgetSlotConfig {}
 
-                    property JsonObject shape: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
+                    property WidgetSlotConfig shape: WidgetSlotConfig {
                         property string shape: "Cookie9Sided"
                     }
 
-                    property JsonObject capsule: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig capsule: WidgetSlotConfig {}
 
-                    property JsonObject card: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                    }
+                    property WidgetSlotConfig card: WidgetSlotConfig {}
                 }
 
                 property JsonObject lyrics: JsonObject {
@@ -1591,10 +1409,9 @@ Item {
                     property string backgroundType: "default"
                     property string alignment: "center"
                     property bool invertColors: false
-                    property bool showBorders: false
-                    property int borderWidth: 2
-                    property real borderOpacity: 0.3
-                    property string borderColorRole: "primary"
+
+                    property WidgetBorderConfig border: WidgetBorderConfig {}
+                    property WidgetLiquidGlassConfig liquidGlass: WidgetLiquidGlassConfig {}
                 }
 
                 property JsonObject customImage: JsonObject {

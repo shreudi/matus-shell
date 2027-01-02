@@ -327,7 +327,7 @@ Singleton {
             keywords: "popout mode float connected detached widget",
             controlType: "option",
             iconName: "picture_in_picture",
-            configKey: "appearance.popoutMode",
+            configKey: "appearance.popouts.mode",
             options: ["float", "connected"]
         },
         {
@@ -338,7 +338,7 @@ Singleton {
             keywords: "popout round corner radius fillet connected silhouette",
             controlType: "stepper",
             iconName: "rounded_corner",
-            configKey: "appearance.popoutRoundCornerSize",
+            configKey: "appearance.popouts.roundCornerSize",
             defaultValue: 24,
             from: 0,
             to: 40,
@@ -712,7 +712,7 @@ Singleton {
             controlType: "option",
             iconName: "palette",
             configKey: "bar.widgets.tray.iconStyle",
-            options: [0, 1, 2]
+            options: ["normal", "tint", "mono"]
         },
         {
             route: "bar/clock",
@@ -1007,7 +1007,7 @@ Singleton {
             controlType: "option",
             iconName: "palette",
             configKey: "bar.widgets.activeWindow.iconStyle",
-            options: [0, 1, 2]
+            options: ["normal", "tint", "mono"]
         },
         {
             route: "bar/audio-visualiser",

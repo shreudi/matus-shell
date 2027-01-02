@@ -8,8 +8,8 @@ Item {
     id: root
 
     LazyLoader {
-        // Wait for config load before checking screenCornerMode (0 = disabled)
-        activeAsync: MatusConfig.configLoaded && MatusConfig.appearance.screenCornerMode > 0
+        // Wait for config load before checking screenCorners.mode ("off" = disabled)
+        activeAsync: MatusConfig.configLoaded && MatusConfig.appearance.screenCorners.mode !== "off"
 
         ScreenCornersContent {}
     }

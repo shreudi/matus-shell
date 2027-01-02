@@ -56,10 +56,10 @@ HubPageBase {
         title: "Icon style"
         active: true
         subtitle: {
-            if (MatusConfig.bar.widgets.activeWindow.iconStyle === 0)
+            if (MatusConfig.bar.widgets.activeWindow.iconStyle === "normal")
                 return "Show the app icon with its original colors"
 
-            if (MatusConfig.bar.widgets.activeWindow.iconStyle === 1)
+            if (MatusConfig.bar.widgets.activeWindow.iconStyle === "tint")
                 return "Tint the app icon with the primary theme color"
 
             return "Render the app icon in high-contrast monochrome tint"
@@ -69,10 +69,11 @@ HubPageBase {
             MatusConnectedButton {
                 mode: MatusConnectedButton.Mode.TextOnly
                 model: ["Normal", "Tint", "Mono"]
-                currentIndex: MatusConfig.bar.widgets.activeWindow.iconStyle
+                currentIndex: ["normal", "tint", "mono"].indexOf(MatusConfig.bar.widgets.activeWindow.iconStyle)
                 onSelected: function (index) {
-                    MatusConfig.bar.widgets.activeWindow.iconStyle = index
-                    MatusLogger.log("Set", "Active window icon style: " + index)
+                    const styles = ["normal", "tint", "mono"]
+                    MatusConfig.bar.widgets.activeWindow.iconStyle = styles[index]
+                    MatusLogger.log("Set", "Active window icon style: " + styles[index])
                 }
             }
         ]

@@ -60,7 +60,7 @@ MatusBarPillWidget {
                 anchors.centerIn: parent
                 visible: root.iconSource === ""
                 text: "web_asset"
-                color: MatusConfig.bar.widgets.activeWindow.iconStyle === 1 ? Theming.primary : root.groupOnColor
+                color: MatusConfig.bar.widgets.activeWindow.iconStyle === "tint" ? Theming.primary : root.groupOnColor
                 font.pixelSize: Theming.iconSizeLg
             }
 
@@ -75,14 +75,14 @@ MatusBarPillWidget {
                 mipmap: true
                 asynchronous: true
                 cache: false
-                layer.enabled: root.orientation === BarGeometry.Orientation.Vertical && root.iconSource !== "" && MatusConfig.bar.widgets.activeWindow.iconStyle !== 0
+                layer.enabled: root.orientation === BarGeometry.Orientation.Vertical && root.iconSource !== "" && MatusConfig.bar.widgets.activeWindow.iconStyle !== "normal"
 
                 layer.effect: MultiEffect {
                     colorization: 0.9
                     colorizationColor: Theming.primary
-                    saturation: MatusConfig.bar.widgets.activeWindow.iconStyle === 2 ? -1 : 0
-                    contrast: MatusConfig.bar.widgets.activeWindow.iconStyle === 2 ? 0.25 : 0
-                    brightness: MatusConfig.bar.widgets.activeWindow.iconStyle === 2 ? -0.25 : 0.15
+                    saturation: MatusConfig.bar.widgets.activeWindow.iconStyle === "mono" ? -1 : 0
+                    contrast: MatusConfig.bar.widgets.activeWindow.iconStyle === "mono" ? 0.25 : 0
+                    brightness: MatusConfig.bar.widgets.activeWindow.iconStyle === "mono" ? -0.25 : 0.15
                 }
             }
 

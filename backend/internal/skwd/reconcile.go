@@ -22,7 +22,7 @@ func readMatusConfig() (*minimalConfig, error) {
 		configHome = filepath.Join(home, ".config")
 	}
 
-	configPath := filepath.Join(configHome, "matushell", "config.json")
+	configPath := filepath.Join(configHome, "matus", "config.json")
 	data, err := os.ReadFile(configPath)
 	if err != nil {
 		return nil, err
@@ -46,7 +46,7 @@ func cleanPath(p string) string {
 	return strings.TrimRight(p, "/")
 }
 
-// Reconcile checks the active wallpaper in ~/.config/matushell/config.json against walld state.
+// Reconcile checks the active wallpaper in ~/.config/matus/config.json against walld state.
 // Walld is wanted for ANY wallpaper type while parallax is off (stills, GIFs, and Videos)
 func (s *Service) Reconcile() {
 	if !s.client.IsConnected() {

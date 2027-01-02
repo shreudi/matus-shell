@@ -31,7 +31,7 @@ Item {
             floatTint: Theming.surface
             smoothing: 14
             framed: false
-            shadowEnabled: MatusConfig.appearance.shadowsEnabled
+            shadowEnabled: MatusConfig.appearance.shadows.enabled
             shadowRadius: Theming.shellShadowBlurMax
             shadowColor: Theming.shellShadowColor
             shadowOpacity: Theming.shellShadowOpacity

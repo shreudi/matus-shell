@@ -158,7 +158,7 @@ Item {
 
         anchors.fill: parent
         z: 14
-        layer.enabled: root.visible && MatusConfig.appearance.shadowsEnabled
+        layer.enabled: root.visible && MatusConfig.appearance.shadows.enabled
         layer.smooth: true
 
         layer.effect: MultiEffect {

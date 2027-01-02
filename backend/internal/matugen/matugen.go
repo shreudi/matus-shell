@@ -90,8 +90,8 @@ func New(srv *server.Server, resolveImage ImageResolver) *Service {
 	if configHome == "" {
 		configHome = filepath.Join(home, ".config")
 	}
-	currentLink := filepath.Join(configHome, "matushell", "current")
-	themesDir := filepath.Join(configHome, "matushell", "themes")
+	currentLink := filepath.Join(configHome, "matus", "current")
+	themesDir := filepath.Join(configHome, "matus", "themes")
 	cacheDir := filepath.Join(cacheBase, "matushell")
 	schemeDir := filepath.Join(cacheDir, "scheme-previews")
 	sourceDir := filepath.Join(cacheDir, "source-colors")
@@ -241,7 +241,7 @@ func (s *Service) registerHandlers() {
 	})
 }
 
-// updateCurrentLink updates the ~/.config/matushell/current symlink atomically.
+// updateCurrentLink updates the ~/.config/matus/current symlink atomically.
 func (s *Service) updateCurrentLink(cleanPath string) {
 	if cleanPath == "" || s.currentLink == "" {
 		return

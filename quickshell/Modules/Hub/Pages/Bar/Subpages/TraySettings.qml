@@ -33,10 +33,10 @@ HubPageBase {
         title: "Tray Icon Style"
         active: true
         subtitle: {
-            if (MatusConfig.bar.widgets.tray.iconStyle === 0)
+            if (MatusConfig.bar.widgets.tray.iconStyle === "normal")
                 return "Show all tray icons with their original colors"
 
-            if (MatusConfig.bar.widgets.tray.iconStyle === 1)
+            if (MatusConfig.bar.widgets.tray.iconStyle === "tint")
                 return "Tint tray icons with the primary theme color"
 
             return "Render tray icons in high-contrast monochrome tint"
@@ -46,10 +46,11 @@ HubPageBase {
             MatusConnectedButton {
                 mode: MatusConnectedButton.Mode.TextOnly
                 model: ["Normal", "Tint", "Mono"]
-                currentIndex: MatusConfig.bar.widgets.tray.iconStyle
+                currentIndex: ["normal", "tint", "mono"].indexOf(MatusConfig.bar.widgets.tray.iconStyle)
                 onSelected: function (index) {
-                    MatusConfig.bar.widgets.tray.iconStyle = index
-                    MatusLogger.log("Set", "Tray icon style: " + index)
+                    const styles = ["normal", "tint", "mono"]
+                    MatusConfig.bar.widgets.tray.iconStyle = styles[index]
+                    MatusLogger.log("Set", "Tray icon style: " + styles[index])
                 }
             }
         ]

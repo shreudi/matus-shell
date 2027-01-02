@@ -11,6 +11,7 @@ Item {
     readonly property string statePath: StandardPaths.writableLocation(StandardPaths.GenericCacheLocation) + "/matushell/state.json"
 
     property alias idleInhibited: adapter.idleInhibited
+    property alias dndEnabled: adapter.dndEnabled
     property alias lastPlayerIdentity: adapter.lastPlayerIdentity
     property alias disableShellOnFullscreen: adapter.disableShellOnFullscreen
     property bool desktopWidgetEditing: false
@@ -96,6 +97,7 @@ Item {
             id: adapter
 
             property bool idleInhibited: false
+            property bool dndEnabled: false
             property string lastPlayerIdentity: ""
             property bool disableShellOnFullscreen: false
             property int pomodoroFocusTime: 1500

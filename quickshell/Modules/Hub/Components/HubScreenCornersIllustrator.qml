@@ -13,13 +13,15 @@ HubIllustratorCard {
     id: root
 
     readonly property color bezelColor: Theming.surfaceDim
-    readonly property int cornerMode: MatusConfig.appearance.screenCornerMode
-    readonly property int cornerRadius: MatusConfig.appearance.screenCornerRadius
+    readonly property string cornerMode: MatusConfig.appearance.screenCorners.mode
+    readonly property int cornerRadius: MatusConfig.appearance.screenCorners.radius
     readonly property real previewCornerSize: Math.max(4, Math.round(root.cornerRadius * 0.55 * Theming.radiusMultiplier))
 
     function cycleCornerMode() {
-        const next = (root.cornerMode + 1) % 3
-        MatusConfig.appearance.screenCornerMode = next
+        const order = ["off", "always", "smart"]
+        const idx = order.indexOf(root.cornerMode)
+        const next = order[(idx + 1) % order.length]
+        MatusConfig.appearance.screenCorners.mode = next
         MatusLogger.log("Set", "Screen corner mode cycled: " + next)
     }
 
@@ -60,7 +62,7 @@ HubIllustratorCard {
                 morphShape: MaterialShape.Shape.SoftBurst
                 leapOnHover: true
                 leapOnActive: true
-                active: root.cornerMode !== 0
+                active: root.cornerMode !== "off"
                 activeContainerColor: root.effTone.acc
                 activeIconColor: root.effTone.accOn
                 inactiveContainerColor: Theming.withAlpha(root.effTone.acc, 0.16)
@@ -104,7 +106,7 @@ HubIllustratorCard {
                     corner: modelData?.corner
                     implicitSize: root.previewCornerSize
                     color: root.bezelColor
-                    opacity: root.cornerMode !== 0 ? 1.0 : 0.0
+                    opacity: root.cornerMode !== "off" ? 1.0 : 0.0
 
                     Behavior on opacity {
                         MatusAnim {

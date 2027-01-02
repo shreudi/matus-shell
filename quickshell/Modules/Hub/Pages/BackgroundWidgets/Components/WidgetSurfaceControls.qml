@@ -23,26 +23,27 @@ ColumnLayout {
     readonly property bool _compactGrid: root.width > 0 && root.width < Math.round(580 * Theming.paddingMultiplier)
 
     readonly property var _borderColorRoles: MatusWidgetRegistry.widgetBorderColorRoles
-    readonly property bool _showBorders: (root.configNode && root.configNode.showBorders !== undefined) ? Boolean(root.configNode.showBorders) : false
-    readonly property int _borderWidth: (root.configNode && root.configNode.borderWidth !== undefined) ? Math.max(1, Math.min(4, Math.round(root.configNode.borderWidth))) : 2
-    readonly property real _borderOpacity: (root.configNode && root.configNode.borderOpacity !== undefined) ? root.configNode.borderOpacity : 0.3
+    readonly property var _borderNode: root.configNode ? root.configNode.border : null
+    readonly property var _liquidNode: root.configNode ? root.configNode.liquidGlass : null
+    readonly property bool _showBorders: (root._borderNode && root._borderNode.enabled !== undefined) ? Boolean(root._borderNode.enabled) : false
+    readonly property int _borderWidth: (root._borderNode && root._borderNode.width !== undefined) ? Math.max(1, Math.min(4, Math.round(root._borderNode.width))) : 2
+    readonly property real _borderOpacity: (root._borderNode && root._borderNode.opacity !== undefined) ? root._borderNode.opacity : 0.3
     readonly property string _borderColorRole: {
-        var raw = (root.configNode && root.configNode.borderColorRole !== undefined) ? root.configNode.borderColorRole : "primary"
+        var raw = (root._borderNode && root._borderNode.color !== undefined) ? root._borderNode.color : "primary"
         return MatusWidgetRegistry.isExplicitBorderColorRole(raw) ? raw : "primary"
     }
 
-    readonly property string _liquidPreset: (root.configNode && root.configNode.liquidGlassPreset !== undefined) ? root.configNode.liquidGlassPreset : "liquid"
-    readonly property bool _rimEnabled: (root.configNode && root.configNode.liquidGlassRimEnabled !== undefined) ? Boolean(root.configNode.liquidGlassRimEnabled) : true
-    readonly property string _rimStyle: (root.configNode && root.configNode.liquidGlassRimStyle !== undefined) ? root.configNode.liquidGlassRimStyle : "specular"
-    readonly property int _rimWidth: (root.configNode && root.configNode.liquidGlassRimWidth !== undefined) ? Math.max(1, Math.min(3, Math.round(root.configNode.liquidGlassRimWidth))) : 1
-    readonly property real _rimStrength: (root.configNode && root.configNode.liquidGlassRimStrength !== undefined) ? root.configNode.liquidGlassRimStrength : 1.0
-    readonly property string _rimColor: (root.configNode && root.configNode.liquidGlassRimColor !== undefined) ? root.configNode.liquidGlassRimColor : "white"
+    readonly property string _liquidPreset: (root._liquidNode && root._liquidNode.preset !== undefined) ? root._liquidNode.preset : "liquid"
+    readonly property bool _rimEnabled: (root._liquidNode && root._liquidNode.rimEnabled !== undefined) ? Boolean(root._liquidNode.rimEnabled) : true
+    readonly property string _rimStyle: (root._liquidNode && root._liquidNode.rimStyle !== undefined) ? root._liquidNode.rimStyle : "specular"
+    readonly property int _rimWidth: (root._liquidNode && root._liquidNode.rimWidth !== undefined) ? Math.max(1, Math.min(3, Math.round(root._liquidNode.rimWidth))) : 1
+    readonly property real _rimStrength: (root._liquidNode && root._liquidNode.rimStrength !== undefined) ? root._liquidNode.rimStrength : 1.0
+    readonly property string _rimColor: (root._liquidNode && root._liquidNode.rimColor !== undefined) ? root._liquidNode.rimColor : "white"
 
-    function _setNodeValue(key: string, nextValue: var, logName: string) {
-        if (!root.configNode)
+    function _setSubNodeValue(subNode: var, key: string, nextValue: var, logName: string) {
+        if (!subNode)
             return
-        var node = root.configNode
-        var prevValue = node[key]
+        var prevValue = subNode[key]
         if (typeof prevValue === "number" && typeof nextValue === "number") {
             if (Math.abs(prevValue - nextValue) < 0.001)
                 return
@@ -52,14 +53,14 @@ ColumnLayout {
         if (MatusEditMode.active) {
             MatusEditMode.historyPush({
                 undo: () => {
-                    node[key] = prevValue
+                    subNode[key] = prevValue
                 },
                 redo: () => {
-                    node[key] = nextValue
+                    subNode[key] = nextValue
                 }
             })
         }
-        node[key] = nextValue
+        subNode[key] = nextValue
         MatusLogger.log("Set", root.logLabel + " " + logName + ": " + nextValue)
     }
 
@@ -77,7 +78,7 @@ ColumnLayout {
         subtitle: "Flat frame border for Material, Wallpaper, and Blur"
         active: root._showBorders
         checked: root._showBorders
-        onToggled: root._setNodeValue("showBorders", !root._showBorders, "show borders")
+        onToggled: root._setSubNodeValue(root._borderNode, "enabled", !root._showBorders, "show borders")
     }
 
     // Border thickness stepper
@@ -97,9 +98,9 @@ ColumnLayout {
         defaultValue: 2
         value: root._borderWidth
         onValueModified: function (newValue) {
-            root._setNodeValue("borderWidth", Math.max(1, Math.min(4, Math.round(newValue))), "border width")
+            root._setSubNodeValue(root._borderNode, "width", Math.max(1, Math.min(4, Math.round(newValue))), "border width")
         }
-        onResetClicked: root._setNodeValue("borderWidth", 2, "border width")
+        onResetClicked: root._setSubNodeValue(root._borderNode, "width", 2, "border width")
     }
 
     // Border opacity stepper
@@ -119,9 +120,9 @@ ColumnLayout {
         defaultValue: 30
         value: Math.round(root._borderOpacity * 100)
         onValueModified: function (newValue) {
-            root._setNodeValue("borderOpacity", Math.round(newValue) / 100, "border opacity")
+            root._setSubNodeValue(root._borderNode, "opacity", Math.round(newValue) / 100, "border opacity")
         }
-        onResetClicked: root._setNodeValue("borderOpacity", 0.3, "border opacity")
+        onResetClicked: root._setSubNodeValue(root._borderNode, "opacity", 0.3, "border opacity")
     }
 
     // Border colour swatch grid
@@ -137,7 +138,7 @@ ColumnLayout {
         resolveColor: role => Theming.resolveShellBorderColor(role)
         onRoleSelected: function (role) {
             MatusSoundService.playUi("ui-click")
-            root._setNodeValue("borderColorRole", role, "border colour")
+            root._setSubNodeValue(root._borderNode, "color", role, "border colour")
         }
     }
 
@@ -157,23 +158,23 @@ ColumnLayout {
         rimStrength: root._rimStrength
         rimColor: root._rimColor
         onPresetSelected: function (value) {
-            root._setNodeValue("liquidGlassPreset", value, "glass preset")
+            root._setSubNodeValue(root._liquidNode, "preset", value, "glass preset")
         }
         onRimEnabledToggled: function (enabled) {
-            root._setNodeValue("liquidGlassRimEnabled", enabled, "specular rim")
+            root._setSubNodeValue(root._liquidNode, "rimEnabled", enabled, "specular rim")
         }
         onRimStyleSelected: function (value) {
-            root._setNodeValue("liquidGlassRimStyle", value, "rim style")
+            root._setSubNodeValue(root._liquidNode, "rimStyle", value, "rim style")
         }
         onRimWidthModified: function (width) {
-            root._setNodeValue("liquidGlassRimWidth", width, "rim width")
+            root._setSubNodeValue(root._liquidNode, "rimWidth", width, "rim width")
         }
         onRimStrengthModified: function (strength) {
-            root._setNodeValue("liquidGlassRimStrength", strength, "rim strength")
+            root._setSubNodeValue(root._liquidNode, "rimStrength", strength, "rim strength")
         }
         onRimColorSelected: function (role) {
             MatusSoundService.playUi("ui-click")
-            root._setNodeValue("liquidGlassRimColor", role, "rim colour")
+            root._setSubNodeValue(root._liquidNode, "rimColor", role, "rim colour")
         }
     }
 }
