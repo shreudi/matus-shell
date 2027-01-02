@@ -162,8 +162,8 @@ Variants {
 
             width: canvasWindow.width
             height: canvasWindow.height
-            active: canvasWindow.isPrimary && canvasWindow._wallpaperUrl !== ""
-            wallpaperUrl: canvasWindow._wallpaperUrl
+            active: canvasWindow.isPrimary
+            wallpaperUrl: MatusWallpaperService.wallpaperUrlForScreen(canvasWindow.modelData)
             decodeSize: Qt.size(Math.round(canvasWindow.width * posterSource._cacheZoom * Screen.devicePixelRatio), Math.round(canvasWindow.height * posterSource._cacheZoom * Screen.devicePixelRatio))
         }
 

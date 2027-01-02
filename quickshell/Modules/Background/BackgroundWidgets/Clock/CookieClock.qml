@@ -346,7 +346,8 @@ BackgroundWidgetRoot {
                         sourceSize: Qt.size(480, 240)
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
-                        cache: false
+                        // Shared key (url + 480x240) with BackgroundWidgetBackdrop wallpaper style
+                        cache: true
                         visible: false
                     }
 

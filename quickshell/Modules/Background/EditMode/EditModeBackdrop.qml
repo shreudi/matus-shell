@@ -28,31 +28,13 @@ Item {
         color: Theming.surface
     }
 
-    ShaderEffectSource {
+    MatusWallpaperTexture {
         id: backdropSource
 
         anchors.fill: parent
-        sourceItem: root.wallpaperSource ? root.wallpaperSource.texture : null
+        wallpaperSource: root.wallpaperSource
         textureSize: root._backdropSize
-        live: false
-        smooth: true
         visible: false
-        Component.onCompleted: {
-            if (root.wallpaperSource && root.wallpaperSource.ready)
-                scheduleUpdate()
-        }
-        onTextureSizeChanged: {
-            if (root.wallpaperSource && root.wallpaperSource.ready)
-                scheduleUpdate()
-        }
-
-        Connections {
-            function onVersionChanged() {
-                backdropSource.scheduleUpdate()
-            }
-
-            target: root.wallpaperSource
-        }
     }
 
     MultiEffect {

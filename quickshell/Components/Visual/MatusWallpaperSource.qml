@@ -37,10 +37,8 @@ Item {
         onStatusChanged: {
             if (status === Image.Error && root.wallpaperUrl !== "")
                 root._loadFailed = true
-            else if (status === Image.Ready) {
-                root._loadFailed = false
+            else if (status === Image.Ready)
                 root._version++
-            }
         }
     }
 }

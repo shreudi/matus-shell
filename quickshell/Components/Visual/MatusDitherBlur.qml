@@ -36,7 +36,8 @@ Item {
         sourceSize: Qt.size(Math.max(1, Math.round(root.screenWidth / 2)), Math.max(1, Math.round(root.screenHeight / 2)))
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        cache: false
+        // Shared key (url + screenWidth/2 x screenHeight/2) across blur-style background widgets
+        cache: true
         visible: false
     }
 

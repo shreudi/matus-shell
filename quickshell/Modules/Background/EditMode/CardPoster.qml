@@ -67,35 +67,16 @@ Item {
         radius: root._cardCornerRadius
         color: Theming.surface
 
-        ShaderEffectSource {
+        MatusWallpaperTexture {
             id: posterTexture
 
             width: root._parallaxActive ? (parent.width * root._parallaxZoom) : parent.width
             height: root._parallaxActive ? (parent.height * root._parallaxZoom) : parent.height
             x: root._parallaxActive ? (-(width - parent.width) * root._parallaxFractionX) : 0
             y: root._parallaxActive ? (-(height - parent.height) * root._parallaxFractionY) : 0
-            sourceItem: root.wallpaperSource ? root.wallpaperSource.texture : null
+            wallpaperSource: root.wallpaperSource
             textureSize: root.wallpaperSource ? root.wallpaperSource.decodeSize : Qt.size(0, 0)
-            live: false
-            smooth: true
             visible: root.wallpaperSource !== null && root.wallpaperSource.ready
-
-            Component.onCompleted: {
-                if (root.wallpaperSource && root.wallpaperSource.ready)
-                    scheduleUpdate()
-            }
-            onTextureSizeChanged: {
-                if (root.wallpaperSource && root.wallpaperSource.ready)
-                    scheduleUpdate()
-            }
-
-            Connections {
-                function onVersionChanged() {
-                    posterTexture.scheduleUpdate()
-                }
-
-                target: root.wallpaperSource
-            }
 
             Behavior on x {
                 enabled: root._parallaxActive && MatusEditMode.presented

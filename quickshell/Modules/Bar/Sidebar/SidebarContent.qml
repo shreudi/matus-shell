@@ -174,7 +174,7 @@ Item {
                     width: viewsFlickable.width
                     height: viewsFlickable.height
                     isOpen: root.isOpen
-                    backdropActive: root.backdropActive
+                    backdropActive: root.backdropActive && (root.currentPage === 1 || viewsFlickable.moving)
 
                     onCloseRequested: root.closeRequested()
                 }
