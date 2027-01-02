@@ -409,8 +409,10 @@ Item {
                         onClicked: root._expanded = !root._expanded
 
                         Behavior on rotation {
-                            MatusAnim {
-                                type: MatusAnim.Standard
+                            NumberAnimation {
+                                duration: root._expanded ? MatusMotion.durationMedium4 : MatusMotion.durationShort3
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: root._expanded ? MatusMotion.curveEmphasizedDecel : MatusMotion.curveEmphasizedAccel
                             }
                         }
                     }
@@ -428,9 +430,9 @@ Item {
 
                     Behavior on height {
                         NumberAnimation {
-                            duration: root._expanding ? MatusMotion.durationMedium4 : MatusMotion.durationMedium3
+                            duration: root._expanded ? MatusMotion.durationMedium4 : MatusMotion.durationShort3
                             easing.type: Easing.BezierSpline
-                            easing.bezierCurve: root._expanding ? MatusMotion.curveEmphasizedDecel : MatusMotion.curveEmphasizedAccel
+                            easing.bezierCurve: root._expanded ? MatusMotion.curveEmphasizedDecel : MatusMotion.curveEmphasizedAccel
                         }
                     }
 
