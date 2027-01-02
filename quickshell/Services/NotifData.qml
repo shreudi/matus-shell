@@ -1,43 +1,56 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtCore
-import Quickshell
-import Quickshell.Services.Notifications
 import qs.Core
 import qs.Services
 
-Item {
+QtObject {
     id: root
 
-    required property Notification notification
-
-    readonly property int notifId: notification ? notification.id : 0
-    property string summary: notification ? notification.summary : ""
-    property string body: notification ? notification.body : ""
-    property string appName: notification ? notification.appName : ""
-    property string appIcon: notification ? notification.appIcon : ""
-    property string image: notification ? notification.image : ""
-    property int urgency: notification ? notification.urgency : 1
-    property real expireTimeout: notification ? notification.expireTimeout : -1
-    property var actions: notification ? notification.actions : []
-    property bool hasActionIcons: notification ? notification.hasActionIcons : false
-    property bool resident: notification ? notification.resident : false
-    property bool isTransient: notification ? notification.transient : false
-    property var hints: notification ? notification.hints : ({})
+    property int notifId: 0
+    property string summary: ""
+    property string body: ""
+    property string appName: ""
+    property string appIcon: ""
+    property string image: ""
+    property int urgency: 1
+    property real expireTimeout: -1
+    property var rawActions: []
+    property bool hasActionIcons: false
+    property bool resident: false
+    property bool isTransient: false
+    property string desktopEntry: ""
+    property real createdAt: Date.now()
     property bool closed: false
     property bool popup: false
-    readonly property real createdAt: Date.now()
     property int remainingTime: effectiveTimeout
     property bool timerPaused: false
-    readonly property real timeoutProgress: effectiveTimeout > 0 ? (remainingTime / effectiveTimeout) : 1.0
-    readonly property bool isCritical: urgency === NotificationUrgency.Critical
-    readonly property bool isLow: urgency === NotificationUrgency.Low
-    readonly property string displayAppName: appName || "Unknown"
 
-    property string cachedImagePath: ""
-    property bool imageCaching: false
-    readonly property string cacheDir: StandardPaths.writableLocation(StandardPaths.GenericCacheLocation).toString().replace(/^file:\/\//, "") + "/matushell/notif-images"
+    readonly property var actions: {
+        if (!rawActions || rawActions.length === 0)
+            return []
+        var out = []
+        for (var i = 0; i < rawActions.length; i++) {
+            var a = rawActions[i]
+            if (!a)
+                continue
+            out.push({
+                "key": a.key || "",
+                "text": a.text || "",
+                "invoke": (function (actionKey) {
+                        return function () {
+                            MatusNotificationService.invokeAction(root.notifId, actionKey)
+                        }
+                    })(a.key || "")
+            })
+        }
+        return out
+    }
+    readonly property real timeoutProgress: effectiveTimeout > 0 ? (remainingTime / effectiveTimeout) : 1.0
+    readonly property bool isCritical: urgency === 2
+    readonly property bool isLow: urgency === 0
+    readonly property string displayAppName: appName || "Unknown"
+    readonly property string cachedImagePath: image
     readonly property string cleanAppIcon: {
         if (!appIcon)
             return ""
@@ -53,13 +66,13 @@ Item {
     }
     readonly property string resolvedAppIconName: appIconIsPath ? "" : cleanAppIcon
     readonly property bool hasImage: {
-        const raw = cachedImagePath || rawImage || ""
+        const raw = rawImage || ""
         if (!raw)
             return false
-        return raw.startsWith("/") || raw.startsWith("file://") || raw.startsWith("image://") || raw.startsWith("qsimage://") || raw.startsWith("http://") || raw.startsWith("https://")
+        return raw.startsWith("/") || raw.startsWith("file://") || raw.startsWith("image://") || raw.startsWith("http://") || raw.startsWith("https://")
     }
     readonly property string resolvedImage: {
-        const raw = cachedImagePath || rawImage || ""
+        const raw = rawImage || ""
         if (!raw)
             return ""
         if (raw.startsWith("/") && !raw.startsWith("file://"))
@@ -67,14 +80,18 @@ Item {
         return raw
     }
 
-    // Raw fdo-spec milliseconds passed through by Quickshell  -1 = default
-    // hint → ours is 5s, 0 = never expire
+    // Raw fdo-spec milliseconds: -1 = default (5s), 0 = never expire
     readonly property int effectiveTimeout: {
         if (expireTimeout === 0)
             return 0
         if (expireTimeout > 0)
             return expireTimeout
         return 5000
+    }
+
+    property Timer _reclaimTimer: Timer {
+        interval: 2000
+        onTriggered: root.destroy()
     }
 
     signal popupExpired
@@ -92,69 +109,25 @@ Item {
         return s
     }
 
-    function generateHash(str) {
-        if (!str)
-            return ""
-        var hash = 5381
-        for (var i = 0; i < str.length; i++) {
-            hash = ((hash << 5) + hash) + str.charCodeAt(i)
-            hash = hash & 0x7FFFFFFF
-        }
-        return hash.toString(16).padStart(8, "0")
-    }
-
-    function cacheNotificationImage() {
-        if (!rawImage || !hasImage || cachedImagePath !== "" || imageCaching || closed || (notification && notification.closed))
-            return
-        if (rawImage.includes("/matushell/notif-images/")) {
-            cachedImagePath = rawImage
-            return
-        }
-
-        var hash = generateHash(appName + "_" + summary + "_" + notifId + "_" + rawImage)
-        var targetFile = cacheDir + "/" + hash + ".png"
-
-        // Provider-backed pixels live only on the Notification object, so save via the service grabber.
-        if (rawImage.startsWith("image://qsimage/")) {
-            imageCaching = true
-            MatusNotificationService.cacheProviderImage(rawImage, targetFile, function (savedPath) {
-                imageCaching = false
-                if (!savedPath)
-                    return
-                cachedImagePath = savedPath
-                MatusNotificationService.noteImageCached(rawImage, "file://" + savedPath)
-            })
-            return
-        }
-
-        if (rawImage.startsWith("/") || rawImage.startsWith("file://")) {
-            cachedImagePath = targetFile
-            var src = rawImage.startsWith("file://") ? rawImage.substring(7) : rawImage
-            Quickshell.execDetached(["cp", "-f", src, targetFile])
-        }
-    }
-
     function dismiss() {
         if (!closed) {
-            if (notification)
-                notification.dismiss()
             closed = true
+            popup = false
             closeRequested()
         }
     }
 
     function expire() {
         if (!closed) {
-            if (notification)
-                notification.expire()
             closed = true
+            popup = false
             closeRequested()
         }
     }
 
     // Delayed self-reclaim so exit animations finish reading bindings.
     function scheduleDestroy() {
-        reclaimTimer.restart()
+        _reclaimTimer.restart()
     }
 
     function invokeAction(index) {
@@ -187,34 +160,7 @@ Item {
         remainingTime = effectiveTimeout
     }
 
-    onImageChanged: {
-        cacheNotificationImage()
-    }
-
     Component.onCompleted: {
-        cacheNotificationImage()
         MatusLogger.log("Notif", "New notification: " + root.summary + " from " + root.displayAppName)
-    }
-
-    Connections {
-        function onAppIconChanged() {
-            root.cacheNotificationImage()
-        }
-
-        function onClosed() {
-            root.closed = true
-            root.popup = false
-            root.closeRequested()
-        }
-
-        target: root.notification
-        enabled: !!root.notification
-    }
-
-    Timer {
-        id: reclaimTimer
-
-        interval: 2000
-        onTriggered: root.destroy()
     }
 }
