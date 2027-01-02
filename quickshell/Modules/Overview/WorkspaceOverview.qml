@@ -16,6 +16,7 @@ Item {
     property int hyprRounding: Theming.radiusLg
     readonly property bool isActive: root.progress > 0 || root._gestureActive
     readonly property bool isFading: fadeAnim.running
+    readonly property bool _overviewVisible: root._windowsActive && !root.isFading
 
     property bool _windowsLoaded: false
     property bool _windowsActive: false
@@ -136,10 +137,14 @@ Item {
         })
     }
 
+    on_OverviewVisibleChanged: MatusOverlays.overviewActive = root._overviewVisible
+
     Component.onCompleted: {
         if (MatusDaemonService.isConnected)
             root._requestHyprRounding()
     }
+
+    Component.onDestruction: MatusOverlays.overviewActive = false
 
     NumberAnimation {
         id: progressAnim

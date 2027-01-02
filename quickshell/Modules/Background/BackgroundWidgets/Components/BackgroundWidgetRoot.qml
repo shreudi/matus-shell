@@ -113,12 +113,30 @@ Item {
     readonly property real visualCanvasX: root.canvasX - root.visualMarginX
     readonly property real visualCanvasY: root.canvasY - root.visualMarginY
 
+    function _startPopAnim(): void {
+        if (root.popAnimEnabled && !MatusOverlays.overviewActive)
+            popAnim.start()
+    }
+
     // Pre-entrance state — PopAnim.start() animates both to their final values
     opacity: root.popAnimEnabled ? 0.0 : 1.0
     scale: root.popAnimEnabled ? 0.9 : 1.0
 
-    Component.onCompleted: if (root.popAnimEnabled)
-        Qt.callLater(popAnim.start)
+    Component.onCompleted: if (root.popAnimEnabled && !MatusOverlays.overviewActive)
+        Qt.callLater(root._startPopAnim)
+
+    Connections {
+        function onOverviewActiveChanged() {
+            if (!root.popAnimEnabled)
+                return
+            if (MatusOverlays.overviewActive)
+                popAnim.reset()
+            else
+                Qt.callLater(root._startPopAnim)
+        }
+
+        target: MatusOverlays
+    }
 
     PopAnim {
         id: popAnim

@@ -23,6 +23,7 @@ Singleton {
     property var systemTrayPopup: null
     property var taskbarPreviewPopup: null
     property bool powerMenuActive: false
+    property bool overviewActive: false
     property var activeOverlay: null
     // Overlays currently visible or animating closed (rendered by background feeders).
     property var visibleOverlays: []
