@@ -75,16 +75,17 @@ Item {
     }
 
     // Album art: source for the blur MultiEffect only, never rendered directly.
-    // Capped decode size — the backdrop is fully blurred so full-res art is wasted VRAM.
+    // Kept bound across open/close so warm Dashboard reopens without re-decoding.
     Image {
         id: bgArt
 
         anchors.fill: parent
-        source: root.isOpen ? root.artUrl : ""
+        source: root.artUrl
         sourceSize.height: 300
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         cache: false
+        retainWhileLoading: true
         visible: false
     }
 

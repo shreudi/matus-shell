@@ -14,6 +14,7 @@ ClippingRectangle {
     property alias fillMode: image.fillMode
     property alias status: image.status
     property alias asynchronous: image.asynchronous
+    property alias retainWhileLoading: image.retainWhileLoading
     property alias smooth: image.smooth
     property alias mipmap: image.mipmap
     property int margins: 0
@@ -22,6 +23,7 @@ ClippingRectangle {
     property color fallbackIconColor: Theming.surfaceOn
     property real fallbackIconSize: Theming.iconSize
     property int fallbackIconFill: 1
+    property bool _hasLoaded: false
 
     color: "transparent"
     clip: true
@@ -36,9 +38,21 @@ ClippingRectangle {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         cache: false
+        retainWhileLoading: true
         smooth: true
         mipmap: true
-        visible: status === Image.Ready
+        visible: status === Image.Ready || (retainWhileLoading && root._hasLoaded && status === Image.Loading)
+
+        onSourceChanged: {
+            if (source.toString().length === 0)
+                root._hasLoaded = false
+        }
+        onStatusChanged: {
+            if (status === Image.Ready)
+                root._hasLoaded = true
+            else if (status === Image.Error || status === Image.Null)
+                root._hasLoaded = false
+        }
     }
 
     MatusIcon {
@@ -47,6 +61,6 @@ ClippingRectangle {
         color: root.fallbackIconColor
         font.pixelSize: root.fallbackIconSize
         fill: root.fallbackIconFill
-        visible: root.fallbackIcon !== "" && image.status !== Image.Ready
+        visible: root.fallbackIcon !== "" && !image.visible
     }
 }

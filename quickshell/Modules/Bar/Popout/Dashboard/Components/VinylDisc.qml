@@ -178,15 +178,16 @@ Item {
 
             anchors.fill: parent
             visible: false
-            source: root.isOpen && root.player ? root.player.trackArtUrl : ""
+            source: root.player ? root.player.trackArtUrl : ""
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: false
+            retainWhileLoading: true
             smooth: true
             sourceSize.height: root.artSourceSize
         }
 
-        // Static grab; re-grabbed whenever the art (re)loads
+        // Static grab; re-grabbed whenever the art (re)loads or when reopened after a track change
         ShaderEffectSource {
             id: artTexSource
 
@@ -202,6 +203,15 @@ Item {
             }
 
             target: artImage
+        }
+
+        Connections {
+            function onIsOpenChanged() {
+                if (root.isOpen && artImage.status === Image.Ready)
+                    artTexSource.scheduleUpdate()
+            }
+
+            target: root
         }
 
         ShaderEffect {

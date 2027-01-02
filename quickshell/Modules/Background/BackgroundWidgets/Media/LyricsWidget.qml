@@ -309,6 +309,7 @@ Item {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: false
+                retainWhileLoading: true
                 visible: false
             }
 

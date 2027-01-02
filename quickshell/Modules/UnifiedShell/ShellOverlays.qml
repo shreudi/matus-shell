@@ -37,7 +37,7 @@ Item {
         {
             "key": "mediaPlayer",
             "component": mediaPlayerComp,
-            "warm": false
+            "warm": true
         },
         {
             "key": "dashboard",

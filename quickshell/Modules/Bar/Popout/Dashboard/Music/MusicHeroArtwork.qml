@@ -170,7 +170,7 @@ Rectangle {
                     radius: Theming.radiusMd
                     color: Theming.surfaceContainerHigh
                     z: 2
-                    source: root.isOpen ? root.artUrl : ""
+                    source: root.artUrl
                     sourceSize: Qt.size(240, 240)
                     cache: false
                     fallbackIcon: "album"

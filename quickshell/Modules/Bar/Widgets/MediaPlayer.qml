@@ -437,6 +437,7 @@ MatusBarPillWidget {
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     cache: false
+                    retainWhileLoading: true
                     smooth: true
                     sourceSize: Qt.size(vinyl.discSize * 2, vinyl.discSize * 2)
                 }

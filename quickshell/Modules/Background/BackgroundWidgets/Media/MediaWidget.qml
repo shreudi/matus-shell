@@ -247,6 +247,7 @@ BackgroundWidgetRoot {
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     cache: false
+                    retainWhileLoading: true
                     smooth: true
                     mipmap: true
                     visible: status === Image.Ready
@@ -705,6 +706,7 @@ BackgroundWidgetRoot {
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
                             cache: false
+                            retainWhileLoading: true
                             smooth: true
                             mipmap: true
                             visible: status === Image.Ready

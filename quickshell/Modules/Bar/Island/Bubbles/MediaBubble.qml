@@ -111,6 +111,7 @@ IslandBubble {
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     cache: false
+                    retainWhileLoading: true
                     smooth: true
                     mipmap: true
                     sourceSize: Qt.size(Math.round(root.artSize * Screen.devicePixelRatio * 1.25), Math.round(root.artSize * Screen.devicePixelRatio * 1.25))

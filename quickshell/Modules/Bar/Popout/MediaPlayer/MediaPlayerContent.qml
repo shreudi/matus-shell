@@ -66,31 +66,16 @@ Item {
                 Layout.preferredHeight: 120 * Theming.paddingMultiplier
                 Layout.alignment: Qt.AlignTop
 
-                ClippingRectangle {
+                MatusMaskedImage {
                     anchors.fill: parent
                     radius: Theming.radiusMd
                     color: Theming.withAlpha(Theming.surfaceContainer, MatusConfig.appearance.layerTransparency)
-
-                    // Decode capped at 2x display size (120px square shown)
-                    Image {
-                        id: artImg
-
-                        anchors.fill: parent
-                        source: root.artUrl
-                        sourceSize: Qt.size(240, 240)
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        cache: false
-                        visible: status === Image.Ready
-                    }
-
-                    MatusIcon {
-                        anchors.centerIn: parent
-                        text: "music_off"
-                        color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
-                        font.pixelSize: Theming.iconSizeXXl
-                        visible: artImg.status !== Image.Ready
-                    }
+                    source: root.artUrl
+                    sourceSize: Qt.size(240, 240)
+                    cache: false
+                    fallbackIcon: "music_off"
+                    fallbackIconColor: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
+                    fallbackIconSize: Theming.iconSizeXXl
                 }
             }
 
