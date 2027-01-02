@@ -89,6 +89,7 @@ QtObject {
         return 5000
     }
 
+    property real _deadlineMs: 0
     property Timer _reclaimTimer: Timer {
         interval: 2000
         onTriggered: root.destroy()
@@ -109,20 +110,21 @@ QtObject {
         return s
     }
 
-    function dismiss() {
+    function _closeInternal() {
         if (!closed) {
             closed = true
             popup = false
+            _deadlineMs = 0
             closeRequested()
         }
     }
 
+    function dismiss() {
+        _closeInternal()
+    }
+
     function expire() {
-        if (!closed) {
-            closed = true
-            popup = false
-            closeRequested()
-        }
+        _closeInternal()
     }
 
     // Delayed self-reclaim so exit animations finish reading bindings.
@@ -136,28 +138,42 @@ QtObject {
     }
 
     function pauseTimer() {
+        if (root.timerPaused)
+            return
+        if (root._deadlineMs > 0)
+            root.remainingTime = Math.max(0, Math.round(root._deadlineMs - Date.now()))
+        root._deadlineMs = 0
         root.timerPaused = true
     }
 
     function resumeTimer() {
+        if (!root.timerPaused && root._deadlineMs > 0)
+            return
         root.timerPaused = false
+        if (root.popup && root.effectiveTimeout > 0 && root.remainingTime > 0)
+            root._deadlineMs = Date.now() + root.remainingTime
     }
 
     // Deliberately keeps timerPaused so hover pause survives duplicate arrivals.
     function restartTimer() {
         root.popup = true
         root.remainingTime = root.effectiveTimeout
+        root._deadlineMs = (!root.timerPaused && root.effectiveTimeout > 0) ? (Date.now() + root.effectiveTimeout) : 0
     }
 
     onPopupChanged: {
         if (popup) {
             remainingTime = effectiveTimeout
             timerPaused = false
+            _deadlineMs = effectiveTimeout > 0 ? (Date.now() + effectiveTimeout) : 0
+        } else {
+            _deadlineMs = 0
         }
     }
 
     onEffectiveTimeoutChanged: {
         remainingTime = effectiveTimeout
+        _deadlineMs = (popup && !timerPaused && effectiveTimeout > 0) ? (Date.now() + effectiveTimeout) : 0
     }
 
     Component.onCompleted: {

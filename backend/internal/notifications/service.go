@@ -84,9 +84,10 @@ func (s *Service) registerHandlers() {
 		return
 	}
 
-	s.srv.RegisterHandler("notif_sync", func(conn net.Conn, _ []byte) error {
+	s.srv.RegisterHandler("notif_sync", func(conn net.Conn, raw []byte) error {
+		reqID := server.RequestID(raw)
 		s.srv.Go(func() {
-			s.handleSync(conn)
+			s.handleSync(conn, reqID)
 		})
 		return nil
 	})
@@ -149,7 +150,7 @@ func (s *Service) registerHandlers() {
 	})
 }
 
-func (s *Service) handleSync(conn net.Conn) {
+func (s *Service) handleSync(conn net.Conn, reqID string) {
 	s.mu.Lock()
 	activeCopy := make([]Notification, len(s.active))
 	for i, n := range s.active {
@@ -158,7 +159,7 @@ func (s *Service) handleSync(conn net.Conn) {
 	s.mu.Unlock()
 
 	history := s.store.List()
-	_ = s.srv.Reply(conn, "notif_state", map[string]any{
+	_ = s.srv.ReplyWithID(conn, reqID, "notif_state", map[string]any{
 		"notifications": activeCopy,
 		"history":       history,
 	})
@@ -322,33 +323,27 @@ func isLocalPath(s string) bool {
 	return strings.HasPrefix(s, "/") || strings.HasPrefix(s, "file://")
 }
 
-func (s *Service) handleCloseFromDBus(id uint32) {
+func (s *Service) closeActive(id uint32, reason uint32) {
 	if s.removeActive(id) {
-		s.emitNotificationClosed(id, CloseReasonClosedByApp)
+		s.emitNotificationClosed(id, reason)
 		if s.srv != nil {
 			s.srv.Broadcast("notif_closed", map[string]any{"id": id})
 		}
 	}
+}
+
+func (s *Service) handleCloseFromDBus(id uint32) {
+	s.closeActive(id, CloseReasonClosedByApp)
 }
 
 // Dismiss closes an active notification by user action.
 func (s *Service) Dismiss(id uint32) {
-	if s.removeActive(id) {
-		s.emitNotificationClosed(id, CloseReasonDismissed)
-		if s.srv != nil {
-			s.srv.Broadcast("notif_closed", map[string]any{"id": id})
-		}
-	}
+	s.closeActive(id, CloseReasonDismissed)
 }
 
 // Expire closes an active notification due to timeout.
 func (s *Service) Expire(id uint32) {
-	if s.removeActive(id) {
-		s.emitNotificationClosed(id, CloseReasonExpired)
-		if s.srv != nil {
-			s.srv.Broadcast("notif_closed", map[string]any{"id": id})
-		}
-	}
+	s.closeActive(id, CloseReasonExpired)
 }
 
 // ClearAll dismisses all active notifications.

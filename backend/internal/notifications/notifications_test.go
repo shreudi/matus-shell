@@ -6,6 +6,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -239,5 +240,102 @@ func TestServiceNotifyReplaceDismissAndActions(t *testing.T) {
 	svc.mu.Unlock()
 	if afterDismiss != 0 {
 		t.Fatalf("expected 0 active notifications after Dismiss, got %d", afterDismiss)
+	}
+}
+
+func TestParseActionsTable(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  []string
+		want []Action
+	}{
+		{name: "empty", raw: nil, want: []Action{}},
+		{name: "single element ignored", raw: []string{"only"}, want: []Action{}},
+		{
+			name: "even pairs",
+			raw:  []string{"reply", "Reply", "open", "Open"},
+			want: []Action{{Key: "reply", Text: "Reply"}, {Key: "open", Text: "Open"}},
+		},
+		{
+			name: "trailing orphan dropped",
+			raw:  []string{"default", "Open", "orphan"},
+			want: []Action{{Key: "default", Text: "Open"}},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := parseActions(tc.raw)
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("parseActions(%v) = %v, want %v", tc.raw, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestHintUrgencyTable(t *testing.T) {
+	tests := []struct {
+		name  string
+		hints map[string]dbus.Variant
+		want  int
+	}{
+		{name: "missing defaults normal", hints: nil, want: UrgencyNormal},
+		{name: "byte low", hints: map[string]dbus.Variant{"urgency": dbus.MakeVariant(byte(0))}, want: UrgencyLow},
+		{name: "int32 critical", hints: map[string]dbus.Variant{"urgency": dbus.MakeVariant(int32(2))}, want: UrgencyCritical},
+		{name: "out of range falls back normal", hints: map[string]dbus.Variant{"urgency": dbus.MakeVariant(int32(99))}, want: UrgencyNormal},
+		{name: "wrong type falls back normal", hints: map[string]dbus.Variant{"urgency": dbus.MakeVariant("high")}, want: UrgencyNormal},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := hintUrgency(tc.hints); got != tc.want {
+				t.Fatalf("hintUrgency() = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestHintBoolTable(t *testing.T) {
+	tests := []struct {
+		name  string
+		hints map[string]dbus.Variant
+		want  bool
+	}{
+		{name: "missing", hints: nil, want: false},
+		{name: "bool true", hints: map[string]dbus.Variant{"resident": dbus.MakeVariant(true)}, want: true},
+		{name: "uint8 nonzero", hints: map[string]dbus.Variant{"resident": dbus.MakeVariant(uint8(1))}, want: true},
+		{name: "int32 zero", hints: map[string]dbus.Variant{"resident": dbus.MakeVariant(int32(0))}, want: false},
+		{name: "wrong type", hints: map[string]dbus.Variant{"resident": dbus.MakeVariant("true")}, want: false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := hintBool(tc.hints, "resident"); got != tc.want {
+				t.Fatalf("hintBool() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestDecodeImageDataVariantTable(t *testing.T) {
+	valid := []any{int32(1), int32(1), int32(4), true, int32(8), int32(4), []byte{1, 2, 3, 4}}
+	tests := []struct {
+		name string
+		raw  any
+		want bool
+	}{
+		{name: "nil", raw: nil, want: false},
+		{name: "too few fields", raw: valid[:6], want: false},
+		{name: "bad pixel slice type", raw: []any{int32(1), int32(1), int32(4), true, int32(8), int32(4), "pixels"}, want: false},
+		{name: "valid 7-tuple", raw: valid, want: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := decodeImageDataVariant(tc.raw) != nil
+			if got != tc.want {
+				t.Fatalf("decodeImageDataVariant() non-nil = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }

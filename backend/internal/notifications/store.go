@@ -230,7 +230,7 @@ func (s *Store) writeFile(entries []HistoryEntry) {
 	cErr := tmp.Close()
 	if wErr != nil || cErr != nil {
 		_ = os.Remove(tmpPath)
-		logger.Warnf("Notifications", "failed to write temp history file: %v", err)
+		logger.Warnf("Notifications", "failed to write temp history file (write=%v, close=%v)", wErr, cErr)
 		return
 	}
 

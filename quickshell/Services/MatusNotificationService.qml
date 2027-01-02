@@ -26,7 +26,6 @@ Item {
     readonly property int _maxActiveCount: 50
     property bool _addGateBusy: false
     property var _pendingQueue: []
-    property real _lastPopupTick: 0
     property int _actionProcessCount: 0
     property var _daemonUnsubs: []
 
@@ -166,7 +165,6 @@ Item {
 
     function setPopupsPaused(paused) {
         popupsPaused = paused
-        _lastPopupTick = 0
         _updatePopupTimers()
     }
 
@@ -366,7 +364,6 @@ Item {
         }
 
         notifData.popup = true
-        _lastPopupTick = 0
         notifData.popupExpired.connect(function () {
             root.dismissPopup(notifData)
         })
@@ -503,17 +500,16 @@ Item {
         running: root.popups.length > 0 && !root.popupsPaused
         onTriggered: {
             var now = Date.now()
-            var delta = root._lastPopupTick > 0 ? (now - root._lastPopupTick) : interval
-            root._lastPopupTick = now
-
             var count = Math.min(root.popups.length, root.maxPopupCount)
             for (var i = 0; i < count; i++) {
                 var p = root.popups[i]
                 if (!p || p.closed || p.timerPaused || p.effectiveTimeout <= 0)
                     continue
-                p.remainingTime -= delta
+                if (p._deadlineMs <= 0)
+                    p._deadlineMs = now + p.remainingTime
+                p.remainingTime = Math.max(0, Math.round(p._deadlineMs - now))
                 if (p.remainingTime <= 0) {
-                    p.remainingTime = 0
+                    p._deadlineMs = 0
                     p.popup = false
                     p.popupExpired()
                 }
