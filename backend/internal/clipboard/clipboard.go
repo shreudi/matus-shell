@@ -211,11 +211,14 @@ func (s *Service) registerHandlers() {
 	}
 
 	s.srv.RegisterHandler("get_clipboard_history", func(client net.Conn, raw []byte) error {
-		resp, err := s.GetHistory()
-		if err != nil {
-			logger.Warnf("Clipboard", "get_clipboard_history error: %v", err)
-		}
-		return s.srv.Reply(client, "clipboard_history", resp)
+		s.srv.Go(func() {
+			resp, err := s.GetHistory()
+			if err != nil {
+				logger.Warnf("Clipboard", "get_clipboard_history error: %v", err)
+			}
+			_ = s.srv.Reply(client, "clipboard_history", resp)
+		})
+		return nil
 	})
 
 	s.srv.RegisterHandler("copy_clipboard_entry", func(client net.Conn, raw []byte) error {
@@ -923,31 +926,44 @@ func decodeCliphistBytes(id int, limit int64) ([]byte, error) {
 	return data, nil
 }
 
-func lookupCliphistEntry(id int) (ClipboardEntry, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	cmd := exec.CommandContext(ctx, "cliphist", "list")
+// runCliphistStdout runs cliphist with the given args under a timeout, passes
+// its stdout pipe to fn, and cancels early if fn returns earlyStop=true or an error.
+func runCliphistStdout(timeout time.Duration, args []string, fn func(r io.Reader) (earlyStop bool, err error)) error {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "cliphist", args...)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		cancel()
-		return ClipboardEntry{}, err
+		return err
 	}
 	if err := cmd.Start(); err != nil {
-		cancel()
-		return ClipboardEntry{}, err
+		return err
 	}
-	line, scanErr := findLineForID(stdout, id)
-	if line != nil || scanErr != nil {
+	earlyStop, readErr := fn(stdout)
+	if earlyStop || readErr != nil {
 		cancel()
 	}
 	waitErr := cmd.Wait()
-	cancel()
-	if scanErr != nil {
-		return ClipboardEntry{}, scanErr
+	if readErr != nil {
+		return readErr
+	}
+	if earlyStop {
+		return nil
+	}
+	return waitErr
+}
+
+func lookupCliphistEntry(id int) (ClipboardEntry, error) {
+	var line []byte
+	err := runCliphistStdout(10*time.Second, []string{"list"}, func(stdout io.Reader) (bool, error) {
+		var scanErr error
+		line, scanErr = findLineForID(stdout, id)
+		return line != nil, scanErr
+	})
+	if err != nil {
+		return ClipboardEntry{}, err
 	}
 	if len(line) == 0 {
-		if waitErr != nil {
-			return ClipboardEntry{}, waitErr
-		}
 		return ClipboardEntry{}, fmt.Errorf("entry with id %d not found in cliphist list", id)
 	}
 	entry, ok := parseCliphistLine(line)
@@ -1148,30 +1164,21 @@ func (s *Service) seedInitialHash() {
 }
 
 func newestCliphistID() (int, bool) {
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, "cliphist", "-preview-width", "1", "list")
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		return 0, false
-	}
-	if err := cmd.Start(); err != nil {
-		return 0, false
-	}
-	scanner := bufio.NewScanner(io.LimitReader(stdout, 4096))
 	var id int
 	var ok bool
-	if scanner.Scan() {
-		line := scanner.Bytes()
-		if tabIdx := bytes.IndexByte(line, '\t'); tabIdx > 0 {
-			if parsed, err := strconv.Atoi(string(line[:tabIdx])); err == nil && parsed > 0 {
-				id = parsed
-				ok = true
+	_ = runCliphistStdout(3*time.Second, []string{"-preview-width", "1", "list"}, func(stdout io.Reader) (bool, error) {
+		scanner := bufio.NewScanner(io.LimitReader(stdout, 4096))
+		if scanner.Scan() {
+			line := scanner.Bytes()
+			if tabIdx := bytes.IndexByte(line, '\t'); tabIdx > 0 {
+				if parsed, err := strconv.Atoi(string(line[:tabIdx])); err == nil && parsed > 0 {
+					id = parsed
+					ok = true
+				}
 			}
 		}
-	}
-	cancel()
-	_ = cmd.Wait()
+		return true, nil
+	})
 	return id, ok
 }
 

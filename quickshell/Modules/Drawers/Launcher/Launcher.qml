@@ -482,9 +482,8 @@ Item {
                                 return
                             }
                             if ((event.modifiers & Qt.AltModifier) && root._activeItem.setFilter) {
-                                const idx = event.key - Qt.Key_1
-                                if (idx >= 0 && idx < 5) {
-                                    event.accepted = root._activeItem.setFilter(idx)
+                                if (root._activeItem.setFilter(event.key - Qt.Key_1)) {
+                                    event.accepted = true
                                     return
                                 }
                             }

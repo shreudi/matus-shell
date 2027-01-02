@@ -810,16 +810,16 @@ Item {
                 required property int index
                 required property var modelData
 
-                readonly property bool isHeading: Boolean(modelData.head && modelData.head.length > 0)
-                readonly property bool isCurrent: !isHeading && clipList.currentIndex === index
-                readonly property bool isImage: !isHeading && Boolean(modelData.isImage)
-                readonly property bool isColor: !isHeading && modelData.kind === "color"
-                readonly property bool isLink: !isHeading && modelData.kind === "link"
-                readonly property string imageSource: isImage ? root._imageUrlForRow(modelData) : ""
-                readonly property bool showTools: !isHeading && (rowMouse.containsMouse || pinBtn.hovered || delBtn.hovered)
+                readonly property bool _isHeading: Boolean(modelData.head && modelData.head.length > 0)
+                readonly property bool _isCurrent: !_isHeading && clipList.currentIndex === index
+                readonly property bool _isImage: !_isHeading && Boolean(modelData.isImage)
+                readonly property bool _isColor: !_isHeading && modelData.kind === "color"
+                readonly property bool _isLink: !_isHeading && modelData.kind === "link"
+                readonly property string _imageSource: _isImage ? root._imageUrlForRow(modelData) : ""
+                readonly property bool _showTools: !_isHeading && (rowMouse.containsMouse || pinBtn.hovered || delBtn.hovered)
 
                 width: ListView.view ? ListView.view.width : 0
-                height: isHeading ? root._headerHeight : root._rowHeight
+                height: _isHeading ? root._headerHeight : root._rowHeight
 
                 ListView.onPooled: rowBg.animateTransitions = false
                 ListView.onReused: rowBg.snap()
@@ -827,14 +827,14 @@ Item {
                 // Age section header
                 Item {
                     anchors.fill: parent
-                    visible: clipDelegate.isHeading
+                    visible: clipDelegate._isHeading
 
                     MatusText {
                         anchors.left: parent.left
                         anchors.leftMargin: Theming.spacingMd
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: Theming.spacingSm
-                        text: clipDelegate.isHeading ? clipDelegate.modelData.head : ""
+                        text: clipDelegate._isHeading ? clipDelegate.modelData.head : ""
                         size: Theming.fontSizeSmallie
                         weight: MatusText.Weight.DemiBold
                         color: Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint)
@@ -845,7 +845,7 @@ Item {
                         anchors.rightMargin: Theming.spacingMd
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: Theming.spacingSm
-                        visible: clipDelegate.isHeading && Boolean(clipDelegate.modelData.isFirstHead) && root._totalFiltered > 0
+                        visible: clipDelegate._isHeading && Boolean(clipDelegate.modelData.isFirstHead) && root._totalFiltered > 0
                         text: root._totalFiltered + (root._totalFiltered === 1 ? " item" : " items")
                         size: Theming.fontSizeSmallie
                         weight: MatusText.Weight.Medium
@@ -857,13 +857,13 @@ Item {
                 LauncherRowBackground {
                     id: rowBg
 
-                    visible: !clipDelegate.isHeading
+                    visible: !clipDelegate._isHeading
                     index: clipDelegate.index
                     currentIndex: clipList.currentIndex
-                    hovered: clipDelegate.showTools
+                    hovered: clipDelegate._showTools
                     pressed: rowMouse.pressed
-                    groupFirst: !clipDelegate.isHeading && Boolean(clipDelegate.modelData.groupFirst)
-                    groupLast: !clipDelegate.isHeading && Boolean(clipDelegate.modelData.groupLast)
+                    groupFirst: !clipDelegate._isHeading && Boolean(clipDelegate.modelData.groupFirst)
+                    groupLast: !clipDelegate._isHeading && Boolean(clipDelegate.modelData.groupLast)
                 }
 
                 // Row click/hover area
@@ -871,7 +871,7 @@ Item {
                     id: rowMouse
 
                     anchors.fill: parent
-                    visible: !clipDelegate.isHeading
+                    visible: !clipDelegate._isHeading
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
@@ -895,12 +895,12 @@ Item {
                     anchors.left: parent.left
                     anchors.leftMargin: Math.round(10 * Theming.paddingMultiplier)
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: !clipDelegate.isHeading
+                    visible: !clipDelegate._isHeading
                     width: root._badgeSize
                     height: root._badgeSize
                     radius: Theming.radiusSm
                     color: {
-                        if (clipDelegate.isColor)
+                        if (clipDelegate._isColor)
                             return clipDelegate.modelData.content.trim()
                         if (rowBg.accentSelected)
                             return Theming.withAlpha(Theming.primaryOn, Theming.opacityPress)
@@ -909,16 +909,16 @@ Item {
 
                     MatusIcon {
                         anchors.centerIn: parent
-                        visible: !clipDelegate.isColor && (!clipDelegate.isImage || clipDelegate.imageSource.length === 0)
-                        text: clipDelegate.isImage ? "image" : (clipDelegate.isLink ? "link" : "description")
+                        visible: !clipDelegate._isColor && (!clipDelegate._isImage || clipDelegate._imageSource.length === 0)
+                        text: clipDelegate._isImage ? "image" : (clipDelegate._isLink ? "link" : "description")
                         font.pixelSize: Theming.iconSizeSm
                         color: rowBg.accentSelected ? Theming.primaryOn : Theming.withAlpha(Theming.surfaceOn, Theming.opacitySecondary)
                     }
 
                     Image {
                         anchors.fill: parent
-                        visible: clipDelegate.isImage && clipDelegate.imageSource.length > 0
-                        source: visible ? clipDelegate.imageSource : ""
+                        visible: clipDelegate._isImage && clipDelegate._imageSource.length > 0
+                        source: visible ? clipDelegate._imageSource : ""
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         cache: false
@@ -930,11 +930,11 @@ Item {
                 MatusText {
                     anchors.left: rowBadge.right
                     anchors.leftMargin: Theming.spacing
-                    anchors.right: clipDelegate.showTools ? rowTools.left : rowAge.left
+                    anchors.right: clipDelegate._showTools ? rowTools.left : rowAge.left
                     anchors.rightMargin: Theming.spacingSm
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: !clipDelegate.isHeading
-                    text: clipDelegate.isHeading ? "" : clipDelegate.modelData.displayText
+                    visible: !clipDelegate._isHeading
+                    text: clipDelegate._isHeading ? "" : clipDelegate.modelData.displayText
                     textFormat: Text.PlainText
                     color: rowBg.primaryTextColor
                     size: Theming.fontSizeNormal
@@ -950,8 +950,8 @@ Item {
                     anchors.right: parent.right
                     anchors.rightMargin: Theming.spacingMd
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: !clipDelegate.isHeading && !clipDelegate.showTools
-                    text: clipDelegate.isHeading ? "" : root._formatAge(clipDelegate.modelData.timestamp, true)
+                    visible: !clipDelegate._isHeading && !clipDelegate._showTools
+                    text: clipDelegate._isHeading ? "" : root._formatAge(clipDelegate.modelData.timestamp, true)
                     size: Theming.fontSizeSmallie
                     weight: MatusText.Weight.Medium
                     color: rowBg.secondaryTextColor
@@ -964,7 +964,7 @@ Item {
                     anchors.right: parent.right
                     anchors.rightMargin: Theming.spacingSm
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: !clipDelegate.isHeading && clipDelegate.showTools
+                    visible: !clipDelegate._isHeading && clipDelegate._showTools
                     spacing: Theming.spacingXs
 
                     // Pin toggle button
